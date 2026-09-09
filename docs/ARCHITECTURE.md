@@ -50,9 +50,6 @@ Cody reads and writes the same files a human reads and writes, using the same
 operations. There is no schema to migrate, no query language, and no separate
 CRUD API to keep in step with the file format.
 
-That is the reason Postgres, pgvector, Mongo, and LibreChat all left the design
-at once. They existed to serve a database that no longer exists.
-
 ## Decisions
 
 ### D8 Memory is markdown files in a git repo
@@ -61,10 +58,9 @@ One directory tree of markdown, under git, on the server. Folders and files as
 above, and freely extended.
 
 The requirement was that a human can go in and CRUD things whenever they want.
-Any database fails that, because reading it means a client and writing it means
-a query. Markdown in git means the memory is editable in any editor, diffable,
-revertable, and greppable. It also means Cody's own tools and the human's tools
-are the same tools.
+Markdown in git meets it directly. The memory is editable in any editor,
+diffable, revertable, and greppable, and Cody's own tools and the human's
+tools are the same tools.
 
 Text search over a family-sized corpus is fast enough with grep. Add an index
 only when a measured search gets slow, not before.
@@ -99,18 +95,13 @@ an encrypted remote is a change of remote, not a migration.
 
 ### D10 One agent process over the file tree. Supersedes D6
 
-Cody is a single Claude Agent SDK process with a thin chat interface in front of
-it. No LibreChat, no Mongo, no Postgres.
+Cody is a single Claude Agent SDK process with a thin chat interface in front
+of it.
 
-D6 proposed LibreChat because the asking half needed a chat UI and MCP tools
-over a database. With memory as files, the Agent SDK's built-in file tools do
-that work, and LibreChat becomes a large Node application plus a Mongo instance
-supplying multi-model switching, plugin management, and preset libraries that a
-family assistant does not use. It would also need Cody re-exposed behind an
-OpenAI-compatible endpoint to be reachable at all.
-
-The asking-and-doing split from section 02 of the plan survives. It is now two
-entry points into one process rather than two services.
+With memory as files, the SDK's built-in file tools are the whole storage
+layer, so one process covers both halves of the job. The asking-and-doing
+split from section 02 of the plan survives as two entry points into one
+process.
 
 Cost of this choice: the chat UI is ours to write and maintain. It is small,
 because streaming a session to a page is most of it.
@@ -134,8 +125,8 @@ Each person's brief is pushed to their phone. Nobody opens anything to receive
 it.
 
 This is the requirement from the family-facing document: "You do not have to
-remember to check anything. That is the whole idea." A brief waiting in a chat
-window is a pull, and it fails that.
+remember to check anything. That is the whole idea." Push delivery is what
+meets it.
 
 ntfy, self-hosted on the box and reachable over the tailnet, keeps the content
 inside the house and costs nothing per message. It needs an app install per
@@ -167,12 +158,12 @@ ask Cody to do something in chat, and if it was good, tell Cody to keep doing it
 It writes the routine file, the next sweep picks it up, and nothing was
 redeployed.
 
-One timer rather than one timer per routine is what makes that work. A routine
-that needed a systemd unit would need root and a deploy, and the requirement
-would be lost.
+One shared timer is what makes that work. A new routine file needs no root and
+no deploy, so nothing stands between Cody writing the file and the next sweep
+running it.
 
-`Persistent=true` on the timer catches up a sweep missed while the box was down,
-which is the reason the plan prefers timers to cron.
+`Persistent=true` on the timer catches up a sweep missed while the box was
+down, which is the reason the plan uses systemd timers.
 
 ## What runs on the box
 

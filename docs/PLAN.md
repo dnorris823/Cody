@@ -23,11 +23,11 @@ the data it keeps. Reachable from both phones, at home and away.
 
 Settled, 5:
 
-- Dedicated box, not the gaming PC
-- New mini PC, not the 2080 tower
-- Native Linux, not WSL
-- Buy complete, 16 GB minimum
-- Tailscale only, no port forwards
+- A dedicated always-on box for the agent
+- A new mini PC
+- Native Linux, headless, on bare metal
+- Bought complete, 16 GB minimum
+- Tailscale is the only way in
 
 Blocks the order, 1:
 
@@ -46,64 +46,39 @@ Both have a recommendation below. Neither changes which box you buy.
 
 Five are settled. Two are proposed and need a call before Phase 4.
 
-### D1 Dedicated box, not the gaming PC. Settled
+### D1 A dedicated always-on box. Settled
 
 Run the agent on a separate always-on host.
 
-The gaming PC runs Windows, WSL, Steam, and a heavily modded Skyrim install that
-pulls third-party binaries. That is a real attack surface. It is not one to put
-family data behind. The second benefit is uptime. Services stop going down for
-game-driver reboots.
+A dedicated host puts family data behind a small, known software footprint: a
+headless OS, the agent stack, and nothing else. It also protects uptime,
+because nothing on the box ever demands a reboot for a game driver.
 
-The separation is worth exactly what the secrets hygiene is worth. A mini PC
-with sloppy token handling is no safer than the gaming PC. D7 and the credential
-rules in Phase 4 are where this decision either pays off or does not.
+The separation is worth exactly what the secrets hygiene is worth. D7 and the
+credential rules in Phase 4 are where this decision either pays off or does
+not.
 
-### D2 New mini PC, not the old 2080 tower. Settled
+### D2 A new mini PC. Settled
 
-Buy a mini PC. Do not repurpose the 2080 machine as the server.
+Buy a new mini PC to be the server.
 
-Power is the argument, and the arithmetic holds up.
+Power is one reason, and the arithmetic is short. A mini PC idles at 6 to
+10 W, which is about $6 a year at the Avista residential rate of roughly
+$0.105 per kWh. Verify the rate on a current bill before quoting it to anyone.
 
-| Cost of running the tower instead | |
-|---|---|
-| Tower idle draw | 60 to 100 W |
-| Mini PC idle draw | 6 to 10 W |
-| Difference, at the midpoint | 74 W |
-| Hours per year | 8,760 |
-| Extra energy per year | 648 kWh |
-| Avista residential rate, approximate | $0.105 / kWh |
-| Extra cost per year | about $68 |
-| Payback on a $200 mini PC | about 2.9 years |
+Reliability is the stronger reason. This box runs at 24-hour duty with the
+family calendar on it, and new hardware, the power supply above all, is what
+holds up at that duty cycle.
 
-Verify the rate on a current Avista bill before quoting it to anyone. The
-conclusion survives a wide margin of error either way.
-
-Power is not even the strongest reason. An aging PSU running at 24-hour duty is
-the most likely failure point in the whole plan, and it fails at 3 a.m. with the
-family calendar on it. Pulling the 2080 saves only about $20 a year and removes
-the single reason to prefer the tower, which is local inference.
-
-Rejected alternatives:
-
-- **Mac mini.** The base M6 is $899 for 16 GB and 256 GB after two
-  memory-shortage price rises from $599. Its advantage is unified memory for
-  local inference, which is not a requirement. Docker on macOS also runs inside
-  a Linux VM, so you pay overhead on a machine you cannot upgrade.
-- **DGX Spark, $4,699.** 273 GB/s of memory bandwidth makes it slow on dense
-  models. It is a CUDA development workstation, not an appliance. It buys
-  nothing the agent needs.
-
-### D3 Native Linux, not WSL. Settled
+### D3 Native Linux, headless. Settled
 
 Ubuntu Server 24.04 LTS or Debian, headless, on bare metal.
 
-WSL assumes a logged-in Windows session. It inherits Windows Update reboots,
-NAT'd inbound networking, and the full attack surface of a consumer OS. Running
-WSL on the main PC is a compromise forced by that machine being a gaming box.
-The server has no such constraint, so it should not carry the compromise.
+A bare-metal server OS gives the box what always-on requires. It boots with
+nobody logged in, reboots only on its own schedule, takes inbound connections
+directly, and carries the small attack surface of a minimal install.
 
-### D4 Buy complete, not barebone. Settled
+### D4 Buy complete, 16 GB minimum. Settled
 
 Buy a mini PC that ships with RAM and SSD installed. 16 GB minimum.
 
@@ -117,7 +92,7 @@ the floor rather than the target. The stack in D6 sits near 3 GB resident, so
 16 GB leaves room to add a service without a second purchase in a market where
 memory is the expensive part.
 
-### D5 Tailscale only, no port forwards. Settled
+### D5 Tailscale is the only way in. Settled
 
 Both phones reach the agent over Tailscale. No public ingress and no
 internet-facing reverse proxy.
@@ -576,8 +551,8 @@ RandomizedDelaySec=1h
 Persistent=true
 ```
 
-`Persistent=true` is the reason to use a timer rather than cron. A run missed
-while the box was down catches up on the next boot instead of vanishing.
+`Persistent=true` is the reason to use a systemd timer. A run missed while the
+box was down catches up on the next boot instead of vanishing.
 
 The backup itself:
 
