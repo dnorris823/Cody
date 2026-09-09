@@ -350,12 +350,14 @@ thinking rather than any work.
 
 - [ ] Settle **D6**, the agent stack. Read the split-stack argument. Accept it
       or pick another option, then write the compose skeleton before any
-      hardware arrives.
+      hardware arrives. The skeleton is written, at `deploy/compose.yml`. The
+      decision itself is still open.
 - [ ] Settle **D7**, where memory lives. The recommendation drops GitHub from
       the data path. If you keep GitHub, write the classification rule first,
       not after.
-- [ ] Write the data classification rule. Three tiers, one paragraph. It goes in
-      the system prompt and in the write path. Required either way.
+- [x] Write the data classification rule. Three tiers, one paragraph. It goes in
+      the system prompt and in the write path. Required either way. Done, and
+      enforced in code at `src/cody/classification.py`.
 
 ### Phase 1 Data migration
 

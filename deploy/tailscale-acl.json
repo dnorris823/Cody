@@ -1,0 +1,42 @@
+// Tailnet policy file. Kept in version control on purpose: D5 has no port
+// forwards, so nothing is tied to the current router, ISP, or public IP, and
+// the house move becomes a configuration change rather than something to
+// remember.
+//
+// The requirement is that the phones reach the interface and the server cannot
+// open connections back. Note how that is expressed: no rule names tag:server
+// as a source. The requirement is met by an absence, which is the part worth
+// remembering when you edit this file later.
+//
+// Apply from the Tailscale admin console, Access Controls.
+{
+  "tagOwners": {
+    "tag:server": ["autogroup:owner"],
+    "tag:family": ["autogroup:owner"]
+  },
+
+  "acls": [
+    // The phones reach the agent interface over HTTPS and nothing else.
+    {
+      "action": "accept",
+      "src": ["tag:family"],
+      "dst": ["tag:server:443"]
+    },
+
+    // The owner also gets SSH, for the evenings when it needs fixing.
+    {
+      "action": "accept",
+      "src": ["autogroup:owner"],
+      "dst": ["tag:server:22,443"]
+    }
+  ],
+
+  "ssh": [
+    {
+      "action": "accept",
+      "src": ["autogroup:owner"],
+      "dst": ["tag:server"],
+      "users": ["autogroup:nonroot"]
+    }
+  ]
+}

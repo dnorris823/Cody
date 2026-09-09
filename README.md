@@ -10,11 +10,24 @@ expires Friday.
 
 ## Status
 
-Planning. No application code yet.
+Scaffolded. The Python project builds and the checks pass. There is no agent
+yet.
 
 - Hardware decided, purchase pending. **O1** blocks the order.
 - **D6** (the agent stack) and **D7** (where family memory lives) block
   deployment. Both have a recommendation. Neither is settled.
+
+## Getting started
+
+Python 3.12, matching Ubuntu Server 24.04 LTS on the server.
+
+```sh
+uv sync --extra dev
+uv run pytest
+uv run ruff check . && uv run ruff format --check . && uv run mypy
+```
+
+Copy `.env.example` to `.env` for local work. It carries names, never values.
 
 ## Start here
 
@@ -25,6 +38,15 @@ Planning. No application code yet.
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decisions made in this repo since the plan. |
 | [CLAUDE.md](CLAUDE.md) | Instructions for Claude Code working here. |
 | [docs/household-agent-server.html](docs/household-agent-server.html) | The original artifact. Renders with working progress checkboxes. Snapshot, not source of truth. |
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `src/cody/` | The package. `classification.py` is the three-tier privacy rule, enforced in the write path. |
+| `tests/` | pytest. |
+| `deploy/` | Everything that runs on the server: compose skeleton, Dockerfile, Tailscale policy, systemd timers, backup script. |
+| `docs/` | The plan and the decision log. |
 
 ## One rule worth knowing up front
 

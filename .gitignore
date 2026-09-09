@@ -216,3 +216,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Cody
+# No secrets and no family data in this repository. D7 in docs/PLAN.md keeps
+# GitHub out of the family-data path on purpose, and that includes fixtures.
+.env.*
+!.env.example
+.restic-pass
+*.dump
+*.sql.gz
