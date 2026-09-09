@@ -1,0 +1,1327 @@
+<title>Household Agent Server</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+:root{
+  --paper:#F6F7F8; --surface:#FFFFFF; --sunk:#F0F2F4;
+  --ink:#14181C; --ink-2:#58616B; --ink-3:#868F99;
+  --rule:#DCE1E6; --rule-soft:#E9EDF0;
+  --accent:#0E6E66; --accent-tint:#E2EFED; --accent-edge:#9CC9C3;
+  --ok:#2C7A5B; --ok-tint:#E3F1EA;
+  --warn:#8E5B0C; --warn-tint:#F6ECDA;
+  --stop:#A6322F; --stop-tint:#F7E5E4;
+  --shadow:0 1px 2px rgba(20,24,28,.05);
+  --shadow-lift:0 2px 10px rgba(20,24,28,.07);
+  --f-display:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,sans-serif;
+  --f-body:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Consolas,monospace;
+  --measure:68ch;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0E1113; --surface:#161A1D; --sunk:#11161A;
+    --ink:#E4E8EB; --ink-2:#99A2AA; --ink-3:#6C757D;
+    --rule:#262C31; --rule-soft:#1E2429;
+    --accent:#4FBEB0; --accent-tint:#132F2C; --accent-edge:#2C5B56;
+    --ok:#57BC8A; --ok-tint:#12291F;
+    --warn:#D2A044; --warn-tint:#2B2214;
+    --stop:#E0736C; --stop-tint:#2E1917;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+    --shadow-lift:0 2px 12px rgba(0,0,0,.45);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0E1113; --surface:#161A1D; --sunk:#11161A;
+  --ink:#E4E8EB; --ink-2:#99A2AA; --ink-3:#6C757D;
+  --rule:#262C31; --rule-soft:#1E2429;
+  --accent:#4FBEB0; --accent-tint:#132F2C; --accent-edge:#2C5B56;
+  --ok:#57BC8A; --ok-tint:#12291F;
+  --warn:#D2A044; --warn-tint:#2B2214;
+  --stop:#E0736C; --stop-tint:#2E1917;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+  --shadow-lift:0 2px 12px rgba(0,0,0,.45);
+}
+
+*{box-sizing:border-box}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:var(--f-body); font-size:17px; line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--accent-tint);color:var(--ink)}
+a{color:var(--accent);text-underline-offset:3px;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ================= view switch ================= */
+.switchbar{position:sticky;top:0;z-index:40;background:var(--paper);
+           border-bottom:1px solid var(--rule)}
+.switchin{max-width:1280px;margin:0 auto;padding:10px 24px;display:flex;
+          align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brandmark{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.15em;
+           text-transform:uppercase;color:var(--ink-3)}
+.seg{display:inline-flex;background:var(--sunk);border:1px solid var(--rule);
+     border-radius:5px;padding:2px;gap:2px}
+.seg button{appearance:none;border:0;background:none;cursor:pointer;
+            font-family:var(--f-display);font-size:12.5px;font-weight:600;
+            color:var(--ink-2);padding:6px 14px;border-radius:3px;letter-spacing:.01em;
+            transition:background .14s,color .14s}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--accent);
+            box-shadow:var(--shadow)}
+
+/* ================= shell ================= */
+.shell{max-width:1280px;margin:0 auto;padding:0 24px 120px;display:block}
+@media (min-width:1120px){
+  .shell.withrail{display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px;padding-right:40px}
+}
+.rail{display:none}
+@media (min-width:1120px){
+  .withrail .rail{display:block;position:sticky;top:52px;align-self:start;max-height:calc(100vh - 60px);
+        overflow-y:auto;padding:40px 0 40px;font-family:var(--f-display);font-size:12.5px;line-height:1.45}
+  .rail ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
+  .rail a{display:flex;gap:9px;padding:5px 8px 5px 6px;color:var(--ink-2);text-decoration:none;
+          border-radius:3px;border-left:2px solid transparent}
+  .rail a:hover{color:var(--ink);background:var(--sunk)}
+  .rail a.on{color:var(--accent);border-left-color:var(--accent);background:var(--accent-tint)}
+  .rail .n{font-family:var(--f-mono);font-size:10.5px;color:var(--ink-3);padding-top:1px;flex:none;width:16px}
+  .rail a.on .n{color:var(--accent)}
+  .railhead{font-family:var(--f-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+            color:var(--ink-3);padding:0 0 12px 8px}
+}
+main{min-width:0;padding-top:38px}
+
+/* ================= masthead ================= */
+.mast{border-bottom:2px solid var(--ink);padding-bottom:22px;margin-bottom:34px}
+.kicker{font-family:var(--f-mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+        color:var(--accent);margin:0 0 14px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(32px,5.2vw,50px);line-height:1.03;
+   letter-spacing:-.022em;margin:0 0 16px;text-wrap:balance;max-width:16ch}
+.standfirst{font-size:19px;line-height:1.55;color:var(--ink-2);margin:0;max-width:58ch}
+.mastmeta{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:22px;
+          font-family:var(--f-mono);font-size:11.5px;color:var(--ink-3)}
+.mastmeta b{font-weight:500;color:var(--ink-2)}
+
+/* ================= headings ================= */
+h2{font-family:var(--f-display);font-weight:700;font-size:27px;letter-spacing:-.015em;
+   line-height:1.15;margin:0 0 6px;text-wrap:balance}
+h3{font-family:var(--f-display);font-weight:600;font-size:18.5px;letter-spacing:-.008em;
+   margin:34px 0 10px;text-wrap:balance}
+h4{font-family:var(--f-display);font-weight:600;font-size:14px;margin:26px 0 8px;
+   letter-spacing:.01em;color:var(--ink)}
+section{padding-top:58px;scroll-margin-top:70px}
+.seclabel{display:flex;align-items:baseline;gap:12px;margin-bottom:20px;
+          border-bottom:1px solid var(--rule);padding-bottom:14px}
+.seclabel .num{font-family:var(--f-mono);font-size:12px;color:var(--ink-3);flex:none;padding-top:4px}
+.seclabel .txt{min-width:0}
+.seclabel p{margin:6px 0 0;color:var(--ink-2);font-size:16px;max-width:var(--measure)}
+
+p{margin:0 0 15px;max-width:var(--measure)}
+ul,ol{max-width:var(--measure);margin:0 0 16px;padding-left:1.15em}
+li{margin-bottom:7px}
+li::marker{color:var(--ink-3)}
+strong{font-weight:600}
+em{font-style:italic;color:var(--ink-2)}
+
+code{font-family:var(--f-mono);font-size:.855em;background:var(--sunk);
+     border:1px solid var(--rule-soft);border-radius:3px;padding:1px 5px;color:var(--ink)}
+.id{font-family:var(--f-mono);font-size:.85em;font-weight:500;color:var(--accent);
+    background:none;border:none;padding:0;white-space:nowrap}
+.note{font-size:14.5px;color:var(--ink-2);font-family:var(--f-display);max-width:var(--measure);
+      margin:10px 0 0;line-height:1.5}
+
+/* ================= summary grid ================= */
+.summary{display:grid;gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+@media (min-width:760px){.summary{grid-template-columns:repeat(3,1fr)}}
+.sumcol{padding:20px 22px 22px;border-bottom:1px solid var(--rule-soft)}
+@media (min-width:760px){
+  .sumcol{border-bottom:none;border-right:1px solid var(--rule-soft)}
+  .sumcol:last-child{border-right:none}
+}
+.sumcol h4{margin:0 0 4px;font-size:12px;letter-spacing:.11em;text-transform:uppercase;
+           font-family:var(--f-mono);font-weight:500}
+.sumcol .big{font-family:var(--f-display);font-weight:700;font-size:34px;line-height:1;
+             letter-spacing:-.02em;margin:10px 0 8px;font-variant-numeric:tabular-nums}
+.sumcol ul{list-style:none;padding:0;margin:8px 0 0;font-family:var(--f-display);font-size:14px}
+.sumcol li{margin-bottom:6px;color:var(--ink-2);padding-left:16px;position:relative;line-height:1.4}
+.sumcol li::before{content:"";position:absolute;left:0;top:.52em;width:7px;height:7px;border-radius:50%}
+.sumcol .note{font-size:13px;margin-top:14px}
+.c-ok h4{color:var(--ok)} .c-ok li::before{background:var(--ok)} .c-ok .big{color:var(--ok)}
+.c-warn h4{color:var(--warn)} .c-warn li::before{background:var(--warn)} .c-warn .big{color:var(--warn)}
+.c-acc h4{color:var(--accent)} .c-acc li::before{background:var(--accent)} .c-acc .big{color:var(--accent)}
+
+/* ================= decisions ================= */
+.dec{border-top:1px solid var(--rule);padding:22px 0 4px;display:grid;gap:4px 18px}
+@media (min-width:780px){.dec{grid-template-columns:64px minmax(0,1fr)}}
+.dec .tag{font-family:var(--f-mono);font-size:14px;font-weight:700;color:var(--accent);
+          letter-spacing:-.01em;padding-top:3px}
+.dec .body{min-width:0}
+.dec h3{margin:0 0 8px;font-size:19px}
+.dec .verdict{font-family:var(--f-display);font-weight:600;font-size:15.5px;color:var(--ink);
+              margin:0 0 12px;max-width:var(--measure);line-height:1.45}
+.dec p{font-size:16px}
+.status{display:inline-block;font-family:var(--f-mono);font-size:10px;letter-spacing:.1em;
+        text-transform:uppercase;padding:2px 7px;border-radius:2px;vertical-align:2px;margin-left:8px;
+        font-weight:500}
+.s-set{background:var(--ok-tint);color:var(--ok)}
+.s-open{background:var(--warn-tint);color:var(--warn)}
+.s-prop{background:var(--accent-tint);color:var(--accent)}
+.s-no{background:var(--stop-tint);color:var(--stop)}
+
+.rejects{margin:14px 0 4px;border-left:2px solid var(--rule);padding-left:16px}
+.rejects h5{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;
+            color:var(--ink-3);margin:0 0 8px;font-weight:500}
+.rejects p{font-size:15px;color:var(--ink-2);margin-bottom:9px}
+.rejects p b{color:var(--ink);font-weight:600}
+
+/* ================= callouts ================= */
+.gate,.trap,.pick{padding:15px 18px;margin:22px 0;max-width:var(--measure);border-radius:0 3px 3px 0}
+.gate .lbl,.trap .lbl,.pick .lbl{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.12em;
+        text-transform:uppercase;font-weight:700;display:block;margin-bottom:6px}
+.gate p,.trap p,.pick p{margin:0;font-size:15.5px;line-height:1.5}
+.gate p + p,.trap p + p,.pick p + p{margin-top:9px}
+.gate{border-left:3px solid var(--stop);background:var(--stop-tint)}
+.gate .lbl{color:var(--stop)}
+.trap{border-left:3px solid var(--warn);background:var(--warn-tint)}
+.trap .lbl{color:var(--warn)}
+.pick{border-left:3px solid var(--accent);background:var(--accent-tint)}
+.pick .lbl{color:var(--accent)}
+
+/* ================= power math ================= */
+.calc{border:1px solid var(--rule);border-radius:4px;background:var(--surface);padding:18px 20px;
+      margin:22px 0;max-width:var(--measure);box-shadow:var(--shadow)}
+.calc .lbl{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+           color:var(--ink-3);display:block;margin-bottom:12px}
+.calcrow{display:flex;justify-content:space-between;gap:16px;font-family:var(--f-mono);font-size:13.5px;
+         padding:5px 0;border-bottom:1px dotted var(--rule);font-variant-numeric:tabular-nums}
+.calcrow:last-of-type{border-bottom:none}
+.calcrow span:first-child{color:var(--ink-2)}
+.calcrow span:last-child{color:var(--ink);font-weight:500;white-space:nowrap}
+.calctotal{margin-top:10px;padding-top:11px;border-top:1.5px solid var(--ink);display:flex;
+           justify-content:space-between;gap:16px;font-family:var(--f-display);font-size:15px;font-weight:600}
+.calctotal span:last-child{color:var(--accent);font-variant-numeric:tabular-nums}
+.calcsub{border-top:1px dotted var(--rule);margin-top:6px;padding-top:8px;font-size:13.5px;font-weight:500}
+
+/* ================= tables ================= */
+.tw{overflow-x:auto;margin:20px 0 8px;border:1px solid var(--rule);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-family:var(--f-display);font-size:14px}
+th{text-align:left;font-weight:600;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+   color:var(--ink-3);padding:11px 14px;border-bottom:1px solid var(--rule);white-space:nowrap;
+   background:var(--sunk);font-family:var(--f-mono)}
+td{padding:12px 14px;border-bottom:1px solid var(--rule-soft);vertical-align:top;color:var(--ink-2);line-height:1.45}
+tr:last-child td{border-bottom:none}
+td:first-child{color:var(--ink);font-weight:600}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:400}
+tr.hi td{background:var(--accent-tint)}
+tr.hi td:first-child{color:var(--accent)}
+.tcap{font-family:var(--f-display);font-size:13px;color:var(--ink-3);margin:0 0 24px;
+      max-width:var(--measure);line-height:1.45}
+
+/* ================= code ================= */
+pre{background:var(--sunk);border:1px solid var(--rule);border-radius:4px;padding:14px 16px;
+    overflow-x:auto;margin:16px 0;line-height:1.6}
+pre code{background:none;border:none;padding:0;font-size:12.8px;color:var(--ink);white-space:pre}
+.cfile{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;color:var(--ink-3);
+       margin:20px 0 -8px;display:block}
+
+/* ================= checklist ================= */
+.steps{list-style:none;padding:0;margin:16px 0 8px;max-width:var(--measure);
+       border-top:1px solid var(--rule-soft)}
+.steps li{margin:0;border-bottom:1px solid var(--rule-soft)}
+.steps label{display:flex;gap:12px;align-items:flex-start;padding:11px 4px;cursor:pointer;
+             font-family:var(--f-display);font-size:15px;line-height:1.48;color:var(--ink)}
+.steps label:hover{background:var(--sunk)}
+.steps input{appearance:none;-webkit-appearance:none;flex:none;width:17px;height:17px;margin:3px 0 0;
+             border:1.5px solid var(--ink-3);border-radius:3px;background:var(--surface);
+             cursor:pointer;position:relative;transition:background .12s,border-color .12s}
+.steps input:checked{background:var(--accent);border-color:var(--accent)}
+.steps input:checked::after{content:"";position:absolute;left:5px;top:1.5px;width:4px;height:9px;
+                            border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg)}
+.steps input:checked ~ .sx{color:var(--ink-3);text-decoration:line-through;
+                           text-decoration-color:var(--ink-3);text-decoration-thickness:1px}
+.steps .sx{min-width:0}
+.steps .sx b{font-weight:600}
+.steps .sx i{display:block;font-style:normal;font-size:13.5px;color:var(--ink-2);margin-top:2px;line-height:1.45}
+.steps input:checked ~ .sx i{color:var(--ink-3)}
+.progress{display:flex;align-items:center;gap:12px;margin:6px 0 0;font-family:var(--f-mono);
+          font-size:11px;color:var(--ink-3);letter-spacing:.06em;max-width:var(--measure)}
+.bar{flex:1;height:3px;background:var(--rule);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s ease}
+.syncnote{font-family:var(--f-mono);font-size:10.5px;color:var(--ink-3);margin:14px 0 0;
+          letter-spacing:.03em;max-width:var(--measure)}
+
+.phase{display:flex;align-items:baseline;gap:13px;margin:52px 0 4px;padding-top:10px}
+.phase .pn{font-family:var(--f-mono);font-size:11px;font-weight:500;color:var(--accent);
+           background:var(--accent-tint);padding:3px 8px;border-radius:2px;letter-spacing:.06em;flex:none}
+.phase h3{margin:0;font-size:21px}
+.phasesub{font-family:var(--f-display);font-size:14.5px;color:var(--ink-2);margin:0 0 4px;
+          max-width:var(--measure)}
+
+/* ================= definition rows ================= */
+.dl{border-top:1px solid var(--rule);margin:20px 0 8px;max-width:var(--measure)}
+.dl > div{display:grid;gap:2px 18px;padding:13px 0;border-bottom:1px solid var(--rule-soft)}
+@media (min-width:620px){.dl > div{grid-template-columns:150px minmax(0,1fr)}}
+.dl dt{font-family:var(--f-mono);font-size:11.5px;color:var(--ink-3);letter-spacing:.04em;padding-top:3px}
+.dl dd{margin:0;font-family:var(--f-display);font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+.dl dd b{color:var(--ink);font-weight:600}
+
+.foot{margin-top:80px;padding-top:22px;border-top:2px solid var(--ink);
+      font-family:var(--f-mono);font-size:11px;color:var(--ink-3);line-height:1.7}
+.foot b{color:var(--ink-2);font-weight:500}
+
+/* ================= family view ================= */
+.fam{padding-top:38px}
+.fam .mast{border-bottom-width:1px;border-color:var(--rule)}
+.fam h1{max-width:19ch;font-size:clamp(31px,4.8vw,46px)}
+.fam .standfirst{font-size:20px;color:var(--ink);max-width:56ch;line-height:1.5}
+.fam section{padding-top:54px}
+.fam h2{font-size:25px;margin-bottom:14px}
+.fam p{font-size:17.5px;max-width:62ch}
+.fam ul{max-width:62ch}
+.fam .secrule{border-top:1px solid var(--rule);padding-top:0;margin-bottom:22px}
+.fam .eyebrow{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+              color:var(--accent);margin:20px 0 10px}
+
+/* phone mock */
+.phone{max-width:400px;margin:26px 0 10px;border:1px solid var(--rule);border-radius:16px;
+       background:var(--surface);box-shadow:var(--shadow-lift);overflow:hidden}
+.phonebar{display:flex;align-items:center;gap:8px;padding:11px 15px;border-bottom:1px solid var(--rule-soft);
+          background:var(--sunk)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.phonebar span{font-family:var(--f-display);font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.bubble{margin:15px;padding:14px 16px;background:var(--accent-tint);border-radius:14px 14px 14px 4px;
+        font-family:var(--f-display);font-size:14.5px;line-height:1.55;color:var(--ink)}
+.bubble b{display:block;font-weight:600;margin-bottom:8px}
+.bubble ul{list-style:none;padding:0;margin:0;max-width:none}
+.bubble li{margin-bottom:7px;padding-left:15px;position:relative;color:var(--ink-2)}
+.bubble li::before{content:"";position:absolute;left:0;top:.6em;width:5px;height:5px;
+                   border-radius:50%;background:var(--accent)}
+.bubble li:last-child{margin-bottom:0}
+.mockcap{font-family:var(--f-mono);font-size:10.5px;color:var(--ink-3);letter-spacing:.05em;
+         margin:0 0 30px;max-width:400px}
+
+/* ask/answer pairs */
+.qa{max-width:62ch;margin:22px 0 8px;border-top:1px solid var(--rule-soft)}
+.qa > div{padding:14px 0;border-bottom:1px solid var(--rule-soft)}
+.qa .q{font-family:var(--f-display);font-weight:600;font-size:15px;color:var(--ink);margin:0 0 4px;
+       display:flex;gap:9px;align-items:baseline}
+.qa .q::before{content:"You";font-family:var(--f-mono);font-size:9.5px;letter-spacing:.1em;
+       text-transform:uppercase;color:var(--ink-3);flex:none;width:26px;padding-top:2px}
+.qa .a{font-family:var(--f-display);font-size:14.5px;color:var(--ink-2);margin:0;line-height:1.5;
+       display:flex;gap:9px;align-items:baseline}
+.qa .a::before{content:"It";font-family:var(--f-mono);font-size:9.5px;letter-spacing:.1em;
+       text-transform:uppercase;color:var(--accent);flex:none;width:26px;padding-top:2px}
+
+/* value cards */
+.vgrid{display:grid;gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:4px;
+       overflow:hidden;margin:24px 0 8px;max-width:820px}
+@media (min-width:700px){.vgrid{grid-template-columns:1fr 1fr}}
+.vcell{background:var(--surface);padding:20px 22px}
+.vcell h4{margin:0 0 7px;font-size:15.5px}
+.vcell p{margin:0;font-size:15px;font-family:var(--f-display);color:var(--ink-2);line-height:1.5;max-width:none}
+
+/* honest list */
+.honest{max-width:62ch;margin:22px 0 8px;list-style:none;padding:0}
+.honest li{border-left:2px solid var(--warn);padding:2px 0 2px 16px;margin-bottom:18px;
+           font-family:var(--f-display);font-size:15.5px;line-height:1.55;color:var(--ink-2)}
+.honest li b{display:block;color:var(--ink);font-weight:600;margin-bottom:3px;font-size:16px}
+.honest li.good{border-left-color:var(--ok)}
+
+/* asks */
+.asks{max-width:62ch;margin:22px 0 8px;list-style:none;padding:0;counter-reset:ask}
+.asks li{position:relative;padding:0 0 0 42px;margin-bottom:20px;font-family:var(--f-display);
+         font-size:15.5px;line-height:1.55;color:var(--ink-2)}
+.asks li b{display:block;color:var(--ink);font-weight:600;margin-bottom:3px;font-size:16px}
+.asks li::before{counter-increment:ask;content:counter(ask);position:absolute;left:0;top:0;
+         width:26px;height:26px;border-radius:50%;background:var(--accent-tint);color:var(--accent);
+         font-family:var(--f-mono);font-size:12px;font-weight:700;display:flex;
+         align-items:center;justify-content:center}
+
+/* money */
+.money{max-width:62ch;margin:24px 0 8px;border:1px solid var(--rule);border-radius:4px;
+       background:var(--surface);overflow:hidden;box-shadow:var(--shadow)}
+.moneyhead{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+           color:var(--ink-3);padding:12px 18px;background:var(--sunk);border-bottom:1px solid var(--rule)}
+.moneyrow{display:flex;justify-content:space-between;gap:18px;padding:13px 18px;
+          border-bottom:1px solid var(--rule-soft);font-family:var(--f-display);font-size:15px}
+.moneyrow:last-child{border-bottom:none}
+.moneyrow .lft b{display:block;color:var(--ink);font-weight:600}
+.moneyrow .lft i{font-style:normal;font-size:13.5px;color:var(--ink-3);line-height:1.4;display:block;margin-top:2px}
+.moneyrow .amt{font-family:var(--f-mono);font-size:14px;color:var(--ink);white-space:nowrap;
+               font-variant-numeric:tabular-nums;padding-top:2px}
+.moneyrow.tot{background:var(--accent-tint)}
+.moneyrow.tot .lft b,.moneyrow.tot .amt{color:var(--accent)}
+
+/* timeline */
+.tl{max-width:62ch;margin:24px 0 8px;list-style:none;padding:0 0 0 22px;border-left:2px solid var(--rule)}
+.tl li{position:relative;margin-bottom:22px;font-family:var(--f-display);font-size:15.5px;
+       line-height:1.55;color:var(--ink-2)}
+.tl li::before{content:"";position:absolute;left:-28px;top:7px;width:9px;height:9px;border-radius:50%;
+       background:var(--paper);border:2px solid var(--accent)}
+.tl li b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px;font-size:16px}
+.tl li .when{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+       color:var(--ink-3);display:block;margin-bottom:4px}
+
+.bigline{font-family:var(--f-display);font-weight:600;font-size:clamp(20px,3vw,26px);line-height:1.35;
+         letter-spacing:-.012em;color:var(--ink);max-width:24ch;margin:36px 0 10px;text-wrap:balance}
+.bigline em{font-style:normal;color:var(--accent)}
+</style>
+
+<div class="switchbar">
+  <div class="switchin">
+    <div class="brandmark">Household agent server</div>
+    <div class="seg" role="group" aria-label="Choose a view">
+      <button type="button" id="btn-tech" aria-pressed="true">Build plan</button>
+      <button type="button" id="btn-fam" aria-pressed="false">The short version</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TECHNICAL VIEW ==================== -->
+<div class="shell withrail" id="view-tech">
+<nav class="rail" aria-label="Contents">
+  <div class="railhead">Contents</div>
+  <ol id="rail"></ol>
+</nav>
+
+<main>
+  <header class="mast">
+    <p class="kicker">Decision record and runbook</p>
+    <h1>Household Agent Server</h1>
+    <p class="standfirst">An always-on, low-power, isolated host for the family chief-of-staff agent and the data it keeps. Reachable from both phones, at home and away.</p>
+    <div class="mastmeta">
+      <span><b>Status</b> Hardware decided, purchase pending</span>
+      <span><b>Blocking the order</b> 1 item</span>
+      <span><b>Blocking deployment</b> 2 decisions</span>
+      <span><b>Revised</b> 8 Sep 2026</span>
+    </div>
+  </header>
+
+  <div class="summary">
+    <div class="sumcol c-ok">
+      <h4>Settled</h4>
+      <div class="big">5</div>
+      <ul>
+        <li>Dedicated box, not the gaming PC</li>
+        <li>New mini PC, not the 2080 tower</li>
+        <li>Native Linux, not WSL</li>
+        <li>Buy complete, 16 GB minimum</li>
+        <li>Tailscale only, no port forwards</li>
+      </ul>
+    </div>
+    <div class="sumcol c-warn">
+      <h4>Blocks the order</h4>
+      <div class="big">1</div>
+      <ul>
+        <li><span class="id">O1</span> Does the tower hold a transferable M.2 2280 NVMe drive?</li>
+      </ul>
+      <p class="note">The answer moves the budget by a few hundred dollars at current NAND prices. Nothing else stops you ordering.</p>
+    </div>
+    <div class="sumcol c-acc">
+      <h4>Blocks deployment</h4>
+      <div class="big">2</div>
+      <ul>
+        <li><span class="id">D6</span> What the agent stack actually is</li>
+        <li><span class="id">D7</span> Where family memory lives</li>
+      </ul>
+      <p class="note">Both have a recommendation below. Neither changes which box you buy.</p>
+    </div>
+  </div>
+
+  <section id="decisions">
+    <div class="seclabel">
+      <div class="num">01</div>
+      <div class="txt">
+        <h2>Decisions</h2>
+        <p>Five are settled. Two are proposed and need a call before Phase 4.</p>
+      </div>
+    </div>
+
+    <div class="dec">
+      <div class="tag">D1</div>
+      <div class="body">
+        <h3>Dedicated box, not the gaming PC<span class="status s-set">Settled</span></h3>
+        <p class="verdict">Run the agent on a separate always-on host.</p>
+        <p>The gaming PC runs Windows, WSL, Steam, and a heavily modded Skyrim install that pulls third-party binaries. That is a real attack surface. It is not one to put family data behind. The second benefit is uptime. Services stop going down for game-driver reboots.</p>
+        <p>The separation is worth exactly what the secrets hygiene is worth. A mini PC with sloppy token handling is no safer than the gaming PC. <span class="id">D7</span> and the credential rules in Phase 4 are where this decision either pays off or does not.</p>
+      </div>
+    </div>
+
+    <div class="dec">
+      <div class="tag">D2</div>
+      <div class="body">
+        <h3>New mini PC, not the old 2080 tower<span class="status s-set">Settled</span></h3>
+        <p class="verdict">Buy a mini PC. Do not repurpose the 2080 machine as the server.</p>
+        <p>Power is the argument, and the arithmetic holds up.</p>
+        <div class="calc">
+          <span class="lbl">Cost of running the tower instead</span>
+          <div class="calcrow"><span>Tower idle draw</span><span>60 to 100 W</span></div>
+          <div class="calcrow"><span>Mini PC idle draw</span><span>6 to 10 W</span></div>
+          <div class="calcrow"><span>Difference, at the midpoint</span><span>74 W</span></div>
+          <div class="calcrow"><span>Hours per year</span><span>8,760</span></div>
+          <div class="calcrow"><span>Extra energy per year</span><span>648 kWh</span></div>
+          <div class="calcrow"><span>Avista residential rate, approximate</span><span>$0.105 / kWh</span></div>
+          <div class="calctotal"><span>Extra cost per year</span><span>about $68</span></div>
+          <div class="calctotal calcsub"><span>Payback on a $200 mini PC</span><span>about 2.9 years</span></div>
+        </div>
+        <p>Verify the rate on a current Avista bill before quoting it to anyone. The conclusion survives a wide margin of error either way.</p>
+        <p>Power is not even the strongest reason. An aging PSU running at 24-hour duty is the most likely failure point in the whole plan, and it fails at 3 a.m. with the family calendar on it. Pulling the 2080 saves only about $20 a year and removes the single reason to prefer the tower, which is local inference.</p>
+        <div class="rejects">
+          <h5>Rejected alternatives</h5>
+          <p><b>Mac mini.</b> The base M6 is $899 for 16 GB and 256 GB after two memory-shortage price rises from $599. Its advantage is unified memory for local inference, which is not a requirement. Docker on macOS also runs inside a Linux VM, so you pay overhead on a machine you cannot upgrade.</p>
+          <p><b>DGX Spark, $4,699.</b> 273 GB/s of memory bandwidth makes it slow on dense models. It is a CUDA development workstation, not an appliance. It buys nothing the agent needs.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="dec">
+      <div class="tag">D3</div>
+      <div class="body">
+        <h3>Native Linux, not WSL<span class="status s-set">Settled</span></h3>
+        <p class="verdict">Ubuntu Server 24.04 LTS or Debian, headless, on bare metal.</p>
+        <p>WSL assumes a logged-in Windows session. It inherits Windows Update reboots, NAT'd inbound networking, and the full attack surface of a consumer OS. Running WSL on the main PC is a compromise forced by that machine being a gaming box. The server has no such constraint, so it should not carry the compromise.</p>
+      </div>
+    </div>
+
+    <div class="dec">
+      <div class="tag">D4</div>
+      <div class="body">
+        <h3>Buy complete, not barebone<span class="status s-set">Settled</span></h3>
+        <p class="verdict">Buy a mini PC that ships with RAM and SSD installed. 16 GB minimum.</p>
+        <p>DDR5 and NVMe roughly tripled to quadrupled through 2026 as wafer capacity moved to AI HBM. A populated box now costs less than the box plus the memory bought separately. No relief is expected before late 2027, so waiting is not a strategy.</p>
+        <p>Prefer socketed SO-DIMM over soldered RAM. It keeps expansion open, and 16 GB is the floor rather than the target. The stack in <span class="id">D6</span> sits near 3 GB resident, so 16 GB leaves room to add a service without a second purchase in a market where memory is the expensive part.</p>
+      </div>
+    </div>
+
+    <div class="dec">
+      <div class="tag">D5</div>
+      <div class="body">
+        <h3>Tailscale only, no port forwards<span class="status s-set">Settled</span></h3>
+        <p class="verdict">Both phones reach the agent over Tailscale. No public ingress and no internet-facing reverse proxy.</p>
+        <p>Tailscale is already in use and already works. Write the ACLs so the phones reach the agent interface and the server cannot open connections back. Put the interface behind a MagicDNS name so it reads as an ordinary URL rather than an IP and a port. Phase 3 has the ACL and the exact command.</p>
+        <p>This decision also makes the move cheaper. There are no port forwards to recreate, so the new house's ISP and router do not matter. See <a href="#move">Relocation</a>.</p>
+      </div>
+    </div>
+
+    <div class="dec">
+      <div class="tag">D6</div>
+      <div class="body">
+        <h3>What the agent stack is<span class="status s-prop">Proposed</span></h3>
+        <p class="verdict">Run a ready-made chat interface for the asking, and a small scheduled worker for the doing. Share one memory store between them.</p>
+        <p>Full reasoning in <a href="#stack">The agent stack</a>. It does not block the hardware order.</p>
+      </div>
+    </div>
+
+    <div class="dec">
+      <div class="tag">D7</div>
+      <div class="body">
+        <h3>Where family memory lives<span class="status s-prop">Proposed</span></h3>
+        <p class="verdict">Keep the server authoritative. Back it up encrypted to Backblaze B2. Drop GitHub from the family-data path.</p>
+        <p>Full reasoning in <a href="#memory">Where memory lives</a>. This is the item flagged for separate discussion, worked through.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="stack">
+    <div class="seclabel">
+      <div class="num">02</div>
+      <div class="txt">
+        <h2>The agent stack</h2>
+        <p>Undecided in the source document, and the reason Phase 4 is a single line. Here is the shape I would build.</p>
+      </div>
+    </div>
+
+    <p>A chief of staff does two different jobs, and most stacks only do one.</p>
+    <p><strong>Asking.</strong> Someone opens a URL and asks a question. This needs a chat interface, conversation history, and a phone-friendly layout.</p>
+    <p><strong>Doing.</strong> Nobody asks. The agent sweeps the calendar at 6 a.m., finds the conflict, and says so. It notices the bill date. It writes the weekly digest. This needs a scheduler and tool access. It needs no interface at all.</p>
+    <p>A chat interface alone gives you the Claude app with extra steps. A scheduled script alone gives you cron with a large API bill. The value sits in both halves sharing one memory store, so the thing you told it on Tuesday shows up in Saturday's digest.</p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Option</th><th>What it is</th><th>Time to working</th><th>Control</th><th>Covers</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Off-the-shelf chat</td>
+            <td>LibreChat or Open WebUI pointed at the Claude API. LibreChat speaks MCP for tools.</td>
+            <td class="num">Hours</td><td>Low</td><td>Asking only</td>
+          </tr>
+          <tr>
+            <td>Agent SDK service</td>
+            <td>Your own Python or TypeScript service, your tools, your interface.</td>
+            <td class="num">Weeks</td><td>Full</td><td>Both, once written</td>
+          </tr>
+          <tr>
+            <td>Headless Claude Code</td>
+            <td>Claude Code in a container, driven over a thin API.</td>
+            <td class="num">Days</td><td>Medium</td><td>Doing well, asking awkwardly</td>
+          </tr>
+          <tr class="hi">
+            <td>Split stack</td>
+            <td>Chat interface for asking. Scheduled worker for doing. One store under both.</td>
+            <td class="num">Days</td><td>Medium-high</td><td>Both</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tcap">Time to working assumes evenings, not full days.</p>
+
+    <div class="pick">
+      <span class="lbl">Recommendation</span>
+      <p>Build the split stack. You get a family-usable surface in a weekend, so the thing exists and gets used instead of staying a plan. The proactive half is a few hundred lines and needs no interface. Either half can be replaced without touching the other. And because neither half owns the data, <span class="id">D7</span> stays a free choice rather than a rewrite.</p>
+    </div>
+
+    <h3>What that means in the compose file</h3>
+    <div class="dl">
+      <div><dt>chat</dt><dd><b>LibreChat.</b> Bound to <code>127.0.0.1</code> only. Published to the tailnet by <code>tailscale serve</code>, never by a Docker port on <code>0.0.0.0</code>.</dd></div>
+      <div><dt>mongo</dt><dd>LibreChat's own store. This holds conversations, not family memory. Do not conflate them.</dd></div>
+      <div><dt>postgres</dt><dd><b>Family memory, authoritative.</b> Add pgvector if the agent needs semantic recall over notes. This is the thing you back up.</dd></div>
+      <div><dt>worker</dt><dd><b>The proactive half.</b> Python with the Claude Agent SDK, woken by a systemd timer. Reads and writes postgres. Sends its output to the chat interface or to a push channel.</dd></div>
+      <div><dt>mcp-*</dt><dd>One tool server per capability: calendar, files, memory. Each gets its own scoped credential, so a compromise of one does not hand over the rest.</dd></div>
+    </div>
+
+    <p>That is roughly 2 to 3 GB resident on a 16 GB box. Comfortable. Nothing here runs a model locally, so every heavy operation is an outbound HTTPS call and an N150 is not the bottleneck. The Claude API round trip is.</p>
+
+    <div class="trap">
+      <span class="lbl">Where the money actually goes</span>
+      <p>Electricity is $6 a year on this box. API usage is the real recurring cost, and a daily digest plus ad-hoc family chat is not free. Create a separate API key for the server and set a spend limit on it, before the first run rather than after the first bill.</p>
+    </div>
+  </section>
+
+  <section id="memory">
+    <div class="seclabel">
+      <div class="num">03</div>
+      <div class="txt">
+        <h2>Where memory lives</h2>
+        <p>You flagged GitHub-authoritative memory for separate discussion. It deserves it, and it has an answer.</p>
+      </div>
+    </div>
+
+    <p>A private GitHub repository is access-controlled. It is not confidential. GitHub holds the keys, can be compelled to produce the contents, and can be breached. "Private" describes who is allowed to read it, not who is able to. Anything the agent writes there sits in plaintext on someone else's disk.</p>
+    <p>That is tolerable for source code. Family memory is a different class of data. Schedules, children's details, medical notes, home address, financial dates. Higher sensitivity than almost any repository you own.</p>
+
+    <h3>The threat that actually gets you</h3>
+    <p>It is not GitHub reading your repository. It is these three, in this order of likelihood.</p>
+    <ul>
+      <li><strong>A leaked token.</strong> The agent holds a credential that reads the whole store. One logged environment variable, one committed <code>.env</code>, one debug endpoint, and the store is readable by whoever found it.</li>
+      <li><strong>Account takeover.</strong> A GitHub account compromise exposes everything at once and leaves no trace on your hardware.</li>
+      <li><strong>Blast radius.</strong> One repository holding everything means one credential is total loss. There is no partial failure.</li>
+    </ul>
+
+    <h3>Four options</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Option</th><th>Plaintext leaves the house</th><th>Version history</th><th>Agent can search it</th><th>Cost</th></tr></thead>
+        <tbody>
+          <tr><td>GitHub authoritative, plaintext</td><td>Yes</td><td>Yes, native</td><td>Yes</td><td>Custody of the data</td></tr>
+          <tr><td>GitHub, client-side encrypted</td><td>No</td><td>Useless diffs</td><td>Only after decrypting locally</td><td>Key management, no grep</td></tr>
+          <tr class="hi"><td>Local authoritative, encrypted offsite backup</td><td>No</td><td>Yes, restic snapshots</td><td>Yes</td><td>About $2 a month</td></tr>
+          <tr><td>Local authoritative, encrypted GitHub mirror</td><td>No</td><td>Yes, twice</td><td>Yes</td><td>One more thing to maintain</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pick">
+      <span class="lbl">Recommendation</span>
+      <p>Take the third. Postgres on the server is authoritative, restic to Backblaze B2 is the offsite copy, and GitHub leaves the family-data path entirely.</p>
+      <p>The reason is that GitHub was chosen for two things you already have. It gave you reach from anywhere, and Tailscale gives you that. It gave you version history, and restic snapshots give you that. So GitHub buys convenience you have already bought once, and charges plaintext custody for it. Keep a fine-grained GitHub token only if the agent works on code, which is a different job with different data.</p>
+    </div>
+
+    <h3>Classify the data whichever option you pick</h3>
+    <p>Write this rule once. Put it in the agent's system prompt, and enforce it in the write path so it does not depend on a model following instructions.</p>
+    <div class="dl">
+      <div><dt>Never stored</dt><dd>Passwords, account numbers, card numbers, SSNs, API keys. Not in memory, not in a note, not "temporarily". The agent should refuse and say why.</dd></div>
+      <div><dt>Local only</dt><dd>Medical detail, children's school and schedule specifics, home address, financial detail. Stays on the server and in the encrypted backup. Never in a plaintext remote store.</dd></div>
+      <div><dt>Freely stored</dt><dd>Reminders, shopping lists, general notes, anything that identifies nobody.</dd></div>
+    </div>
+    <p class="note">Tag data when it arrives, not when it leaves. By export time nothing remembers what a row was, and the classifier has to guess.</p>
+  </section>
+
+  <section id="hardware">
+    <div class="seclabel">
+      <div class="num">04</div>
+      <div class="txt">
+        <h2>Hardware</h2>
+        <p>Candidates carried from the research. Verify every price at order time.</p>
+      </div>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Option</th><th>Price</th><th>Idle</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr class="hi"><td>Beelink EQ14 (N150)</td><td class="num">$190&ndash;220</td><td class="num">~6 W</td><td>Dual 2.5GbE. Default pick.</td></tr>
+          <tr><td>Beelink EQ12 (N100)</td><td class="num">~$165</td><td class="num">~7 W</td><td>16 GB, socketed SO-DIMMs.</td></tr>
+          <tr><td>GMKtec NucBox G3 / G5</td><td class="num">$130&ndash;250</td><td class="num">6&ndash;10 W</td><td>Budget tier. Check the BIOS before committing.</td></tr>
+          <tr><td>Used Lenovo M720q / OptiPlex 7060 Micro</td><td class="num">$150&ndash;220</td><td class="num">15&ndash;20 W</td><td>6-core i5-8500T. More container headroom, triple the idle draw.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tcap">Prices are as recorded during the research conversation. Memory and NAND moved fast through 2026, so treat these as a shortlist rather than a quote.</p>
+
+    <h3>Check before you click buy</h3>
+    <div class="dl">
+      <div><dt>Memory</dt><dd>16 GB installed, and <b>socketed SO-DIMM</b> rather than soldered. Product photos of the open case usually settle this faster than the spec sheet.</dd></div>
+      <div><dt>Storage</dt><dd>One <b>M.2 2280 NVMe slot</b>, ideally a second slot or a 2.5" SATA bay. This is where <span class="id">O1</span> lands.</dd></div>
+      <div><dt>Power behavior</dt><dd><b>The BIOS must offer "power on after AC loss".</b> Without it the box stays dark after every outage until someone walks over and presses the button, which defeats the whole point of always-on. Budget boards sometimes omit it. Check the manual, not the listing.</dd></div>
+      <div><dt>Network</dt><dd>2.5GbE is nice. 1GbE is fine. The bottleneck is the WAN link and the API round trip, not the LAN.</dd></div>
+      <div><dt>Warranty</dt><dd>This box runs unattended for years. A vendor with a returns process is worth $20 over one without.</dd></div>
+    </div>
+  </section>
+
+  <section id="open">
+    <div class="seclabel">
+      <div class="num">05</div>
+      <div class="txt">
+        <h2>Open items</h2>
+        <p>Identifiers stay stable even after an item resolves, so earlier references keep working.</p>
+      </div>
+    </div>
+
+    <div class="dec">
+      <div class="tag">O1</div>
+      <div class="body">
+        <h3>Does the tower hold a transferable NVMe drive?<span class="status s-open">Blocks the order</span></h3>
+        <p>If yes, it moves to most mini PCs and saves several hundred dollars at current NAND prices. Three things have to be true, and one command answers the first two.</p>
+        <pre><code>lsblk -o NAME,SIZE,TRAN,ROTA,MODEL
+sudo smartctl -a /dev/nvme0n1 | grep -Ei 'percentage used|power on hours|media errors'</code></pre>
+        <p><code>TRAN</code> reads <code>nvme</code> or <code>sata</code>. An M.2 stick that reports <code>sata</code> is M.2 SATA, and it will not work in an NVMe-only slot. Then confirm the physical length is 2280, which is 22 mm wide by 80 mm long. Measure it if the label does not say.</p>
+        <div class="trap">
+          <span class="lbl">Do not skip the wear check</span>
+          <p>Percentage Used above roughly 10% on a drive you are about to run at 24-hour duty as the family data store is a false economy. Buy new. The saving is not worth restoring from backup in a year.</p>
+        </div>
+        <p>If the tower has only 2.5" SATA SSDs, confirm the mini PC you pick has a SATA bay before ordering.</p>
+      </div>
+    </div>
+
+    <div class="dec">
+      <div class="tag">O2</div>
+      <div class="body">
+        <h3>Does the RAM transfer?<span class="status s-no">Resolved: no</span></h3>
+        <p>No. The tower uses full-size DDR4 DIMMs and mini PCs take SO-DIMMs. They are not compatible, and no adapter is worth using. Budget for memory as a new cost, which is the whole reason <span class="id">D4</span> says buy the box populated.</p>
+      </div>
+    </div>
+
+    <div class="dec">
+      <div class="tag">O3</div>
+      <div class="body">
+        <h3>Does the 2080 box stay alive as a second node?<span class="status s-open">Decide later</span></h3>
+        <p>Defer this for one month after the agent is running. The question is whether local inference turns out to be a real requirement or a thing you assumed you wanted. A month of actual use answers it, and no answer before then is better than a guess.</p>
+        <p>If you keep it: replace the PSU first, around $80, because it is the most likely failure point at 24-hour duty. If you do not: it costs about $60 a year to leave powered on for a capability you are not using.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="runbook">
+    <div class="seclabel">
+      <div class="num">06</div>
+      <div class="txt">
+        <h2>Runbook</h2>
+        <p>Work top to bottom. Ticks save to the page, so you can start on a phone at the tower and finish at the desk.</p>
+      </div>
+    </div>
+
+    <div class="phase"><span class="pn">PHASE 0</span><h3>Decide the two open designs</h3></div>
+    <p class="phasesub">Does not block the order. Does block Phase 4, and both take an evening of thinking rather than any work.</p>
+    <ul class="steps" data-list="p0">
+      <li><label><input type="checkbox" data-k="p0a"><span class="sx"><b>Settle <span class="id">D6</span>, the agent stack.</b><i>Read the split-stack argument. Accept it or pick another option, then write the compose skeleton before any hardware arrives.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p0b"><span class="sx"><b>Settle <span class="id">D7</span>, where memory lives.</b><i>The recommendation drops GitHub from the data path. If you keep GitHub, write the classification rule first, not after.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p0c"><span class="sx"><b>Write the data classification rule.</b><i>Three tiers, one paragraph. It goes in the system prompt and in the write path. Required either way.</i></span></label></li>
+    </ul>
+
+    <div class="phase"><span class="pn">PHASE 1</span><h3>Data migration</h3></div>
+    <p class="phasesub">Do this first. The install wipes disks, and this is the only step in the plan that cannot be undone.</p>
+
+    <ul class="steps" data-list="p1">
+      <li><label><input type="checkbox" data-k="p1a"><span class="sx"><b>Inventory the source before anything moves.</b><i>Counts and total size, written down. You cannot verify a copy against a number you never took.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p1b"><span class="sx"><b>Copy photos and personal data to the current PC.</b><i>Copy two, of three.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p1c"><span class="sx"><b>Verify the copy by opening files.</b><i>Check counts and total size against the inventory. Do not trust a progress bar.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p1d"><span class="sx"><b>Establish the third copy offsite.</b><i>Encrypted restic to Backblaze B2. Two copies in one house is one flood, fire, or theft away from zero.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p1e"><span class="sx"><b>Restore from the offsite copy and diff it.</b><i>Not a check run. An actual restore to a scratch directory, compared file by file.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p1f"><span class="sx"><b>Store the restic password somewhere that is not this machine.</b><i>Password manager and a printed copy. Lose it and the backup is noise.</i></span></label></li>
+    </ul>
+
+    <span class="cfile">inventory, then back up</span>
+<pre><code>find /path/to/data -type f | wc -l
+du -sh /path/to/data
+
+export RESTIC_REPOSITORY=b2:your-bucket-name:server
+export RESTIC_PASSWORD_FILE=/root/.restic-pass    # chmod 600
+export B2_ACCOUNT_ID=...  B2_ACCOUNT_KEY=...
+
+restic init
+restic backup /path/to/data
+restic check --read-data-subset=10%</code></pre>
+
+    <span class="cfile">the test that actually matters</span>
+<pre><code>restic restore latest --target /tmp/restore-test
+diff -r /path/to/data /tmp/restore-test &amp;&amp; echo "RESTORE VERIFIED"</code></pre>
+
+    <div class="gate">
+      <span class="lbl">Stop. Do not pass this line.</span>
+      <p>Do not wipe the tower until <code>diff -r</code> returns clean and three copies exist. An untested backup is not a backup, it is a belief about a backup.</p>
+      <p>Everything after this point is recoverable. This step is not.</p>
+    </div>
+
+    <div class="phase"><span class="pn">PHASE 2</span><h3>Hardware</h3></div>
+    <p class="phasesub">Order once <span class="id">O1</span> has an answer.</p>
+    <ul class="steps" data-list="p2">
+      <li><label><input type="checkbox" data-k="p2a"><span class="sx"><b>Resolve <span class="id">O1</span> on the tower while it still boots.</b><i>Run the lsblk and smartctl checks above. Do it before Phase 1 wipes anything.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p2b"><span class="sx"><b>Order the mini PC.</b><i>Against the buy checklist, including the AC-loss BIOS setting.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p2c"><span class="sx"><b>Transfer the NVMe if <span class="id">O1</span> resolved yes.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="p2d"><span class="sx"><b>Set "power on after AC loss" in the BIOS.</b><i>First thing, before the OS install. Easy to forget and invisible until the first outage.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p2e"><span class="sx"><b>If keeping the tower for <span class="id">O3</span>: clean it, replace the PSU, check SMART on every drive.</b></span></label></li>
+    </ul>
+
+    <div class="phase"><span class="pn">PHASE 3</span><h3>Base OS and network</h3></div>
+    <p class="phasesub">The order of these steps matters. Do not close a door before you have confirmed the other one opens.</p>
+
+    <ul class="steps" data-list="p3">
+      <li><label><input type="checkbox" data-k="p3a"><span class="sx"><b>Install Ubuntu Server 24.04 LTS, minimized, no desktop.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="p3b"><span class="sx"><b>Create your user, install your SSH key, disable password login.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="p3c"><span class="sx"><b>Enable unattended-upgrades, with an automatic reboot window.</b><i>A headless box that never reboots runs a known-vulnerable kernel for months.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p3d"><span class="sx"><b>Install Tailscale and join the tailnet.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="p3e"><span class="sx"><b>Enroll both phones and tag them.</b><i>Your wife gets her own Tailscale login, not a shared account. Access that depends on you is not access.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p3f"><span class="sx"><b>Confirm SSH over the tailnet works from a phone, before locking down the firewall.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="p3g"><span class="sx"><b>Write the ACLs and apply them.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="p3h"><span class="sx"><b>Close the firewall to everything except the tailnet.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="p3i"><span class="sx"><b>Install Docker. Bind every published port to 127.0.0.1.</b></span></label></li>
+    </ul>
+
+    <h4>Unattended upgrades</h4>
+    <span class="cfile">/etc/apt/apt.conf.d/52unattended-upgrades-local</span>
+<pre><code>Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "04:00";</code></pre>
+    <p>Turn the reboot on. The usual objection is uptime, and uptime is not a virtue on a box whose job is to be current. 4 a.m. costs the family nothing.</p>
+
+    <h4>Firewall</h4>
+<pre><code>sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow in on tailscale0
+sudo ufw allow 41641/udp          # tailscale direct connections
+sudo ufw enable</code></pre>
+
+    <h4>Tailscale ACLs</h4>
+    <p>Your requirement was that phones reach the interface and the server cannot initiate back. Tailscale ACLs gate who opens a connection, so that requirement is expressible exactly.</p>
+    <span class="cfile">tailnet policy file, kept in version control</span>
+<pre><code>{
+  "tagOwners": {
+    "tag:server": ["autogroup:owner"],
+    "tag:family": ["autogroup:owner"]
+  },
+  "acls": [
+    { "action": "accept",
+      "src":    ["tag:family"],
+      "dst":    ["tag:server:443"] },
+
+    { "action": "accept",
+      "src":    ["autogroup:owner"],
+      "dst":    ["tag:server:22,443"] }
+  ],
+  "ssh": [
+    { "action": "accept",
+      "src":    ["autogroup:owner"],
+      "dst":    ["tag:server"],
+      "users":  ["autogroup:nonroot"] }
+  ]
+}</code></pre>
+    <p>No rule names <code>tag:server</code> as a source, so the server cannot open a connection to anything on the tailnet. The requirement is met by an absence, which is the part worth remembering when you edit this file later.</p>
+
+    <h4>A real URL, not an IP and a port</h4>
+<pre><code>sudo tailscale serve --bg --https=443 http://127.0.0.1:3080</code></pre>
+    <p>That gives you <code>https://server.your-tailnet.ts.net</code> with a valid certificate, no port in the URL, and nothing published to the internet.</p>
+
+    <div class="gate">
+      <span class="lbl">Never run this command</span>
+      <p><code>tailscale funnel</code> looks like <code>tailscale serve</code> and does the opposite. It publishes the service to the public internet, which is precisely what <span class="id">D5</span> exists to prevent. The flag difference is one word.</p>
+    </div>
+
+    <h4>Docker, and two traps</h4>
+    <div class="trap">
+      <span class="lbl">The docker group is root</span>
+      <p>Adding your user to the <code>docker</code> group grants root-equivalent access to the host. It is a convenience, not a hardening step, and it is often mistaken for one. Either run rootless Docker, or keep Docker root-owned and use <code>sudo docker</code>.</p>
+    </div>
+    <div class="trap">
+      <span class="lbl">Docker writes its own firewall rules</span>
+      <p>A published port written as <code>3080:3080</code> gets an iptables rule that bypasses UFW and exposes the service on every interface, including the LAN. UFW will still report the port as blocked. Always write <code>127.0.0.1:3080:3080</code>, and let <code>tailscale serve</code> be the only thing that reaches it.</p>
+    </div>
+
+    <span class="cfile">container hardening, per service</span>
+<pre><code>services:
+  chat:
+    user: "10001:10001"
+    read_only: true
+    tmpfs: [ /tmp ]
+    cap_drop: [ ALL ]
+    security_opt: [ "no-new-privileges:true" ]
+    ports: [ "127.0.0.1:3080:3080" ]
+    env_file: /etc/agent/chat.env      # root:root, chmod 600</code></pre>
+
+    <div class="phase"><span class="pn">PHASE 4</span><h3>Services, credentials, backups</h3></div>
+    <p class="phasesub">Where <span class="id">D1</span> either pays off or does not. The box separation is worth what the secrets hygiene is worth.</p>
+
+    <ul class="steps" data-list="p4">
+      <li><label><input type="checkbox" data-k="p4a"><span class="sx"><b>Deploy the agent stack via compose.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="p4b"><span class="sx"><b>Create a separate Anthropic API key for the server, and set a spend limit on it.</b><i>Separate so you can revoke it without touching anything else. Limited so a loop costs you an evening, not a month.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p4c"><span class="sx"><b>Scope every other credential to one thing.</b><i>If you keep GitHub, a fine-grained token limited to the single repo. Never the general-purpose PAT. Same discipline for every key.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p4d"><span class="sx"><b>Put secrets in root-owned env files at 0600, outside any git repository.</b><i>Not in compose.yml. Confirm with <code>git check-ignore -v .env</code> before the first commit.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p4e"><span class="sx"><b>Restore family data to the server as the authoritative store.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="p4f"><span class="sx"><b>Schedule encrypted restic backups on a systemd timer.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="p4g"><span class="sx"><b>Dump Postgres to a file first, then back up the file.</b><i>Never point restic at a live database directory. The snapshot restores as a corrupt database and you find out during the outage.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p4h"><span class="sx"><b>Test a restore from the new backup.</b><i>Second time you have done this. It stays worth doing.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p4i"><span class="sx"><b>Assign the MagicDNS name and verify from both phones, off home wifi.</b><i>Cellular data, standing outside. Not the same wifi with a different SSID.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p4j"><span class="sx"><b>Put the monthly restore test in the calendar as a recurring event.</b><i>A good first job for the agent is reminding you about it.</i></span></label></li>
+    </ul>
+
+    <span class="cfile">/etc/systemd/system/agent-backup.timer</span>
+<pre><code>[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true</code></pre>
+    <p><code>Persistent=true</code> is the reason to use a timer rather than cron. A run missed while the box was down catches up on the next boot instead of vanishing.</p>
+
+    <span class="cfile">the backup itself</span>
+<pre><code>docker compose exec -T postgres pg_dump -U agent -Fc agent &gt; /var/backups/agent.dump
+restic backup /var/backups /etc/agent
+restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune</code></pre>
+
+    <div class="phase"><span class="pn">PHASE 5</span><h3>Handoff</h3></div>
+    <p class="phasesub">The system is not finished when it works. It is finished when it works without you.</p>
+    <ul class="steps" data-list="p5">
+      <li><label><input type="checkbox" data-k="p5a"><span class="sx"><b>Write the one-page card.</b><i>What the URL is. What "it stopped responding" looks like. The one command that restarts it. Who to ask. Where the backup lives and what the restic password unlocks.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p5b"><span class="sx"><b>Walk your wife through the card once, out loud, with the phone in hand.</b><i>A card nobody has read is a card nobody can use.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p5c"><span class="sx"><b>Confirm her access does not depend on your account.</b><i>Her own Tailscale identity, her own login to the interface.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="p5d"><span class="sx"><b>Store the restic password where she can reach it.</b><i>If the backup only opens for you, it does not protect the family. It protects you.</i></span></label></li>
+    </ul>
+  </section>
+
+  <section id="done">
+    <div class="seclabel">
+      <div class="num">07</div>
+      <div class="txt">
+        <h2>When it is actually done</h2>
+        <p>Six statements. All of them true, tested rather than assumed.</p>
+      </div>
+    </div>
+    <ul class="steps" data-list="ac">
+      <li><label><input type="checkbox" data-k="ac1"><span class="sx"><b>Both phones open the agent at an HTTPS name, on cellular, with no prompt beyond Tailscale.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="ac2"><span class="sx"><b>Pulling the power and plugging it back in returns the service without anyone touching the box.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="ac3"><span class="sx"><b>A restore from the offsite backup produced a working database, and you watched it happen.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="ac4"><span class="sx"><b>An external port scan of the home IP shows nothing new.</b></span></label></li>
+      <li><label><input type="checkbox" data-k="ac5"><span class="sx"><b>The agent did something useful nobody asked it to do.</b><i>Otherwise it is a chat window, and you already had one.</i></span></label></li>
+      <li><label><input type="checkbox" data-k="ac6"><span class="sx"><b>Your wife fixed something using the card, without calling you.</b></span></label></li>
+    </ul>
+    <p class="syncnote" id="syncnote">Progress saves to this page.</p>
+  </section>
+
+  <section id="costs">
+    <div class="seclabel">
+      <div class="num">08</div>
+      <div class="txt">
+        <h2>Costs</h2>
+        <p>One-time spend is small and known. Recurring spend has one unknown, and it is not the electricity.</p>
+      </div>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Item</th><th>When</th><th>Amount</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr><td>Mini PC, populated</td><td>Once</td><td class="num">$190&ndash;220</td><td>Default pick, 16 GB</td></tr>
+          <tr><td>NVMe drive</td><td>Once</td><td class="num">$0&ndash;180</td><td>Zero if <span class="id">O1</span> resolves yes</td></tr>
+          <tr><td>Tower PSU</td><td>Once</td><td class="num">$80</td><td>Only if <span class="id">O3</span> keeps it alive</td></tr>
+          <tr><td>Electricity</td><td>Yearly</td><td class="num">~$6</td><td>6 W continuous at $0.105/kWh</td></tr>
+          <tr><td>Backblaze B2</td><td>Monthly</td><td class="num">~$2</td><td>Scales with what you store</td></tr>
+          <tr class="hi"><td>Claude API</td><td>Monthly</td><td class="num">Capped by you</td><td>The line item to watch. Set the limit before the first run.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tcap">The tower kept alive for <span class="id">O3</span> adds about $60 a year in power on top of the PSU.</p>
+  </section>
+
+  <section id="deferred">
+    <div class="seclabel">
+      <div class="num">09</div>
+      <div class="txt">
+        <h2>Deferred, deliberately</h2>
+        <p>Each of these has a reason and a trigger to revisit. None is an oversight.</p>
+      </div>
+    </div>
+    <div class="dl">
+      <div><dt>Plex</dt><dd>Nice to have, not required. Storage is what blows the budget. NAS drives rose about 46% between September 2025 and January 2026, and the 8 TB and 16 TB bands carry the worst per-terabyte pricing. <b>Revisit after the move.</b></dd></div>
+      <div><dt>Local inference</dt><dd>The mini PC cannot do it, and nothing in the agent design needs it. <b>Revisit only if a real requirement shows up after a month of running the agent</b>, which is the same trigger as <span class="id">O3</span>.</dd></div>
+      <div><dt>Full-disk encryption on root</dt><dd>On an always-on headless box it defends against physical theft only. It also forces either a passphrase at every boot, which breaks unattended restart, or TPM auto-unlock, which weakens the protection it was bought for. <b>Encrypt the backup target instead</b>, which Phase 1 already does.</dd></div>
+    </div>
+  </section>
+
+  <section id="move">
+    <div class="seclabel">
+      <div class="num">10</div>
+      <div class="txt">
+        <h2>Relocation constraint</h2>
+        <p>The Seattle and Eastside move is pending, and it shapes what you are allowed to build.</p>
+      </div>
+    </div>
+    <p>Everything above fits in a backpack. Do not add drive bays or rack hardware that has to be disassembled and re-racked at the other end.</p>
+    <p><span class="id">D5</span> pays off here in a way that is easy to miss. There are no port forwards, so nothing is tied to the current router, the current ISP, or the current public IP. The box comes up on the new network and the phones find it. Keep the ACL policy file in version control and the network survives the move as configuration rather than as something you have to remember.</p>
+    <p>One thing does need doing on arrival. Re-verify the AC-loss BIOS setting after the move, because a box that travelled and got plugged into a new outlet is exactly when you find out it was never set.</p>
+  </section>
+
+  <div class="foot">
+    <b>Household Agent Server</b> &nbsp;/&nbsp; decision record and runbook &nbsp;/&nbsp; revised 8 September 2026<br>
+    Identifiers <b>D1&ndash;D7</b> and <b>O1&ndash;O3</b> are stable. Reuse them when you revise, and never renumber.
+  </div>
+</main>
+</div>
+
+<!-- ==================== FAMILY VIEW ==================== -->
+<div class="shell" id="view-fam" hidden>
+<main class="fam">
+  <header class="mast">
+    <p class="kicker">The short version</p>
+    <h1>A small computer that keeps track of the family</h1>
+    <p class="standfirst">I want to put a device about the size of a paperback in the office. It runs an assistant that knows our schedule, our lists, and our notes, and it tells us what we need to know before we have to ask.</p>
+  </header>
+
+  <section id="f-what">
+    <h2>What it actually is</h2>
+    <p>A small, quiet computer that stays on all the time. It uses about as much electricity as a phone charger. It has no screen, no camera, and no microphone. It sits on a shelf and you never touch it.</p>
+    <p>What you touch is a web page on your phone. You open it like any other app, type a question, and get an answer. It is Claude, the same assistant I already use, except this one remembers our family and can do things on its own.</p>
+
+    <p class="eyebrow">A message it would send on its own</p>
+    <div class="phone">
+      <div class="phonebar"><span class="dot"></span><span>Household assistant</span></div>
+      <div class="bubble">
+        <b>Good morning. Tuesday the 15th.</b>
+        <ul>
+          <li>You have two things booked at 3:30. One of them needs to move.</li>
+          <li>Trash goes out tonight.</li>
+          <li>The car registration expires Friday. It takes about ten minutes online.</li>
+          <li>Three things are still on the shopping list from the weekend.</li>
+          <li>Nothing else needs you today.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="mockcap">Example of the daily message. Not real data.</p>
+  </section>
+
+  <section id="f-use">
+    <div class="secrule"></div>
+    <h2>How you would use it</h2>
+    <p>Two ways, and the second is the one that matters.</p>
+
+    <p class="eyebrow">You ask it things</p>
+    <div class="qa">
+      <div>
+        <p class="q">When is the dentist?</p>
+        <p class="a">Thursday the 24th at 3:40. It is on your calendar, not mine.</p>
+      </div>
+      <div>
+        <p class="q">Add dog food and coffee to the list.</p>
+        <p class="a">Added. The list has five things on it now.</p>
+      </div>
+      <div>
+        <p class="q">What is happening this weekend?</p>
+        <p class="a">Saturday is open until 4. Sunday you said you wanted to leave free, so I have kept it clear.</p>
+      </div>
+      <div>
+        <p class="q">Remind me to call the insurance people when they open.</p>
+        <p class="a">I will tell you at 8 tomorrow morning.</p>
+      </div>
+    </div>
+
+    <p class="eyebrow" style="margin-top:34px">It tells you things you did not ask</p>
+    <p>This is the part a phone app cannot do. Every morning it looks at the week and sends one short message. It notices when two things are booked at the same time. It notices a renewal date coming up. On Sunday evening it sends a summary of the week ahead.</p>
+    <p>You do not have to remember to check anything. That is the whole idea.</p>
+  </section>
+
+  <section id="f-value">
+    <div class="secrule"></div>
+    <h2>What I think it gets us</h2>
+    <div class="vgrid">
+      <div class="vcell">
+        <h4>One place for the boring stuff</h4>
+        <p>Renewals, appointments, lists, who is picking up what. Right now that lives in two heads, three apps, and a text thread. This gives it one home that either of us can ask.</p>
+      </div>
+      <div class="vcell">
+        <h4>Fewer dropped balls</h4>
+        <p>The failures that cost us are the ones nobody was tracking. A registration that lapsed. A double booking found at 3:25. Something checking every morning catches those.</p>
+      </div>
+      <div class="vcell">
+        <h4>Less of it landing on one of us</h4>
+        <p>Keeping the household schedule in your head is real work, and it is invisible work. Handing the tracking to something else spreads it out.</p>
+      </div>
+      <div class="vcell">
+        <h4>It survives the move</h4>
+        <p>It fits in a backpack and needs no setup at the other end. Whatever we teach it here comes with us.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="f-privacy">
+    <div class="secrule"></div>
+    <h2>What happens to our information</h2>
+    <p>This is the reason I want a box in the house instead of just using an app, so it is worth being precise about.</p>
+    <p><strong>What it stores stays here.</strong> Our schedule, lists, and notes live on that computer, in our house. No company keeps a readable copy. The backup is encrypted before it leaves, so the backup company stores something they cannot open.</p>
+    <p><strong>What it sends out.</strong> To answer a question, it sends that question to Anthropic, the company that makes Claude. That is how the intelligence works, and I do not want to pretend otherwise. It sends the question, not our whole file.</p>
+    <p><strong>What it never records.</strong> No passwords, no account numbers, no card numbers. I write that rule into the system and it refuses. Medical details and anything about the kids stay on our machine and never go into any outside service.</p>
+    <p><strong>What it cannot do.</strong> It has no microphone and no camera. It is not listening in the house. It only knows what we type into it.</p>
+    <p><strong>Nothing is open to the internet.</strong> Only our phones can reach it, through a private connection. There is no website anyone else can find.</p>
+  </section>
+
+  <section id="f-cost">
+    <div class="secrule"></div>
+    <h2>What it costs</h2>
+    <div class="money">
+      <div class="moneyhead">To start</div>
+      <div class="moneyrow">
+        <span class="lft"><b>The computer</b><i>Small, new, comes with everything installed</i></span>
+        <span class="amt">$190&ndash;220</span>
+      </div>
+      <div class="moneyrow">
+        <span class="lft"><b>A hard drive</b><i>Free if I can reuse the one in the old tower. I check first.</i></span>
+        <span class="amt">$0&ndash;180</span>
+      </div>
+      <div class="moneyrow tot">
+        <span class="lft"><b>One-time total</b></span>
+        <span class="amt">$190&ndash;400</span>
+      </div>
+    </div>
+
+    <div class="money">
+      <div class="moneyhead">Every month</div>
+      <div class="moneyrow">
+        <span class="lft"><b>Electricity</b><i>About the same as leaving a phone charger plugged in</i></span>
+        <span class="amt">about $0.50</span>
+      </div>
+      <div class="moneyrow">
+        <span class="lft"><b>Encrypted backup</b><i>Offsite copy, in case of fire or theft</i></span>
+        <span class="amt">about $2</span>
+      </div>
+      <div class="moneyrow">
+        <span class="lft"><b>The AI itself</b><i>Charged by usage. I set a hard ceiling before it ever runs, so it cannot spend more than we agree.</i></span>
+        <span class="amt">we set the cap</span>
+      </div>
+    </div>
+    <p class="note" style="font-size:15px;margin-top:16px">The honest version of the last line: I do not know the exact monthly number until we use it for a month. That is why the cap goes on first. Pick a number you are comfortable with and it physically cannot go past it. We look at the real figure after a month and decide whether it earned its keep.</p>
+  </section>
+
+  <section id="f-honest">
+    <div class="secrule"></div>
+    <h2>Things you should know before saying yes</h2>
+    <p>A version of this pitch with no downsides would not be worth trusting. Here are the real ones.</p>
+    <ul class="honest">
+      <li>
+        <b>It will get things wrong.</b>
+        It is an assistant, not an oracle. It will misread something occasionally. Do not let it be the only place a doctor's appointment lives, at least not for a while.
+      </li>
+      <li>
+        <b>It is one more thing that can break.</b>
+        If it goes down, nothing is lost. The calendar and the photos still exist. But there will be evenings where I am fixing it instead of doing something else.
+      </li>
+      <li>
+        <b>The first few weeks will be rough.</b>
+        It will be annoying before it is useful. That is normal, and it is the part where your complaints are the most valuable thing I have.
+      </li>
+      <li>
+        <b>It costs money every month.</b>
+        Small, capped, but not zero. And it is a new recurring line, which is worth saying out loud rather than burying.
+      </li>
+      <li>
+        <b>Your questions go to Anthropic to get answered.</b>
+        They are not stored by them as our family file, but they do leave the house in order to be answered. That is the trade for it being smart.
+      </li>
+      <li class="good">
+        <b>We can stop at any time.</b>
+        Nothing depends on it. If it is annoying in a month, I unplug it and we are exactly where we are today, minus the cost of the box.
+      </li>
+    </ul>
+  </section>
+
+  <section id="f-ask">
+    <div class="secrule"></div>
+    <h2>What I need from you</h2>
+    <ul class="asks">
+      <li>
+        <b>One app install and one login.</b>
+        Tailscale on your phone, so you can reach it from anywhere. It is the private connection. Five minutes, once.
+      </li>
+      <li>
+        <b>Tell me what you actually want it to do.</b>
+        If I build this from my own head I will build the wrong thing. The stuff that annoys you is the stuff worth automating.
+      </li>
+      <li>
+        <b>Use it for two weeks and complain freely.</b>
+        Specifically about what is slow, confusing, or wrong. That feedback is the only way it gets good.
+      </li>
+      <li>
+        <b>Agree on the monthly ceiling.</b>
+        Pick the number. I will set it before it runs once.
+      </li>
+      <li>
+        <b>Read the one-page card when I write it.</b>
+        What to do if it stops working, and where the backup lives. So you are never stuck waiting for me.
+      </li>
+    </ul>
+  </section>
+
+  <section id="f-when">
+    <div class="secrule"></div>
+    <h2>How this goes</h2>
+    <ul class="tl">
+      <li><span class="when">Before anything else</span><b>Get the old photos safe</b>Three copies, one of them off-site and encrypted, tested by actually restoring it. This happens whether or not we do the rest of it.</li>
+      <li><span class="when">Then</span><b>Order the box</b>One purchase. It arrives in a week.</li>
+      <li><span class="when">A weekend</span><b>Set it up</b>Mostly me at a keyboard. You install one app and log in once.</li>
+      <li><span class="when">Two weeks</span><b>Rough and annoying</b>It works but says dumb things. You tell me what is wrong.</li>
+      <li><span class="when">A month in</span><b>We look at the real numbers</b>What it cost, what it caught, whether it earned its shelf space. Then we decide to keep it or stop.</li>
+    </ul>
+    <p class="bigline">The test is simple. In a month, has it <em>caught something we would have missed?</em></p>
+    <p>If it has, it stays. If it has not, I unplug it and we have a small backup server, which is worth having anyway.</p>
+  </section>
+
+  <div class="foot">
+    <b>The short version</b> &nbsp;/&nbsp; 8 September 2026<br>
+    The full technical plan is behind the "Build plan" switch at the top of this page.
+  </div>
+</main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- view switch ---------- */
+  var vTech = document.getElementById("view-tech");
+  var vFam  = document.getElementById("view-fam");
+  var bTech = document.getElementById("btn-tech");
+  var bFam  = document.getElementById("btn-fam");
+  var VKEY  = "has-view-v1";
+
+  function setView(v, remember){
+    var fam = (v === "fam");
+    vFam.hidden = !fam;
+    vTech.hidden = fam;
+    bFam.setAttribute("aria-pressed", fam ? "true" : "false");
+    bTech.setAttribute("aria-pressed", fam ? "false" : "true");
+    if(remember){ try{ localStorage.setItem(VKEY, v); }catch(e){} }
+  }
+  bTech.addEventListener("click", function(){ setView("tech", true); window.scrollTo(0,0); });
+  bFam.addEventListener("click",  function(){ setView("fam",  true); window.scrollTo(0,0); });
+  try{
+    var saved = localStorage.getItem(VKEY);
+    if(saved === "fam" || saved === "tech") setView(saved, false);
+  }catch(e){}
+
+  /* ---------- contents rail ---------- */
+  var secs = Array.prototype.slice.call(vTech.querySelectorAll("main > section"));
+  var rail = document.getElementById("rail");
+  var links = [];
+  secs.forEach(function(s){
+    var num = s.querySelector(".seclabel .num");
+    var h = s.querySelector("h2");
+    if(!h) return;
+    var li = document.createElement("li");
+    var a = document.createElement("a");
+    a.href = "#" + s.id;
+    a.innerHTML = '<span class="n"></span><span class="t"></span>';
+    a.querySelector(".n").textContent = num ? num.textContent : "";
+    a.querySelector(".t").textContent = h.textContent;
+    li.appendChild(a); rail.appendChild(li);
+    links.push({a:a, s:s});
+  });
+  if("IntersectionObserver" in window && links.length){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(!e.isIntersecting) return;
+        for(var i=0;i<links.length;i++){
+          if(links[i].s === e.target){
+            links.forEach(function(l){ l.a.classList.remove("on"); });
+            links[i].a.classList.add("on");
+            break;
+          }
+        }
+      });
+    }, {rootMargin:"-10% 0px -75% 0px", threshold:0});
+    links.forEach(function(l){ io.observe(l.s); });
+  }
+
+  /* ---------- checklist ---------- */
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".steps input[type=checkbox]"));
+  var state = {};
+  var dbDoc = null;
+  var writeTimer = null;
+  var note = document.getElementById("syncnote");
+  var LS = "has-runbook-v1";
+
+  function readLocal(){
+    try{
+      var raw = localStorage.getItem(LS);
+      if(raw){ var o = JSON.parse(raw); if(o && typeof o === "object") return o; }
+    }catch(e){}
+    return {};
+  }
+  function writeLocal(){
+    try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){}
+  }
+
+  var lists = Array.prototype.slice.call(document.querySelectorAll(".steps"));
+  lists.forEach(function(ul){
+    var p = document.createElement("div");
+    p.className = "progress";
+    p.innerHTML = '<span class="cnt"></span><span class="bar"><i></i></span>';
+    ul.parentNode.insertBefore(p, ul.nextSibling);
+    ul._pr = p;
+  });
+
+  function render(){
+    boxes.forEach(function(b){ b.checked = state[b.dataset.k] === true; });
+    lists.forEach(function(ul){
+      var ins = ul.querySelectorAll("input[type=checkbox]");
+      var done = 0;
+      Array.prototype.forEach.call(ins, function(i){ if(i.checked) done++; });
+      var pct = ins.length ? Math.round(done / ins.length * 100) : 0;
+      ul._pr.querySelector(".cnt").textContent = done + " / " + ins.length;
+      ul._pr.querySelector(".bar i").style.width = pct + "%";
+    });
+  }
+
+  state = readLocal();
+  render();
+
+  function persist(){
+    writeLocal();
+    if(!dbDoc) return;
+    clearTimeout(writeTimer);
+    writeTimer = setTimeout(function(){
+      dbDoc.set({ done: state, at: new Date().toISOString() })["catch"](function(){});
+    }, 400);
+  }
+
+  boxes.forEach(function(b){
+    b.addEventListener("change", function(){
+      if(b.checked) state[b.dataset.k] = true; else delete state[b.dataset.k];
+      render();
+      persist();
+    });
+  });
+
+  /* ---------- optional cross-device persistence ---------- */
+  if(window.claude && typeof window.claude.use === "function"){
+    window.claude.use("db").then(function(db){
+      if(!db) return;
+      dbDoc = db.doc("runbook/progress");
+      dbDoc.onSnapshot(function(snap){
+        if(!snap.exists) return;
+        var d = snap.data() || {};
+        var done = d.done;
+        if(done && typeof done === "object" && !snap.metadata.hasPendingWrites){
+          state = {};
+          for(var k in done){ if(done[k] === true) state[k] = true; }
+          writeLocal();
+          render();
+        }
+      }, function(){});
+      if(note) note.textContent = "Progress syncs across your devices.";
+    })["catch"](function(){});
+  }
+})();
+</script>
