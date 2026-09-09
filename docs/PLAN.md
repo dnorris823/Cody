@@ -131,23 +131,33 @@ This decision also makes the move cheaper. There are no port forwards to
 recreate, so the new house's ISP and router do not matter. See
 [Relocation constraint](#10-relocation-constraint).
 
-### D6 What the agent stack is. Proposed
+### D6 What the agent stack is. Superseded by D10
 
-Run a ready-made chat interface for the asking, and a small scheduled worker for
-the doing. Share one memory store between them.
+The proposal was LibreChat for asking, a scheduled worker for doing, and
+Postgres under both. It was never settled, and the memory format changed before
+it was. Markdown files replaced Postgres, which removed the reason for most of
+the stack.
 
-Full reasoning in [The agent stack](#02-the-agent-stack). It does not block the
-hardware order.
+Superseded by **D10** in [ARCHITECTURE.md](ARCHITECTURE.md). The original
+reasoning stays at [The agent stack](#02-the-agent-stack) as the record of why.
 
-### D7 Where family memory lives. Proposed
+### D7 Where family memory lives. Superseded by D9
 
-Keep the server authoritative. Back it up encrypted to Backblaze B2. Drop GitHub
-from the family-data path.
+The recommendation was Postgres authoritative, restic to Backblaze B2, and
+GitHub out of the family-data path entirely.
 
-Full reasoning in [Where memory lives](#03-where-memory-lives). This is the item
-flagged for separate discussion, worked through.
+Superseded by **D9** in [ARCHITECTURE.md](ARCHITECTURE.md), which reverses it:
+memory is a git repo pushed to private GitHub in plaintext. The threat analysis
+in [Where memory lives](#03-where-memory-lives) did not become wrong, and it is
+worth rereading before anyone reopens this. D9 records what was traded and why.
 
 ## 02 The agent stack
+
+> **Superseded by D10.** Read [ARCHITECTURE.md](ARCHITECTURE.md) for the stack
+> being built. This section stays because the asking-and-doing split it argues
+> for survived, and because the four-option comparison is worth having on
+> record. What changed is the memory format. Markdown files replaced Postgres,
+> and that removed LibreChat, Mongo, and Postgres along with it.
 
 Undecided in the source document, and the reason Phase 4 is a single line. Here
 is the shape I would build.
@@ -205,6 +215,15 @@ not free. Create a separate API key for the server and set a spend limit on it,
 before the first run rather than after the first bill.
 
 ## 03 Where memory lives
+
+> **Superseded by D9, which went the other way.** Memory is now a git repo
+> pushed to private GitHub in plaintext. This section is not wrong and was not
+> refuted. It was read, and the tradeoff it describes was accepted on purpose so
+> that memory can be read and edited from github.com. Reread it before anyone
+> reopens the question. The classification rule at the end of this section
+> survives intact and matters more now, not less: with plaintext offsite, the
+> never-store tier is the only thing between a leaked credential and a repo on
+> someone else's disk.
 
 You flagged GitHub-authoritative memory for separate discussion. It deserves it,
 and it has an answer.

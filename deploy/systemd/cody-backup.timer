@@ -1,9 +1,9 @@
 [Unit]
-Description=Daily encrypted backup
+Description=Nightly memory backup to private GitHub
 
 [Timer]
-OnCalendar=daily
-RandomizedDelaySec=1h
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=30m
 Persistent=true
 
 [Install]

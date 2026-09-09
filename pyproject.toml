@@ -8,12 +8,18 @@ license = "MIT"
 
 dependencies = [
     "claude-agent-sdk>=0.2.152",
-    "psycopg[binary,pool]>=3.3.5",
+    "croniter>=6.2.4",
+    "httpx>=0.28.1",
     "pydantic-settings>=2.15.0",
+    "pyyaml>=6.0.3",
+    # Routine schedules resolve in the household timezone, so ZoneInfo needs a
+    # database. Windows ships none, and slim containers cannot be relied on.
+    "tzdata>=2026.3",
 ]
 
 [project.scripts]
-cody-worker = "cody.worker:main"
+cody-sweep = "cody.sweep:main"
+cody-backup = "cody.backup:main"
 
 [project.optional-dependencies]
 dev = [
@@ -21,6 +27,8 @@ dev = [
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
     "ruff>=0.16.6",
+    "types-croniter",
+    "types-pyyaml",
 ]
 
 [build-system]

@@ -5,150 +5,147 @@ Guidance for Claude Code when working in this repository.
 ## What Cody is
 
 Cody is an AI agent that acts as chief of staff for the Norris family. It runs
-as a long-lived service on a dedicated always-on Linux mini PC in the home. The
-plan calls it "the agent" throughout, because the name came later. Same thing.
+on a dedicated always-on Linux mini PC in the home, reachable from every device
+over Tailscale.
 
-Cody does two jobs, and the split shapes the whole design:
+Four things it has to do, in the order they were asked for:
 
-- **Asking.** A family member opens a URL on a phone and asks a question. This
-  is a chat interface.
-- **Doing.** Nobody asks. Cody sweeps the calendar at 6 a.m., finds the
-  conflict, notices the renewal date, writes the weekly digest. This is a
-  scheduled worker with no interface.
+1. **A markdown memory system** a human can open and edit at any time.
+2. **Collect and summarize** from outside sources. Gmail and Calendar first,
+   read-only.
+3. **Generate briefs** per person, on a cycle, getting better as it learns.
+4. **Be extensible.** Tasking Cody with something new should be easy, and
+   anything worth keeping should become repeatable.
 
-Both halves share one memory store. That sharing is where the value is. Do not
-propose a design that collapses the two halves into one service.
+Requirement 4 is the one that shapes the design. If adding a job means writing
+Python and redeploying, the design has failed. Adding a job means writing a
+markdown file.
 
-## Read the plan first
+## Read the docs first
 
-`docs/PLAN.md` is the source of truth. It holds the decision record and the
-runbook. `docs/THE-SHORT-VERSION.md` is the same project explained to the
-family, and it is the better statement of what Cody is for.
+| Document | What it is |
+|---|---|
+| `docs/ARCHITECTURE.md` | What Cody is and how it works. Decisions D8 onward. **Start here.** |
+| `docs/PLAN.md` | The box, the network, the runbook. D1 to D5 hold. D6 and D7 are superseded. |
+| `docs/THE-SHORT-VERSION.md` | The project explained to the family. The best statement of what Cody is for. |
+| `docs/DECISIONS.md` | Decisions made in this repo since the plan. |
 
-`docs/household-agent-server.html` is the original Claude artifact, kept because
-it renders with working progress checkboxes. It is a snapshot, not the source of
-truth. When it and `PLAN.md` differ, `PLAN.md` wins.
+Decisions carry stable identifiers. Cite them by identifier and never renumber
+them, including the superseded ones.
 
-Decisions carry stable identifiers, D1 to D7 for decisions and O1 to O3 for open
-items. Cite them by identifier. Never renumber them, even after an item
-resolves.
+Two reversals happened after the plan was written, and both matter:
+
+- **D9 supersedes D7.** Memory pushes to private GitHub in plaintext. The
+  original reasoning against that is still in section 03 of the plan and was not
+  refuted, it was traded away on purpose. Read D9 before reopening it.
+- **D10 supersedes D6.** No LibreChat, no Mongo, no Postgres. Markdown memory
+  removed the reason for all three.
 
 ## Current state
 
-The Python project is initialized and the checks pass. There is no agent yet.
+The memory system, the routine scheduler, the never-store guard, and the agent
+runner are written and tested. The chat interface is not built. The Gmail and
+Calendar ingest is not built. Nothing has run on real hardware, because the box
+is not ordered yet: **O1** still blocks it.
 
-Hardware is decided but not ordered. **O1** blocks the order, and **D6** and
-**D7** block deployment. Both have a recommendation in the plan, neither is
-settled.
+## The shape
 
-That means the stack below is the proposal, not a commitment. Build toward it,
-but if a change would settle D6 or D7 by implication, say so and ask.
+Everything is files.
 
-What exists so far:
+```
+/srv/cody/
+  memory/     a git repo, pushed to private GitHub nightly
+    people/   one profile per family member
+    log/      daily log
+    events/   what is happening and when
+    lists/    groceries, packing, anything enumerable
+    plans/    vacations, projects
+    routines/ what Cody does on a schedule
+    inbox/    raw pulls from Gmail and Calendar
+  state/      routine last-run times, deliberately outside the git repo
+  briefs/     generated output
+```
 
-- `src/cody/classification.py`, the three-tier rule enforced in code. Real, and
-  tested.
-- `src/cody/config.py`, settings read from the environment.
-- `src/cody/worker.py`, an entry point that loads settings and then refuses to
-  invent a digest, because D6 is not settled.
-- `deploy/`, the compose skeleton, Dockerfile, Tailscale policy, systemd units,
-  and the backup script. Phase 0 asks for the compose skeleton before the
-  hardware arrives, which is why it is here already.
+Cody is a Claude Agent SDK process with `cwd` set to the memory root. The SDK's
+built-in Read, Write, Edit, Glob, and Grep tools are the CRUD layer. There is no
+storage abstraction, no schema, and no query language. Cody edits the same files
+a human edits.
 
-## The stack, as proposed in D6
-
-| Service | Role |
-|---|---|
-| `chat` | LibreChat, the asking half. Claude API behind it, MCP for tools. |
-| `mongo` | LibreChat conversation store. Not family memory. Never conflate the two. |
-| `postgres` | Family memory, authoritative. pgvector for semantic recall. This is what gets backed up. |
-| `worker` | The doing half. Python, Claude Agent SDK, woken by a systemd timer. One pass per firing, not a daemon. |
-| `mcp-*` | One tool server per capability: calendar, files, memory. Each has its own scoped credential. |
-
-Nothing runs a model locally. Every heavy operation is an outbound HTTPS call,
-so the API round trip is the bottleneck, not the CPU. The whole stack should sit
-near 2 to 3 GB resident on a 16 GB box.
-
-The worker uses the **Claude Agent SDK** (`claude-agent-sdk`), which is Claude
-Code packaged as a library. It is a different package from the Anthropic API SDK
-(`anthropic`). Do not substitute one for the other. Default model is
-`claude-opus-5`, set in `cody.config`.
+The SDK (`claude-agent-sdk`) is Claude Code packaged as a library, and it drives
+the Claude Code CLI as a subprocess. It is a different package from the
+Anthropic API SDK (`anthropic`). Do not substitute one for the other. The
+container installs `@anthropic-ai/claude-code` for this reason; without it the
+first query raises `CLINotFoundError`.
 
 ## Rules that constrain the code
 
-These come out of the plan. Breaking one silently undoes a decision.
+Breaking one of these silently undoes a decision.
 
-**This repository is on GitHub, so no family data ever lands here.** D7 removes
-GitHub from the family-data path on purpose. A private repo is access-controlled,
-not confidential. This repo holds code, compose files, and the Tailscale ACL
-policy. It does not hold schedules, notes, medical detail, or anything about the
-kids, including in fixtures, test data, and example configs. Invent fake data
-instead.
+**No family data in this repository, ever.** D9 grants an exception for the
+`cody-memory` repo, and it does not extend here. That includes fixtures, test
+data, and examples. Invent everything.
 
-**Every write to a store goes through `cody.classification.guard_write`.** It
-takes the text, the tier assigned at ingest, and the sink. It raises rather than
-returning a boolean, so a forgotten check is a crash instead of a silent leak.
-Do not add a store that writes around it.
+**The never-store tier is the load-bearing protection now.** Under the original
+D7 a leaked credential in a note stayed in the house. Under D9 it is on GitHub
+by morning. Two mechanisms, and both must stay:
 
-Three tiers, per section 03 of the plan:
+- `cody.classification.guard_write` on the write path. It raises, so a forgotten
+  check is a crash rather than a silent leak.
+- `Memory.audit` before the nightly push. Cody edits the tree with its own file
+  tools, which do not go through `Memory.write`, so the audit is what closes
+  that gap. A finding aborts the push.
 
-- *Never stored.* Passwords, account numbers, card numbers, SSNs, API keys. Cody
-  refuses and says why.
-- *Local only.* Medical detail, children's school and schedule specifics, home
-  address, financial detail. Server and encrypted backup only.
-- *Freely stored.* Reminders, shopping lists, general notes, anything that
-  identifies nobody.
+Never weaken either one to make a test pass.
 
-Tag data when it arrives, not when it leaves. The pattern scan in that module is
-a backstop for mis-tagged data, not a substitute for tagging.
+**Bind every published container port to `127.0.0.1`.** Docker writes iptables
+rules that bypass UFW, so a bare port mapping exposes the service on the LAN
+while UFW still reports it blocked. `tailscale serve` is the only thing that
+should reach a service.
 
-**Bind every published container port to `127.0.0.1`.** Write
-`127.0.0.1:3080:3080`, never `3080:3080`. Docker writes its own iptables rules
-that bypass UFW, so a bare port mapping exposes the service on the LAN while UFW
-still reports it blocked. `tailscale serve` is the only thing that should reach
-a service.
+**Never suggest `tailscale funnel`.** It looks like `tailscale serve` and
+publishes to the public internet instead. That is what D5 exists to prevent.
 
-**Never suggest `tailscale funnel`.** It looks like `tailscale serve` and does
-the opposite. It publishes to the public internet, which is the exact thing D5
-exists to prevent.
+**Google access is read-only.** `gmail.readonly` and `calendar.readonly`. An
+agent that can send mail and move appointments is a different risk. Ask before
+widening a scope.
 
-**Secrets live in root-owned env files at 0600 under `/etc/cody`, outside any
-git repository.** Not in `compose.yml`, not in this repo. One file per service,
-so one leaked file is not total loss. The Anthropic key for the server is
-separate from every other key and carries a spend limit.
+**Cody runs unattended.** It survives reboots, power loss, network drops, and
+API errors with nobody at the keyboard. One bad routine must not stop the
+others. Prefer systemd timers over cron, because `Persistent=true` catches up a
+run missed while the box was down.
 
-**Cody runs unattended.** It must survive reboots, power loss, network drops,
-and API errors without a human at the keyboard. Prefer systemd timers over cron,
-because `Persistent=true` catches up a run missed while the box was down.
+**Bound the spend.** `max_turns` on every agent run. The API spend limit is the
+real ceiling, but that one takes a month to notice.
 
 ## Layout
 
 ```
-src/cody/            The package
-  classification.py  Three-tier rule, enforced in the write path
+src/cody/
+  agent.py           Agent SDK session and Cody's system prompt
+  backup.py          Audit, commit, push. Entry point `cody-backup`
+  classification.py  The never-store guard
   config.py          Settings from the environment
-  worker.py          The doing half, entry point `cody-worker`
-tests/               pytest
-deploy/              Everything that runs on the server
-  compose.yml        The split stack from D6
-  Dockerfile         Worker image, Python 3.12
-  tailscale-acl.json Tailnet policy, in version control per section 10
-  cody-backup.sh     pg_dump then restic
-  systemd/           Timers and units
-docs/                The plan and the decision log
+  memory.py          The markdown tree: read, write, audit, git
+  notify.py          ntfy push
+  routines.py        Routine files and scheduling
+  sweep.py           The doing half. Entry point `cody-sweep`
+tests/
+deploy/              compose, Dockerfile, Tailscale policy, systemd timers
+examples/            Templates to copy into the memory tree
+docs/
 ```
 
 ## Commands
 
-The project uses uv. Python 3.12, matching Ubuntu Server 24.04 LTS from D3. Do
-not use syntax the container cannot run.
+uv, Python 3.12, matching Ubuntu Server 24.04 LTS from D3. Do not use syntax the
+container cannot run.
 
 ```sh
-uv sync --extra dev     # install
-uv run pytest           # tests
-uv run ruff check .     # lint
-uv run ruff format .    # format
-uv run mypy             # types, strict
+uv sync --extra dev
+uv run pytest
+uv run ruff check .
+uv run ruff format .
+uv run mypy
 ```
 
 CI runs all four on push and pull request. Keep them green.
@@ -156,8 +153,7 @@ CI runs all four on push and pull request. Keep them green.
 ## Working agreement
 
 - `main` is the only branch for now. Commit straight to it.
-- Branches and pull requests start once there is something worth reviewing.
 - Keep commits small. Say why, not only what.
-- Record decisions in `docs/DECISIONS.md`. If a decision changes something in
-  `docs/PLAN.md`, edit the plan too. It is a living document.
-- No stack choices the plan has not named. Ask instead.
+- Record decisions in `docs/DECISIONS.md`. When one supersedes something in
+  `docs/PLAN.md` or `docs/ARCHITECTURE.md`, mark the old decision superseded in
+  place rather than deleting its reasoning.

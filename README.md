@@ -1,21 +1,61 @@
 # Cody
 
 Cody is an AI agent that acts as chief of staff for the Norris family. It runs
-on a dedicated always-on Linux mini PC in the home, reachable from both phones
-over Tailscale, at home and away.
+on a dedicated always-on Linux mini PC in the home, reachable from every device
+over Tailscale.
 
-It does two jobs. It answers questions you ask it, and it tells you things you
-did not ask, such as the double booking on Tuesday and the registration that
-expires Friday.
+It does two jobs. It answers what you ask it, and it tells you things you did
+not ask: the double booking on Tuesday, the registration that expires Friday.
+
+Its memory is a tree of markdown files you can open and edit yourself.
 
 ## Status
 
-Scaffolded. The Python project builds and the checks pass. There is no agent
-yet.
+Early. The memory system, routine scheduler, never-store guard, and agent runner
+are written and tested. Nothing has run on real hardware.
 
-- Hardware decided, purchase pending. **O1** blocks the order.
-- **D6** (the agent stack) and **D7** (where family memory lives) block
-  deployment. Both have a recommendation. Neither is settled.
+| | |
+|---|---|
+| Blocking the hardware order | **O1**, whether the old tower holds a transferable NVMe drive |
+| Built | Memory tree, routines, scheduling, never-store guard, agent runner, backup |
+| Not built | Chat interface, Gmail and Calendar ingest |
+
+## How it works
+
+Everything is files. Cody's memory is a git repo of markdown at
+`/srv/cody/memory`, holding one profile per family member, a daily log, events,
+lists, plans, and whatever else turns out to be needed. A human edits it in any
+editor. Cody edits it with the Claude Agent SDK's built-in file tools. Same
+files, same operations, no database in between.
+
+A routine is a markdown file with a cron schedule in its frontmatter. One timer
+sweeps them every fifteen minutes and runs whichever are due. That is the whole
+extensibility story: when Cody does something worth repeating, you tell it to
+keep doing it, and it writes the file itself. Nothing is redeployed.
+
+Briefs push to phones over ntfy rather than waiting in a chat window, because a
+brief you have to remember to check is not doing its job.
+
+## Start here
+
+| Document | What it is |
+|---|---|
+| [docs/THE-SHORT-VERSION.md](docs/THE-SHORT-VERSION.md) | What Cody is and why, in plain language. Read this first. |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it works. Decisions D8 onward. |
+| [docs/PLAN.md](docs/PLAN.md) | The box, the network, the runbook. D1 to D5. |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Decisions made since the plan. |
+| [CLAUDE.md](CLAUDE.md) | Instructions for Claude Code working here. |
+
+## One rule worth knowing up front
+
+No family data goes in this repository, including in fixtures. Cody's memory
+lives in a separate repo. This one holds code and configuration.
+
+That separation matters more than it used to. D9 reversed the plan's original
+position and sends the memory repo to private GitHub in plaintext, so the
+never-store rule is now the only thing standing between a credential written
+into a note and a credential on GitHub. It is enforced twice: on the write path,
+and again by an audit that aborts the nightly push.
 
 ## Getting started
 
@@ -29,33 +69,12 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy
 
 Copy `.env.example` to `.env` for local work. It carries names, never values.
 
-## Start here
-
-| Document | What it is |
-|---|---|
-| [docs/THE-SHORT-VERSION.md](docs/THE-SHORT-VERSION.md) | What Cody is and why, in plain language. Read this one first. |
-| [docs/PLAN.md](docs/PLAN.md) | Decision record and runbook. The source of truth. |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Decisions made in this repo since the plan. |
-| [CLAUDE.md](CLAUDE.md) | Instructions for Claude Code working here. |
-| [docs/household-agent-server.html](docs/household-agent-server.html) | The original artifact. Renders with working progress checkboxes. Snapshot, not source of truth. |
-
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `src/cody/` | The package. `classification.py` is the three-tier privacy rule, enforced in the write path. |
+| `src/cody/` | The package. |
 | `tests/` | pytest. |
-| `deploy/` | Everything that runs on the server: compose skeleton, Dockerfile, Tailscale policy, systemd timers, backup script. |
-| `docs/` | The plan and the decision log. |
-
-## One rule worth knowing up front
-
-No family data goes in this repository. D7 keeps GitHub out of the family-data
-path deliberately. Postgres on the server is authoritative and restic to
-Backblaze B2 is the offsite copy. This repo holds code and configuration only,
-including in test fixtures.
-
-## Working agreement
-
-`main` is the only branch for now. Commit directly to it. Branches and pull
-requests start once the first real code lands.
+| `deploy/` | compose, Dockerfile, Tailscale policy, systemd timers. |
+| `examples/` | Routine and profile templates to copy into the memory tree. |
+| `docs/` | The plan, the architecture, the decision log. |

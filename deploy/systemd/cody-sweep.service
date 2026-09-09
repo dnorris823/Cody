@@ -1,0 +1,9 @@
+[Unit]
+Description=Cody sweep, run any routines that are due
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/cody/deploy
+ExecStart=/usr/bin/docker compose --profile task run --rm sweep

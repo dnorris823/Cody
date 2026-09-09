@@ -1,9 +1,0 @@
-[Unit]
-Description=Cody worker, one pass
-After=docker.service
-Requires=docker.service
-
-[Service]
-Type=oneshot
-WorkingDirectory=/opt/cody/deploy
-ExecStart=/usr/bin/docker compose --profile worker run --rm worker

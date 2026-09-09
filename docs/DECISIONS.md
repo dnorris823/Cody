@@ -20,6 +20,45 @@ Reason: why we chose it.
 Alternatives: what we rejected, and why.
 ```
 
+## 2026-09-09 Requirements restated, D6 and D7 superseded
+
+Decision: four requirements replaced the vaguer "chief of staff" framing. A
+hand-editable markdown memory, read-only Gmail and Calendar ingest, per-person
+briefs on a cycle, and extensibility without redeploying. See
+[ARCHITECTURE.md](ARCHITECTURE.md) for D8 to D13.
+
+Reason: the memory format was the load-bearing detail and it had not been
+settled. Once it became markdown files, Postgres, pgvector, Mongo, and LibreChat
+all lost their reason to exist, and the stack went from five services to two.
+
+Alternatives: keeping the D6 split stack and putting markdown on top of it.
+Rejected because the database was the thing the stack existed to serve.
+
+## 2026-09-09 Routine last-run state lives outside the memory repo
+
+Decision: `/srv/cody/state/routines.json`, not inside `memory/`.
+
+Reason: the sweep runs every fifteen minutes. Writing a timestamp into the git
+repo each time would produce 96 commits a day of machine noise and bury the
+family's own edits in the history. The memory repo should read as a record of
+what the household did, not what the scheduler did.
+
+Alternatives: frontmatter on each routine file, which has the same problem and
+also rewrites a file the human is editing.
+
+## 2026-09-09 A new routine does not fire immediately
+
+Decision: a routine seen for the first time records the current time and waits
+for its next scheduled slot.
+
+Reason: without this, saving a `0 6 * * *` brief at 2 p.m. fires a morning brief
+at 2 p.m., because the last scheduled time has technically passed. The first
+run of a new routine at the wrong hour is a bad first impression and costs an
+API call to produce something nobody wanted.
+
+Alternatives: fire immediately, which is surprising. Require an explicit start
+date in frontmatter, which is more to remember for no gain.
+
 ## 2026-09-08 Python toolchain
 
 Decision: uv, hatchling, ruff, mypy strict, pytest. Python 3.12.

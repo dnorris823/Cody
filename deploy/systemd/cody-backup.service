@@ -1,9 +1,9 @@
 [Unit]
-Description=Dump Postgres and back it up with restic
+Description=Audit the memory tree, then commit and push it
 After=docker.service
 Requires=docker.service
 
 [Service]
 Type=oneshot
-EnvironmentFile=/etc/cody/restic.env
-ExecStart=/usr/local/bin/cody-backup.sh
+WorkingDirectory=/opt/cody/deploy
+ExecStart=/usr/bin/docker compose --profile task run --rm backup

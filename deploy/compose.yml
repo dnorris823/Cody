@@ -1,11 +1,13 @@
-# The split stack from D6. Skeleton, written before the hardware arrives, which
-# is what Phase 0 asks for. D6 is proposed and not settled, so treat this as the
-# shape of the argument rather than a finished deployment.
+# Cody on the box. D10 in docs/ARCHITECTURE.md.
+#
+# Much smaller than the D6 proposal. Memory is markdown files rather than
+# Postgres, so Postgres, Mongo, and LibreChat all left the design at once. They
+# existed to serve a database that no longer exists.
 #
 # Two rules hold everywhere in this file and are not style choices:
 #
 #   1. Every published port binds to 127.0.0.1. Docker writes its own iptables
-#      rules that bypass UFW, so a bare `3080:3080` exposes the service on the
+#      rules that bypass UFW, so a bare `8080:8080` exposes the service on the
 #      LAN while UFW still reports the port blocked. `tailscale serve` is the
 #      only thing that should reach a service.
 #   2. Secrets come from root-owned env files at 0600 under /etc/cody, outside
@@ -13,95 +15,68 @@
 
 name: cody
 
+x-cody: &cody
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  env_file:
+    - /etc/cody/cody.env
+  volumes:
+    - /srv/cody/memory:/srv/cody/memory
+    - /srv/cody/state:/srv/cody/state
+    - /srv/cody/briefs:/srv/cody/briefs
+    # Read-only. The container needs the Google token to pull mail and
+    # calendar; it has no reason to rewrite it.
+    - /etc/cody/google-token.json:/etc/cody/google-token.json:ro
+  cap_drop:
+    - ALL
+  security_opt:
+    - "no-new-privileges:true"
+
 services:
-  # The asking half. A family member opens a URL and types a question.
-  chat:
-    image: ghcr.io/danny-avila/librechat:latest
-    restart: unless-stopped
-    depends_on:
-      mongo:
-        condition: service_started
-    ports:
-      - "127.0.0.1:3080:3080"
-    env_file:
-      - /etc/cody/chat.env
-    user: "10001:10001"
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop:
-      - ALL
-    security_opt:
-      - "no-new-privileges:true"
-
-  # LibreChat's own store. Conversations, not family memory. Do not conflate
-  # the two, and do not point the backup at this one thinking it is the data.
-  mongo:
-    image: mongo:8
-    restart: unless-stopped
-    volumes:
-      - mongo-data:/data/db
-    cap_drop:
-      - ALL
-    security_opt:
-      - "no-new-privileges:true"
-    # No ports. Only the chat service talks to it, over the compose network.
-
-  # Family memory, authoritative. This is the thing you back up, and the reason
-  # D7 keeps GitHub out of the data path.
-  postgres:
-    image: pgvector/pgvector:pg17
-    restart: unless-stopped
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    env_file:
-      - /etc/cody/postgres.env
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U cody -d cody"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-    cap_drop:
-      - ALL
-    security_opt:
-      - "no-new-privileges:true"
-    # No ports. Nothing outside this compose file needs to reach it.
-
-  # The doing half. Not a daemon. A systemd timer runs it once per firing:
+  # The doing half. Not a daemon. A systemd timer runs it every fifteen minutes:
   #
-  #   docker compose --profile worker run --rm worker
+  #   docker compose --profile task run --rm sweep
   #
-  # One pass per wake means a run that hangs loses one digest rather than
+  # One pass per firing means a run that hangs loses one routine rather than
   # wedging a long-lived process. See deploy/systemd/.
-  worker:
-    profiles: ["worker"]
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile
-    depends_on:
-      postgres:
-        condition: service_healthy
-    env_file:
-      - /etc/cody/worker.env
-    read_only: true
-    tmpfs:
-      - /tmp
+  sweep:
+    <<: *cody
+    profiles: ["task"]
+    command: ["cody-sweep"]
+
+  # Nightly. Audits the memory tree for anything that looks like a credential,
+  # then commits and pushes to private GitHub. A finding aborts the push,
+  # because under D9 that remote is plaintext.
+  backup:
+    <<: *cody
+    profiles: ["task"]
+    command: ["cody-backup"]
+
+  # Push notifications to the phones. Inside the tailnet, so the briefs never
+  # touch a third party. D12.
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    restart: unless-stopped
+    command: ["serve"]
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ntfy-cache:/var/cache/ntfy
     cap_drop:
       - ALL
     security_opt:
       - "no-new-privileges:true"
 
-  # One tool server per capability, each with its own scoped credential, so a
-  # compromise of one does not hand over the rest. Uncomment as they are built.
+  # The asking half. Not built yet. A thin web UI over a ClaudeSDKClient
+  # session, bound to loopback and published by `tailscale serve`. See D10.
   #
-  # mcp-calendar:
-  #   build: { context: .., dockerfile: deploy/Dockerfile }
-  #   command: ["python", "-m", "cody.mcp.calendar"]
-  #   env_file: [/etc/cody/mcp-calendar.env]
-  #   read_only: true
-  #   cap_drop: [ALL]
-  #   security_opt: ["no-new-privileges:true"]
+  # chat:
+  #   <<: *cody
+  #   restart: unless-stopped
+  #   command: ["cody-chat"]
+  #   ports:
+  #     - "127.0.0.1:3080:3080"
 
 volumes:
-  mongo-data:
-  postgres-data:
+  ntfy-cache:
