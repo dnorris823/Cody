@@ -724,3 +724,66 @@ button:disabled {
   letter-spacing: -0.02em;
   line-height: 1;
 }
+
+.notes {
+  display: grid;
+  gap: 18px;
+}
+@media (min-width: 900px) {
+  .notes {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    align-items: start;
+  }
+}
+.note-group + .note-group {
+  margin-top: 14px;
+}
+.note-group h2 {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.note-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  text-align: left;
+  border-top: 1px solid var(--line);
+}
+.menu li:first-child .note-link {
+  border-top: 0;
+}
+.note-link > span:first-child {
+  display: grid;
+}
+.note-link:hover {
+  background: var(--sunk);
+}
+.note-link.active {
+  background: var(--accent-soft);
+}
+textarea {
+  font:
+    15px / 1.5 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: inherit;
+  resize: vertical;
+  min-height: 200px;
+}
+
+.form label.inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}

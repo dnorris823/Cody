@@ -1,0 +1,243 @@
+import { type FormEvent, useState } from "react";
+import type { Note } from "../../shared/types.ts";
+import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
+import { api, notifyChanged, send } from "../lib/api.ts";
+import { useSession } from "../lib/session.tsx";
+import { useLoad } from "../lib/useLoad.ts";
+
+interface Draft {
+  title: string;
+  body: string;
+  aboutUserId: number | null;
+  sensitive: boolean;
+}
+
+const BLANK: Draft = { title: "", body: "", aboutUserId: null, sensitive: false };
+
+/**
+ * What Cody knows, in plain markdown, editable by anyone. If Cody learns
+ * something wrong about someone, the fix is to open the note and delete it.
+ */
+export function NotesPage() {
+  const { users, userById } = useSession();
+  const { data: notes, error } = useLoad(() => api<Note[]>("/notes"));
+  const [selected, setSelected] = useState<number | "new" | null>(null);
+
+  const current = typeof selected === "number" ? notes?.find((n) => n.id === selected) : undefined;
+  // A note just saved isn't in the list until it reloads. One deleted
+  // elsewhere never will be. Tell the two apart.
+  const [justSaved, setJustSaved] = useState<number | null>(null);
+  const missing = typeof selected === "number" && !current;
+
+  const groups = [
+    { label: "Household", aboutUserId: null as number | null },
+    ...users.map((u) => ({ label: u.name, aboutUserId: u.id as number | null })),
+  ];
+
+  return (
+    <Page
+      title="Notes"
+      intro="What Cody knows about each of you and the household. Anyone can read and change it."
+      actions={
+        <button type="button" className="primary" onClick={() => setSelected("new")}>
+          New note
+        </button>
+      }
+    >
+      <ErrorNote error={error} />
+      <div className="notes">
+        <Card>
+          {notes && notes.length === 0 && <Empty>No notes yet.</Empty>}
+          {groups.map((group) => {
+            const inGroup = notes?.filter((n) => n.aboutUserId === group.aboutUserId) ?? [];
+            if (inGroup.length === 0) return null;
+            return (
+              <div key={group.label} className="note-group">
+                <h2>{group.label}</h2>
+                <ul className="menu">
+                  {inGroup.map((note) => (
+                    <li key={note.id}>
+                      <button
+                        type="button"
+                        className={`note-link${note.id === selected ? " active" : ""}`}
+                        onClick={() => setSelected(note.id)}
+                      >
+                        <span>
+                          <strong>{note.title}</strong>
+                          <span className="muted small">
+                            Edited {timeAgo(note.updatedAt)}
+                            {note.updatedBy !== null &&
+                              ` by ${userById(note.updatedBy)?.name ?? "someone"}`}
+                          </span>
+                        </span>
+                        {note.sensitive && <span className="tag minimum">Sensitive</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </Card>
+        {selected === null && (
+          <Card>
+            <Empty>Pick a note, or start a new one.</Empty>
+          </Card>
+        )}
+        {missing && (
+          <Card>
+            <Empty>{selected === justSaved ? "Saving…" : "That note isn't here anymore."}</Empty>
+          </Card>
+        )}
+        {selected !== null && !missing && (
+          <NoteEditor
+            key={selected}
+            note={current}
+            onSaved={(id) => {
+              setJustSaved(id);
+              setSelected(id);
+            }}
+            onDeleted={() => setSelected(null)}
+          />
+        )}
+      </div>
+    </Page>
+  );
+}
+
+function NoteEditor({
+  note,
+  onSaved,
+  onDeleted,
+}: {
+  note: Note | undefined;
+  onSaved: (id: number) => void;
+  onDeleted: () => void;
+}) {
+  const { users } = useSession();
+  const initial: Draft = note
+    ? {
+        title: note.title,
+        body: note.body,
+        aboutUserId: note.aboutUserId,
+        sensitive: note.sensitive,
+      }
+    : BLANK;
+  const [draft, setDraft] = useState<Draft>(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
+    setDraft((d) => ({ ...d, [key]: value }));
+    setSaved(false);
+  };
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const result = note
+        ? await send<Note>("PATCH", `/notes/${note.id}`, draft)
+        : await send<Note>("POST", "/notes", draft);
+      setSaved(true);
+      notifyChanged();
+      onSaved(result.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    if (!note || !window.confirm(`Delete "${note.title}"? It stays in the history.`)) return;
+    setBusy(true);
+    try {
+      await send("DELETE", `/notes/${note.id}`);
+      notifyChanged();
+      onDeleted();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title={note ? "Edit note" : "New note"}>
+      <form className="form" onSubmit={save}>
+        <label>
+          Title
+          <input
+            id="note-title"
+            value={draft.title}
+            onChange={(e) => set("title", e.target.value)}
+            placeholder="Morning routine"
+            required
+            maxLength={200}
+          />
+        </label>
+        <div className="row">
+          <label>
+            About
+            <select
+              id="note-about"
+              value={draft.aboutUserId ?? ""}
+              onChange={(e) =>
+                set("aboutUserId", e.target.value === "" ? null : Number(e.target.value))
+              }
+            >
+              <option value="">The household</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label>
+          Note <span className="muted small">Markdown works here</span>
+          <textarea
+            id="note-body"
+            value={draft.body}
+            onChange={(e) => set("body", e.target.value)}
+            rows={14}
+            maxLength={20_000}
+            placeholder={"- Prefers the brief before 7 a.m.\n- Gym on Tuesdays and Thursdays"}
+          />
+        </label>
+        <label className="inline">
+          <input
+            id="note-sensitive"
+            type="checkbox"
+            checked={draft.sensitive}
+            onChange={(e) => set("sensitive", e.target.checked)}
+          />
+          Sensitive: health, money or a child's details
+        </label>
+        {draft.sensitive && (
+          <p className="muted small">
+            Cody leaves this note out of what it sends to Claude unless someone asks about it
+            directly. Its title stays out of the history page.
+          </p>
+        )}
+        <ErrorNote error={error} />
+        <div className="button-row">
+          <button type="submit" className="primary" disabled={busy || (!dirty && !!note)}>
+            {note ? "Save" : "Add note"}
+          </button>
+          {note && (
+            <button type="button" className="ghost" onClick={remove} disabled={busy}>
+              Delete
+            </button>
+          )}
+          {saved && !dirty && <span className="muted small">Saved</span>}
+          {dirty && note && <span className="muted small">Unsaved changes</span>}
+        </div>
+      </form>
+    </Card>
+  );
+}

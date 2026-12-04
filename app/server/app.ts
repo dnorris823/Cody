@@ -6,6 +6,7 @@ import { areaAssigned, choreAssigned } from "./assignments.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
 import { timerStarted } from "./evening.ts";
+import { archiveNote, createNote, listNotes, updateNote } from "./notes.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
 import * as repo from "./repo.ts";
 import { jobStatuses } from "./scheduler.ts";
@@ -27,6 +28,12 @@ const choreCreate = z.object({
   minimum: z.boolean().optional(),
 });
 const choreUpdate = choreCreate.partial();
+const noteCreate = z.object({
+  title: text,
+  body: z.string().max(20_000),
+  aboutUserId: nullableId,
+  sensitive: z.boolean(),
+});
 const pushSubscription = z.object({
   endpoint: z.url().max(2000),
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
@@ -146,6 +153,20 @@ export function createApp(db: Db, config: Config, notifier: Notifier): Hono<Env>
   });
 
   app.get("/jobs", (c) => c.json(jobStatuses(db)));
+
+  app.get("/notes", (c) => c.json(listNotes(db)));
+  app.post("/notes", async (c) => {
+    const body = noteCreate.parse(await c.req.json());
+    return c.json(createNote(db, c.var.actor, body), 201);
+  });
+  app.patch("/notes/:id", async (c) => {
+    const body = noteCreate.partial().parse(await c.req.json());
+    return c.json(updateNote(db, c.var.actor, id.parse(c.req.param("id")), body));
+  });
+  app.delete("/notes/:id", (c) => {
+    archiveNote(db, c.var.actor, id.parse(c.req.param("id")));
+    return c.body(null, 204);
+  });
 
   app.get("/timer", (c) => c.json(repo.latestTimer(db)));
   app.post("/timer", async (c) => {

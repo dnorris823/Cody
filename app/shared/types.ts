@@ -53,6 +53,22 @@ export interface Timer {
   stoppedAt: string | null;
 }
 
+export interface Note {
+  id: number;
+  title: string;
+  /** Markdown. */
+  body: string;
+  /** The person the note is about. Null means the whole household. */
+  aboutUserId: number | null;
+  /**
+   * Health, money or a child's details. Cody leaves sensitive notes out of
+   * what it sends to Claude unless someone asks about them directly.
+   */
+  sensitive: boolean;
+  updatedAt: string;
+  updatedBy: number | null;
+}
+
 export interface Summary {
   me: User;
   /** Due chores for me, minimum ones first. */

@@ -16,6 +16,7 @@ import { FamilyPage } from "./FamilyPage.tsx";
 import { HistoryPage } from "./HistoryPage.tsx";
 import { MePage } from "./MePage.tsx";
 import { MorePage } from "./MorePage.tsx";
+import { NotesPage } from "./NotesPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 import { SummaryPage } from "./SummaryPage.tsx";
 
@@ -60,6 +61,14 @@ export const pages: PageDef[] = [
     icon: "family",
     nav: "primary",
     component: FamilyPage,
+  },
+  {
+    path: "/notes",
+    title: "Notes",
+    description: "What Cody knows, in plain words you can edit",
+    icon: "notes",
+    nav: "secondary",
+    component: NotesPage,
   },
   {
     path: "/history",
