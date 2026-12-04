@@ -19,17 +19,45 @@ Open http://127.0.0.1:5173. The seed adds two invented people, Alex and Sam. In
 development, Settings has an "Act as" switch so one browser can be either
 person.
 
-## Run it for real on your PC
+## Run it for real with Docker
 
-```sh
-npm run build
-npm run user:add -- "Your name" you@example.com
-npm start
-tailscale serve --bg 8787
-```
+This is the copy the phones use. It runs the same way on your PC and on the
+rented server, and it gives Cody its own machine on the tailnet named `cody`.
 
-Use the login Tailscale shows for each person in the admin console. Turn off
-`CODY_DEV` in `.env` first. Development mode lets anyone pick any user.
+1. In the Tailscale admin console, create an auth key. Put it in `.env`:
+
+   ```sh
+   TS_AUTHKEY=tskey-auth-...
+   CODY_PUSH_CONTACT=mailto:cody-gmail-address@gmail.com
+   ```
+
+2. Start it:
+
+   ```sh
+   docker compose up -d --build
+   ```
+
+3. Add each person, with the login Tailscale shows for them:
+
+   ```sh
+   docker compose exec cody node scripts/add-user.ts "Name" login@example.com
+   ```
+
+4. Open `https://cody.<your-tailnet>.ts.net` on each phone and add it to the
+   home screen.
+
+After the first start, the Tailscale identity lives in `live/tailscale`, so
+you can delete the auth key from `.env`. In the admin console, turn off key
+expiry for the `cody` machine.
+
+Everything the phones use lives in `live/`: the database, the push keys and
+the Tailscale identity. To move hosts, stop the stack, copy `live/`, and
+start it on the new host. The address stays the same, so the phones notice
+nothing. Development uses `data/`, so it never touches the live copy.
+
+No port is published to the host or the LAN. `tailscale serve` inside the
+tailscale container is the only way in. On a Linux host, give the app's folder
+to the container's user once: `sudo chown -R 1000:1000 live/app`.
 
 ## Add a page
 

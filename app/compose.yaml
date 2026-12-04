@@ -1,0 +1,54 @@
+# Cody with its own place on the tailnet (issue 16).
+#
+# The tailscale container joins the tailnet as the machine "cody". The app
+# shares its network, so `tailscale serve` reaches the app on 127.0.0.1 and
+# nothing else can. Nothing here publishes a port to the host or the LAN.
+#
+# The phones' address is https://cody.<your-tailnet>.ts.net on the PC and on
+# the rented server alike. Push subscriptions are tied to that address, so
+# keeping it means moving hosts changes nothing on the phones (D20).
+#
+#   docker compose up -d --build
+#
+# Needs TS_AUTHKEY in ./.env for the first start only. After that the
+# identity lives in ./live/tailscale and the key can be removed.
+
+name: cody
+
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: cody
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_HOSTNAME: cody
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      # Userspace networking needs no tun device and no extra privileges.
+      TS_USERSPACE: "true"
+    volumes:
+      - ./live/tailscale:/var/lib/tailscale
+      - ./deploy/serve.json:/config/serve.json:ro
+    restart: unless-stopped
+
+  cody:
+    build: .
+    network_mode: service:tailscale
+    depends_on:
+      - tailscale
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      # Never development mode here: the phones reach this copy.
+      CODY_DEV: "0"
+      CODY_DATA_DIR: /data
+      CODY_DB_PATH: /data/cody.db
+    # ./live is the copy the phones use. ./data stays for development.
+    volumes:
+      - ./live/app:/data
+    cap_drop:
+      - ALL
+    security_opt:
+      - "no-new-privileges:true"
+    restart: unless-stopped

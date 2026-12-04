@@ -236,3 +236,6 @@ app/data/
 
 # The Python template above ignores lib/. The app keeps source there.
 !app/src/lib/
+
+# The live copy the phones use under Docker, and its Tailscale identity.
+app/live/
