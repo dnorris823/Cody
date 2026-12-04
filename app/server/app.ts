@@ -5,6 +5,7 @@ import type { User } from "../shared/types.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
 import * as repo from "./repo.ts";
+import { jobStatuses } from "./scheduler.ts";
 
 type Env = { Variables: { user: User; actor: repo.Actor } };
 
@@ -121,6 +122,8 @@ export function createApp(db: Db, config: Config): Hono<Env> {
     repo.setSetting(db, c.var.actor, target, c.req.param("key"), body.value);
     return c.json(repo.resolveSettings(db, c.var.user.id));
   });
+
+  app.get("/jobs", (c) => c.json(jobStatuses(db)));
 
   return app;
 }

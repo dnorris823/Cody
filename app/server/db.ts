@@ -55,6 +55,15 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (scope, key)
   );
   `,
+  // Scheduler state. Machine bookkeeping, so it stays out of the history log.
+  `
+  CREATE TABLE job_runs (
+    name TEXT PRIMARY KEY,
+    last_run_at TEXT NOT NULL,
+    last_status TEXT NOT NULL CHECK (last_status IN ('ok', 'error', 'registered')),
+    last_error TEXT
+  );
+  `,
 ];
 
 export function openDb(path: string): Db {

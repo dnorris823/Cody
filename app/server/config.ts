@@ -9,6 +9,8 @@ export interface Config {
    * either person from one browser. Never set it on a machine others can reach.
    */
   dev: boolean;
+  /** How often the scheduler checks for due jobs. */
+  tickMinutes: number;
 }
 
 export function loadConfig(): Config {
@@ -17,5 +19,6 @@ export function loadConfig(): Config {
     dbPath: env.CODY_DB_PATH ?? "./data/cody.db",
     timezone: env.CODY_TIMEZONE ?? "America/Los_Angeles",
     dev: env.CODY_DEV === "1",
+    tickMinutes: Number(env.CODY_TICK_MINUTES ?? 15),
   };
 }

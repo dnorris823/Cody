@@ -14,7 +14,13 @@ beforeEach(() => {
   const system: repo.Actor = { userId: null, via: "system" };
   alex = repo.createUser(db, system, { name: "Alex", tailscaleLogin: "alex@example.com" });
   sam = repo.createUser(db, system, { name: "Sam", tailscaleLogin: "sam@example.com" });
-  app = createApp(db, { port: 0, dbPath: ":memory:", timezone: "America/Los_Angeles", dev: false });
+  app = createApp(db, {
+    port: 0,
+    dbPath: ":memory:",
+    timezone: "America/Los_Angeles",
+    dev: false,
+    tickMinutes: 15,
+  });
 });
 
 function as(user: User, method = "GET", body?: unknown): RequestInit {

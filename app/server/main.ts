@@ -5,9 +5,13 @@ import { Hono } from "hono";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { openDb } from "./db.ts";
+import { allJobs } from "./jobs.ts";
+import { startScheduler } from "./scheduler.ts";
 
 const config = loadConfig();
 const db = openDb(config.dbPath);
+
+startScheduler(db, config.timezone, allJobs, config.tickMinutes * 60_000);
 
 const root = new Hono();
 root.route("/", createApp(db, config));
