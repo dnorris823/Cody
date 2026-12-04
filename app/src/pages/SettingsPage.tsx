@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { type ResolvedSetting, SETTINGS, type SettingValue } from "../../shared/settings.ts";
-import { Card, ErrorNote, Page } from "../components/ui.tsx";
+import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { api, notifyChanged, send, setDevUser } from "../lib/api.ts";
 import { useDevMode } from "../lib/connection.ts";
 import { useSession } from "../lib/session.tsx";
@@ -105,6 +105,7 @@ export function SettingsPage() {
           })}
         </div>
       </Card>
+      <JobsCard />
       <DevSwitcher />
     </Page>
   );
@@ -134,6 +135,37 @@ function DevSwitcher() {
           ))}
         </select>
       </label>
+    </Card>
+  );
+}
+
+interface JobStatus {
+  name: string;
+  lastRunAt: string;
+  lastStatus: "ok" | "error" | "registered";
+  lastError: string | null;
+}
+
+const STATUS_LABEL = { ok: "Ran", error: "Failed", registered: "Waiting for first run" } as const;
+
+/** What Cody runs on a schedule, and whether the last run worked. */
+function JobsCard() {
+  const { data } = useLoad(() => api<JobStatus[]>("/jobs"));
+  return (
+    <Card title="Background jobs">
+      {data && data.length === 0 && <Empty>No scheduled jobs yet.</Empty>}
+      <ul className="feed">
+        {data?.map((job) => (
+          <li key={job.name}>
+            <strong>{job.name}</strong>
+            <span className={job.lastStatus === "error" ? "error" : "muted"}>
+              {STATUS_LABEL[job.lastStatus]}
+              {job.lastError ? `: ${job.lastError}` : ""}
+            </span>
+            <time dateTime={job.lastRunAt}>{timeAgo(job.lastRunAt)}</time>
+          </li>
+        ))}
+      </ul>
     </Card>
   );
 }
