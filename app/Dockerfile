@@ -8,7 +8,11 @@ RUN npm ci
 COPY . .
 RUN npm run build && npm prune --omit=dev
 
+FROM restic/restic:0.17.3 AS restic
+
 FROM node:24-slim
+# restic for the nightly encrypted backup (D16).
+COPY --from=restic /usr/bin/restic /usr/local/bin/restic
 ENV NODE_ENV=production \
     CODY_PORT=8787 \
     CODY_DATA_DIR=/data \

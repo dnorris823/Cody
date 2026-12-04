@@ -59,6 +59,33 @@ No port is published to the host or the LAN. `tailscale serve` inside the
 tailscale container is the only way in. On a Linux host, give the app's folder
 to the container's user once: `sudo chown -R 1000:1000 live/app`.
 
+## Backups
+
+Every night at 3 a.m. Cody copies the database and push keys, encrypts them
+with restic, and uploads them (D16). Backups are off until you configure them
+in `.env`:
+
+```sh
+RESTIC_REPOSITORY=b2:<bucket>:cody
+RESTIC_PASSWORD=<long random password, also in the family password manager>
+B2_ACCOUNT_ID=<key id>
+B2_ACCOUNT_KEY=<application key>
+```
+
+Lose the password and the backups can't be read by anyone, including you.
+Settings, under Background jobs, shows whether last night's backup worked.
+
+To back up now, or restore the latest backup:
+
+```sh
+docker compose exec cody node scripts/backup.ts
+docker compose stop cody
+docker compose run --rm cody node scripts/restore.ts --force
+docker compose start cody
+```
+
+Restore refuses to replace an existing database unless you pass `--force`.
+
 ## Add a page
 
 1. Write a component in `src/pages/`. Wrap it in `<Page title="...">`.

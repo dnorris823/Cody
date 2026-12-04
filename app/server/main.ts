@@ -16,7 +16,7 @@ const notifier = webPushNotifier(config.dataDir, config.pushContact);
 startScheduler(
   db,
   config.timezone,
-  (d) => allJobs(d, notifier, config.timezone),
+  (d) => allJobs(d, { notifier, timezone: config.timezone, dataDir: config.dataDir }),
   config.tickMinutes * 60_000,
 );
 
