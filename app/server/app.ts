@@ -2,8 +2,10 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { NeverStoreError } from "../shared/neverStore.ts";
 import type { User } from "../shared/types.ts";
+import { areaAssigned, choreAssigned } from "./assignments.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
+import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
 import * as repo from "./repo.ts";
 import { jobStatuses } from "./scheduler.ts";
 
@@ -23,6 +25,10 @@ const choreCreate = z.object({
   cadence,
 });
 const choreUpdate = choreCreate.partial();
+const pushSubscription = z.object({
+  endpoint: z.url().max(2000),
+  keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+});
 const settingUpdate = z.object({
   scope: z.enum(["family", "mine"]),
   value: z.union([z.string().max(50), z.boolean(), z.null()]),
@@ -50,9 +56,13 @@ function identify(
   return null;
 }
 
-export function createApp(db: Db, config: Config): Hono<Env> {
+export function createApp(db: Db, config: Config, notifier: Notifier): Hono<Env> {
   const app = new Hono<Env>().basePath("/api");
   const tz = config.timezone;
+  // Notifications go out after the change is saved and never fail the request.
+  const later = (work: Promise<unknown>) => {
+    work.catch((error) => console.error("Notification failed:", error));
+  };
 
   app.onError((error, c) => {
     if (error instanceof NeverStoreError) return c.json({ error: error.message }, 422);
@@ -95,17 +105,27 @@ export function createApp(db: Db, config: Config): Hono<Env> {
   });
   app.patch("/areas/:id", async (c) => {
     const body = areaUpdate.parse(await c.req.json());
-    return c.json(repo.updateArea(db, c.var.actor, id.parse(c.req.param("id")), body));
+    const areaId = id.parse(c.req.param("id"));
+    const before = repo.listAreas(db).find((a) => a.id === areaId);
+    const after = repo.updateArea(db, c.var.actor, areaId, body);
+    if (before) later(areaAssigned(db, notifier, c.var.actor, before, after));
+    return c.json(after);
   });
 
   app.get("/chores", (c) => c.json(repo.listChores(db, tz)));
   app.post("/chores", async (c) => {
     const body = choreCreate.parse(await c.req.json());
-    return c.json(repo.createChore(db, c.var.actor, tz, body), 201);
+    const chore = repo.createChore(db, c.var.actor, tz, body);
+    later(choreAssigned(db, notifier, c.var.actor, null, chore));
+    return c.json(chore, 201);
   });
   app.patch("/chores/:id", async (c) => {
     const body = choreUpdate.parse(await c.req.json());
-    return c.json(repo.updateChore(db, c.var.actor, tz, id.parse(c.req.param("id")), body));
+    const choreId = id.parse(c.req.param("id"));
+    const before = repo.listChores(db, tz).find((ch) => ch.id === choreId) ?? null;
+    const after = repo.updateChore(db, c.var.actor, tz, choreId, body);
+    later(choreAssigned(db, notifier, c.var.actor, before, after));
+    return c.json(after);
   });
   app.post("/chores/:id/done", (c) =>
     c.json(repo.completeChore(db, c.var.actor, tz, id.parse(c.req.param("id")))),
@@ -124,6 +144,26 @@ export function createApp(db: Db, config: Config): Hono<Env> {
   });
 
   app.get("/jobs", (c) => c.json(jobStatuses(db)));
+
+  app.get("/push/key", (c) => c.json({ publicKey: notifier.publicKey }));
+  app.post("/push/subscriptions", async (c) => {
+    saveSubscription(db, c.var.user.id, pushSubscription.parse(await c.req.json()));
+    return c.body(null, 204);
+  });
+  app.delete("/push/subscriptions", async (c) => {
+    const { endpoint } = z.object({ endpoint: z.string() }).parse(await c.req.json());
+    deleteSubscription(db, c.var.user.id, endpoint);
+    return c.body(null, 204);
+  });
+  app.post("/push/test", async (c) => {
+    const delivered = await notifyUser(db, notifier, c.var.user.id, {
+      title: "Cody",
+      body: "Notifications work on this device.",
+      url: "/settings",
+      tag: "test",
+    });
+    return c.json({ delivered });
+  });
 
   return app;
 }

@@ -1,0 +1,46 @@
+// A fresh app over an in-memory database, with invented people.
+// No real family data in this repository.
+
+import { createApp } from "../server/app.ts";
+import type { Config } from "../server/config.ts";
+import { type Db, openDb } from "../server/db.ts";
+import { memoryNotifier } from "../server/push.ts";
+import * as repo from "../server/repo.ts";
+import type { User } from "../shared/types.ts";
+
+export const testConfig: Config = {
+  port: 0,
+  dbPath: ":memory:",
+  timezone: "America/Los_Angeles",
+  dev: false,
+  tickMinutes: 15,
+  dataDir: "./data-test-unused",
+  pushContact: "mailto:test@example.com",
+};
+
+export function makeApp() {
+  const db: Db = openDb(":memory:");
+  const system: repo.Actor = { userId: null, via: "system" };
+  const alex = repo.createUser(db, system, { name: "Alex", tailscaleLogin: "alex@example.com" });
+  const sam = repo.createUser(db, system, { name: "Sam", tailscaleLogin: "sam@example.com" });
+  const notifier = memoryNotifier();
+  const app = createApp(db, testConfig, notifier);
+
+  const request = (user: User | null, path: string, method = "GET", body?: unknown) =>
+    app.request(path, {
+      method,
+      headers: {
+        ...(user ? { "tailscale-user-login": user.tailscaleLogin ?? "" } : {}),
+        "content-type": "application/json",
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+
+  const json = async <T>(res: Response | Promise<Response>): Promise<T> =>
+    (await (await res).json()) as T;
+
+  /** Notifications are sent after the response. Let them finish. */
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  return { db, app, alex, sam, notifier, request, json, settle };
+}

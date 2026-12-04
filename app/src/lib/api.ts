@@ -42,14 +42,17 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     connection.markOffline();
     throw new ApiError("Cody isn't reachable right now.", 0);
   }
-  if (UNREACHABLE.has(res.status)) {
+  // Cody's server always answers in JSON. Anything else came from something in
+  // between, such as the dev proxy or a gateway, while Cody itself was down.
+  const isJson = res.headers.get("content-type")?.includes("application/json") ?? false;
+  if (UNREACHABLE.has(res.status) || (res.status !== 204 && !isJson)) {
     connection.markOffline();
     throw new ApiError("Cody isn't reachable right now.", res.status);
   }
   connection.markOnline();
 
   if (res.status === 204) return undefined as T;
-  const body = (await res.json().catch(() => ({}))) as { error?: string };
+  const body = (await res.json()) as { error?: string };
   if (!res.ok) throw new ApiError(body.error ?? `Request failed (${res.status})`, res.status);
   return body as T;
 }
