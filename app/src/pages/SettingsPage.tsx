@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { type ResolvedSetting, SETTINGS, type SettingValue } from "../../shared/settings.ts";
+import { NotificationsCard } from "../components/NotificationsCard.tsx";
 import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { api, notifyChanged, send, setDevUser } from "../lib/api.ts";
 import { useDevMode } from "../lib/connection.ts";
@@ -105,6 +106,7 @@ export function SettingsPage() {
           })}
         </div>
       </Card>
+      <NotificationsCard />
       <JobsCard />
       <DevSwitcher />
     </Page>

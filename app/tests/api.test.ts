@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../server/app.ts";
 import { openDb } from "../server/db.ts";
+import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
 import type { Area, Chore, HistoryEntry, Summary, User } from "../shared/types.ts";
+import { testConfig } from "./helpers.ts";
 
 // Invented people. No real family data in this repository.
 let app: ReturnType<typeof createApp>;
@@ -14,13 +16,7 @@ beforeEach(() => {
   const system: repo.Actor = { userId: null, via: "system" };
   alex = repo.createUser(db, system, { name: "Alex", tailscaleLogin: "alex@example.com" });
   sam = repo.createUser(db, system, { name: "Sam", tailscaleLogin: "sam@example.com" });
-  app = createApp(db, {
-    port: 0,
-    dbPath: ":memory:",
-    timezone: "America/Los_Angeles",
-    dev: false,
-    tickMinutes: 15,
-  });
+  app = createApp(db, testConfig, memoryNotifier());
 });
 
 function as(user: User, method = "GET", body?: unknown): RequestInit {

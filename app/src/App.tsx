@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import { NavLink, Route, Routes } from "react-router";
+import { NavLink, Route, Routes, useLocation } from "react-router";
 import { Icon } from "./components/Icon.tsx";
+import { PageBoundary } from "./components/PageBoundary.tsx";
 import { Page } from "./components/ui.tsx";
 import { startHealthPoll, useOnline } from "./lib/connection.ts";
 import { SessionProvider, useSession } from "./lib/session.tsx";
@@ -74,6 +75,7 @@ function NotFound() {
 
 export function App() {
   useEffect(() => startHealthPoll(), []);
+  const location = useLocation();
   return (
     <>
       <OfflineBanner />
@@ -81,12 +83,14 @@ export function App() {
         <div className="shell">
           <Sidebar />
           <main>
-            <Routes>
-              {pages.map((p) => (
-                <Route key={p.path} path={p.path} element={<p.component />} />
-              ))}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+            <PageBoundary resetKey={location.pathname}>
+              <Routes>
+                {pages.map((p) => (
+                  <Route key={p.path} path={p.path} element={<p.component />} />
+                ))}
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </PageBoundary>
           </main>
           <BottomBar />
         </div>

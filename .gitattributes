@@ -1,2 +1,5 @@
-# The app is checked by Biome, which expects LF. Keep it LF on every OS.
-app/** text eol=lf
+# The app is checked by Biome, which expects LF. Keep its text files LF on
+# every OS. text=auto leaves binary files such as icons untouched.
+app/** text=auto eol=lf
+*.png binary
+*.ico binary
