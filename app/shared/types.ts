@@ -1,0 +1,50 @@
+// Shapes the server returns and the frontend reads.
+
+export type Cadence = "daily" | "weekly" | "once";
+
+export interface User {
+  id: number;
+  name: string;
+  tailscaleLogin: string | null;
+  color: string;
+}
+
+export interface Area {
+  id: number;
+  name: string;
+  ownerId: number | null;
+}
+
+export interface Chore {
+  id: number;
+  title: string;
+  areaId: number | null;
+  /** Set only when the chore is pinned to someone other than its area's owner. */
+  assigneeId: number | null;
+  /** Who does it: the pinned assignee, else the area's owner. */
+  effectiveAssigneeId: number | null;
+  cadence: Cadence;
+  lastDoneAt: string | null;
+  lastDoneBy: number | null;
+  due: boolean;
+}
+
+export type Via = "app" | "cody" | "system";
+
+export interface HistoryEntry {
+  id: number;
+  at: string;
+  actorId: number | null;
+  via: Via;
+  entity: string;
+  entityId: number | null;
+  action: string;
+  summary: string;
+}
+
+export interface Summary {
+  me: User;
+  dueForMe: Chore[];
+  doneThisWeek: Array<{ userId: number; count: number }>;
+  recent: HistoryEntry[];
+}

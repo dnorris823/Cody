@@ -1,0 +1,72 @@
+import { Link } from "react-router";
+import type { Summary } from "../../shared/types.ts";
+import { ChoreRow } from "../components/ChoreRow.tsx";
+import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
+import { api } from "../lib/api.ts";
+import { useSession } from "../lib/session.tsx";
+import { useLoad } from "../lib/useLoad.ts";
+
+function greeting(hour: number): string {
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+export function SummaryPage() {
+  const { me, users, userById } = useSession();
+  const { data, error } = useLoad(() => api<Summary>("/summary"));
+  const wins = new Map(data?.doneThisWeek.map((w) => [w.userId, w.count]));
+  const most = Math.max(1, ...wins.values());
+
+  return (
+    <Page title={`${greeting(new Date().getHours())}, ${me.name}`}>
+      <ErrorNote error={error} />
+      <div className="grid two">
+        <Card title="Yours tonight">
+          {data && data.dueForMe.length === 0 && (
+            <Empty>Nothing on your list. Enjoy the couch.</Empty>
+          )}
+          <ul className="rows">
+            {data?.dueForMe.map((chore) => (
+              <ChoreRow key={chore.id} chore={chore} compact />
+            ))}
+          </ul>
+        </Card>
+
+        <Card title="Done this week">
+          <ul className="wins">
+            {users.map((user) => {
+              const count = wins.get(user.id) ?? 0;
+              return (
+                <li key={user.id}>
+                  <Person user={user} />
+                  <span className="bar">
+                    <span style={{ width: `${(count / most) * 100}%`, background: user.color }} />
+                  </span>
+                  <strong>{count}</strong>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      </div>
+
+      <Card title="Recently" aside={<Link to="/history">All history</Link>}>
+        {data && data.recent.length === 0 && <Empty>Nothing has happened yet.</Empty>}
+        <ul className="feed">
+          {data?.recent.map((entry) => (
+            <li key={entry.id}>
+              {entry.via === "system" ? (
+                <span className="person sm muted">Setup</span>
+              ) : (
+                <Person user={userById(entry.actorId)} size="sm" />
+              )}
+              <span>{entry.summary}</span>
+              <time dateTime={entry.at}>{timeAgo(entry.at)}</time>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </Page>
+  );
+}

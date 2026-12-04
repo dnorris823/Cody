@@ -11,16 +11,19 @@ Its memory is a tree of markdown files you can open and edit yourself.
 
 ## Status
 
-Early. The memory system, routine scheduler, never-store guard, and agent runner
-are written and tested. Nothing has run on real hardware.
+Being rebuilt as a web app with a database. See D14 to D20 in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 | | |
 |---|---|
-| Blocking the hardware order | **O1**, whether the old tower holds a transferable NVMe drive |
-| Built | Memory tree, routines, scheduling, never-store guard, agent runner, backup |
-| Not built | Chat interface, Gmail and Calendar ingest |
+| Built | The app shell, Tailscale logins, chores by area, a history log, settings |
+| Next | Push notifications, calendar reading, the morning brief, chat |
+| Tracking | GitHub issues, grouped into phase milestones |
 
-## How it works
+The app lives in [app/](app/README.md). The Python code in `src/` is the earlier
+design. The section below describes it, and it stays until the app replaces it.
+
+## How it worked before the rebuild
 
 Everything is files. Cody's memory is a git repo of markdown at
 `/srv/cody/memory`, holding one profile per family member, a daily log, events,

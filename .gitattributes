@@ -1,0 +1,2 @@
+# The app is checked by Biome, which expects LF. Keep it LF on every OS.
+app/** text eol=lf

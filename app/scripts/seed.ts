@@ -1,0 +1,72 @@
+// Fills an empty database with invented people and chores for development.
+// Everything here is made up. Real family data never goes in this repository.
+
+import { loadConfig } from "../server/config.ts";
+import { openDb } from "../server/db.ts";
+import * as repo from "../server/repo.ts";
+
+const config = loadConfig();
+const db = openDb(config.dbPath);
+
+if (repo.listUsers(db).length > 0) {
+  console.log("The database already has people in it. Seed skipped.");
+  process.exit(0);
+}
+
+const system: repo.Actor = { userId: null, via: "system" };
+const alex = repo.createUser(db, system, {
+  name: "Alex",
+  tailscaleLogin: "alex@example.com",
+  color: "#e4572e",
+});
+const sam = repo.createUser(db, system, {
+  name: "Sam",
+  tailscaleLogin: "sam@example.com",
+  color: "#2e86ab",
+});
+
+const kitchen = repo.createArea(db, system, { name: "Kitchen", ownerId: alex.id });
+const laundry = repo.createArea(db, system, { name: "Laundry", ownerId: sam.id });
+const nursery = repo.createArea(db, system, { name: "Nursery", ownerId: sam.id });
+
+const tz = config.timezone;
+repo.createChore(db, system, tz, {
+  title: "Run the dishwasher",
+  areaId: kitchen.id,
+  assigneeId: null,
+  cadence: "daily",
+});
+repo.createChore(db, system, tz, {
+  title: "Wash bottles",
+  areaId: kitchen.id,
+  assigneeId: null,
+  cadence: "daily",
+});
+repo.createChore(db, system, tz, {
+  title: "Wipe the counters",
+  areaId: kitchen.id,
+  assigneeId: null,
+  cadence: "daily",
+});
+repo.createChore(db, system, tz, {
+  title: "Fold and put away",
+  areaId: laundry.id,
+  assigneeId: null,
+  cadence: "weekly",
+});
+repo.createChore(db, system, tz, {
+  title: "Change the sheets",
+  areaId: laundry.id,
+  assigneeId: alex.id,
+  cadence: "weekly",
+});
+repo.createChore(db, system, tz, {
+  title: "Restock diapers",
+  areaId: nursery.id,
+  assigneeId: null,
+  cadence: "weekly",
+});
+
+console.log(
+  `Seeded ${repo.listUsers(db).length} people, 3 areas and 6 chores into ${config.dbPath}.`,
+);

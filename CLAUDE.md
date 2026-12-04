@@ -4,72 +4,69 @@ Guidance for Claude Code when working in this repository.
 
 ## What Cody is
 
-Cody is an AI agent that acts as chief of staff for the Norris family. It runs
-on a dedicated always-on Linux mini PC in the home, reachable from every device
-over Tailscale.
+Cody is an AI agent that acts as chief of staff for the Norris family. It is a
+web app that each person saves to their phone's home screen, reachable only
+over Tailscale. It runs on a development PC first, then on a small rented
+server (D20).
 
-Four things it has to do, in the order they were asked for:
+What it has to do, as restated in December 2026:
 
-1. **A markdown memory system** a human can open and edit at any time.
-2. **Collect and summarize** from outside sources. Gmail and Calendar first,
-   read-only.
-3. **Generate briefs** per person, on a cycle, getting better as it learns.
-4. **Be extensible.** Tasking Cody with something new should be easy, and
-   anything worth keeping should become repeatable.
+1. **Always on**, and reachable from Android and iPhone.
+2. **Calendar and chores first**, and extensible to more later.
+3. **An AI agent** you can talk to.
+4. **A frontend** where people change things directly.
+5. **A real database** that is not GitHub.
+6. **Privacy first**, while still being useful.
 
-Requirement 4 is the one that shapes the design. If adding a job means writing
-Python and redeploying, the design has failed. Adding a job means writing a
-markdown file.
+Extensibility still shapes the design. A new page is one component and one
+entry in `app/src/pages/registry.tsx`. A new setting is one entry in
+`app/shared/settings.ts`.
 
 ## Read the docs first
 
 | Document | What it is |
 |---|---|
-| `docs/ARCHITECTURE.md` | What Cody is and how it works. Decisions D8 onward. **Start here.** |
-| `docs/PLAN.md` | The box, the network, the runbook. D1 to D5 hold. D6 and D7 are superseded. |
+| `docs/ARCHITECTURE.md` | What Cody is and how it works. Decisions D8 onward. D14 to D20 are the rebuild. **Start here.** |
+| `docs/PLAN.md` | The box, the network, the runbook. D1, D3 and D5 hold. D2 and D4 are deferred. D6 and D7 are superseded. |
+| `app/README.md` | How to run, test and extend the app. |
 | `docs/THE-SHORT-VERSION.md` | The project explained to the family. The best statement of what Cody is for. |
 | `docs/DECISIONS.md` | Decisions made in this repo since the plan. |
 
 Decisions carry stable identifiers. Cite them by identifier and never renumber
 them, including the superseded ones.
 
-Two reversals happened after the plan was written, and both matter:
+The design reversed twice. Read the later decision before reopening anything:
 
-- **D9 supersedes D7.** Memory pushes to private GitHub in plaintext. The
-  original reasoning against that is still in section 03 of the plan and was not
-  refuted, it was traded away on purpose. Read D9 before reopening it.
-- **D10 supersedes D6.** No LibreChat, no Mongo, no Postgres. Markdown memory
-  removed the reason for all three.
+- **D9 superseded D7, then D16 superseded D9.** Memory went to private GitHub
+  in plaintext, then came back off it. Backups are now encrypted restic
+  snapshots, close to what D7 recommended.
+- **D15 superseded D8.** Family data moved from a markdown tree to one SQLite
+  file. D10 still holds: no LibreChat, no Mongo, no Postgres.
 
 ## Current state
 
-The memory system, the routine scheduler, the never-store guard, and the agent
-runner are written and tested. The chat interface is not built. The Gmail and
-Calendar ingest is not built. Nothing has run on real hardware, because the box
-is not ordered yet: **O1** still blocks it.
+The TypeScript app in `app/` is the MVP. It has the page shell, logins through
+Tailscale identity, chores by area, a history log of every change, family and
+per-person settings, and an offline banner. Calendar, briefs, chat and push
+notifications are not built. GitHub issues track the rest, grouped into phase
+milestones.
+
+The Python code in `src/` is the earlier design. It stays until the app does
+everything it did. Do not extend it.
 
 ## The shape
 
-Everything is files.
-
 ```
-/srv/cody/
-  memory/     a git repo, pushed to private GitHub nightly
-    people/   one profile per family member
-    log/      daily log
-    events/   what is happening and when
-    lists/    groceries, packing, anything enumerable
-    plans/    vacations, projects
-    routines/ what Cody does on a schedule
-    inbox/    raw pulls from Gmail and Calendar
-  state/      routine last-run times, deliberately outside the git repo
-  briefs/     generated output
+app/
+  server/     Hono API. Every write goes through repo.ts.
+  shared/     Code both sides use: types, settings, the never-store guard
+  src/        React frontend. pages/registry.tsx lists every page.
+  data/       the SQLite file in development, ignored by git
 ```
 
-Cody is a Claude Agent SDK process with `cwd` set to the memory root. The SDK's
-built-in Read, Write, Edit, Glob, and Grep tools are the CRUD layer. There is no
-storage abstraction, no schema, and no query language. Cody edits the same files
-a human edits.
+Every write in `app/server/repo.ts` does three things in one transaction. It
+checks free text with `guardWrite`, changes the row, and appends a history
+entry. A write that skips the history entry is a bug.
 
 The SDK (`claude-agent-sdk`) is Claude Code packaged as a library, and it drives
 the Claude Code CLI as a subprocess. It is a different package from the
@@ -85,17 +82,18 @@ Breaking one of these silently undoes a decision.
 `cody-memory` repo, and it does not extend here. That includes fixtures, test
 data, and examples. Invent everything.
 
-**The never-store tier is the load-bearing protection now.** Under the original
-D7 a leaked credential in a note stayed in the house. Under D9 it is on GitHub
-by morning. Two mechanisms, and both must stay:
+**The never-store guard stays on every write.** A rented server holds the live
+data and a backup provider holds the encrypted copy, so a credential typed into
+a chore title would leave the house. In the app:
 
-- `cody.classification.guard_write` on the write path. It raises, so a forgotten
-  check is a crash rather than a silent leak.
-- `Memory.audit` before the nightly push. Cody edits the tree with its own file
-  tools, which do not go through `Memory.write`, so the audit is what closes
-  that gap. A finding aborts the push.
+- `guardWrite` in `app/shared/neverStore.ts` runs on every write of free text in
+  `app/server/repo.ts`. It throws, so a forgotten check is a crash rather than a
+  silent leak.
+- Cody's agent must write through the same `repo.ts` functions as the frontend.
+  Never give the agent a write path that skips them.
 
-Never weaken either one to make a test pass.
+The Python versions, `cody.classification.guard_write` and `Memory.audit`, guard
+the old code until it is removed. Never weaken any of these to make a test pass.
 
 **Bind every published container port to `127.0.0.1`.** Docker writes iptables
 rules that bypass UFW, so a bare port mapping exposes the service on the LAN
@@ -111,13 +109,37 @@ widening a scope.
 
 **Cody runs unattended.** It survives reboots, power loss, network drops, and
 API errors with nobody at the keyboard. One bad routine must not stop the
-others. Prefer systemd timers over cron, because `Persistent=true` catches up a
-run missed while the box was down.
+others. Under D20 the app schedules routines itself and runs any it missed while
+it was down, so the same code works on a Windows PC and a Linux server.
+
+**The server listens on 127.0.0.1 only.** Logins come from the
+`Tailscale-User-Login` header that `tailscale serve` adds (D18). That is safe
+only because nothing else can reach the port. `CODY_DEV=1` trusts a header that
+picks any user, so never set it on a machine the phones reach.
 
 **Bound the spend.** `max_turns` on every agent run. The API spend limit is the
 real ceiling, but that one takes a month to notice.
 
 ## Layout
+
+```
+app/
+  server/
+    main.ts          Entry point. Serves the API and the built frontend
+    app.ts           Routes, request validation, identity
+    repo.ts          Every read and write of family data
+    db.ts            SQLite connection and migrations
+    dates.ts         When a chore is due, in the family's timezone
+  shared/            Types, settings and the never-store guard, used by both sides
+  src/
+    pages/           One component per page, listed in registry.tsx
+    components/      Shared UI pieces
+    lib/             API client, session, connection state
+  scripts/           seed.ts for invented dev data, add-user.ts for real logins
+  tests/
+```
+
+The earlier Python design, kept until the app replaces it:
 
 ```
 src/cody/
@@ -137,8 +159,19 @@ docs/
 
 ## Commands
 
-uv, Python 3.12, matching Ubuntu Server 24.04 LTS from D3. Do not use syntax the
-container cannot run.
+The app needs Node 24 or later. Run these from `app/`:
+
+```sh
+npm install
+npm run seed     # invented people and chores in data/cody.db
+npm run dev      # server on 8787, Vite on 5173
+npm test
+npm run check    # Biome, then tsc
+npm run build
+```
+
+The Python code uses uv and Python 3.12, matching Ubuntu Server 24.04 LTS from
+D3. Do not use syntax the container cannot run.
 
 ```sh
 uv sync --extra dev
@@ -148,11 +181,15 @@ uv run ruff format .
 uv run mypy
 ```
 
-CI runs all four on push and pull request. Keep them green.
+CI runs the app checks and the Python checks on push and pull request. Keep
+both green.
 
 ## Working agreement
 
-- `main` is the only branch for now. Commit straight to it.
+- Never commit straight to `main`. Every change goes on a branch and through a
+  pull request. Claude may merge its own pull request once CI is green and the
+  change is complete.
+- Close issues from the pull request body with `Closes #N`.
 - Keep commits small. Say why, not only what.
 - Record decisions in `docs/DECISIONS.md`. When one supersedes something in
   `docs/PLAN.md` or `docs/ARCHITECTURE.md`, mark the old decision superseded in

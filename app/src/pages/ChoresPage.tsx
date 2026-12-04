@@ -1,0 +1,259 @@
+import { type FormEvent, useState } from "react";
+import type { Area, Cadence, Chore } from "../../shared/types.ts";
+import { ChoreRow } from "../components/ChoreRow.tsx";
+import { Card, Empty, ErrorNote, Page, Person } from "../components/ui.tsx";
+import { api, notifyChanged, send } from "../lib/api.ts";
+import { useSession } from "../lib/session.tsx";
+import { useLoad } from "../lib/useLoad.ts";
+
+type Filter = "mine" | "everyone";
+
+export function ChoresPage() {
+  const { me } = useSession();
+  const [filter, setFilter] = useState<Filter>("everyone");
+  const { data, error } = useLoad(async () => {
+    const [areas, chores] = await Promise.all([api<Area[]>("/areas"), api<Chore[]>("/chores")]);
+    return { areas, chores };
+  });
+
+  const visible = (data?.chores ?? []).filter(
+    (c) => filter === "everyone" || c.effectiveAssigneeId === me.id,
+  );
+  const groups: Array<{ area: Area | null; chores: Chore[] }> = [
+    ...(data?.areas ?? []).map((area) => ({
+      area,
+      chores: visible.filter((c) => c.areaId === area.id),
+    })),
+    { area: null, chores: visible.filter((c) => c.areaId === null) },
+  ].filter((g) => g.area !== null || g.chores.length > 0);
+
+  return (
+    <Page
+      title="Chores"
+      intro="Each area has an owner. Its chores go to the owner unless you pin one to someone else."
+      actions={
+        <fieldset className="segmented">
+          <legend className="sr-only">Show chores for</legend>
+          {(["everyone", "mine"] as const).map((f) => (
+            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {f === "mine" ? "Mine" : "Everyone"}
+            </button>
+          ))}
+        </fieldset>
+      }
+    >
+      <ErrorNote error={error} />
+      <div className="stack">
+        {groups.map(({ area, chores }) => (
+          <Card
+            key={area?.id ?? "none"}
+            title={area?.name ?? "No area"}
+            aside={area && <OwnerPicker area={area} />}
+          >
+            {chores.length === 0 ? (
+              <Empty>
+                {filter === "mine" ? "Nothing of yours here." : "No chores in this area yet."}
+              </Empty>
+            ) : (
+              <ul className="rows">
+                {chores.map((chore) => (
+                  <ChoreRow key={chore.id} chore={chore} />
+                ))}
+              </ul>
+            )}
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid two">
+        <Card title="Add a chore">
+          <AddChore areas={data?.areas ?? []} />
+        </Card>
+        <Card title="Add an area">
+          <AddArea />
+        </Card>
+      </div>
+    </Page>
+  );
+}
+
+function OwnerPicker({ area }: { area: Area }) {
+  const { users, userById } = useSession();
+  const [error, setError] = useState<string | null>(null);
+
+  async function change(value: string) {
+    setError(null);
+    try {
+      await send("PATCH", `/areas/${area.id}`, { ownerId: value === "" ? null : Number(value) });
+      notifyChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  return (
+    <span className="owner">
+      <Person user={userById(area.ownerId)} size="sm" />
+      <label className="sr-only" htmlFor={`owner-${area.id}`}>
+        Owner of {area.name}
+      </label>
+      <select
+        id={`owner-${area.id}`}
+        value={area.ownerId ?? ""}
+        onChange={(e) => change(e.target.value)}
+      >
+        <option value="">No owner</option>
+        {users.map((u) => (
+          <option key={u.id} value={u.id}>
+            {u.name}
+          </option>
+        ))}
+      </select>
+      {error && <span className="error small">{error}</span>}
+    </span>
+  );
+}
+
+function useSubmit() {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function submit(action: () => Promise<unknown>): Promise<boolean> {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      notifyChanged();
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { error, busy, submit };
+}
+
+function AddChore({ areas }: { areas: Area[] }) {
+  const { users } = useSession();
+  const [title, setTitle] = useState("");
+  const [areaId, setAreaId] = useState("");
+  const [assigneeId, setAssigneeId] = useState("");
+  const [cadence, setCadence] = useState<Cadence>("daily");
+  const { error, busy, submit } = useSubmit();
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    const ok = await submit(() =>
+      send("POST", "/chores", {
+        title,
+        areaId: areaId === "" ? null : Number(areaId),
+        assigneeId: assigneeId === "" ? null : Number(assigneeId),
+        cadence,
+      }),
+    );
+    if (ok) setTitle("");
+  }
+
+  return (
+    <form className="form" onSubmit={onSubmit}>
+      <label>
+        What
+        <input
+          id="chore-title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Wipe the counters"
+          required
+          maxLength={200}
+        />
+      </label>
+      <div className="row">
+        <label>
+          Area
+          <select id="chore-area" value={areaId} onChange={(e) => setAreaId(e.target.value)}>
+            <option value="">No area</option>
+            {areas.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          How often
+          <select
+            id="chore-cadence"
+            value={cadence}
+            onChange={(e) => setCadence(e.target.value as Cadence)}
+          >
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="once">Once</option>
+          </select>
+        </label>
+        <label>
+          Who
+          <select id="chore-who" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+            <option value="">Area owner</option>
+            {users.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <ErrorNote error={error} />
+      <button type="submit" className="primary" disabled={busy}>
+        Add chore
+      </button>
+    </form>
+  );
+}
+
+function AddArea() {
+  const { users, me } = useSession();
+  const [name, setName] = useState("");
+  const [ownerId, setOwnerId] = useState(String(me.id));
+  const { error, busy, submit } = useSubmit();
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    const ok = await submit(() =>
+      send("POST", "/areas", { name, ownerId: ownerId === "" ? null : Number(ownerId) }),
+    );
+    if (ok) setName("");
+  }
+
+  return (
+    <form className="form" onSubmit={onSubmit}>
+      <label>
+        Name
+        <input
+          id="area-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Bathroom"
+          required
+          maxLength={200}
+        />
+      </label>
+      <label>
+        Owner
+        <select id="area-owner" value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
+          <option value="">No owner</option>
+          {users.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <ErrorNote error={error} />
+      <button type="submit" className="primary" disabled={busy}>
+        Add area
+      </button>
+    </form>
+  );
+}

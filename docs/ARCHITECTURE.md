@@ -50,21 +50,19 @@ Cody reads and writes the same files a human reads and writes, using the same
 operations. There is no schema to migrate, no query language, and no separate
 CRUD API to keep in step with the file format.
 
-That is the reason Postgres, pgvector, Mongo, and LibreChat all left the design
-at once. They existed to serve a database that no longer exists.
-
 ## Decisions
 
-### D8 Memory is markdown files in a git repo
+### D8 Memory is markdown files in a git repo. Superseded by D15
+
+> **Superseded by D15.** Family data now lives in one SQLite database. The reasoning below stays as the record of why the tree was chosen.
 
 One directory tree of markdown, under git, on the server. Folders and files as
 above, and freely extended.
 
 The requirement was that a human can go in and CRUD things whenever they want.
-Any database fails that, because reading it means a client and writing it means
-a query. Markdown in git means the memory is editable in any editor, diffable,
-revertable, and greppable. It also means Cody's own tools and the human's tools
-are the same tools.
+Markdown in git meets it directly. The memory is editable in any editor,
+diffable, revertable, and greppable, and Cody's own tools and the human's
+tools are the same tools.
 
 Text search over a family-sized corpus is fast enough with grep. Add an index
 only when a measured search gets slow, not before.
@@ -72,7 +70,9 @@ only when a measured search gets slow, not before.
 Structure is a convention, not a schema. Cody creates folders it needs. The
 directory listing above is a starting point, not a constraint.
 
-### D9 Memory pushes to private GitHub in plaintext. Supersedes D7
+### D9 Memory pushes to private GitHub in plaintext. Supersedes D7. Superseded by D16
+
+> **Superseded by D16.** Nothing pushes to GitHub now. Backups are encrypted restic snapshots, which is close to the original D7 recommendation.
 
 A nightly commit and push of `/srv/cody/memory` to a private GitHub repo,
 readable.
@@ -97,25 +97,24 @@ Three things follow, and they are not optional now:
 Reopening this later is cheap. The memory is already a git repo, so switching to
 an encrypted remote is a change of remote, not a migration.
 
-### D10 One agent process over the file tree. Supersedes D6
+### D10 One agent process over the file tree. Supersedes D6. Amended by D15
 
-Cody is a single Claude Agent SDK process with a thin chat interface in front of
-it. No LibreChat, no Mongo, no Postgres.
+> **Amended by D15.** Still one agent process, and still no LibreChat, Mongo or Postgres. The agent now works through Cody's own tools over the database instead of file tools over a tree.
 
-D6 proposed LibreChat because the asking half needed a chat UI and MCP tools
-over a database. With memory as files, the Agent SDK's built-in file tools do
-that work, and LibreChat becomes a large Node application plus a Mongo instance
-supplying multi-model switching, plugin management, and preset libraries that a
-family assistant does not use. It would also need Cody re-exposed behind an
-OpenAI-compatible endpoint to be reachable at all.
+Cody is a single Claude Agent SDK process with a thin chat interface in front
+of it.
 
-The asking-and-doing split from section 02 of the plan survives. It is now two
-entry points into one process rather than two services.
+With memory as files, the SDK's built-in file tools are the whole storage
+layer, so one process covers both halves of the job. The asking-and-doing
+split from section 02 of the plan survives as two entry points into one
+process.
 
 Cost of this choice: the chat UI is ours to write and maintain. It is small,
 because streaming a session to a page is most of it.
 
-### D11 Read-only Google ingest
+### D11 Read-only Google ingest. Amended by D19
+
+> **Amended by D19.** Still read-only. Cody now reads through its own Google account, not the family's accounts.
 
 Gmail and Google Calendar, through the Google APIs, with read-only OAuth scopes
 (`gmail.readonly`, `calendar.readonly`).
@@ -128,20 +127,24 @@ Pulls land in `memory/inbox/` as raw files first, then get summarized into the
 places they belong. Keeping the raw pull means a summarizing mistake is
 recoverable, and it makes the daily log reproducible.
 
-### D12 Briefs push to phones
+### D12 Briefs push to phones. Superseded by D17
+
+> **Superseded by D17.** Briefs still reach phones without anyone checking. They go by web push and email instead of ntfy.
 
 Each person's brief is pushed to their phone. Nobody opens anything to receive
 it.
 
 This is the requirement from the family-facing document: "You do not have to
-remember to check anything. That is the whole idea." A brief waiting in a chat
-window is a pull, and it fails that.
+remember to check anything. That is the whole idea." Push delivery is what
+meets it.
 
 ntfy, self-hosted on the box and reachable over the tailnet, keeps the content
 inside the house and costs nothing per message. It needs an app install per
 phone, which the plan already budgets for alongside Tailscale.
 
-### D13 Routines are markdown files, swept by one timer
+### D13 Routines are markdown files, swept by one timer. Amended by D20
+
+> **Amended by D20.** The app schedules routines itself and catches up missed runs, so it no longer depends on a systemd timer. Where routine definitions live is still open.
 
 A routine is a markdown file in `memory/routines/` with YAML frontmatter. One
 systemd timer fires every fifteen minutes, reads every routine file, and runs
@@ -167,14 +170,91 @@ ask Cody to do something in chat, and if it was good, tell Cody to keep doing it
 It writes the routine file, the next sweep picks it up, and nothing was
 redeployed.
 
-One timer rather than one timer per routine is what makes that work. A routine
-that needed a systemd unit would need root and a deploy, and the requirement
-would be lost.
+One shared timer is what makes that work. A new routine file needs no root and
+no deploy, so nothing stands between Cody writing the file and the next sweep
+running it.
 
-`Persistent=true` on the timer catches up a sweep missed while the box was down,
-which is the reason the plan prefers timers to cron.
+`Persistent=true` on the timer catches up a sweep missed while the box was
+down, which is the reason the plan uses systemd timers.
+
+## The rebuild, December 2026
+
+D14 to D20 rebuild Cody as a web app with a database. Seven requirements drove
+it: always on, reachable from Android and iPhone, calendar and chores first, an
+AI agent to talk to, a frontend to change things directly, a real database that
+is not GitHub, and privacy first. Sections above that these decisions replace
+are marked in place.
+
+### D14 Rebuild as a TypeScript web app
+
+Cody is one TypeScript process in `app/`: a Hono server and a React frontend.
+Each person saves the frontend to the home screen of their phone.
+
+The frontend is now half the project, and Claude Code does the maintenance. One
+language gives it one toolchain. The Python code under `src/` stays until the
+new app does everything it did.
+
+### D15 Family data lives in one SQLite database. Supersedes D8
+
+People, areas, chores, settings, Cody's context notes and the history log live
+in one SQLite file. The app edits context notes as markdown.
+
+The family asked for something that behaves like a real database. The data will
+stay at a few megabytes for years, and one file is easy to back up, move and
+restore. Every write appends a history entry. That log keeps the "revertable"
+property D8 got from git, and it feeds undo and the year-end review.
+
+### D16 Backups are encrypted restic snapshots. Supersedes D9
+
+Nothing pushes to GitHub. restic sends an encrypted snapshot to Backblaze B2
+every night.
+
+D9 traded away D7's reasoning to get git history. D15 gives history through the
+log, so that trade no longer buys anything. The never-store guard stays on every
+write: a rented server holds the live copy, and a backup provider holds the
+encrypted one.
+
+### D17 Notifications are web push and email. Supersedes D12
+
+The home-screen app receives web push. Briefs also go out by email from Cody's
+own Gmail account.
+
+Web push needs no extra app on either phone. iPhone web push works only after
+the app is added to the home screen.
+
+### D18 Tailscale identity is the login
+
+`tailscale serve` adds the signed-in person's login to each request it forwards.
+The server listens on 127.0.0.1 only and matches that login to a row in the
+users table.
+
+Every phone already runs Tailscale under D5. Signing in to Tailscale with Google
+brings Google's two-factor login, so there is no second login to build. Google
+sign-in inside the app is needed only if Cody becomes a public website.
+
+### D19 Cody has its own Google account. Amends D11
+
+Cody reads Gmail and Calendar through its own Google account. Family members
+share their calendars with it and forward mail to it with filters. Scopes stay
+read-only.
+
+Cody never holds a login token for a family member's account. Unsharing a
+calendar cuts Cody off from it.
+
+### D20 Run on a rented server first. Defers D2 and D4
+
+Cody runs on a development PC first, then on a small rented server with 2 to 4
+GB of RAM for a month or two. The home box is decided after the house move.
+
+A rented server costs less than a $200 box for about three years, does not have
+to move, and stays up during home power and internet outages. The data is one
+file, so changing hosts is a copy. The app schedules routines itself and runs
+any it missed, which replaces the catch-up that D13 got from a systemd timer.
 
 ## What runs on the box
+
+> This table describes the design before D14. The rebuilt app is one process,
+> `app/server/main.ts`, behind `tailscale serve`, plus a nightly restic backup.
 
 | Process | What it is |
 |---|---|
