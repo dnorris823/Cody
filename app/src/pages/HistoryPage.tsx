@@ -1,6 +1,7 @@
+import { useState } from "react";
 import type { HistoryEntry } from "../../shared/types.ts";
 import { Card, Empty, ErrorNote, Page, Person } from "../components/ui.tsx";
-import { api } from "../lib/api.ts";
+import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 
@@ -15,6 +16,21 @@ function dayLabel(iso: string): string {
 export function HistoryPage() {
   const { userById } = useSession();
   const { data, error } = useLoad(() => api<HistoryEntry[]>("/history"));
+  const [undoError, setUndoError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<number | null>(null);
+
+  async function undo(entry: HistoryEntry) {
+    setBusy(entry.id);
+    setUndoError(null);
+    try {
+      await send("POST", `/history/${entry.id}/undo`);
+      notifyChanged();
+    } catch (e) {
+      setUndoError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   const days = new Map<string, HistoryEntry[]>();
   for (const entry of data ?? []) {
@@ -25,9 +41,9 @@ export function HistoryPage() {
   return (
     <Page
       title="History"
-      intro="Every change, by whom and when. This is what undo and the year-end review will read."
+      intro="Every change, by whom and when. You can undo the latest change to anything."
     >
-      <ErrorNote error={error} />
+      <ErrorNote error={error ?? undoError} />
       {data && data.length === 0 && <Empty>Nothing has happened yet.</Empty>}
       <div className="stack">
         {[...days].map(([day, entries]) => (
@@ -40,9 +56,20 @@ export function HistoryPage() {
                   ) : (
                     <Person user={userById(entry.actorId)} size="sm" />
                   )}
-                  <span>
+                  <span className={entry.undone ? "undone" : undefined}>
                     {entry.summary}
                     {entry.via === "cody" && <span className="tag">Cody</span>}
+                    {entry.undone && <span className="tag">Undone</span>}
+                    {entry.undoable && (
+                      <button
+                        type="button"
+                        className="ghost small"
+                        disabled={busy !== null}
+                        onClick={() => undo(entry)}
+                      >
+                        Undo
+                      </button>
+                    )}
                   </span>
                   <time dateTime={entry.at}>
                     {new Date(entry.at).toLocaleTimeString(undefined, {

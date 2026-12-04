@@ -42,6 +42,10 @@ export interface HistoryEntry {
   entityId: number | null;
   action: string;
   summary: string;
+  /** Whether the history page offers an undo for this entry. */
+  undoable: boolean;
+  /** Set once someone undid this change. */
+  undone: boolean;
 }
 
 export interface Timer {

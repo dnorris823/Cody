@@ -324,17 +324,23 @@ export function updateChore(
 export function completeChore(db: Db, actor: Actor, timezone: string, id: number): Chore {
   return transaction(db, () => {
     const before = getChore(db, id, timezone);
-    db.prepare("INSERT INTO completions (chore_id, user_id, done_at) VALUES (?, ?, ?)").run(
-      id,
-      actor.userId,
-      now(),
+    const completion = insertId(
+      db
+        .prepare("INSERT INTO completions (chore_id, user_id, done_at) VALUES (?, ?, ?)")
+        .run(id, actor.userId, now()),
     );
-    recordChange(db, actor, {
-      entity: "chore",
-      entityId: id,
-      action: "complete",
-      summary: `${userName(db, actor.userId)} did "${before.title}"`,
-    });
+    recordChange(
+      db,
+      actor,
+      {
+        entity: "chore",
+        entityId: id,
+        action: "complete",
+        summary: `${userName(db, actor.userId)} did "${before.title}"`,
+      },
+      null,
+      { completionId: completion },
+    );
     return getChore(db, id, timezone);
   });
 }
@@ -352,11 +358,34 @@ export function archiveChore(db: Db, actor: Actor, timezone: string, id: number)
   });
 }
 
+/** Bring back a removed chore. Used by undo. */
+export function restoreChore(db: Db, actor: Actor, timezone: string, id: number): Chore {
+  return transaction(db, () => {
+    db.prepare("UPDATE chores SET archived = 0 WHERE id = ?").run(id);
+    const chore = getChore(db, id, timezone);
+    recordChange(db, actor, {
+      entity: "chore",
+      entityId: id,
+      action: "restore",
+      summary: `Brought back "${chore.title}"`,
+    });
+    return chore;
+  });
+}
+
 // ---------------------------------------------------------------- history
 
 export function listHistory(db: Db, limit = 100): HistoryEntry[] {
-  return (db.prepare("SELECT * FROM history ORDER BY id DESC LIMIT ?").all(limit) as Row[]).map(
-    (row) => ({
+  const rows = db.prepare("SELECT * FROM history ORDER BY id DESC LIMIT ?").all(limit) as Row[];
+  // Only the newest change to a thing can be undone. Undoing an older one
+  // would throw away everything that happened to it since.
+  const seen = new Set<string>();
+  return rows.map((row) => {
+    const key = `${row.entity}:${row.entity_id}`;
+    const newest = !seen.has(key);
+    seen.add(key);
+    const undone = row.undone_by !== null && row.undone_by !== undefined;
+    return {
       id: row.id as number,
       at: row.at as string,
       actorId: (row.actor_id as number | null) ?? null,
@@ -365,8 +394,34 @@ export function listHistory(db: Db, limit = 100): HistoryEntry[] {
       entityId: (row.entity_id as number | null) ?? null,
       action: row.action as string,
       summary: row.summary as string,
-    }),
-  );
+      undone,
+      undoable:
+        newest &&
+        !undone &&
+        isUndoable(row.entity as string, row.action as string) &&
+        // Undo needs the old state, or for a completion, which one to remove.
+        (row.action === "create" || row.action === "archive" || hasDetail(row)),
+    };
+  });
+}
+
+const UNDOABLE = new Set([
+  "chore:create",
+  "chore:update",
+  "chore:complete",
+  "chore:archive",
+  "area:update",
+  "note:create",
+  "note:update",
+  "note:archive",
+]);
+
+function hasDetail(row: Row): boolean {
+  return row.action === "complete" ? row.after !== null : row.before !== null;
+}
+
+export function isUndoable(entity: string, action: string): boolean {
+  return UNDOABLE.has(`${entity}:${action}`);
 }
 
 // ---------------------------------------------------------------- summary
