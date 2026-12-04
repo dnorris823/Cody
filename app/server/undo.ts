@@ -1,0 +1,113 @@
+// Undo from the history page (issue 40).
+//
+// Undo replays an ordinary write that puts things back: the same guarded,
+// recorded functions the app uses for any change. So an undo shows up in
+// history like any other change, and can itself be undone.
+
+import type { Area, Chore, Note } from "../shared/types.ts";
+import { type Db, transaction } from "./db.ts";
+import { archiveNote, restoreNote, updateNote } from "./notes.ts";
+import {
+  type Actor,
+  archiveChore,
+  isUndoable,
+  NotFoundError,
+  restoreChore,
+  updateArea,
+  updateChore,
+} from "./repo.ts";
+
+export class UndoError extends Error {
+  override name = "UndoError";
+}
+
+interface HistoryRow {
+  id: number;
+  entity: string;
+  entity_id: number | null;
+  action: string;
+  summary: string;
+  before: string | null;
+  after: string | null;
+  undone_by: number | null;
+}
+
+const parse = <T>(json: string | null): T => {
+  if (json === null) throw new UndoError("This change didn't keep enough detail to undo.");
+  return JSON.parse(json) as T;
+};
+
+export function undo(db: Db, actor: Actor, timezone: string, historyId: number): void {
+  transaction(db, () => {
+    const row = db.prepare("SELECT * FROM history WHERE id = ?").get(historyId) as
+      | HistoryRow
+      | undefined;
+    if (!row) throw new NotFoundError(`No history entry ${historyId}`);
+    if (row.undone_by !== null) throw new UndoError("That change was already undone.");
+    if (!isUndoable(row.entity, row.action) || row.entity_id === null) {
+      throw new UndoError("That kind of change can't be undone yet.");
+    }
+    const newest = db
+      .prepare("SELECT MAX(id) AS id FROM history WHERE entity = ? AND entity_id = ?")
+      .get(row.entity, row.entity_id) as { id: number };
+    if (newest.id !== row.id) {
+      throw new UndoError("It changed again since. Undo the newer change first.");
+    }
+
+    const id = row.entity_id;
+    switch (`${row.entity}:${row.action}`) {
+      case "chore:create":
+        archiveChore(db, actor, timezone, id);
+        break;
+      case "chore:archive":
+        restoreChore(db, actor, timezone, id);
+        break;
+      case "chore:update": {
+        const before = parse<Chore>(row.before);
+        updateChore(db, actor, timezone, id, {
+          title: before.title,
+          areaId: before.areaId,
+          assigneeId: before.assigneeId,
+          cadence: before.cadence,
+          minimum: before.minimum,
+        });
+        break;
+      }
+      case "chore:complete": {
+        const { completionId } = parse<{ completionId: number }>(row.after);
+        db.prepare("DELETE FROM completions WHERE id = ?").run(completionId);
+        db.prepare(
+          `INSERT INTO history (at, actor_id, via, entity, entity_id, action, summary)
+           VALUES (?, ?, ?, 'chore', ?, 'uncomplete', ?)`,
+        ).run(new Date().toISOString(), actor.userId, actor.via, id, "Marked a chore not done");
+        break;
+      }
+      case "area:update": {
+        const before = parse<Area>(row.before);
+        updateArea(db, actor, id, { name: before.name, ownerId: before.ownerId });
+        break;
+      }
+      case "note:create":
+        archiveNote(db, actor, id);
+        break;
+      case "note:archive":
+        restoreNote(db, actor, id);
+        break;
+      case "note:update": {
+        const before = parse<Note>(row.before);
+        updateNote(db, actor, id, {
+          title: before.title,
+          body: before.body,
+          aboutUserId: before.aboutUserId,
+          sensitive: before.sensitive,
+        });
+        break;
+      }
+    }
+
+    // Label the replayed change as an undo, and link the two entries.
+    const undoId = (db.prepare("SELECT MAX(id) AS id FROM history").get() as { id: number }).id;
+    db.prepare("UPDATE history SET summary = ? WHERE id = ?").run(`Undid: ${row.summary}`, undoId);
+    db.prepare("UPDATE history SET undone_by = ? WHERE id = ?").run(undoId, row.id);
+  });
+}

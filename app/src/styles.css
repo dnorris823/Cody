@@ -787,3 +787,11 @@ textarea {
   gap: 8px;
   font-weight: 500;
 }
+
+.undone {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.undone .tag {
+  text-decoration: none;
+}

@@ -101,6 +101,10 @@ const MIGRATIONS: string[] = [
     updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL
   );
   `,
+  // Undo: which entry undid this one.
+  `
+  ALTER TABLE history ADD COLUMN undone_by INTEGER REFERENCES history(id);
+  `,
 ];
 
 export function openDb(path: string): Db {
@@ -123,6 +127,22 @@ function migrate(db: Db): void {
 
 /** Run `fn` in a transaction. Any throw rolls back every write inside it. */
 export function transaction<T>(db: Db, fn: () => T): T {
+  // Inside another transaction, use a savepoint so the inner work can roll
+  // back on its own. Undo relies on this: it replays ordinary writes, each of
+  // which opens its own transaction, inside one outer transaction.
+  if (db.isTransaction) {
+    const name = `sp_${++savepoints}`;
+    db.exec(`SAVEPOINT ${name}`);
+    try {
+      const result = fn();
+      db.exec(`RELEASE ${name}`);
+      return result;
+    } catch (error) {
+      db.exec(`ROLLBACK TO ${name}`);
+      db.exec(`RELEASE ${name}`);
+      throw error;
+    }
+  }
   db.exec("BEGIN");
   try {
     const result = fn();
@@ -133,3 +153,5 @@ export function transaction<T>(db: Db, fn: () => T): T {
     throw error;
   }
 }
+
+let savepoints = 0;

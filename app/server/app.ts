@@ -10,6 +10,7 @@ import { archiveNote, createNote, listNotes, updateNote } from "./notes.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
 import * as repo from "./repo.ts";
 import { jobStatuses } from "./scheduler.ts";
+import { UndoError, undo } from "./undo.ts";
 
 type Env = { Variables: { user: User; actor: repo.Actor } };
 
@@ -76,6 +77,7 @@ export function createApp(db: Db, config: Config, notifier: Notifier): Hono<Env>
   app.onError((error, c) => {
     if (error instanceof NeverStoreError) return c.json({ error: error.message }, 422);
     if (error instanceof repo.NotFoundError) return c.json({ error: error.message }, 404);
+    if (error instanceof UndoError) return c.json({ error: error.message }, 409);
     if (error instanceof z.ZodError || error instanceof TypeError) {
       return c.json(
         { error: "That request didn't make sense to Cody.", detail: error.message },
@@ -106,6 +108,10 @@ export function createApp(db: Db, config: Config, notifier: Notifier): Hono<Env>
   app.get("/users", (c) => c.json(repo.listUsers(db)));
   app.get("/summary", (c) => c.json(repo.summary(db, c.var.user, tz)));
   app.get("/history", (c) => c.json(repo.listHistory(db, 200)));
+  app.post("/history/:id/undo", (c) => {
+    undo(db, c.var.actor, tz, id.parse(c.req.param("id")));
+    return c.json(repo.listHistory(db, 200));
+  });
 
   app.get("/areas", (c) => c.json(repo.listAreas(db)));
   app.post("/areas", async (c) => {

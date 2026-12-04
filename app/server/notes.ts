@@ -143,6 +143,21 @@ export function archiveNote(db: Db, actor: Actor, id: number): void {
   });
 }
 
+/** Bring back a removed note. Used by undo. */
+export function restoreNote(db: Db, actor: Actor, id: number): Note {
+  return transaction(db, () => {
+    db.prepare("UPDATE notes SET archived = 0 WHERE id = ?").run(id);
+    const note = getNote(db, id);
+    recordChange(db, actor, {
+      entity: "note",
+      entityId: id,
+      action: "restore",
+      summary: `Brought back ${label(note)}`,
+    });
+    return note;
+  });
+}
+
 /**
  * The notes Cody may read when it works for someone.
  *
