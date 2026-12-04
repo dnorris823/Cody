@@ -1,7 +1,8 @@
 import { type FormEvent, useState } from "react";
 import type { Area, Cadence, Chore } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
-import { Card, Empty, ErrorNote, Page, Person } from "../components/ui.tsx";
+import { PersonPicker } from "../components/PersonPicker.tsx";
+import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
@@ -81,10 +82,10 @@ function OwnerPicker({ area }: { area: Area }) {
   const { users, userById } = useSession();
   const [error, setError] = useState<string | null>(null);
 
-  async function change(value: string) {
+  async function change(ownerId: number | null) {
     setError(null);
     try {
-      await send("PATCH", `/areas/${area.id}`, { ownerId: value === "" ? null : Number(value) });
+      await send("PATCH", `/areas/${area.id}`, { ownerId });
       notifyChanged();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -93,22 +94,16 @@ function OwnerPicker({ area }: { area: Area }) {
 
   return (
     <span className="owner">
-      <Person user={userById(area.ownerId)} size="sm" />
-      <label className="sr-only" htmlFor={`owner-${area.id}`}>
-        Owner of {area.name}
-      </label>
-      <select
+      <span className="muted small">Owner</span>
+      <PersonPicker
         id={`owner-${area.id}`}
-        value={area.ownerId ?? ""}
-        onChange={(e) => change(e.target.value)}
-      >
-        <option value="">No owner</option>
-        {users.map((u) => (
-          <option key={u.id} value={u.id}>
-            {u.name}
-          </option>
-        ))}
-      </select>
+        label={`Owner of ${area.name}`}
+        shown={userById(area.ownerId)}
+        value={area.ownerId}
+        users={users}
+        emptyLabel="No owner"
+        onChange={change}
+      />
       {error && <span className="error small">{error}</span>}
     </span>
   );

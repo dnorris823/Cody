@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { Chore } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
-import { Person, timeAgo } from "./ui.tsx";
+import { PersonPicker } from "./PersonPicker.tsx";
+import { timeAgo } from "./ui.tsx";
 
 const CADENCE_LABEL = { daily: "Daily", weekly: "Weekly", once: "Once" } as const;
 
@@ -29,10 +30,8 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
   }
 
   const done = () => run(() => send("POST", `/chores/${chore.id}/done`));
-  const reassign = (value: string) =>
-    run(() =>
-      send("PATCH", `/chores/${chore.id}`, { assigneeId: value === "" ? null : Number(value) }),
-    );
+  const reassign = (assigneeId: number | null) =>
+    run(() => send("PATCH", `/chores/${chore.id}`, { assigneeId }));
   const toggleMinimum = () =>
     run(() => send("PATCH", `/chores/${chore.id}`, { minimum: !chore.minimum }));
   const remove = () => {
@@ -73,23 +72,16 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
       </div>
       {compact ? null : (
         <div className="chore-side">
-          <label className="sr-only" htmlFor={`assignee-${chore.id}`}>
-            Who does it
-          </label>
-          <select
+          <PersonPicker
             id={`assignee-${chore.id}`}
-            value={chore.assigneeId ?? ""}
-            onChange={(e) => reassign(e.target.value)}
+            label={`Who does "${chore.title}"`}
+            shown={userById(chore.effectiveAssigneeId)}
+            value={chore.assigneeId}
+            users={users}
+            emptyLabel="The area's owner"
+            onChange={reassign}
             disabled={busy}
-          >
-            <option value="">Area owner</option>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
-          <Person user={userById(chore.effectiveAssigneeId)} size="sm" />
+          />
           <button
             type="button"
             className={`pill${chore.minimum ? " on" : ""}`}
