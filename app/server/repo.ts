@@ -43,7 +43,8 @@ function insertId(result: { lastInsertRowid: number | bigint }): number {
   return Number(result.lastInsertRowid);
 }
 
-function record(
+/** Append a history entry. Call inside the same transaction as the change. */
+export function recordChange(
   db: Db,
   actor: Actor,
   entry: { entity: string; entityId: number | null; action: string; summary: string },
@@ -105,7 +106,7 @@ export function createUser(
         .prepare("INSERT INTO users (name, tailscale_login, color, created_at) VALUES (?, ?, ?, ?)")
         .run(input.name, input.tailscaleLogin ?? null, input.color ?? "#e4572e", now()),
     );
-    record(db, actor, {
+    recordChange(db, actor, {
       entity: "user",
       entityId: id,
       action: "create",
@@ -153,7 +154,7 @@ export function createArea(
         .run(input.name, input.ownerId, now()),
     );
     const area = getArea(db, id);
-    record(
+    recordChange(
       db,
       actor,
       {
@@ -186,7 +187,13 @@ export function updateArea(
       before.ownerId !== after.ownerId
         ? `${after.name} moved from ${userName(db, before.ownerId)} to ${userName(db, after.ownerId)}`
         : `Renamed ${before.name} to ${after.name}`;
-    record(db, actor, { entity: "area", entityId: id, action: "update", summary }, before, after);
+    recordChange(
+      db,
+      actor,
+      { entity: "area", entityId: id, action: "update", summary },
+      before,
+      after,
+    );
     return after;
   });
 }
@@ -258,7 +265,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
         ),
     );
     const chore = getChore(db, id, timezone);
-    record(
+    recordChange(
       db,
       actor,
       {
@@ -303,7 +310,13 @@ export function updateChore(
         ? `"${after.title}" is now part of the minimum evening`
         : `"${after.title}" is no longer part of the minimum evening`;
     }
-    record(db, actor, { entity: "chore", entityId: id, action: "update", summary }, before, after);
+    recordChange(
+      db,
+      actor,
+      { entity: "chore", entityId: id, action: "update", summary },
+      before,
+      after,
+    );
     return after;
   });
 }
@@ -316,7 +329,7 @@ export function completeChore(db: Db, actor: Actor, timezone: string, id: number
       actor.userId,
       now(),
     );
-    record(db, actor, {
+    recordChange(db, actor, {
       entity: "chore",
       entityId: id,
       action: "complete",
@@ -330,7 +343,7 @@ export function archiveChore(db: Db, actor: Actor, timezone: string, id: number)
   transaction(db, () => {
     const before = getChore(db, id, timezone);
     db.prepare("UPDATE chores SET archived = 1 WHERE id = ?").run(id);
-    record(
+    recordChange(
       db,
       actor,
       { entity: "chore", entityId: id, action: "archive", summary: `Removed "${before.title}"` },
@@ -415,7 +428,7 @@ export function startTimer(db: Db, actor: Actor, minutes: number, at = new Date(
         )
         .run(actor.userId, minutes, at.toISOString(), endsAt),
     );
-    record(db, actor, {
+    recordChange(db, actor, {
       entity: "timer",
       entityId: id,
       action: "start",
@@ -430,7 +443,7 @@ export function stopTimer(db: Db, actor: Actor, at = new Date()): Timer | null {
     const current = latestTimer(db);
     if (!isRunning(current, at)) return current;
     db.prepare("UPDATE timers SET stopped_at = ? WHERE id = ?").run(at.toISOString(), current.id);
-    record(db, actor, {
+    recordChange(db, actor, {
       entity: "timer",
       entityId: current.id,
       action: "stop",
@@ -481,7 +494,7 @@ export function setSetting(
       ).run(scope, key, JSON.stringify(value));
     }
     const who = target.userId === null ? "the family default" : userName(db, target.userId);
-    record(db, actor, {
+    recordChange(db, actor, {
       entity: "setting",
       entityId: null,
       action: "update",
