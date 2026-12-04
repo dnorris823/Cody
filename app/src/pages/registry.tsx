@@ -1,0 +1,96 @@
+// Every page in the app, in one list.
+//
+// To add a page: write a component in this folder, then add one entry here.
+// The router, the desktop sidebar, the phone bottom bar and the More page all
+// read this list, so nothing else needs to change.
+//
+//   nav: "primary"   sidebar and the phone bottom bar (keep it to four)
+//   nav: "secondary" sidebar and the More page on phones
+//   nav: "hidden"    routed but not listed, for detail pages
+
+import type { ComponentType } from "react";
+import type { IconName } from "../components/Icon.tsx";
+import { CalendarPage } from "./CalendarPage.tsx";
+import { ChoresPage } from "./ChoresPage.tsx";
+import { FamilyPage } from "./FamilyPage.tsx";
+import { HistoryPage } from "./HistoryPage.tsx";
+import { MePage } from "./MePage.tsx";
+import { MorePage } from "./MorePage.tsx";
+import { SettingsPage } from "./SettingsPage.tsx";
+import { SummaryPage } from "./SummaryPage.tsx";
+
+export interface PageDef {
+  path: string;
+  title: string;
+  description: string;
+  icon: IconName;
+  nav: "primary" | "secondary" | "hidden";
+  component: ComponentType;
+}
+
+export const pages: PageDef[] = [
+  {
+    path: "/",
+    title: "Summary",
+    description: "Tonight's list and this week's wins",
+    icon: "home",
+    nav: "primary",
+    component: SummaryPage,
+  },
+  {
+    path: "/chores",
+    title: "Chores",
+    description: "Areas, owners and who does what",
+    icon: "chores",
+    nav: "primary",
+    component: ChoresPage,
+  },
+  {
+    path: "/calendar",
+    title: "Calendar",
+    description: "Both calendars, read-only",
+    icon: "calendar",
+    nav: "primary",
+    component: CalendarPage,
+  },
+  {
+    path: "/family",
+    title: "Family",
+    description: "Everyone at a glance",
+    icon: "family",
+    nav: "primary",
+    component: FamilyPage,
+  },
+  {
+    path: "/history",
+    title: "History",
+    description: "Every change, by whom and when",
+    icon: "history",
+    nav: "secondary",
+    component: HistoryPage,
+  },
+  {
+    path: "/me",
+    title: "Me",
+    description: "Your profile and your chores",
+    icon: "me",
+    nav: "secondary",
+    component: MePage,
+  },
+  {
+    path: "/settings",
+    title: "Settings",
+    description: "Family defaults and your overrides",
+    icon: "settings",
+    nav: "secondary",
+    component: SettingsPage,
+  },
+  {
+    path: "/more",
+    title: "More",
+    description: "Everything else",
+    icon: "more",
+    nav: "hidden",
+    component: MorePage,
+  },
+];

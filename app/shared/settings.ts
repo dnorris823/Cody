@@ -1,0 +1,44 @@
+// Every behavior is a setting. The family sets a default, and each person can
+// override it. A new setting is one entry here.
+
+export interface SettingDef<T> {
+  label: string;
+  help: string;
+  default: T;
+  kind: "time" | "boolean";
+}
+
+export const SETTINGS = {
+  nudgeTime: {
+    label: "Evening nudge",
+    help: "When Cody reminds you about tonight's chores. Before the couch works best.",
+    default: "20:00",
+    kind: "time",
+  } satisfies SettingDef<string>,
+  notifyOnAssign: {
+    label: "Tell me when I'm assigned a chore",
+    help: "A notification when someone gives you a chore or an area.",
+    default: true,
+    kind: "boolean",
+  } satisfies SettingDef<boolean>,
+  briefByEmail: {
+    label: "Morning brief by email",
+    help: "The brief always shows on the summary page. This also emails it.",
+    default: true,
+    kind: "boolean",
+  } satisfies SettingDef<boolean>,
+} as const;
+
+export type SettingKey = keyof typeof SETTINGS;
+export type SettingValue = string | boolean;
+
+export interface ResolvedSetting {
+  key: SettingKey;
+  family: SettingValue;
+  mine: SettingValue | null;
+  effective: SettingValue;
+}
+
+export function isSettingKey(key: string): key is SettingKey {
+  return Object.hasOwn(SETTINGS, key);
+}

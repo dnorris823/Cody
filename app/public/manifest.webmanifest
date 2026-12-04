@@ -1,0 +1,10 @@
+{
+  "name": "Cody",
+  "short_name": "Cody",
+  "description": "The family's chief of staff.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf8f6",
+  "theme_color": "#e4572e",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
