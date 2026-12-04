@@ -233,3 +233,6 @@ app/data/
 *.db
 *.db-shm
 *.db-wal
+
+# The Python template above ignores lib/. The app keeps source there.
+!app/src/lib/
