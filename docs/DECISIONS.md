@@ -22,6 +22,36 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-03 Rebuild as a web app with a database
+
+Decision: rebuild Cody as a TypeScript web app over one SQLite file. D14 to D20
+in [ARCHITECTURE.md](ARCHITECTURE.md) record the parts. They supersede D8, D9
+and D12, amend D10, D11 and D13, and defer D2 and D4.
+
+Reason: the requirements were restated around a frontend people can edit
+directly, a real database that is not GitHub, and phones as the only devices.
+The markdown tree and the GitHub push answered the old requirements, not these.
+
+## 2026-12-03 The app's toolchain
+
+Decision: the app lives in `app/`. Node 24 runs the server's TypeScript
+directly, with no build step. SQLite comes from Node's built-in `node:sqlite`.
+Vite builds the frontend. Biome lints and formats. Vitest runs the tests.
+
+Reason: no build step for the server means one less thing to break on the
+rented server. The built-in SQLite needs no native module, so nothing compiles
+on Windows during local development. Biome replaces two tools with one.
+
+## 2026-12-03 Chores belong to areas, and areas have owners
+
+Decision: an area such as the kitchen has an owner. Its chores go to the owner
+unless a chore is pinned to someone else. Changing the owner moves every
+unpinned chore at once.
+
+Reason: owning a whole area is what works for this household today. The pin
+keeps other methods possible, and later methods such as rotation can sit on the
+same tables.
+
 ## 2026-09-09 Requirements restated, D6 and D7 superseded
 
 Decision: four requirements replaced the vaguer "chief of staff" framing. A

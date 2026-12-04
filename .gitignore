@@ -225,3 +225,11 @@ __marimo__/
 .restic-pass
 *.dump
 *.sql.gz
+
+# Cody app (TypeScript)
+app/node_modules/
+app/dist/
+app/data/
+*.db
+*.db-shm
+*.db-wal

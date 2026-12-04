@@ -58,7 +58,10 @@ The separation is worth exactly what the secrets hygiene is worth. D7 and the
 credential rules in Phase 4 are where this decision either pays off or does
 not.
 
-### D2 A new mini PC. Settled
+### D2 A new mini PC. Deferred by D20
+
+> **Deferred by D20** in [ARCHITECTURE.md](ARCHITECTURE.md). Cody runs on a rented
+> server first. D2 applies again if a home box is bought after the move.
 
 Buy a new mini PC to be the server.
 
@@ -78,7 +81,10 @@ A bare-metal server OS gives the box what always-on requires. It boots with
 nobody logged in, reboots only on its own schedule, takes inbound connections
 directly, and carries the small attack surface of a minimal install.
 
-### D4 Buy complete, 16 GB minimum. Settled
+### D4 Buy complete, 16 GB minimum. Deferred by D20
+
+> **Deferred by D20** in [ARCHITECTURE.md](ARCHITECTURE.md). Cody runs on a rented
+> server first. D4 applies again if a home box is bought after the move.
 
 Buy a mini PC that ships with RAM and SSD installed. 16 GB minimum.
 
