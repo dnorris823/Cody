@@ -13,7 +13,12 @@ const config = loadConfig();
 const db = openDb(config.dbPath);
 const notifier = webPushNotifier(config.dataDir, config.pushContact);
 
-startScheduler(db, config.timezone, (d) => allJobs(d, notifier), config.tickMinutes * 60_000);
+startScheduler(
+  db,
+  config.timezone,
+  (d) => allJobs(d, notifier, config.timezone),
+  config.tickMinutes * 60_000,
+);
 
 const root = new Hono();
 root.route("/", createApp(db, config, notifier));

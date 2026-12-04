@@ -13,7 +13,16 @@ import {
   type SettingKey,
   type SettingValue,
 } from "../shared/settings.ts";
-import type { Area, Cadence, Chore, HistoryEntry, Summary, User, Via } from "../shared/types.ts";
+import type {
+  Area,
+  Cadence,
+  Chore,
+  HistoryEntry,
+  Summary,
+  Timer,
+  User,
+  Via,
+} from "../shared/types.ts";
 import { isDue } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 
@@ -202,6 +211,7 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
     assigneeId,
     effectiveAssigneeId: assigneeId ?? (row.area_owner_id as number | null) ?? null,
     cadence,
+    minimum: row.minimum === 1,
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due: isDue(cadence, lastDoneAt, at, timezone),
@@ -227,6 +237,7 @@ export interface ChoreInput {
   areaId: number | null;
   assigneeId: number | null;
   cadence: Cadence;
+  minimum?: boolean;
 }
 
 export function createChore(db: Db, actor: Actor, timezone: string, input: ChoreInput): Chore {
@@ -235,9 +246,16 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, created_at) VALUES (?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, minimum, created_at) VALUES (?, ?, ?, ?, ?, ?)",
         )
-        .run(input.title, input.areaId, input.assigneeId, input.cadence, now()),
+        .run(
+          input.title,
+          input.areaId,
+          input.assigneeId,
+          input.cadence,
+          input.minimum ? 1 : 0,
+          now(),
+        ),
     );
     const chore = getChore(db, id, timezone);
     record(
@@ -271,15 +289,20 @@ export function updateChore(
       areaId: input.areaId === undefined ? before.areaId : input.areaId,
       assigneeId: input.assigneeId === undefined ? before.assigneeId : input.assigneeId,
       cadence: input.cadence ?? before.cadence,
+      minimum: input.minimum ?? before.minimum,
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ? WHERE id = ?",
-    ).run(next.title, next.areaId, next.assigneeId, next.cadence, id);
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, minimum = ? WHERE id = ?",
+    ).run(next.title, next.areaId, next.assigneeId, next.cadence, next.minimum ? 1 : 0, id);
     const after = getChore(db, id, timezone);
-    const summary =
-      before.effectiveAssigneeId !== after.effectiveAssigneeId
-        ? `"${after.title}" moved to ${userName(db, after.effectiveAssigneeId)}`
-        : `Changed "${after.title}"`;
+    let summary = `Changed "${after.title}"`;
+    if (before.effectiveAssigneeId !== after.effectiveAssigneeId) {
+      summary = `"${after.title}" moved to ${userName(db, after.effectiveAssigneeId)}`;
+    } else if (before.minimum !== after.minimum) {
+      summary = after.minimum
+        ? `"${after.title}" is now part of the minimum evening`
+        : `"${after.title}" is no longer part of the minimum evening`;
+    }
     record(db, actor, { entity: "chore", entityId: id, action: "update", summary }, before, after);
     return after;
   });
@@ -343,12 +366,78 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
        WHERE done_at >= ? AND user_id IS NOT NULL GROUP BY user_id`,
     )
     .all(weekAgo) as Row[];
+  const mine = listChores(db, timezone, at).filter((c) => c.effectiveAssigneeId === me.id);
+  const minimum = mine.filter((c) => c.minimum);
   return {
     me,
-    dueForMe: listChores(db, timezone, at).filter((c) => c.due && c.effectiveAssigneeId === me.id),
+    dueForMe: mine
+      .filter((c) => c.due)
+      .sort((a, b) => Number(b.minimum) - Number(a.minimum) || a.title.localeCompare(b.title)),
+    minimum: { total: minimum.length, done: minimum.filter((c) => !c.due).length },
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
     recent: listHistory(db, 8),
   };
+}
+
+// ---------------------------------------------------------------- timer
+
+function toTimer(row: Row): Timer {
+  return {
+    id: row.id as number,
+    startedBy: (row.started_by as number | null) ?? null,
+    minutes: row.minutes as number,
+    startedAt: row.started_at as string,
+    endsAt: row.ends_at as string,
+    stoppedAt: (row.stopped_at as string | null) ?? null,
+  };
+}
+
+/** The most recent tidy timer, running or not. */
+export function latestTimer(db: Db): Timer | null {
+  const row = db.prepare("SELECT * FROM timers ORDER BY id DESC LIMIT 1").get() as Row | undefined;
+  return row ? toTimer(row) : null;
+}
+
+export function isRunning(timer: Timer | null, at = new Date()): timer is Timer {
+  return timer !== null && timer.stoppedAt === null && Date.parse(timer.endsAt) > at.getTime();
+}
+
+/** Start a shared tidy timer. Returns the running one if there already is one. */
+export function startTimer(db: Db, actor: Actor, minutes: number, at = new Date()): Timer {
+  return transaction(db, () => {
+    const current = latestTimer(db);
+    if (isRunning(current, at)) return current;
+    const endsAt = new Date(at.getTime() + minutes * 60_000).toISOString();
+    const id = insertId(
+      db
+        .prepare(
+          "INSERT INTO timers (started_by, minutes, started_at, ends_at) VALUES (?, ?, ?, ?)",
+        )
+        .run(actor.userId, minutes, at.toISOString(), endsAt),
+    );
+    record(db, actor, {
+      entity: "timer",
+      entityId: id,
+      action: "start",
+      summary: `${userName(db, actor.userId)} started a ${minutes}-minute tidy`,
+    });
+    return latestTimer(db) as Timer;
+  });
+}
+
+export function stopTimer(db: Db, actor: Actor, at = new Date()): Timer | null {
+  return transaction(db, () => {
+    const current = latestTimer(db);
+    if (!isRunning(current, at)) return current;
+    db.prepare("UPDATE timers SET stopped_at = ? WHERE id = ?").run(at.toISOString(), current.id);
+    record(db, actor, {
+      entity: "timer",
+      entityId: current.id,
+      action: "stop",
+      summary: `${userName(db, actor.userId)} stopped the tidy early`,
+    });
+    return latestTimer(db);
+  });
 }
 
 // ---------------------------------------------------------------- settings

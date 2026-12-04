@@ -24,6 +24,8 @@ export interface Chore {
   /** Who does it: the pinned assignee, else the area's owner. */
   effectiveAssigneeId: number | null;
   cadence: Cadence;
+  /** Part of the minimum evening: what counts as done on a hard day. */
+  minimum: boolean;
   lastDoneAt: string | null;
   lastDoneBy: number | null;
   due: boolean;
@@ -42,9 +44,21 @@ export interface HistoryEntry {
   summary: string;
 }
 
+export interface Timer {
+  id: number;
+  startedBy: number | null;
+  minutes: number;
+  startedAt: string;
+  endsAt: string;
+  stoppedAt: string | null;
+}
+
 export interface Summary {
   me: User;
+  /** Due chores for me, minimum ones first. */
   dueForMe: Chore[];
+  /** My minimum-evening chores, and how many are done for now. */
+  minimum: { total: number; done: number };
   doneThisWeek: Array<{ userId: number; count: number }>;
   recent: HistoryEntry[];
 }
