@@ -75,6 +75,18 @@ const MIGRATIONS: string[] = [
     created_at TEXT NOT NULL
   );
   `,
+  // The minimum evening, and the shared tidy timer.
+  `
+  ALTER TABLE chores ADD COLUMN minimum INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE timers (
+    id INTEGER PRIMARY KEY,
+    started_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    minutes INTEGER NOT NULL,
+    started_at TEXT NOT NULL,
+    ends_at TEXT NOT NULL,
+    stopped_at TEXT
+  );
+  `,
 ];
 
 export function openDb(path: string): Db {

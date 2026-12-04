@@ -9,9 +9,15 @@ export interface SettingDef<T> {
 }
 
 export const SETTINGS = {
-  nudgeTime: {
+  eveningNudge: {
     label: "Evening nudge",
-    help: "When Cody reminds you about tonight's chores. Before the couch works best.",
+    help: "One notification with tonight's chores. Nothing is sent if nothing is due.",
+    default: true,
+    kind: "boolean",
+  } satisfies SettingDef<boolean>,
+  nudgeTime: {
+    label: "Nudge time",
+    help: "When the evening nudge arrives. Before the couch works best.",
     default: "20:00",
     kind: "time",
   } satisfies SettingDef<string>,

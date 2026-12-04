@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { Summary } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
+import { TimerCard } from "../components/TimerCard.tsx";
 import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -21,8 +22,21 @@ export function SummaryPage() {
   return (
     <Page title={`${greeting(new Date().getHours())}, ${me.name}`}>
       <ErrorNote error={error} />
+      <TimerCard />
       <div className="grid two">
-        <Card title="Yours tonight">
+        <Card
+          title="Yours tonight"
+          aside={
+            data && data.minimum.total > 0 ? (
+              <span className="tag minimum">
+                Minimum {data.minimum.done} of {data.minimum.total}
+              </span>
+            ) : null
+          }
+        >
+          {data && data.minimum.total > 0 && data.minimum.done === data.minimum.total && (
+            <p className="win">Minimum done. The rest can wait.</p>
+          )}
           {data && data.dueForMe.length === 0 && (
             <Empty>Nothing on your list. Enjoy the couch.</Empty>
           )}

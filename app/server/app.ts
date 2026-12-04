@@ -5,6 +5,7 @@ import type { User } from "../shared/types.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
+import { timerStarted } from "./evening.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
 import * as repo from "./repo.ts";
 import { jobStatuses } from "./scheduler.ts";
@@ -23,6 +24,7 @@ const choreCreate = z.object({
   areaId: nullableId,
   assigneeId: nullableId,
   cadence,
+  minimum: z.boolean().optional(),
 });
 const choreUpdate = choreCreate.partial();
 const pushSubscription = z.object({
@@ -144,6 +146,18 @@ export function createApp(db: Db, config: Config, notifier: Notifier): Hono<Env>
   });
 
   app.get("/jobs", (c) => c.json(jobStatuses(db)));
+
+  app.get("/timer", (c) => c.json(repo.latestTimer(db)));
+  app.post("/timer", async (c) => {
+    const { minutes } = z
+      .object({ minutes: z.number().int().min(1).max(60).default(15) })
+      .parse(await c.req.json().catch(() => ({})));
+    const before = repo.latestTimer(db);
+    const timer = repo.startTimer(db, c.var.actor, minutes);
+    if (timer.id !== before?.id) later(timerStarted(db, notifier, config, c.var.user, timer));
+    return c.json(timer, 201);
+  });
+  app.post("/timer/stop", (c) => c.json(repo.stopTimer(db, c.var.actor)));
 
   app.get("/push/key", (c) => c.json({ publicKey: notifier.publicKey }));
   app.post("/push/subscriptions", async (c) => {

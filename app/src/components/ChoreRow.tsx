@@ -33,6 +33,8 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
     run(() =>
       send("PATCH", `/chores/${chore.id}`, { assigneeId: value === "" ? null : Number(value) }),
     );
+  const toggleMinimum = () =>
+    run(() => send("PATCH", `/chores/${chore.id}`, { minimum: !chore.minimum }));
   const remove = () => {
     if (window.confirm(`Remove "${chore.title}"?`)) {
       void run(() => send("DELETE", `/chores/${chore.id}`));
@@ -57,6 +59,7 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
         <span className="chore-title">{chore.title}</span>
         <span className="chore-meta">
           <span className="tag">{CADENCE_LABEL[chore.cadence]}</span>
+          {chore.minimum && compact && <span className="tag minimum">Minimum</span>}
           {chore.lastDoneAt ? (
             <span>
               Done {timeAgo(chore.lastDoneAt)}
@@ -87,6 +90,16 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
             ))}
           </select>
           <Person user={userById(chore.effectiveAssigneeId)} size="sm" />
+          <button
+            type="button"
+            className={`pill${chore.minimum ? " on" : ""}`}
+            aria-pressed={chore.minimum}
+            onClick={toggleMinimum}
+            disabled={busy}
+            title="The minimum evening: what counts as done on a hard day"
+          >
+            Minimum
+          </button>
           <button type="button" className="ghost small" onClick={remove} disabled={busy}>
             Remove
           </button>

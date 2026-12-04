@@ -140,6 +140,7 @@ function AddChore({ areas }: { areas: Area[] }) {
   const [areaId, setAreaId] = useState("");
   const [assigneeId, setAssigneeId] = useState("");
   const [cadence, setCadence] = useState<Cadence>("daily");
+  const [minimum, setMinimum] = useState(false);
   const { error, busy, submit } = useSubmit();
 
   async function onSubmit(event: FormEvent) {
@@ -150,6 +151,7 @@ function AddChore({ areas }: { areas: Area[] }) {
         areaId: areaId === "" ? null : Number(areaId),
         assigneeId: assigneeId === "" ? null : Number(assigneeId),
         cadence,
+        minimum,
       }),
     );
     if (ok) setTitle("");
@@ -204,6 +206,15 @@ function AddChore({ areas }: { areas: Area[] }) {
           </select>
         </label>
       </div>
+      <label className="inline">
+        <input
+          id="chore-minimum"
+          type="checkbox"
+          checked={minimum}
+          onChange={(e) => setMinimum(e.target.checked)}
+        />
+        Part of the minimum evening
+      </label>
       <ErrorNote error={error} />
       <button type="submit" className="primary" disabled={busy}>
         Add chore
