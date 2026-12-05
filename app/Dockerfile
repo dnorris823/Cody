@@ -8,10 +8,17 @@ RUN npm ci
 COPY . .
 RUN npm run build && npm prune --omit=dev
 
-FROM restic/restic:0.17.3 AS restic
+# Keep this at or above the restic that created the repository, which was
+# 0.20.0 on the PC. An older restic may not read a newer repository.
+FROM restic/restic:0.20.0 AS restic
 
 FROM node:24-slim
-# restic for the nightly encrypted backup (D16).
+# restic for the nightly encrypted backup (D16). restic checks TLS against the
+# system's certificate store, which the slim image leaves out. Node carries its
+# own, so only restic needs this.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 COPY --from=restic /usr/bin/restic /usr/local/bin/restic
 ENV NODE_ENV=production \
     CODY_PORT=8787 \
