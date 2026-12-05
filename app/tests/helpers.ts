@@ -16,6 +16,7 @@ export const testConfig: Config = {
   tickMinutes: 15,
   dataDir: "./data-test-unused",
   pushContact: "mailto:test@example.com",
+  googleClient: null,
 };
 
 export function makeApp() {

@@ -18,6 +18,11 @@ export interface Config {
    * from a server without a real mailto: or https: contact.
    */
   pushContact: string;
+  /**
+   * The OAuth client from Cody's Google Cloud project, a "Desktop app" type.
+   * Null until it is set, which leaves the Calendar page asking for setup.
+   */
+  googleClient: { clientId: string; clientSecret: string } | null;
 }
 
 export function loadConfig(): Config {
@@ -29,5 +34,9 @@ export function loadConfig(): Config {
     tickMinutes: Number(env.CODY_TICK_MINUTES ?? 15),
     dataDir: env.CODY_DATA_DIR ?? "./data",
     pushContact: env.CODY_PUSH_CONTACT ?? "mailto:cody@example.com",
+    googleClient:
+      env.CODY_GOOGLE_CLIENT_ID && env.CODY_GOOGLE_CLIENT_SECRET
+        ? { clientId: env.CODY_GOOGLE_CLIENT_ID, clientSecret: env.CODY_GOOGLE_CLIENT_SECRET }
+        : null,
   };
 }

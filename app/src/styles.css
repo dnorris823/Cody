@@ -702,6 +702,62 @@ button:disabled {
   background: var(--accent-soft);
   color: var(--accent);
 }
+.tag.overlap {
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+  color: var(--bad);
+}
+
+/* ---------------------------------------------------------- calendar */
+
+.event {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.rows .event:first-child {
+  border-top: 0;
+}
+.event-time {
+  flex: 0 0 9.5em;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.event-main {
+  display: grid;
+  min-width: 0;
+}
+.event-title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.event-title .tag {
+  vertical-align: 1px;
+}
+.event-calendar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+@media (max-width: 480px) {
+  .event {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .event-time {
+    flex: none;
+  }
+}
 .win {
   margin: 0 0 6px;
   padding: 10px 12px;

@@ -18,7 +18,8 @@
     "user:add": "node --env-file-if-exists=.env scripts/add-user.ts",
     "smoke": "node scripts/smoke.ts",
     "backup": "node --env-file-if-exists=.env scripts/backup.ts",
-    "restore": "node --env-file-if-exists=.env scripts/restore.ts"
+    "restore": "node --env-file-if-exists=.env scripts/restore.ts",
+    "google:auth": "node --env-file-if-exists=.env scripts/google-auth.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
