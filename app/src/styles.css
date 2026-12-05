@@ -720,7 +720,8 @@ button:disabled {
   border-top: 0;
 }
 .event-time {
-  flex: 0 0 9.5em;
+  flex: 0 0 11em;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
