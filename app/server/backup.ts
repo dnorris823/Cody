@@ -17,7 +17,7 @@ import { env } from "node:process";
 import type { Db } from "./db.ts";
 
 /** Files next to the database that a restore needs. */
-const COMPANIONS = ["vapid.json"];
+const COMPANIONS = ["vapid.json", "google-token.json"];
 
 export function backupConfigured(): boolean {
   return Boolean(env.RESTIC_REPOSITORY && (env.RESTIC_PASSWORD || env.RESTIC_PASSWORD_FILE));

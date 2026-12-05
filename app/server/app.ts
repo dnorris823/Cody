@@ -3,9 +3,11 @@ import { z } from "zod";
 import { NeverStoreError } from "../shared/neverStore.ts";
 import type { User } from "../shared/types.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
+import { type Calendar, calendarFor } from "./calendar.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
 import { timerStarted } from "./evening.ts";
+import { googleFor, tokenPath } from "./google.ts";
 import { archiveNote, createNote, listNotes, updateNote } from "./notes.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
 import * as repo from "./repo.ts";
@@ -66,7 +68,15 @@ function identify(
   return null;
 }
 
-export function createApp(db: Db, config: Config, notifier: Notifier): Hono<Env> {
+export function createApp(
+  db: Db,
+  config: Config,
+  notifier: Notifier,
+  calendar: Calendar = calendarFor(
+    googleFor(config.googleClient, tokenPath(config.dataDir)),
+    config.timezone,
+  ),
+): Hono<Env> {
   const app = new Hono<Env>().basePath("/api");
   const tz = config.timezone;
   // Notifications go out after the change is saved and never fail the request.
@@ -159,6 +169,11 @@ export function createApp(db: Db, config: Config, notifier: Notifier): Hono<Env>
   });
 
   app.get("/jobs", (c) => c.json(jobStatuses(db)));
+
+  const calendarDays = z.coerce.number().int().min(1).max(31).default(7);
+  app.get("/calendar", async (c) =>
+    c.json(await calendar.upcoming(calendarDays.parse(c.req.query("days")))),
+  );
 
   app.get("/notes", (c) => c.json(listNotes(db)));
   app.post("/notes", async (c) => {

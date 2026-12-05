@@ -86,6 +86,34 @@ docker compose start cody
 
 Restore refuses to replace an existing database unless you pass `--force`.
 
+## Connect Google Calendar
+
+Cody reads the calendars shared with its own Google account, read-only
+(D19). It never signs in to a family member's account.
+
+1. Copy the client ID and secret from the OAuth client JSON you downloaded
+   from Cody's Google Cloud project into `.env`:
+
+   ```sh
+   CODY_GOOGLE_CLIENT_ID=<client_id>
+   CODY_GOOGLE_CLIENT_SECRET=<client_secret>
+   ```
+
+2. Run `npm run google:auth`. Open the link it prints in a browser signed in
+   as Cody.
+3. Google says it hasn't verified the app. That is expected for Cody's own
+   app: click "Advanced", then "Go to Cody (unsafe)", then "Continue".
+4. The script prints `Saved data/google-token.json`. Open the Calendar page.
+
+The token sits next to the database and goes into the nightly backup, so a
+restore needs no new sign-in. For the Docker copy, sign in on the PC and copy
+`data/google-token.json` to `live/app/`. The container can't receive the
+browser's redirect. If Cody's Google password changes, Google drops the token
+and the Calendar page asks you to run step 2 again.
+
+Events are never stored. Cody asks Google each time, and keeps the answer in
+memory for five minutes.
+
 ## Add a page
 
 1. Write a component in `src/pages/`. Wrap it in `<Page title="...">`.

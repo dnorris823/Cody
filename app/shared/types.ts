@@ -82,3 +82,36 @@ export interface Summary {
   doneThisWeek: Array<{ userId: number; count: number }>;
   recent: HistoryEntry[];
 }
+
+/** One event from a calendar shared with Cody's Google account. */
+export interface CalendarEvent {
+  /** Calendar ID and event ID, unique across calendars. */
+  key: string;
+  /** The calendar's name, as Cody's account sees it. */
+  calendar: string;
+  color: string;
+  title: string;
+  allDay: boolean;
+  /** An instant for timed events. A YYYY-MM-DD date for all-day events. */
+  start: string;
+  /** Exclusive. For all-day events, the day after the last day. */
+  end: string;
+  /** "9:00 AM to 10:30 AM" in the family's timezone, or "All day". */
+  time: string;
+  /** Marked "free" in Google Calendar, so it never counts as an overlap. */
+  free: boolean;
+  /** Keys of the events this one overlaps. */
+  overlapsWith: string[];
+}
+
+export interface CalendarDay {
+  /** YYYY-MM-DD in the family's timezone. */
+  date: string;
+  events: CalendarEvent[];
+}
+
+export type CalendarResponse =
+  | { status: "ok"; days: CalendarDay[] }
+  | { status: "not-connected" }
+  | { status: "access-lost" }
+  | { status: "unavailable" };
