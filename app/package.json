@@ -22,6 +22,7 @@
     "google:auth": "node --env-file-if-exists=.env scripts/google-auth.ts"
   },
   "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.329",
     "@hono/node-server": "^2.1.11",
     "hono": "^4.13.23",
     "react": "^19.3.1",

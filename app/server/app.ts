@@ -1,9 +1,12 @@
 import { Hono } from "hono";
+import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { NeverStoreError } from "../shared/neverStore.ts";
 import type { User } from "../shared/types.ts";
+import { answer, isBusy, type QueryFn } from "./agent/chat.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
+import { listChat, newConversation } from "./chat.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
 import { timerStarted } from "./evening.ts";
@@ -41,6 +44,11 @@ const pushSubscription = z.object({
   endpoint: z.url().max(2000),
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
 });
+const chatMessage = z.object({
+  text: z.string().trim().min(1).max(4000),
+  /** The page the person is looking at, such as "/chores". */
+  page: z.string().max(100).nullable().optional(),
+});
 const settingUpdate = z.object({
   scope: z.enum(["family", "mine"]),
   value: z.union([z.string().max(50), z.boolean(), z.null()]),
@@ -76,6 +84,8 @@ export function createApp(
     googleFor(config.googleClient, tokenPath(config.dataDir)),
     config.timezone,
   ),
+  /** The Agent SDK's query. Tests pass a fake, so CI never calls the API. */
+  queryFn?: QueryFn,
 ): Hono<Env> {
   const app = new Hono<Env>().basePath("/api");
   const tz = config.timezone;
@@ -169,6 +179,25 @@ export function createApp(
   });
 
   app.get("/jobs", (c) => c.json(jobStatuses(db)));
+
+  app.get("/chat", (c) =>
+    c.json({ enabled: config.anthropicApiKey !== null, messages: listChat(db, c.var.user.id) }),
+  );
+  app.post("/chat", async (c) => {
+    const body = chatMessage.parse(await c.req.json());
+    const me = c.var.user;
+    if (isBusy(me.id)) return c.json({ error: "Cody is still answering your last message." }, 409);
+    return streamSSE(c, async (stream) => {
+      const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
+      for await (const event of answer(deps, me, body.text, body.page ?? null)) {
+        await stream.writeSSE({ data: JSON.stringify(event) });
+      }
+    });
+  });
+  app.delete("/chat", (c) => {
+    newConversation(db, c.var.user.id);
+    return c.body(null, 204);
+  });
 
   const calendarDays = z.coerce.number().int().min(1).max(31).default(7);
   app.get("/calendar", async (c) =>

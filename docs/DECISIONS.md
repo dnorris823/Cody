@@ -22,6 +22,30 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-05 Chat runs on the Agent SDK with Cody's tools only
+
+Decision: chat uses the Claude Agent SDK with every built-in tool off, no
+settings files, a short system prompt of Cody's own and a subprocess
+environment holding only the API key. Cody's tools call `repo.ts` and
+`notes.ts`, as the person asking, via Cody. The default model is
+`claude-sonnet-5-5`.
+
+Reason: CLAUDE.md names the Agent SDK for Cody's agent. Its built-in tools
+include a shell, which on the server could read `.env`. With them off, the
+agent can reach family data only through the same guarded writes as the app.
+
+## 2026-12-05 The conversation lives in SQLite, not in SDK session files
+
+Decision: each question starts a fresh Agent SDK run with session persistence
+off. The last 20 messages of the conversation go into the prompt. Messages are
+stored in `chat_messages` after the never-store guard. They get no history
+entries, because a message changes no family data. The changes Cody makes
+through its tools are logged as usual.
+
+Reason: SDK session files would be a second copy of family data, outside the
+database, unguarded and left out of the backups. D15 keeps family data in one
+file.
+
 ## 2026-12-03 Rebuild as a web app with a database
 
 Decision: rebuild Cody as a TypeScript web app over one SQLite file. D14 to D20

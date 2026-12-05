@@ -6,7 +6,11 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build && npm prune --omit=dev
+# The Agent SDK ships its Claude Code binary per platform, and npm installs the
+# musl build next to the glibc one. This image is Debian, so it uses glibc.
+# Dropping musl saves about 350 MB.
+RUN npm run build && npm prune --omit=dev \
+ && rm -rf node_modules/@anthropic-ai/claude-agent-sdk-linux-*-musl
 
 # Keep this at or above the restic that created the repository, which was
 # 0.20.0 on the PC. An older restic may not read a newer repository.

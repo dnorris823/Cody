@@ -115,3 +115,25 @@ export type CalendarResponse =
   | { status: "not-connected" }
   | { status: "access-lost" }
   | { status: "unavailable" };
+
+/** One message in a person's chat with Cody. */
+export interface ChatMessage {
+  id: number;
+  role: "user" | "assistant";
+  text: string;
+  createdAt: string;
+}
+
+export interface ChatState {
+  /** False until an Anthropic API key is set on the server. */
+  enabled: boolean;
+  /** The current conversation, oldest first. */
+  messages: ChatMessage[];
+}
+
+/** What `POST /chat` streams, one server-sent event at a time. */
+export type ChatEvent =
+  | { type: "text"; text: string }
+  | { type: "tool"; name: string }
+  | { type: "done"; message: ChatMessage }
+  | { type: "error"; error: string };
