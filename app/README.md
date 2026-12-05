@@ -75,6 +75,12 @@ B2_ACCOUNT_KEY=<application key>
 Lose the password and the backups can't be read by anyone, including you.
 Settings, under Background jobs, shows whether last night's backup worked.
 
+Development mode makes no backups, even though it reads the same `.env`.
+That keeps invented data out of the family's backup history. To back up
+development data anyway, set `CODY_DEV_BACKUPS=1`. Its snapshots carry the
+tag `dev` and the host `cody-dev`. The live copy's carry `live` and `cody`, and
+each copy prunes and restores only its own.
+
 To back up now, or restore the latest backup:
 
 ```sh
@@ -85,6 +91,8 @@ docker compose start cody
 ```
 
 Restore refuses to replace an existing database unless you pass `--force`.
+It restores the latest snapshot from the copy it runs in. In development,
+`npm run restore -- --from live` restores the family's real data instead.
 
 ## Connect Google Calendar
 

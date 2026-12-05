@@ -1,7 +1,12 @@
 // Restore the latest backup into the data folder.
 //
-//   npm run restore            refuses if a database is already there
-//   npm run restore -- --force replaces it
+//   npm run restore                  refuses if a database is already there
+//   npm run restore -- --force       replaces it
+//   npm run restore -- --from live   picks the source explicitly
+//
+// Each copy restores its own snapshots by default: the live copy restores
+// live snapshots, and development mode restores development ones. Pass
+// `--from live` in development to look at real data on the PC.
 //
 // Stop the app first. Under Docker:
 //   docker compose stop cody
@@ -10,11 +15,21 @@
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { restic } from "../server/backup.ts";
+import { type BackupSource, backupSource, restic, snapshotFilter } from "../server/backup.ts";
 import { loadConfig } from "../server/config.ts";
 
 const config = loadConfig();
 const force = process.argv.includes("--force");
+
+function chosenSource(): BackupSource {
+  const at = process.argv.indexOf("--from");
+  if (at === -1) return backupSource();
+  const value = process.argv[at + 1];
+  if (value === "live" || value === "dev") return value;
+  console.error("--from takes live or dev.");
+  process.exit(1);
+}
+const source = chosenSource();
 
 if (existsSync(config.dbPath) && !force) {
   console.error(
@@ -27,9 +42,12 @@ const target = join(config.dataDir, "restore-staging");
 rmSync(target, { recursive: true, force: true });
 mkdirSync(target, { recursive: true });
 try {
-  await restic(["restore", "latest", "--tag", "cody", "--target", target]);
+  console.log(`Restoring the latest ${source} snapshot.`);
+  await restic(["restore", "latest", ...snapshotFilter(source), "--target", target]);
   const files = readdirSync(target);
-  if (!files.includes("cody.db")) throw new Error("The latest snapshot has no cody.db in it.");
+  if (!files.includes("cody.db")) {
+    throw new Error(`The latest ${source} snapshot has no cody.db in it.`);
+  }
   // The live database's journal files belong to the old copy.
   for (const suffix of ["-wal", "-shm"]) rmSync(`${config.dbPath}${suffix}`, { force: true });
   copyFileSync(join(target, "cody.db"), config.dbPath);
