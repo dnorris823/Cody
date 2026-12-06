@@ -12,6 +12,7 @@ import {
   calendarFor,
   findOverlaps,
   groupByDay,
+  isHolidayCalendar,
 } from "../server/calendar.ts";
 import { openDb } from "../server/db.ts";
 import { googleFor, saveToken, TOKEN_URL } from "../server/google.ts";
@@ -34,6 +35,7 @@ function event(overrides: Partial<CalendarEvent>): CalendarEvent {
     end: "2026-12-07T10:00:00-08:00",
     time: "",
     free: false,
+    holiday: false,
     overlapsWith: [],
     ...overrides,
   };
@@ -73,6 +75,43 @@ describe("findOverlaps", () => {
     const holiday = event({ key: "holiday", allDay: true, start: "2026-12-07", end: "2026-12-08" });
     const free = event({ key: "free", free: true });
     expect(findOverlaps([meeting, holiday, free])).toEqual([]);
+  });
+
+  it("never counts holidays, even a timed one from a school feed", () => {
+    const meeting = event({ key: "meeting" });
+    const allDay = event({
+      key: "holiday",
+      holiday: true,
+      allDay: true,
+      start: "2026-12-07",
+      end: "2026-12-08",
+    });
+    const earlyRelease = event({
+      key: "early",
+      holiday: true,
+      start: "2026-12-07T09:30:00-08:00",
+      end: "2026-12-07T12:00:00-08:00",
+    });
+    expect(findOverlaps([meeting, allDay, earlyRelease])).toEqual([]);
+  });
+});
+
+describe("isHolidayCalendar", () => {
+  it("knows Google's public holiday calendars by their ID", () => {
+    expect(isHolidayCalendar("en.example#holiday@group.v.calendar.google.com", "Holidays")).toBe(
+      true,
+    );
+  });
+
+  it("knows a calendar named No school in Cody's account", () => {
+    expect(isHolidayCalendar("abc123@import.calendar.google.com", "No school")).toBe(true);
+    expect(isHolidayCalendar("abc123@import.calendar.google.com", " no SCHOOL ")).toBe(true);
+  });
+
+  it("leaves every other calendar alone", () => {
+    expect(isHolidayCalendar("home@example.com", "Home")).toBe(false);
+    expect(isHolidayCalendar("home@example.com", "No school night plans")).toBe(false);
+    expect(isHolidayCalendar("x#holiday@example.com", "Holidays")).toBe(false);
   });
 });
 
@@ -137,6 +176,9 @@ describe("groupByDay", () => {
   });
 });
 
+// An invented holiday calendar. Google's real ones end the same way.
+const HOLIDAYS = "en.example#holiday@group.v.calendar.google.com";
+
 // A fake Google: one token endpoint and the two Calendar API calls Cody makes.
 function fakeGoogle(options: { token?: () => Response } = {}) {
   const calls: string[] = [];
@@ -155,6 +197,7 @@ function fakeGoogle(options: { token?: () => Response } = {}) {
           { id: "cody@example.com", summary: "Cody", primary: true },
           { id: "home@example.com", summary: "Home", backgroundColor: "#4a90d9" },
           { id: "work@example.com", summaryOverride: "Alex at work", backgroundColor: "#d94a4a" },
+          { id: HOLIDAYS, summary: "Holidays", backgroundColor: "#0b8043" },
         ],
       });
     }
@@ -186,6 +229,18 @@ function fakeGoogle(options: { token?: () => Response } = {}) {
             transparency: "transparent",
             start: { dateTime: "2026-12-07T08:00:00-08:00" },
             end: { dateTime: "2026-12-07T23:00:00-08:00" },
+          },
+        ],
+      });
+    }
+    if (url.includes(`/calendars/${encodeURIComponent(HOLIDAYS)}/events`)) {
+      return json({
+        items: [
+          {
+            id: "h1",
+            summary: "Founders Day",
+            start: { date: "2026-12-08" },
+            end: { date: "2026-12-09" },
           },
         ],
       });
@@ -272,6 +327,19 @@ describe("calendarFor", () => {
     expect(today.map((e) => e.title)).toEqual(["Working from home", "Dinner with friends", "Busy"]);
     expect(today.map((e) => e.calendar)).toEqual(["Home", "Home", "Home"]);
     expect(today[1]?.time).toBe("6:00 PM to 8:00 PM");
+  });
+
+  it("marks events from a holiday calendar", async () => {
+    connect();
+    const { fetchFn } = fakeGoogle();
+    const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
+    const result = await calendar.upcoming(7, now);
+    if (result.status !== "ok") throw new Error(result.status);
+    const tomorrow = result.days[1]?.events ?? [];
+    expect(tomorrow.map((e) => [e.title, e.calendar, e.holiday])).toEqual([
+      ["Founders Day", "Holidays", true],
+    ]);
+    expect(result.days[0]?.events.every((e) => !e.holiday)).toBe(true);
   });
 
   it("flags overlaps, but not with events marked free", async () => {

@@ -100,6 +100,11 @@ export interface CalendarEvent {
   time: string;
   /** Marked "free" in Google Calendar, so it never counts as an overlap. */
   free: boolean;
+  /**
+   * From a public holiday calendar or the school's "No school" calendar. The
+   * page shows it as a label on the day, not as an event.
+   */
+  holiday: boolean;
   /** Keys of the events this one overlaps. */
   overlapsWith: string[];
 }

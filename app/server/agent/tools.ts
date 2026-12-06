@@ -196,6 +196,7 @@ export function codyTools(ctx: ToolContext) {
               title: e.title,
               time: e.time,
               calendar: e.calendar,
+              holiday: e.holiday,
               overlaps: e.overlapsWith.length > 0,
             })),
           })),
