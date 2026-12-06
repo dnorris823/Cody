@@ -124,6 +124,12 @@ memory for 30 seconds. An open Calendar page asks again every 30 seconds, and
 again when you come back to it, so a change in Google shows within about a
 minute. Google can push changes only to a public address, and Cody has none.
 
+Tap an event to see its details: location, notes, guests, video link and how
+it repeats. Cody asks Google for that one event when you tap it and keeps the
+answer in memory for 30 seconds. Details never reach the database, the
+backups or Cody's chat. An event on a calendar shared as free/busy only shows
+as busy, and an event its owner marked private shows its time and nothing else.
+
 ## Chat with Cody
 
 The round button on every page opens a chat with Cody. Cody answers from the
