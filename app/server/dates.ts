@@ -10,7 +10,7 @@ export function localDate(when: Date, timezone: string): string {
   }).format(when);
 }
 
-function daysBetween(fromYmd: string, toYmd: string): number {
+export function daysBetween(fromYmd: string, toYmd: string): number {
   const ms = Date.parse(`${toYmd}T00:00:00Z`) - Date.parse(`${fromYmd}T00:00:00Z`);
   return Math.round(ms / 86_400_000);
 }
