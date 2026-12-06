@@ -59,6 +59,14 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
         <span className="chore-meta">
           <span className="tag">{CADENCE_LABEL[chore.cadence]}</span>
           {chore.minimum && compact && <span className="tag minimum">Minimum</span>}
+          {chore.bounty > 1 && (
+            <span
+              className="tag bounty"
+              title="Points for doing it now. It grows each day it waits."
+            >
+              {chore.bounty} pts
+            </span>
+          )}
           {chore.lastDoneAt ? (
             <span>
               Done {timeAgo(chore.lastDoneAt)}

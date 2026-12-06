@@ -1,6 +1,6 @@
-import type { Area, Chore } from "../../shared/types.ts";
+import type { Area, Chore, Points } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
-import { Card, Empty, ErrorNote, Page, Person } from "../components/ui.tsx";
+import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
@@ -8,11 +8,16 @@ import { useLoad } from "../lib/useLoad.ts";
 export function MePage() {
   const { me } = useSession();
   const { data, error } = useLoad(async () => {
-    const [areas, chores] = await Promise.all([api<Area[]>("/areas"), api<Chore[]>("/chores")]);
-    return { areas, chores };
+    const [areas, chores, points] = await Promise.all([
+      api<Area[]>("/areas"),
+      api<Chore[]>("/chores"),
+      api<Points>("/points"),
+    ]);
+    return { areas, chores, points };
   });
   const myAreas = data?.areas.filter((a) => a.ownerId === me.id) ?? [];
   const myChores = data?.chores.filter((c) => c.effectiveAssigneeId === me.id) ?? [];
+  const balance = data?.points.balances.find((b) => b.userId === me.id)?.points ?? 0;
 
   return (
     <Page title="Me">
@@ -35,6 +40,23 @@ export function MePage() {
               <dd>{myAreas.length ? myAreas.map((a) => a.name).join(", ") : "None"}</dd>
             </div>
           </dl>
+        </Card>
+        <Card title="My points">
+          <p className="balance">
+            {balance} <small>points</small>
+          </p>
+          {data && data.points.recent.length === 0 && (
+            <Empty>Mark a chore done to earn points. Overdue chores are worth more.</Empty>
+          )}
+          <ul className="feed">
+            {data?.points.recent.map((entry) => (
+              <li key={entry.id}>
+                <strong>{entry.amount > 0 ? `+${entry.amount}` : entry.amount}</strong>
+                <span>{entry.choreTitle ?? entry.reason}</span>
+                <time dateTime={entry.createdAt}>{timeAgo(entry.createdAt)}</time>
+              </li>
+            ))}
+          </ul>
         </Card>
         <Card title="All my chores">
           {data && myChores.length === 0 && <Empty>No chores yet.</Empty>}

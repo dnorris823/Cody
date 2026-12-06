@@ -18,6 +18,8 @@ export function SummaryPage() {
   const { data, error } = useLoad(() => api<Summary>("/summary"));
   const wins = new Map(data?.doneThisWeek.map((w) => [w.userId, w.count]));
   const most = Math.max(1, ...wins.values());
+  const points = new Map(data?.points.map((p) => [p.userId, p.points]));
+  const richest = Math.max(1, ...points.values());
 
   return (
     <Page title={`${greeting(new Date().getHours())}, ${me.name}`}>
@@ -58,6 +60,28 @@ export function SummaryPage() {
                     <span style={{ width: `${(count / most) * 100}%`, background: user.color }} />
                   </span>
                   <strong>{count}</strong>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+
+        <Card title="Points">
+          <ul className="wins points">
+            {users.map((user) => {
+              const balance = points.get(user.id) ?? 0;
+              return (
+                <li key={user.id}>
+                  <Person user={user} />
+                  <span className="bar">
+                    <span
+                      style={{
+                        width: `${(Math.max(0, balance) / richest) * 100}%`,
+                        background: user.color,
+                      }}
+                    />
+                  </span>
+                  <strong>{balance}</strong>
                 </li>
               );
             })}
