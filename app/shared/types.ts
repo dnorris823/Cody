@@ -100,9 +100,57 @@ export interface CalendarEvent {
   time: string;
   /** Marked "free" in Google Calendar, so it never counts as an overlap. */
   free: boolean;
+  /** The owner hid this event's details. */
+  private: boolean;
+  /** The calendar shares only free and busy times with Cody. */
+  busyOnly: boolean;
   /** Keys of the events this one overlaps. */
   overlapsWith: string[];
 }
+
+/** A person on an event, by name. The email shows only when Google has no name. */
+export interface EventPerson {
+  name: string;
+  /** Null for the organizer when Google sends no reply state. */
+  response: "accepted" | "declined" | "tentative" | "needsAction" | null;
+}
+
+/**
+ * One event, in full. Fetched from Google when someone opens it, held in
+ * memory only, and never written to the database.
+ */
+export interface CalendarEventDetails {
+  key: string;
+  calendar: string;
+  color: string;
+  title: string;
+  allDay: boolean;
+  /** "Monday, Dec 7, 6:00 PM to 8:00 PM" in the family's timezone. */
+  when: string;
+  free: boolean;
+  private: boolean;
+  busyOnly: boolean;
+  location: string | null;
+  /** A maps search for the location. */
+  mapsUrl: string | null;
+  /** Plain text. Google sends HTML, and the server strips it. */
+  description: string | null;
+  organizer: EventPerson | null;
+  attendees: EventPerson[];
+  /** The link to join a video call. */
+  videoUrl: string | null;
+  /** "Every Tuesday". Null for a one-off event. */
+  recurrence: string | null;
+  /** Null for busy-only calendars, where the link opens nothing useful. */
+  googleUrl: string | null;
+}
+
+export type CalendarEventResponse =
+  | { status: "ok"; event: CalendarEventDetails }
+  | { status: "not-found" }
+  | { status: "not-connected" }
+  | { status: "access-lost" }
+  | { status: "unavailable" };
 
 export interface CalendarDay {
   /** YYYY-MM-DD in the family's timezone. */

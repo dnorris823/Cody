@@ -710,11 +710,15 @@ button:disabled {
 /* ---------------------------------------------------------- calendar */
 
 .event {
+  border-top: 1px solid var(--line);
+}
+.event-open {
   display: flex;
   align-items: baseline;
   gap: 12px;
+  width: 100%;
   padding: 10px 0;
-  border-top: 1px solid var(--line);
+  text-align: left;
 }
 .rows .event:first-child {
   border-top: 0;
@@ -734,6 +738,9 @@ button:disabled {
   font-weight: 500;
   overflow-wrap: anywhere;
 }
+.event-open:hover .event-title {
+  text-decoration: underline;
+}
 .event-title .tag {
   vertical-align: 1px;
 }
@@ -751,7 +758,7 @@ button:disabled {
   flex: none;
 }
 @media (max-width: 480px) {
-  .event {
+  .event-open {
     flex-direction: column;
     gap: 2px;
   }
@@ -869,6 +876,99 @@ button:disabled {
     font-size: 12px;
   }
 }
+/* An event's details: a bottom sheet on a phone, a dialog on a desktop. */
+.event-sheet {
+  width: 100%;
+  max-width: 100%;
+  max-height: 85dvh;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.2);
+}
+.event-sheet::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+.event-sheet-body {
+  display: grid;
+  gap: 14px;
+  padding: 16px var(--gutter) calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.event-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.event-sheet-head > div {
+  flex: 1;
+}
+.event-sheet-head h2 {
+  margin-bottom: 4px;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.event-sheet-head p {
+  margin: 0;
+}
+.sheet-close {
+  margin: -8px -10px 0 0;
+}
+.detail-hidden {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--sunk);
+}
+.detail-fields {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.detail-field dt {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.detail-field dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.detail-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.detail-person {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.detail-description {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+@media (min-width: 720px) {
+  .event-sheet {
+    width: min(520px, calc(100% - 32px));
+    max-height: 80dvh;
+    margin: auto;
+    border-radius: var(--radius);
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+  }
+  .event-sheet-body {
+    padding: 20px 24px 24px;
+  }
+}
+
 .win {
   margin: 0 0 6px;
   padding: 10px 12px;

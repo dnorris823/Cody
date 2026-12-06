@@ -10,8 +10,14 @@
 
 import { z } from "zod";
 import { addDays } from "../shared/calendarDates.ts";
-import type { CalendarDay, CalendarEvent, CalendarResponse } from "../shared/types.ts";
+import type {
+  CalendarDay,
+  CalendarEvent,
+  CalendarEventResponse,
+  CalendarResponse,
+} from "../shared/types.ts";
 import { localDate } from "./dates.ts";
+import { detailsFor, hiddenAs } from "./eventDetails.ts";
 import { type Google, GoogleAccessLost, GoogleNotConnected, GoogleUnavailable } from "./google.ts";
 import { zonedInstant } from "./schedule.ts";
 
@@ -27,6 +33,7 @@ const calendarList = z.object({
         summaryOverride: z.string().optional(),
         backgroundColor: z.string().optional(),
         primary: z.boolean().optional(),
+        accessRole: z.string().optional(),
       }),
     )
     .default([]),
@@ -43,6 +50,7 @@ const eventList = z.object({
         status: z.string().optional(),
         summary: z.string().optional(),
         transparency: z.string().optional(),
+        visibility: z.string().optional(),
         start: when.optional(),
         end: when.optional(),
       }),
@@ -124,6 +132,8 @@ export interface Calendar {
   range(from: string | undefined, days: number, now?: Date): Promise<CalendarResponse>;
   /** Every event between two instants, merged across calendars and sorted. */
   eventsBetween(from: Date, to: Date): Promise<CalendarEvent[]>;
+  /** One event in full, when someone opens it. Never stored. */
+  details(calendarId: string, eventId: string): Promise<CalendarEventResponse>;
 }
 
 export function calendarFor(google: Google, timezone: string): Calendar {
@@ -176,6 +186,7 @@ export function calendarFor(google: Google, timezone: string): Calendar {
             end,
             time: allDay ? "All day" : `${clock(start, timezone)} to ${clock(end, timezone)}`,
             free: item.transparency === "transparent",
+            ...hiddenAs(cal.accessRole, item.visibility, item.summary),
             overlapsWith: [],
           });
         }
@@ -196,6 +207,7 @@ export function calendarFor(google: Google, timezone: string): Calendar {
 
   return {
     eventsBetween,
+    details: detailsFor(google, timezone),
     async range(from, days, now = new Date()) {
       const first = from ?? localDate(now, timezone);
       try {

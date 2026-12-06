@@ -19,7 +19,7 @@ import { type Db, openDb } from "../server/db.ts";
 import { createNote } from "../server/notes.ts";
 import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
-import type { ChatEvent, ChatState, User } from "../shared/types.ts";
+import type { CalendarEvent, ChatEvent, ChatState, User } from "../shared/types.ts";
 import { testConfig } from "./helpers.ts";
 
 const TZ = "America/Los_Angeles";
@@ -28,6 +28,7 @@ const config: Config = { ...testConfig, anthropicApiKey: "test-key" };
 const calendar: Calendar = {
   eventsBetween: async () => [],
   range: async () => ({ status: "not-connected" }),
+  details: async () => ({ status: "not-found" }),
 };
 const system: repo.Actor = { userId: null, via: "system" };
 
@@ -41,8 +42,8 @@ beforeEach(() => {
   sam = repo.createUser(db, system, { name: "Sam", tailscaleLogin: "sam@example.com" });
 });
 
-function tools(user = alex) {
-  const list = codyTools({ db, timezone: TZ, notifier: memoryNotifier(), calendar, user });
+function tools(user = alex, cal = calendar) {
+  const list = codyTools({ db, timezone: TZ, notifier: memoryNotifier(), calendar: cal, user });
   return async (name: string, args: Record<string, unknown> = {}) => {
     const found = list.find((t) => t.name === name);
     if (!found) throw new Error(`no tool ${name}`);
@@ -114,6 +115,40 @@ describe("Cody's tools", () => {
       (await call("list_notes", args)).value.map((n: { title: string }) => n.title);
     expect(await titles()).toEqual(["Bin day"]);
     expect(await titles({ include_sensitive: true })).toContain("Allergies");
+  });
+
+  // Location, description and attendees must not reach Anthropic without a
+  // separate decision (issue 77). This pins every field read_calendar sends.
+  it("send the model only the calendar fields chosen for it", async () => {
+    const event: CalendarEvent = {
+      key: "home@example.com/abc",
+      calendar: "Home",
+      color: "#4a90d9",
+      title: "Dentist",
+      allDay: false,
+      start: "2026-12-07T09:00:00-08:00",
+      end: "2026-12-07T10:00:00-08:00",
+      time: "9:00 AM to 10:00 AM",
+      free: false,
+      private: true,
+      busyOnly: false,
+      overlapsWith: ["home@example.com/def"],
+    };
+    const withEvents: Calendar = {
+      ...calendar,
+      range: async () => ({ status: "ok", days: [{ date: "2026-12-07", events: [event] }] }),
+    };
+    const { value } = await tools(alex, withEvents)("read_calendar");
+    expect(value).toEqual([
+      {
+        date: "2026-12-07",
+        events: [
+          { title: "Dentist", time: "9:00 AM to 10:00 AM", calendar: "Home", overlaps: true },
+        ],
+      },
+    ]);
+    expect(Object.keys(value[0])).toEqual(["date", "events"]);
+    expect(Object.keys(value[0].events[0])).toEqual(["title", "time", "calendar", "overlaps"]);
   });
 });
 
