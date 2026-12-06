@@ -31,6 +31,11 @@ export interface Chore {
   due: boolean;
   /** When it was added. A chore never done has been due since then. */
   createdAt: string;
+  /**
+   * Points for doing it now: 1 on the day it falls due, 1 more for each day
+   * overdue, up to 10. 0 when it isn't due.
+   */
+  bounty: number;
 }
 
 export type Via = "app" | "cody" | "system";
@@ -82,7 +87,31 @@ export interface Summary {
   /** My minimum-evening chores, and how many are done for now. */
   minimum: { total: number; done: number };
   doneThisWeek: Array<{ userId: number; count: number }>;
+  /** Each person's point balance. People with no points are left out. */
+  points: PointBalance[];
   recent: HistoryEntry[];
+}
+
+export interface PointBalance {
+  userId: number;
+  points: number;
+}
+
+/** One row of a person's points: earned for a chore, or spent. */
+export interface PointEntry {
+  id: number;
+  amount: number;
+  /** What kind of row it is, such as "bounty". */
+  reason: string;
+  /** The chore that earned it. Null for rows that are not a completion. */
+  choreTitle: string | null;
+  createdAt: string;
+}
+
+export interface Points {
+  balances: PointBalance[];
+  /** The asking person's newest rows, newest first. */
+  recent: PointEntry[];
 }
 
 /** A calendar shared with Cody's Google account. */

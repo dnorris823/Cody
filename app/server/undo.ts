@@ -75,6 +75,8 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
       }
       case "chore:complete": {
         const { completionId } = parse<{ completionId: number }>(row.after);
+        // Take back the bounty it earned, then the completion itself.
+        db.prepare("DELETE FROM points WHERE completion_id = ?").run(completionId);
         db.prepare("DELETE FROM completions WHERE id = ?").run(completionId);
         db.prepare(
           `INSERT INTO history (at, actor_id, via, entity, entity_id, action, summary)

@@ -19,11 +19,15 @@ import type {
   CalendarChores,
   Chore,
   HistoryEntry,
+  PointBalance,
+  PointEntry,
+  Points,
   Summary,
   Timer,
   User,
   Via,
 } from "../shared/types.ts";
+import { bounty } from "./bounty.ts";
 import { isDue, localDate, projectDue } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 
@@ -212,6 +216,7 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
   const assigneeId = (row.assignee_id as number | null) ?? null;
   const cadence = row.cadence as Cadence;
   const lastDoneAt = (row.last_done_at as string | null) ?? null;
+  const createdAt = row.created_at as string;
   return {
     id: row.id as number,
     title: row.title as string,
@@ -223,7 +228,8 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due: isDue(cadence, lastDoneAt, at, timezone),
-    createdAt: row.created_at as string,
+    createdAt,
+    bounty: bounty({ cadence, lastDoneAt, createdAt }, at, timezone),
   };
 }
 
@@ -347,11 +353,20 @@ export function updateChore(
 export function completeChore(db: Db, actor: Actor, timezone: string, id: number): Chore {
   return transaction(db, () => {
     const before = getChore(db, id, timezone);
+    const at = now();
     const completion = insertId(
       db
         .prepare("INSERT INTO completions (chore_id, user_id, done_at) VALUES (?, ?, ?)")
-        .run(id, actor.userId, now()),
+        .run(id, actor.userId, at),
     );
+    // The bounty goes to whoever marks it done, even on someone else's chore.
+    const points = actor.userId === null ? 0 : before.bounty;
+    if (points > 0) {
+      db.prepare(
+        "INSERT INTO points (user_id, amount, reason, completion_id, created_at) VALUES (?, ?, 'bounty', ?, ?)",
+      ).run(actor.userId, points, completion, at);
+    }
+    const name = userName(db, actor.userId);
     recordChange(
       db,
       actor,
@@ -359,10 +374,13 @@ export function completeChore(db: Db, actor: Actor, timezone: string, id: number
         entity: "chore",
         entityId: id,
         action: "complete",
-        summary: `${userName(db, actor.userId)} did "${before.title}"`,
+        summary:
+          points > 1
+            ? `${name} did "${before.title}" for ${points} points`
+            : `${name} did "${before.title}"`,
       },
       null,
-      { completionId: completion },
+      { completionId: completion, points },
     );
     return getChore(db, id, timezone);
   });
@@ -447,6 +465,36 @@ export function isUndoable(entity: string, action: string): boolean {
   return UNDOABLE.has(`${entity}:${action}`);
 }
 
+// ---------------------------------------------------------------- points
+
+/** Each person's balance: the sum of their rows. People with no rows are left out. */
+export function pointBalances(db: Db): PointBalance[] {
+  const rows = db
+    .prepare("SELECT user_id, SUM(amount) AS points FROM points GROUP BY user_id ORDER BY user_id")
+    .all() as Row[];
+  return rows.map((r) => ({ userId: r.user_id as number, points: r.points as number }));
+}
+
+/** Every balance, and the newest rows for one person. */
+export function points(db: Db, userId: number, limit = 10): Points {
+  const rows = db
+    .prepare(
+      `SELECT p.*, c.title AS chore_title FROM points p
+       LEFT JOIN completions k ON k.id = p.completion_id
+       LEFT JOIN chores c ON c.id = k.chore_id
+       WHERE p.user_id = ? ORDER BY p.id DESC LIMIT ?`,
+    )
+    .all(userId, limit) as Row[];
+  const recent: PointEntry[] = rows.map((r) => ({
+    id: r.id as number,
+    amount: r.amount as number,
+    reason: r.reason as string,
+    choreTitle: (r.chore_title as string | null) ?? null,
+    createdAt: r.created_at as string,
+  }));
+  return { balances: pointBalances(db), recent };
+}
+
 // ---------------------------------------------------------------- summary
 
 export function summary(db: Db, me: User, timezone: string, at = new Date()): Summary {
@@ -466,6 +514,7 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
       .sort((a, b) => Number(b.minimum) - Number(a.minimum) || a.title.localeCompare(b.title)),
     minimum: { total: minimum.length, done: minimum.filter((c) => !c.due).length },
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
+    points: pointBalances(db),
     recent: listHistory(db, 8),
   };
 }
