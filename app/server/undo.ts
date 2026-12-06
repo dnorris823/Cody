@@ -70,6 +70,8 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
           assigneeId: before.assigneeId,
           cadence: before.cadence,
           minimum: before.minimum,
+          // Entries from before issue 87 carry no first step. Leave it alone.
+          firstStep: before.firstStep,
         });
         break;
       }

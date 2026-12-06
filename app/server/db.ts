@@ -137,6 +137,10 @@ const MIGRATIONS: string[] = [
     error TEXT
   );
   `,
+  // A tiny first step on each chore (issue 87): the first physical move.
+  `
+  ALTER TABLE chores ADD COLUMN first_step TEXT;
+  `,
 ];
 
 export function openDb(path: string): Db {

@@ -34,6 +34,7 @@ const choreCreate = z.object({
   assigneeId: nullableId,
   cadence,
   minimum: z.boolean().optional(),
+  firstStep: z.string().trim().max(100).nullable().optional(),
 });
 const choreUpdate = choreCreate.partial();
 const noteCreate = z.object({
