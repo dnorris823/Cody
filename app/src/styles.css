@@ -774,6 +774,55 @@ button:disabled {
   border-radius: 50%;
   flex: none;
 }
+.cal-chores {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.cal-chore {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cal-check {
+  width: 36px;
+  height: 36px;
+}
+.cal-chore:hover .cal-check {
+  border-color: var(--good);
+}
+.cal-chore:hover .cal-check svg {
+  stroke: var(--good);
+}
+.cal-chore:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.cal-chore .chore-title .tag {
+  vertical-align: 1px;
+}
+.tag.overdue {
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+  color: var(--bad);
+}
+.month-chores {
+  font-size: 11px;
+  color: var(--muted);
+}
+.cal-daily {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+}
 
 /* One chip per shared calendar. Pressed shows the calendar. */
 .calendar-chips {

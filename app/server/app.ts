@@ -9,6 +9,7 @@ import { areaAssigned, choreAssigned } from "./assignments.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
 import { listChat, newConversation } from "./chat.ts";
 import type { Config } from "./config.ts";
+import { localDate } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { timerStarted } from "./evening.ts";
 import { googleFor, tokenPath } from "./google.ts";
@@ -217,6 +218,16 @@ export function createApp(
       ),
     ),
   );
+  // Chores come from Cody's own database, not Google, so they load apart from events.
+  const choreRange = z.object({
+    from: z.iso.date().optional(),
+    // Six weeks covers a month grid.
+    days: z.coerce.number().int().min(1).max(42).default(7),
+  });
+  app.get("/calendar/chores", (c) => {
+    const { from, days } = choreRange.parse(c.req.query());
+    return c.json(repo.choresByDay(db, tz, from ?? localDate(new Date(), tz), days));
+  });
 
   app.get("/notes", (c) => c.json(listNotes(db)));
   app.post("/notes", async (c) => {

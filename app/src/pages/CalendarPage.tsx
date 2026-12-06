@@ -7,7 +7,8 @@ import {
   stepDate,
   viewRange,
 } from "../../shared/calendarDates.ts";
-import type { CalendarResponse } from "../../shared/types.ts";
+import type { CalendarInfo, CalendarResponse } from "../../shared/types.ts";
+import { ChoresContext, useCalendarChores } from "../components/calendar/CalendarChores.tsx";
 import { CalendarFilter } from "../components/calendar/CalendarFilter.tsx";
 import {
   EventDetails,
@@ -29,6 +30,9 @@ const REFRESH_MS = 30_000;
 
 const VIEW_NAMES: Record<CalendarView, string> = { today: "Today", week: "Week", month: "Month" };
 const STEP_NAMES: Record<CalendarView, string> = { today: "day", week: "week", month: "month" };
+
+/** The "Chores" chip. Not a Google calendar, so its ID can never clash with one. */
+const CHORES: CalendarInfo = { id: "cody:chores", name: "Chores", color: "#b7791f" };
 
 function NotReady({ data }: { data: Exclude<CalendarResponse, { status: "ok" }> }) {
   if (data.status === "unavailable") {
@@ -81,7 +85,11 @@ export function CalendarPage() {
     key: path,
   });
   const calendars = data?.status === "ok" ? data.calendars : [];
-  const filter = useCalendarFilter(calendars);
+  // Chores get a chip of their own, next to the shared calendars.
+  const chips = data?.status === "ok" ? [...calendars, CHORES] : [];
+  const filter = useCalendarFilter(chips);
+  const chores = useCalendarChores(days, from);
+  const showChores = !filter.hidden.has(CHORES.id);
 
   // Until the new range arrives, show nothing rather than the old range under a new heading.
   const shown =
@@ -90,7 +98,7 @@ export function CalendarPage() {
       : undefined;
   // Hidden calendars leave every view, and so do overlaps with their events.
   const visible =
-    shown && !allHidden(calendars, filter.hidden)
+    shown && !allHidden(chips, filter.hidden)
       ? visibleDays(shown, calendars, filter.hidden)
       : undefined;
   const showsToday = from <= today && today < addDays(from, days);
@@ -140,15 +148,19 @@ export function CalendarPage() {
           Today
         </button>
       </nav>
-      <ErrorNote error={error} />
+      <ErrorNote error={error ?? chores.error} />
       {data && data.status !== "ok" && <NotReady data={data} />}
       {data?.status === "ok" && !shown && <Empty>Loading...</Empty>}
-      {shown && <CalendarFilter calendars={calendars} filter={filter} />}
-      <OpenEventContext value={open}>
-        {visible && view === "today" && visible[0] && <TodayView day={visible[0]} today={today} />}
-        {visible && view === "week" && <WeekView days={visible} today={today} />}
-        {visible && view === "month" && <MonthView days={visible} month={date} today={today} />}
-      </OpenEventContext>
+      {shown && <CalendarFilter calendars={chips} filter={filter} />}
+      <ChoresContext value={showChores ? chores : null}>
+        <OpenEventContext value={open}>
+          {visible && view === "today" && visible[0] && (
+            <TodayView day={visible[0]} today={today} />
+          )}
+          {visible && view === "week" && <WeekView days={visible} today={today} />}
+          {visible && view === "month" && <MonthView days={visible} month={date} today={today} />}
+        </OpenEventContext>
+      </ChoresContext>
       {openKey && <EventDetails eventKey={openKey} preview={preview} onClose={close} />}
     </Page>
   );

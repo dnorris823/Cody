@@ -1,9 +1,11 @@
 // The month as a grid of whole weeks. Each cell shows up to 3 event titles and
 // opens its day in the today view.
 
+import { useContext } from "react";
 import { Link } from "react-router";
 import type { CalendarDay } from "../../../shared/types.ts";
 import { DayLabels, withoutHolidays } from "../DayLabels.tsx";
+import { ChoresContext, choreCount } from "./CalendarChores.tsx";
 import { EventItem } from "./EventItem.tsx";
 import { longDate, WEEKDAYS } from "./labels.ts";
 
@@ -29,6 +31,7 @@ export function MonthView({
   today: string;
 }) {
   const inMonth = month.slice(0, 7);
+  const chores = useContext(ChoresContext);
   return (
     <section className="month" aria-label="Month">
       <div className="month-head" aria-hidden="true">
@@ -69,6 +72,9 @@ export function MonthView({
                 </ul>
               )}
               {hidden > 0 && <span className="month-more">+{hidden} more</span>}
+              {chores && chores.on(day.date).length > 0 && (
+                <span className="month-chores">{choreCount(chores.on(day.date).length)}</span>
+              )}
             </Link>
           );
         })}

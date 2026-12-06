@@ -23,6 +23,7 @@ const chore = (title: string, minimum = false): Chore => ({
   lastDoneAt: null,
   lastDoneBy: null,
   due: true,
+  createdAt: "2026-03-01T18:00:00Z",
 });
 
 async function addChore(title: string, assigneeId: number, minimum = false) {

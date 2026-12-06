@@ -32,3 +32,69 @@ export function isDue(
   const days = daysBetween(localDate(new Date(lastDoneAt), timezone), localDate(now, timezone));
   return cadence === "daily" ? days >= 1 : days >= 7;
 }
+
+/** The calendar date `days` after `ymd`. Noon UTC keeps daylight saving out of it. */
+export function addDays(ymd: string, days: number): string {
+  return new Date(Date.parse(`${ymd}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** What `projectDue` needs to know about a chore. */
+export interface Projectable {
+  cadence: Cadence;
+  lastDoneAt: string | null;
+  createdAt: string;
+}
+
+export interface ProjectedDay<T> {
+  /** YYYY-MM-DD in the family's timezone. */
+  date: string;
+  due: Array<{ item: T; overdue: boolean }>;
+}
+
+/**
+ * The days in a range on which each weekly and one-time chore falls due.
+ *
+ * A chore has no due date, so this projects one. It assumes each chore gets
+ * done on the day it falls due. A chore that is already due shows on today,
+ * marked overdue if it fell due before today. Days before today show nothing,
+ * because the history log already records what was done.
+ *
+ * Daily chores are left out. They would fill every day.
+ */
+export function projectDue<T extends Projectable>(
+  items: T[],
+  from: string,
+  days: number,
+  now: Date,
+  timezone: string,
+): Array<ProjectedDay<T>> {
+  const today = localDate(now, timezone);
+  const result: Array<ProjectedDay<T>> = [];
+  for (let i = 0; i < days; i++) result.push({ date: addDays(from, i), due: [] });
+  const last = result.at(-1)?.date ?? from;
+
+  const put = (date: string, item: T, overdue: boolean) => {
+    if (date < from || date > last) return;
+    result[daysBetween(from, date)]?.due.push({ item, overdue });
+  };
+
+  for (const item of items) {
+    if (item.cadence === "daily") continue;
+    if (item.cadence === "once" && item.lastDoneAt !== null) continue;
+    // Never done: due since it was added. Weekly: due 7 days after it was last done.
+    const dueOn =
+      item.lastDoneAt === null
+        ? localDate(new Date(item.createdAt), timezone)
+        : addDays(localDate(new Date(item.lastDoneAt), timezone), 7);
+    // Late or not, a chore that is already due shows on today.
+    const overdue = dueOn < today;
+    const first = overdue ? today : dueOn;
+    put(first, item, overdue);
+    if (item.cadence === "weekly") {
+      for (let date = addDays(first, 7); date <= last; date = addDays(date, 7)) {
+        put(date, item, false);
+      }
+    }
+  }
+  return result;
+}

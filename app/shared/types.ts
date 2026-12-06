@@ -29,6 +29,8 @@ export interface Chore {
   lastDoneAt: string | null;
   lastDoneBy: number | null;
   due: boolean;
+  /** When it was added. A chore never done has been due since then. */
+  createdAt: string;
 }
 
 export type Via = "app" | "cody" | "system";
@@ -205,3 +207,24 @@ export type ChatEvent =
   | { type: "tool"; name: string }
   | { type: "done"; message: ChatMessage }
   | { type: "error"; error: string };
+
+/** A weekly or one-time chore on the day it falls due. */
+export interface CalendarChore {
+  chore: Chore;
+  /** It fell due before today and still isn't done. Only ever on today. */
+  overdue: boolean;
+}
+
+export interface ChoreDay {
+  /** YYYY-MM-DD in the family's timezone. */
+  date: string;
+  chores: CalendarChore[];
+}
+
+export interface CalendarChores {
+  /** YYYY-MM-DD in the family's timezone. */
+  today: string;
+  days: ChoreDay[];
+  /** Daily chores still to do today. The calendar shows them as one line, not per day. */
+  dailyDue: number;
+}
