@@ -136,6 +136,7 @@ function AddChore({ areas }: { areas: Area[] }) {
   const [assigneeId, setAssigneeId] = useState("");
   const [cadence, setCadence] = useState<Cadence>("daily");
   const [minimum, setMinimum] = useState(false);
+  const [firstStep, setFirstStep] = useState("");
   const { error, busy, submit } = useSubmit();
 
   async function onSubmit(event: FormEvent) {
@@ -147,9 +148,13 @@ function AddChore({ areas }: { areas: Area[] }) {
         assigneeId: assigneeId === "" ? null : Number(assigneeId),
         cadence,
         minimum,
+        firstStep: firstStep.trim() || null,
       }),
     );
-    if (ok) setTitle("");
+    if (ok) {
+      setTitle("");
+      setFirstStep("");
+    }
   }
 
   return (
@@ -163,6 +168,16 @@ function AddChore({ areas }: { areas: Area[] }) {
           placeholder="Wipe the counters"
           required
           maxLength={200}
+        />
+      </label>
+      <label>
+        First step (optional)
+        <input
+          id="chore-first-step"
+          value={firstStep}
+          onChange={(e) => setFirstStep(e.target.value)}
+          placeholder="Open the dishwasher"
+          maxLength={100}
         />
       </label>
       <div className="row">

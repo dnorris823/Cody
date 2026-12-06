@@ -347,6 +347,20 @@ main {
 .chore.done .chore-title {
   color: var(--muted);
 }
+.chore-step {
+  color: var(--muted);
+  font-size: 14px;
+}
+.step-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0;
+}
+.step-input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
 .chore-meta {
   display: flex;
   flex-wrap: wrap;
