@@ -83,10 +83,25 @@ export interface Summary {
   recent: HistoryEntry[];
 }
 
+/** A calendar shared with Cody's Google account. */
+export interface CalendarInfo {
+  /** Google's calendar ID. Often an email address, so keep it out of the database. */
+  id: string;
+  /** The calendar's name, as Cody's account sees it. */
+  name: string;
+  color: string;
+}
+
 /** One event from a calendar shared with Cody's Google account. */
 export interface CalendarEvent {
   /** Calendar ID and event ID, unique across calendars. */
   key: string;
+  /**
+   * The IDs of every shared calendar that holds this event. The first is the
+   * calendar it shows under. An event two people are invited to sits on both
+   * of their calendars and shows once.
+   */
+  calendarIds: string[];
   /** The calendar's name, as Cody's account sees it. */
   calendar: string;
   color: string;
@@ -111,7 +126,7 @@ export interface CalendarDay {
 }
 
 export type CalendarResponse =
-  | { status: "ok"; days: CalendarDay[] }
+  | { status: "ok"; calendars: CalendarInfo[]; days: CalendarDay[] }
   | { status: "not-connected" }
   | { status: "access-lost" }
   | { status: "unavailable" };

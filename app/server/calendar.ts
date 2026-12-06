@@ -9,7 +9,12 @@
 // change in Google reaches it within about a minute.
 
 import { z } from "zod";
-import type { CalendarDay, CalendarEvent, CalendarResponse } from "../shared/types.ts";
+import type {
+  CalendarDay,
+  CalendarEvent,
+  CalendarInfo,
+  CalendarResponse,
+} from "../shared/types.ts";
 import { localDate } from "./dates.ts";
 import { type Google, GoogleAccessLost, GoogleNotConnected, GoogleUnavailable } from "./google.ts";
 import { zonedInstant } from "./schedule.ts";
@@ -128,18 +133,30 @@ export interface Calendar {
   eventsBetween(from: Date, to: Date): Promise<CalendarEvent[]>;
 }
 
-export function calendarFor(google: Google, timezone: string): Calendar {
-  const cache = new Map<string, { at: number; events: CalendarEvent[] }>();
+/** What one look at Google finds: the shared calendars and their events. */
+interface Found {
+  calendars: CalendarInfo[];
+  events: CalendarEvent[];
+}
 
-  async function eventsBetween(from: Date, to: Date): Promise<CalendarEvent[]> {
+export function calendarFor(google: Google, timezone: string): Calendar {
+  const cache = new Map<string, { at: number; found: Found }>();
+
+  async function load(from: Date, to: Date): Promise<Found> {
     const cacheKey = `${from.toISOString()}|${to.toISOString()}`;
     const hit = cache.get(cacheKey);
-    if (hit && Date.now() - hit.at < CACHE_MS) return hit.events;
+    if (hit && Date.now() - hit.at < CACHE_MS) return hit.found;
 
     const list = await google.get(`${API}/users/me/calendarList`, calendarList);
     // Cody's own primary calendar is empty. The shared ones are what matter.
-    const calendars = list.items.filter((c) => !c.primary);
-    const seen = new Set<string>();
+    const calendars: CalendarInfo[] = list.items
+      .filter((c) => !c.primary)
+      .map((c) => ({
+        id: c.id,
+        name: c.summaryOverride ?? c.summary ?? "Calendar",
+        color: c.backgroundColor ?? "#888888",
+      }));
+    const seen = new Map<string, CalendarEvent>();
     const events: CalendarEvent[] = [];
 
     for (const cal of calendars) {
@@ -163,14 +180,19 @@ export function calendarFor(google: Google, timezone: string): Calendar {
           const start = item.start.date ?? item.start.dateTime;
           const end = item.end.date ?? item.end.dateTime;
           if (!start || !end) continue;
-          // An event both people are invited to shows on both calendars. Show it once.
+          // An event both people are invited to shows on both calendars. Show
+          // it once, and remember both, so hiding one calendar leaves it shown.
           const dedupe = `${item.iCalUID ?? `${cal.id}/${item.id}`}@${start}`;
-          if (seen.has(dedupe)) continue;
-          seen.add(dedupe);
-          events.push({
+          const first = seen.get(dedupe);
+          if (first) {
+            if (!first.calendarIds.includes(cal.id)) first.calendarIds.push(cal.id);
+            continue;
+          }
+          const event: CalendarEvent = {
             key: `${cal.id}/${item.id}`,
-            calendar: cal.summaryOverride ?? cal.summary ?? "Calendar",
-            color: cal.backgroundColor ?? "#888888",
+            calendarIds: [cal.id],
+            calendar: cal.name,
+            color: cal.color,
             // Private events shared as "busy" come back without a title.
             title: item.summary?.trim() || "Busy",
             allDay,
@@ -179,27 +201,30 @@ export function calendarFor(google: Google, timezone: string): Calendar {
             time: allDay ? "All day" : `${clock(start, timezone)} to ${clock(end, timezone)}`,
             free: item.transparency === "transparent",
             overlapsWith: [],
-          });
+          };
+          seen.set(dedupe, event);
+          events.push(event);
         }
         pageToken = page.nextPageToken;
       } while (pageToken);
     }
 
     events.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
-    cache.set(cacheKey, { at: Date.now(), events });
-    return events;
+    const found = { calendars, events };
+    cache.set(cacheKey, { at: Date.now(), found });
+    return found;
   }
 
   return {
-    eventsBetween,
+    eventsBetween: async (from, to) => (await load(from, to)).events,
     async upcoming(days, now = new Date()) {
       const today = localDate(now, timezone);
       try {
-        const events = await eventsBetween(
+        const { calendars, events } = await load(
           dayStart(today, timezone),
           dayStart(addDays(today, days), timezone),
         );
-        return { status: "ok", days: groupByDay(events, today, days, timezone) };
+        return { status: "ok", calendars, days: groupByDay(events, today, days, timezone) };
       } catch (error) {
         if (error instanceof GoogleNotConnected) return { status: "not-connected" };
         if (error instanceof GoogleAccessLost) return { status: "access-lost" };
