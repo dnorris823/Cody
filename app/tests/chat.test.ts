@@ -122,6 +122,7 @@ describe("Cody's tools", () => {
   it("send the model only the calendar fields chosen for it", async () => {
     const event: CalendarEvent = {
       key: "home@example.com/abc",
+      calendarIds: ["home@example.com"],
       calendar: "Home",
       color: "#4a90d9",
       title: "Dentist",
@@ -136,7 +137,11 @@ describe("Cody's tools", () => {
     };
     const withEvents: Calendar = {
       ...calendar,
-      range: async () => ({ status: "ok", days: [{ date: "2026-12-07", events: [event] }] }),
+      range: async () => ({
+        status: "ok",
+        calendars: [],
+        days: [{ date: "2026-12-07", events: [event] }],
+      }),
     };
     const { value } = await tools(alex, withEvents)("read_calendar");
     expect(value).toEqual([

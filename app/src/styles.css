@@ -757,6 +757,45 @@ button:disabled {
   border-radius: 50%;
   flex: none;
 }
+
+/* One chip per shared calendar. Pressed shows the calendar. */
+.calendar-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.calendar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.calendar-chip .swatch {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--cal);
+}
+.calendar-chip[aria-pressed="true"] {
+  border-color: var(--cal);
+  background: color-mix(in srgb, var(--cal) 14%, transparent);
+  color: var(--ink);
+}
+.calendar-chip[aria-pressed="true"] .swatch {
+  background: var(--cal);
+}
+.calendar-chip[aria-pressed="false"] {
+  text-decoration: line-through;
+}
 @media (max-width: 480px) {
   .event-open {
     flex-direction: column;

@@ -8,6 +8,7 @@ import {
   viewRange,
 } from "../../shared/calendarDates.ts";
 import type { CalendarResponse } from "../../shared/types.ts";
+import { CalendarFilter } from "../components/calendar/CalendarFilter.tsx";
 import {
   EventDetails,
   OpenEventContext,
@@ -20,6 +21,7 @@ import { WeekView } from "../components/calendar/WeekView.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
+import { allHidden, useCalendarFilter, visibleDays } from "../lib/calendarFilter.ts";
 import { useLoad } from "../lib/useLoad.ts";
 
 // Events change in Google, not in Cody. The server's cache is also 30 seconds.
@@ -78,11 +80,18 @@ export function CalendarPage() {
     refreshMs: REFRESH_MS,
     key: path,
   });
+  const calendars = data?.status === "ok" ? data.calendars : [];
+  const filter = useCalendarFilter(calendars);
 
   // Until the new range arrives, show nothing rather than the old range under a new heading.
   const shown =
     data?.status === "ok" && data.days[0]?.date === from && data.days.length === days
       ? data.days
+      : undefined;
+  // Hidden calendars leave every view, and so do overlaps with their events.
+  const visible =
+    shown && !allHidden(calendars, filter.hidden)
+      ? visibleDays(shown, calendars, filter.hidden)
       : undefined;
   const showsToday = from <= today && today < addDays(from, days);
   const { openKey, open, close } = useOpenEvent();
@@ -134,10 +143,11 @@ export function CalendarPage() {
       <ErrorNote error={error} />
       {data && data.status !== "ok" && <NotReady data={data} />}
       {data?.status === "ok" && !shown && <Empty>Loading...</Empty>}
+      {shown && <CalendarFilter calendars={calendars} filter={filter} />}
       <OpenEventContext value={open}>
-        {shown && view === "today" && shown[0] && <TodayView day={shown[0]} today={today} />}
-        {shown && view === "week" && <WeekView days={shown} today={today} />}
-        {shown && view === "month" && <MonthView days={shown} month={date} today={today} />}
+        {visible && view === "today" && visible[0] && <TodayView day={visible[0]} today={today} />}
+        {visible && view === "week" && <WeekView days={visible} today={today} />}
+        {visible && view === "month" && <MonthView days={visible} month={date} today={today} />}
       </OpenEventContext>
       {openKey && <EventDetails eventKey={openKey} preview={preview} onClose={close} />}
     </Page>

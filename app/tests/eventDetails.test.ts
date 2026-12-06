@@ -312,7 +312,7 @@ describe("GET /api/calendar/events/:calendarId/:eventId", () => {
     const seen: string[][] = [];
     const calendar: Calendar = {
       eventsBetween: async () => [],
-      range: async () => ({ status: "ok", days: [] }),
+      range: async () => ({ status: "ok", calendars: [], days: [] }),
       details: async (calendarId, eventId) => {
         seen.push([calendarId, eventId]);
         return { status: "not-found" };

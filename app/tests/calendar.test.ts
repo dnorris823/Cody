@@ -27,6 +27,7 @@ const client = { clientId: "id", clientSecret: "secret" };
 function event(overrides: Partial<CalendarEvent>): CalendarEvent {
   return {
     key: "cal/x",
+    calendarIds: ["cal"],
     calendar: "Home",
     color: "#123456",
     title: "Something",
@@ -313,6 +314,30 @@ describe("calendarFor", () => {
     expect(today[1]?.time).toBe("6:00 PM to 8:00 PM");
   });
 
+  it("lists every shared calendar, even one with nothing booked", async () => {
+    connect();
+    const { fetchFn } = fakeGoogle();
+    const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
+    const result = await calendar.range(undefined, 7, now);
+    if (result.status !== "ok") throw new Error(result.status);
+    expect(result.calendars).toEqual([
+      { id: "home@example.com", name: "Home", color: "#4a90d9" },
+      { id: "work@example.com", name: "Alex at work", color: "#d94a4a" },
+      { id: "family@example.com", name: "Family", color: "#888888" },
+    ]);
+  });
+
+  it("remembers every calendar that holds a shared event", async () => {
+    connect();
+    const { fetchFn } = fakeGoogle();
+    const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
+    const result = await calendar.range(undefined, 7, now);
+    if (result.status !== "ok") throw new Error(result.status);
+    const ids = new Map(result.days[0]?.events.map((e) => [e.title, e.calendarIds]));
+    expect(ids.get("Dinner with friends")).toEqual(["home@example.com", "work@example.com"]);
+    expect(ids.get("Busy")).toEqual(["home@example.com"]);
+  });
+
   it("marks busy-only and private events", async () => {
     connect();
     const { fetchFn } = fakeGoogle();
@@ -455,22 +480,22 @@ describe("GET /api/calendar", () => {
 
   it("returns the next 7 days by default", async () => {
     const seen: Asked[] = [];
-    const { get } = appWith(stub({ status: "ok", days: [] }, seen));
+    const { get } = appWith(stub({ status: "ok", calendars: [], days: [] }, seen));
     const res = await get("/api/calendar");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ status: "ok", days: [] });
+    expect(await res.json()).toEqual({ status: "ok", calendars: [], days: [] });
     expect(seen).toEqual([{ from: undefined, days: 7 }]);
   });
 
   it("passes a start date and up to 42 days through", async () => {
     const seen: Asked[] = [];
-    const { get } = appWith(stub({ status: "ok", days: [] }, seen));
+    const { get } = appWith(stub({ status: "ok", calendars: [], days: [] }, seen));
     expect((await get("/api/calendar?from=2026-04-26&days=42")).status).toBe(200);
     expect(seen).toEqual([{ from: "2026-04-26", days: 42 }]);
   });
 
   it("refuses a start that is not a real date", async () => {
-    const { get } = appWith(stub({ status: "ok", days: [] }));
+    const { get } = appWith(stub({ status: "ok", calendars: [], days: [] }));
     expect((await get("/api/calendar?from=2026-02-30")).status).toBe(400);
     expect((await get("/api/calendar?from=tomorrow")).status).toBe(400);
   });
@@ -481,16 +506,21 @@ describe("GET /api/calendar", () => {
   });
 
   it("refuses a range outside 1 to 42 days", async () => {
-    const { get } = appWith(stub({ status: "ok", days: [] }));
+    const { get } = appWith(stub({ status: "ok", calendars: [], days: [] }));
     expect((await get("/api/calendar?days=0")).status).toBe(400);
     expect((await get("/api/calendar?days=43")).status).toBe(400);
   });
 
   it("needs a known person", async () => {
-    const { get } = appWith(stub({ status: "ok", days: [] }));
+    const { get } = appWith(stub({ status: "ok", calendars: [], days: [] }));
     expect((await get("/api/calendar")).status).toBe(200);
     const db = openDb(":memory:");
-    const app = createApp(db, testConfig, memoryNotifier(), stub({ status: "ok", days: [] }));
+    const app = createApp(
+      db,
+      testConfig,
+      memoryNotifier(),
+      stub({ status: "ok", calendars: [], days: [] }),
+    );
     expect((await app.request("/api/calendar")).status).toBe(401);
   });
 });
