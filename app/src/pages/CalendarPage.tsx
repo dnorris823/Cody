@@ -1,75 +1,38 @@
-import type { CalendarDay, CalendarEvent, CalendarResponse } from "../../shared/types.ts";
+import { useSearchParams } from "react-router";
 import {
-  DailyChores,
-  DayChores,
-  type LoadedChores,
-  useCalendarChores,
-} from "../components/calendar/CalendarChores.tsx";
+  addDays,
+  CALENDAR_VIEWS,
+  type CalendarView,
+  isYmd,
+  stepDate,
+  viewRange,
+} from "../../shared/calendarDates.ts";
+import type { CalendarInfo, CalendarResponse } from "../../shared/types.ts";
+import { ChoresContext, useCalendarChores } from "../components/calendar/CalendarChores.tsx";
+import { CalendarFilter } from "../components/calendar/CalendarFilter.tsx";
+import {
+  EventDetails,
+  OpenEventContext,
+  useOpenEvent,
+} from "../components/calendar/EventDetails.tsx";
+import { localToday, longDate, monthLabel, rangeLabel } from "../components/calendar/labels.ts";
+import { MonthView } from "../components/calendar/MonthView.tsx";
+import { TodayView } from "../components/calendar/TodayView.tsx";
+import { WeekView } from "../components/calendar/WeekView.tsx";
+import { Icon } from "../components/Icon.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
+import { allHidden, useCalendarFilter, visibleDays } from "../lib/calendarFilter.ts";
 import { useLoad } from "../lib/useLoad.ts";
 
-const DAYS = 7;
 // Events change in Google, not in Cody. The server's cache is also 30 seconds.
 const REFRESH_MS = 30_000;
 
-/** "Today", "Tomorrow", or "Wednesday, Dec 9". The date is already the family's. */
-function dayLabel(date: string, index: number): string {
-  if (index === 0) return "Today";
-  if (index === 1) return "Tomorrow";
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "UTC",
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-  }).format(new Date(`${date}T12:00:00Z`));
-}
+const VIEW_NAMES: Record<CalendarView, string> = { today: "Today", week: "Week", month: "Month" };
+const STEP_NAMES: Record<CalendarView, string> = { today: "day", week: "week", month: "month" };
 
-function EventRow({ event, titles }: { event: CalendarEvent; titles: Map<string, string> }) {
-  const clashes = event.overlapsWith.map((key) => titles.get(key)).filter(Boolean);
-  return (
-    <li className="event">
-      <span className="event-time">{event.time}</span>
-      <span className="event-main">
-        <span className="event-title">
-          {event.title}
-          {clashes.length > 0 && (
-            <span className="tag overlap" title={`Overlaps ${clashes.join(", ")}`}>
-              Overlap
-            </span>
-          )}
-        </span>
-        <span className="event-calendar">
-          <span className="swatch" style={{ background: event.color }} aria-hidden="true" />
-          {event.calendar}
-        </span>
-      </span>
-    </li>
-  );
-}
-
-function Day({ day, index, chores }: { day: CalendarDay; index: number; chores: LoadedChores }) {
-  const titles = new Map(day.events.map((e) => [e.key, e.title]));
-  const clashes = day.events.filter((e) => e.overlapsWith.length > 0).length;
-  return (
-    <Card
-      title={dayLabel(day.date, index)}
-      aside={clashes > 0 ? <span className="tag overlap">{clashes} overlapping</span> : null}
-    >
-      {day.events.length === 0 ? (
-        <Empty>Nothing booked.</Empty>
-      ) : (
-        <ul className="rows events">
-          {day.events.map((event) => (
-            <EventRow key={event.key} event={event} titles={titles} />
-          ))}
-        </ul>
-      )}
-      <DayChores chores={chores.on(day.date)} />
-      {index === 0 && <DailyChores count={chores.dailyDue} />}
-    </Card>
-  );
-}
+/** The "Chores" chip. Not a Google calendar, so its ID can never clash with one. */
+const CHORES: CalendarInfo = { id: "cody:chores", name: "Chores", color: "#b7791f" };
 
 function NotReady({ data }: { data: Exclude<CalendarResponse, { status: "ok" }> }) {
   if (data.status === "unavailable") {
@@ -95,23 +58,110 @@ function NotReady({ data }: { data: Exclude<CalendarResponse, { status: "ok" }> 
   );
 }
 
+function heading(view: CalendarView, date: string, from: string, days: number): string {
+  if (view === "today") return longDate(date);
+  if (view === "week") return rangeLabel(from, addDays(from, days - 1));
+  return monthLabel(date);
+}
+
+/** The view and date live in the URL, so reload and the back button keep the place. */
+function useCalendarPlace(today: string) {
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("view");
+  const view = CALENDAR_VIEWS.find((v) => v === asked) ?? "week";
+  const date = params.get("date") ?? "";
+  const place = { view, date: isYmd(date) ? date : today };
+  const go = (next: Partial<typeof place>) => setParams({ ...place, ...next });
+  return { ...place, go };
+}
+
 export function CalendarPage() {
-  const { data, error } = useLoad(() => api<CalendarResponse>(`/calendar?days=${DAYS}`), {
+  const today = localToday();
+  const { view, date, go } = useCalendarPlace(today);
+  const { from, days } = viewRange(view, date);
+  const path = `/calendar?from=${from}&days=${days}`;
+  const { data, error } = useLoad(() => api<CalendarResponse>(path), {
     refreshMs: REFRESH_MS,
+    key: path,
   });
-  const chores = useCalendarChores(DAYS);
+  const calendars = data?.status === "ok" ? data.calendars : [];
+  // Chores get a chip of their own, next to the shared calendars.
+  const chips = data?.status === "ok" ? [...calendars, CHORES] : [];
+  const filter = useCalendarFilter(chips);
+  const chores = useCalendarChores(days, from);
+  const showChores = !filter.hidden.has(CHORES.id);
+
+  // Until the new range arrives, show nothing rather than the old range under a new heading.
+  const shown =
+    data?.status === "ok" && data.days[0]?.date === from && data.days.length === days
+      ? data.days
+      : undefined;
+  // Hidden calendars leave every view, and so do overlaps with their events.
+  const visible =
+    shown && !allHidden(chips, filter.hidden)
+      ? visibleDays(shown, calendars, filter.hidden)
+      : undefined;
+  const showsToday = from <= today && today < addDays(from, days);
+  const { openKey, open, close } = useOpenEvent();
+  const preview = shown?.flatMap((d) => d.events).find((e) => e.key === openKey);
+  const step = STEP_NAMES[view];
 
   return (
-    <Page title="Calendar" intro="The week ahead from every calendar shared with Cody. Read-only.">
+    <Page
+      title="Calendar"
+      intro="Every calendar shared with Cody. Read-only."
+      actions={
+        <fieldset className="segmented">
+          <legend className="sr-only">Show</legend>
+          {CALENDAR_VIEWS.map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => go({ view: v })}>
+              {VIEW_NAMES[v]}
+            </button>
+          ))}
+        </fieldset>
+      }
+    >
+      <nav className="cal-nav" aria-label="Move through the calendar">
+        <button
+          type="button"
+          className="ghost icon-button"
+          aria-label={`Previous ${step}`}
+          onClick={() => go({ date: stepDate(view, date, -1) })}
+        >
+          <Icon name="back" />
+        </button>
+        <button
+          type="button"
+          className="ghost icon-button"
+          aria-label={`Next ${step}`}
+          onClick={() => go({ date: stepDate(view, date, 1) })}
+        >
+          <Icon name="forward" />
+        </button>
+        <h2 aria-live="polite">{heading(view, date, from, days)}</h2>
+        <button
+          type="button"
+          className="pill"
+          disabled={showsToday && (view !== "today" || date === today)}
+          onClick={() => go({ date: today })}
+        >
+          Today
+        </button>
+      </nav>
       <ErrorNote error={error ?? chores.error} />
       {data && data.status !== "ok" && <NotReady data={data} />}
-      {data?.status === "ok" && (
-        <div className="stack">
-          {data.days.map((day, i) => (
-            <Day key={day.date} day={day} index={i} chores={chores} />
-          ))}
-        </div>
-      )}
+      {data?.status === "ok" && !shown && <Empty>Loading...</Empty>}
+      {shown && <CalendarFilter calendars={chips} filter={filter} />}
+      <ChoresContext value={showChores ? chores : null}>
+        <OpenEventContext value={open}>
+          {visible && view === "today" && visible[0] && (
+            <TodayView day={visible[0]} today={today} />
+          )}
+          {visible && view === "week" && <WeekView days={visible} today={today} />}
+          {visible && view === "month" && <MonthView days={visible} month={date} today={today} />}
+        </OpenEventContext>
+      </ChoresContext>
+      {openKey && <EventDetails eventKey={openKey} preview={preview} onClose={close} />}
     </Page>
   );
 }

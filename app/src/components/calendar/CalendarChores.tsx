@@ -3,7 +3,7 @@
 // Weekly and one-time chores show on the days they fall due. Daily chores
 // would fill every day, so only today shows them, as one line.
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { CalendarChore, CalendarChores, ChoreDay } from "../../../shared/types.ts";
 import { api, notifyChanged, send } from "../../lib/api.ts";
@@ -12,6 +12,8 @@ import { useLoad } from "../../lib/useLoad.ts";
 import { Person } from "../ui.tsx";
 
 export interface LoadedChores {
+  /** Today in the family's timezone, once loaded. */
+  today: string | null;
   /** The chores due on a date, or none. */
   on: (date: string) => CalendarChore[];
   /** Daily chores still to do today. */
@@ -35,11 +37,15 @@ export function useCalendarChores(days: number, from?: string): LoadedChores {
 
   const byDate = new Map<string, ChoreDay>((data?.days ?? []).map((d) => [d.date, d]));
   return {
+    today: data?.today ?? null,
     on: (date) => byDate.get(date)?.chores ?? [],
     dailyDue: data?.dailyDue ?? 0,
     error,
   };
 }
+
+/** The chores for the days on screen, or null when the "Chores" chip is off. */
+export const ChoresContext = createContext<LoadedChores | null>(null);
 
 /** "1 chore" or "3 chores". For a month cell, where chores are counted apart from events. */
 export function choreCount(count: number): string {

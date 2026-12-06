@@ -709,12 +709,33 @@ button:disabled {
 
 /* ---------------------------------------------------------- calendar */
 
+.day-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 8px;
+}
+.day-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sunk);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .event {
+  border-top: 1px solid var(--line);
+}
+.event-open {
   display: flex;
   align-items: baseline;
   gap: 12px;
+  width: 100%;
   padding: 10px 0;
-  border-top: 1px solid var(--line);
+  text-align: left;
 }
 .rows .event:first-child {
   border-top: 0;
@@ -733,6 +754,9 @@ button:disabled {
 .event-title {
   font-weight: 500;
   overflow-wrap: anywhere;
+}
+.event-open:hover .event-title {
+  text-decoration: underline;
 }
 .event-title .tag {
   vertical-align: 1px;
@@ -790,13 +814,56 @@ button:disabled {
   background: color-mix(in srgb, var(--bad) 14%, transparent);
   color: var(--bad);
 }
+.month-chores {
+  font-size: 11px;
+  color: var(--muted);
+}
 .cal-daily {
   margin: 8px 0 0;
   font-size: 14px;
   font-weight: 500;
 }
+
+/* One chip per shared calendar. Pressed shows the calendar. */
+.calendar-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.calendar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.calendar-chip .swatch {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--cal);
+}
+.calendar-chip[aria-pressed="true"] {
+  border-color: var(--cal);
+  background: color-mix(in srgb, var(--cal) 14%, transparent);
+  color: var(--ink);
+}
+.calendar-chip[aria-pressed="true"] .swatch {
+  background: var(--cal);
+}
+.calendar-chip[aria-pressed="false"] {
+  text-decoration: line-through;
+}
 @media (max-width: 480px) {
-  .event {
+  .event-open {
     flex-direction: column;
     gap: 2px;
   }
@@ -804,6 +871,224 @@ button:disabled {
     flex: none;
   }
 }
+
+.cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cal-nav h2 {
+  flex: 1;
+  min-width: 0;
+  margin-left: 6px;
+}
+.month {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.month-head,
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.month-weekday {
+  padding: 6px 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.month-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 84px;
+  padding: 4px 3px;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  overflow: hidden;
+}
+.month-cell:nth-child(7n + 1) {
+  border-left: 0;
+}
+.month-cell:hover {
+  background: var(--sunk);
+}
+.month-cell.outside {
+  background: color-mix(in srgb, var(--sunk) 60%, transparent);
+  color: var(--muted);
+}
+.month-cell .day-labels {
+  margin: 0;
+  gap: 2px;
+}
+.month-cell .day-label {
+  max-width: 100%;
+  padding: 0 6px;
+  font-size: 11px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.month-cell .day-label .swatch {
+  display: none;
+}
+.month-day {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.month-num {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+}
+.month-cell.today .month-num {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.overlap-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+.month-events {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.event-chip {
+  padding-left: 3px;
+  border-left: 3px solid;
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.month-more {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 720px) {
+  .month-cell {
+    min-height: 108px;
+    padding: 6px;
+  }
+  .event-chip,
+  .month-more {
+    font-size: 12px;
+  }
+}
+/* An event's details: a bottom sheet on a phone, a dialog on a desktop. */
+.event-sheet {
+  width: 100%;
+  max-width: 100%;
+  max-height: 85dvh;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.2);
+}
+.event-sheet::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+.event-sheet-body {
+  display: grid;
+  gap: 14px;
+  padding: 16px var(--gutter) calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.event-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.event-sheet-head > div {
+  flex: 1;
+}
+.event-sheet-head h2 {
+  margin-bottom: 4px;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.event-sheet-head p {
+  margin: 0;
+}
+.sheet-close {
+  margin: -8px -10px 0 0;
+}
+.detail-hidden {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--sunk);
+}
+.detail-fields {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.detail-field dt {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.detail-field dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.detail-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.detail-person {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.detail-description {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+@media (min-width: 720px) {
+  .event-sheet {
+    width: min(520px, calc(100% - 32px));
+    max-height: 80dvh;
+    margin: auto;
+    border-radius: var(--radius);
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+  }
+  .event-sheet-body {
+    padding: 20px 24px 24px;
+  }
+}
+
 .win {
   margin: 0 0 6px;
   padding: 10px 12px;
