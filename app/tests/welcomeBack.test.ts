@@ -102,12 +102,12 @@ describe("done totals", () => {
   let choreId: number;
   beforeEach(() => {
     t = makeApp();
-    choreId = repo.createChore(
-      t.db,
-      { userId: t.alex.id, via: "app" },
-      tz,
-      { title: "Dishes", areaId: null, assigneeId: t.alex.id, cadence: "daily" },
-    ).id;
+    choreId = repo.createChore(t.db, { userId: t.alex.id, via: "app" }, tz, {
+      title: "Dishes",
+      areaId: null,
+      assigneeId: t.alex.id,
+      cadence: "daily",
+    }).id;
   });
 
   const doneAt = (user: User, iso: string) =>
