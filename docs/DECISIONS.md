@@ -22,6 +22,30 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-05 Briefs are one Messages API call through the Anthropic API SDK
+
+Decision: a brief is one request to the Messages API through
+`@anthropic-ai/sdk`, with no tools and low effort. The server gathers the
+facts, and the model only writes. `CODY_BRIEF_MODEL` picks the model and
+defaults to `claude-sonnet-5-5`. `max_tokens` is 2,000, because thinking counts
+toward it.
+
+Reason: a brief needs no tools, so the Agent SDK's CLI subprocess buys nothing.
+A model with no tools cannot change family data, and it sees only what
+`server/briefs.ts` hands it, which never includes sensitive notes.
+
+## 2026-12-05 Each brief is on, on demand, or off
+
+Decision: `morningBrief` and `weeklyBrief` each take one of three values. "On"
+writes the brief at the person's brief time and pushes its first sentence.
+"Only when I ask" writes nothing on a schedule and puts a button on the
+summary page. "Off" writes nothing and hides the card. A person may ask for 5
+briefs a day. A scheduled brief that someone already asked for that day does
+not run again.
+
+Reason: the family asked for the choice. The daily cap bounds the spend on a
+button that costs money every time it is pressed.
+
 ## 2026-12-05 Chat runs on the Agent SDK with Cody's tools only
 
 Decision: chat uses the Claude Agent SDK with every built-in tool off, no

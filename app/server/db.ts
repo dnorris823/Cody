@@ -137,6 +137,23 @@ const MIGRATIONS: string[] = [
     error TEXT
   );
   `,
+  // Morning and weekly briefs (issue 25). Each one records its token counts
+  // for the cost review in issue 38.
+  `
+  CREATE TABLE briefs (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('morning', 'weekly')),
+    for_date TEXT NOT NULL,
+    body TEXT NOT NULL,
+    trigger TEXT NOT NULL CHECK (trigger IN ('scheduled', 'on-demand')),
+    model TEXT NOT NULL,
+    input_tokens INTEGER NOT NULL,
+    output_tokens INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX briefs_user ON briefs(user_id, kind, id);
+  `,
 ];
 
 export function openDb(path: string): Db {

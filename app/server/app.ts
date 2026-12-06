@@ -5,6 +5,7 @@ import { NeverStoreError } from "../shared/neverStore.ts";
 import type { User } from "../shared/types.ts";
 import { answer, isBusy, type QueryFn } from "./agent/chat.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
+import { anthropicWriter, askForBrief, BriefError, type BriefWriter, briefsFor } from "./briefs.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
 import { listChat, newConversation } from "./chat.ts";
 import type { Config } from "./config.ts";
@@ -86,6 +87,10 @@ export function createApp(
   ),
   /** The Agent SDK's query. Tests pass a fake, so CI never calls the API. */
   queryFn?: QueryFn,
+  /** Writes briefs. Tests pass a fake. Null turns briefs off. */
+  briefWriter: BriefWriter | null = config.anthropicApiKey
+    ? anthropicWriter(config.anthropicApiKey, config.briefModel)
+    : null,
 ): Hono<Env> {
   const app = new Hono<Env>().basePath("/api");
   const tz = config.timezone;
@@ -98,6 +103,7 @@ export function createApp(
     if (error instanceof NeverStoreError) return c.json({ error: error.message }, 422);
     if (error instanceof repo.NotFoundError) return c.json({ error: error.message }, 404);
     if (error instanceof UndoError) return c.json({ error: error.message }, 409);
+    if (error instanceof BriefError) return c.json({ error: error.message }, error.status);
     if (error instanceof z.ZodError || error instanceof TypeError) {
       return c.json(
         { error: "That request didn't make sense to Cody.", detail: error.message },
@@ -197,6 +203,14 @@ export function createApp(
   app.delete("/chat", (c) => {
     newConversation(db, c.var.user.id);
     return c.body(null, 204);
+  });
+
+  const briefDeps = { db, timezone: tz, calendar, notifier, writer: briefWriter };
+  app.get("/briefs", (c) => c.json(briefsFor(briefDeps, c.var.user)));
+  app.post("/briefs/:kind", async (c) => {
+    const kind = z.enum(["morning", "weekly"]).parse(c.req.param("kind"));
+    await askForBrief(briefDeps, c.var.user, kind);
+    return c.json(briefsFor(briefDeps, c.var.user), 201);
   });
 
   const calendarDays = z.coerce.number().int().min(1).max(31).default(7);

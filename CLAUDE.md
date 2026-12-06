@@ -47,9 +47,10 @@ The design reversed twice. Read the later decision before reopening anything:
 
 The TypeScript app in `app/` is the MVP. It has the page shell, logins through
 Tailscale identity, chores by area, a history log of every change, family and
-per-person settings, and an offline banner. Calendar, briefs, chat and push
-notifications are not built. GitHub issues track the rest, grouped into phase
-milestones.
+per-person settings, an offline banner, the shared calendar, push
+notifications, chat with Cody, and morning and weekly briefs. Sending email and
+triaging forwarded email are not built. GitHub issues track the rest, grouped
+into phase milestones.
 
 The Python code in `src/` is the earlier design. It stays until the app does
 everything it did. Do not extend it.

@@ -8,13 +8,18 @@
 import { guardWrite } from "../shared/neverStore.ts";
 import {
   isSettingKey,
+  isValidSettingValue,
   type ResolvedSetting,
   SETTINGS,
+  type SettingDef,
   type SettingKey,
   type SettingValue,
 } from "../shared/settings.ts";
 import type {
   Area,
+  Brief,
+  BriefKind,
+  BriefTrigger,
   Cadence,
   Chore,
   HistoryEntry,
@@ -373,6 +378,24 @@ export function restoreChore(db: Db, actor: Actor, timezone: string, id: number)
   });
 }
 
+/** Every chore done since `since`, oldest first. */
+export function completionsSince(
+  db: Db,
+  since: Date,
+): Array<{ userId: number | null; title: string; doneAt: string }> {
+  const rows = db
+    .prepare(
+      `SELECT c.user_id, ch.title, c.done_at FROM completions c
+       JOIN chores ch ON ch.id = c.chore_id WHERE c.done_at >= ? ORDER BY c.done_at`,
+    )
+    .all(since.toISOString()) as Row[];
+  return rows.map((r) => ({
+    userId: (r.user_id as number | null) ?? null,
+    title: r.title as string,
+    doneAt: r.done_at as string,
+  }));
+}
+
 // ---------------------------------------------------------------- history
 
 export function listHistory(db: Db, limit = 100): HistoryEntry[] {
@@ -510,6 +533,12 @@ export function stopTimer(db: Db, actor: Actor, at = new Date()): Timer | null {
 
 // ---------------------------------------------------------------- settings
 
+/** A setting value as a person reads it: a choice's label, not its stored value. */
+function shown(key: SettingKey, value: SettingValue): string {
+  const def: SettingDef<SettingValue> = SETTINGS[key];
+  return def.options?.find((o) => o.value === value)?.label ?? String(value);
+}
+
 function readScope(db: Db, scope: string): Map<string, SettingValue> {
   const rows = db.prepare("SELECT key, value FROM settings WHERE scope = ?").all(scope) as Row[];
   return new Map(rows.map((r) => [r.key as string, JSON.parse(r.value as string) as SettingValue]));
@@ -535,8 +564,8 @@ export function setSetting(
 ): void {
   if (!isSettingKey(key)) throw new NotFoundError(`No setting ${key}`);
   const def = SETTINGS[key];
-  if (value !== null && typeof value !== typeof def.default) {
-    throw new TypeError(`${key} takes a ${typeof def.default}`);
+  if (value !== null && !isValidSettingValue(key, value)) {
+    throw new TypeError(`${String(value)} isn't a value ${key} takes`);
   }
   if (typeof value === "string") guardWrite(value);
   const scope = target.userId === null ? "family" : `user:${target.userId}`;
@@ -553,7 +582,92 @@ export function setSetting(
       entity: "setting",
       entityId: null,
       action: "update",
-      summary: `${def.label} for ${who}: ${value === null ? "back to the family default" : String(value)}`,
+      summary: `${def.label} for ${who}: ${value === null ? "back to the family default" : shown(key, value)}`,
     });
   });
+}
+
+// ---------------------------------------------------------------- briefs
+
+function toBrief(row: Row): Brief {
+  return {
+    id: row.id as number,
+    userId: row.user_id as number,
+    kind: row.kind as BriefKind,
+    forDate: row.for_date as string,
+    body: row.body as string,
+    trigger: row.trigger as BriefTrigger,
+    createdAt: row.created_at as string,
+  };
+}
+
+export interface BriefInput {
+  userId: number;
+  kind: BriefKind;
+  /** The family date the brief is for, YYYY-MM-DD. */
+  forDate: string;
+  body: string;
+  trigger: BriefTrigger;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+const BRIEF_NAME: Record<BriefKind, string> = { morning: "morning brief", weekly: "weekly brief" };
+
+/**
+ * Save a brief Cody wrote. The body is model output about the family, so it
+ * passes the never-store guard like any other free text. A guard failure
+ * saves nothing.
+ */
+export function saveBrief(db: Db, input: BriefInput): Brief {
+  guardWrite(input.body);
+  return transaction(db, () => {
+    const id = insertId(
+      db
+        .prepare(
+          `INSERT INTO briefs (user_id, kind, for_date, body, trigger, model, input_tokens,
+             output_tokens, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          input.userId,
+          input.kind,
+          input.forDate,
+          input.body,
+          input.trigger,
+          input.model,
+          input.inputTokens,
+          input.outputTokens,
+          now(),
+        ),
+    );
+    recordChange(
+      db,
+      { userId: input.userId, via: "cody" },
+      {
+        entity: "brief",
+        entityId: id,
+        action: "create",
+        summary: `Wrote ${userName(db, input.userId)}'s ${BRIEF_NAME[input.kind]}`,
+      },
+    );
+    return toBrief(db.prepare("SELECT * FROM briefs WHERE id = ?").get(id) as Row);
+  });
+}
+
+export function latestBrief(db: Db, userId: number, kind: BriefKind): Brief | null {
+  const row = db
+    .prepare("SELECT * FROM briefs WHERE user_id = ? AND kind = ? ORDER BY id DESC LIMIT 1")
+    .get(userId, kind) as Row | undefined;
+  return row ? toBrief(row) : null;
+}
+
+/** How many briefs a person asked for since `since`. Bounds the spend on the button. */
+export function onDemandBriefsSince(db: Db, userId: number, since: Date): number {
+  const row = db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM briefs WHERE user_id = ? AND trigger = 'on-demand' AND created_at >= ?",
+    )
+    .get(userId, since.toISOString()) as { n: number };
+  return row.n;
 }

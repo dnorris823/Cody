@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { Summary } from "../../shared/types.ts";
+import { BriefCards } from "../components/BriefCards.tsx";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { TimerCard } from "../components/TimerCard.tsx";
 import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
@@ -22,6 +23,7 @@ export function SummaryPage() {
   return (
     <Page title={`${greeting(new Date().getHours())}, ${me.name}`}>
       <ErrorNote error={error} />
+      <BriefCards />
       <TimerCard />
       <div className="grid two">
         <Card

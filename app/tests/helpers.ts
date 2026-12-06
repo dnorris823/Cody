@@ -19,6 +19,7 @@ export const testConfig: Config = {
   googleClient: null,
   anthropicApiKey: null,
   chatModel: "claude-sonnet-5-5",
+  briefModel: "claude-sonnet-5-5",
 };
 
 export function makeApp() {

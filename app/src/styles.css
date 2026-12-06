@@ -767,6 +767,18 @@ button:disabled {
   color: var(--good);
   font-weight: 600;
 }
+.brief {
+  margin: 0 0 8px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+.brief-waiting {
+  display: grid;
+  gap: 10px;
+}
+.brief-waiting p {
+  margin: 0;
+}
 .timer {
   display: flex;
   flex-wrap: wrap;
