@@ -86,8 +86,10 @@ export function projectDue<T extends Projectable>(
       item.lastDoneAt === null
         ? localDate(new Date(item.createdAt), timezone)
         : addDays(localDate(new Date(item.lastDoneAt), timezone), 7);
-    const first = dueOn < today ? today : dueOn;
-    put(first, item, dueOn < today);
+    // Late or not, a chore that is already due shows on today.
+    const overdue = dueOn < today;
+    const first = overdue ? today : dueOn;
+    put(first, item, overdue);
     if (item.cadence === "weekly") {
       for (let date = addDays(first, 7); date <= last; date = addDays(date, 7)) {
         put(date, item, false);

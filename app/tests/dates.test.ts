@@ -51,7 +51,9 @@ describe("projectDue", () => {
   function plan(items: Item[], from = today, days = 21, at = now): string[] {
     return projectDue(items, from, days, at, tz)
       .filter((d) => d.due.length > 0)
-      .map((d) => `${d.date}: ${d.due.map((x) => x.item.name + (x.overdue ? "!" : "")).join(", ")}`);
+      .map(
+        (d) => `${d.date}: ${d.due.map((x) => x.item.name + (x.overdue ? "!" : "")).join(", ")}`,
+      );
   }
 
   it("returns every day in the range, even empty ones", () => {

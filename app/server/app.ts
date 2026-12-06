@@ -7,8 +7,8 @@ import { answer, isBusy, type QueryFn } from "./agent/chat.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
 import { listChat, newConversation } from "./chat.ts";
-import { localDate } from "./dates.ts";
 import type { Config } from "./config.ts";
+import { localDate } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { timerStarted } from "./evening.ts";
 import { googleFor, tokenPath } from "./google.ts";
@@ -204,7 +204,7 @@ export function createApp(
   app.get("/calendar", async (c) =>
     c.json(await calendar.upcoming(calendarDays.parse(c.req.query("days")))),
   );
-  // Chores come from Cody's own database, so they show even when Google is down.
+  // Chores come from Cody's own database, not Google, so they load apart from events.
   const choreRange = z.object({
     from: z.iso.date().optional(),
     // Six weeks covers a month grid.
