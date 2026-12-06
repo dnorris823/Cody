@@ -1,6 +1,8 @@
 import type { CalendarDay, CalendarEvent, CalendarResponse } from "../../shared/types.ts";
+import { CalendarFilter } from "../components/calendar/CalendarFilter.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
+import { allHidden, useCalendarFilter, visibleDays } from "../lib/calendarFilter.ts";
 import { useLoad } from "../lib/useLoad.ts";
 
 const DAYS = 7;
@@ -91,14 +93,17 @@ export function CalendarPage() {
   const { data, error } = useLoad(() => api<CalendarResponse>(`/calendar?days=${DAYS}`), {
     refreshMs: REFRESH_MS,
   });
+  const calendars = data?.status === "ok" ? data.calendars : [];
+  const filter = useCalendarFilter(calendars);
 
   return (
     <Page title="Calendar" intro="The week ahead from every calendar shared with Cody. Read-only.">
       <ErrorNote error={error} />
       {data && data.status !== "ok" && <NotReady data={data} />}
-      {data?.status === "ok" && (
+      {data?.status === "ok" && <CalendarFilter calendars={calendars} filter={filter} />}
+      {data?.status === "ok" && !allHidden(calendars, filter.hidden) && (
         <div className="stack">
-          {data.days.map((day, i) => (
+          {visibleDays(data.days, calendars, filter.hidden).map((day, i) => (
             <Day key={day.date} day={day} index={i} />
           ))}
         </div>
