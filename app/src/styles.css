@@ -698,6 +698,20 @@ button:disabled {
   border-color: var(--accent);
   color: var(--accent);
 }
+.energy-picker {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.chores-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
 .tag.minimum {
   background: var(--accent-soft);
   color: var(--accent);

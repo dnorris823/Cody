@@ -1,9 +1,10 @@
 import { type FormEvent, useState } from "react";
-import type { Area, Cadence, Chore } from "../../shared/types.ts";
-import { ChoreRow } from "../components/ChoreRow.tsx";
+import { type Area, type Cadence, type Chore, ENERGIES, type Energy } from "../../shared/types.ts";
+import { ChoreRow, ENERGY_LABEL } from "../components/ChoreRow.tsx";
 import { PersonPicker } from "../components/PersonPicker.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
+import { lowBatteryChores, useLowBattery } from "../lib/lowBattery.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 
@@ -12,12 +13,13 @@ type Filter = "mine" | "everyone";
 export function ChoresPage() {
   const { me } = useSession();
   const [filter, setFilter] = useState<Filter>("everyone");
+  const lowBattery = useLowBattery();
   const { data, error } = useLoad(async () => {
     const [areas, chores] = await Promise.all([api<Area[]>("/areas"), api<Chore[]>("/chores")]);
     return { areas, chores };
   });
 
-  const visible = (data?.chores ?? []).filter(
+  const visible = lowBatteryChores(data?.chores ?? [], lowBattery.on).filter(
     (c) => filter === "everyone" || c.effectiveAssigneeId === me.id,
   );
   const groups: Array<{ area: Area | null; chores: Chore[] }> = [
@@ -33,14 +35,30 @@ export function ChoresPage() {
       title="Chores"
       intro="Each area has an owner. Its chores go to the owner unless you pin one to someone else."
       actions={
-        <fieldset className="segmented">
-          <legend className="sr-only">Show chores for</legend>
-          {(["everyone", "mine"] as const).map((f) => (
-            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {f === "mine" ? "Mine" : "Everyone"}
-            </button>
-          ))}
-        </fieldset>
+        <div className="chores-actions">
+          <button
+            type="button"
+            className={`pill${lowBattery.on ? " on" : ""}`}
+            aria-pressed={lowBattery.on}
+            onClick={lowBattery.toggle}
+            title="Show only low-energy chores. Turns off at midnight."
+          >
+            Low battery
+          </button>
+          <fieldset className="segmented">
+            <legend className="sr-only">Show chores for</legend>
+            {(["everyone", "mine"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={filter === f}
+                onClick={() => setFilter(f)}
+              >
+                {f === "mine" ? "Mine" : "Everyone"}
+              </button>
+            ))}
+          </fieldset>
+        </div>
       }
     >
       <ErrorNote error={error} />
@@ -52,9 +70,7 @@ export function ChoresPage() {
             aside={area && <OwnerPicker area={area} />}
           >
             {chores.length === 0 ? (
-              <Empty>
-                {filter === "mine" ? "Nothing of yours here." : "No chores in this area yet."}
-              </Empty>
+              <Empty>{emptyText(filter, lowBattery.on)}</Empty>
             ) : (
               <ul className="rows">
                 {chores.map((chore) => (
@@ -76,6 +92,15 @@ export function ChoresPage() {
       </div>
     </Page>
   );
+}
+
+function emptyText(filter: Filter, lowBattery: boolean): string {
+  if (lowBattery) {
+    return filter === "mine"
+      ? "Nothing of yours with low energy here."
+      : "No low-energy chores here.";
+  }
+  return filter === "mine" ? "Nothing of yours here." : "No chores in this area yet.";
 }
 
 function OwnerPicker({ area }: { area: Area }) {
@@ -136,6 +161,7 @@ function AddChore({ areas }: { areas: Area[] }) {
   const [assigneeId, setAssigneeId] = useState("");
   const [cadence, setCadence] = useState<Cadence>("daily");
   const [minimum, setMinimum] = useState(false);
+  const [energy, setEnergy] = useState<Energy>("medium");
   const { error, busy, submit } = useSubmit();
 
   async function onSubmit(event: FormEvent) {
@@ -147,6 +173,7 @@ function AddChore({ areas }: { areas: Area[] }) {
         assigneeId: assigneeId === "" ? null : Number(assigneeId),
         cadence,
         minimum,
+        energy,
       }),
     );
     if (ok) setTitle("");
@@ -196,6 +223,20 @@ function AddChore({ areas }: { areas: Area[] }) {
             {users.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Energy
+          <select
+            id="chore-energy"
+            value={energy}
+            onChange={(e) => setEnergy(e.target.value as Energy)}
+          >
+            {ENERGIES.map((level) => (
+              <option key={level} value={level}>
+                {ENERGY_LABEL[level]}
               </option>
             ))}
           </select>
