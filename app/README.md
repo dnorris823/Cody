@@ -120,7 +120,9 @@ browser's redirect. If Cody's Google password changes, Google drops the token
 and the Calendar page asks you to run step 2 again.
 
 Events are never stored. Cody asks Google each time, and keeps the answer in
-memory for five minutes.
+memory for 30 seconds. An open Calendar page asks again every 30 seconds, and
+again when you come back to it, so a change in Google shows within about a
+minute. Google can push changes only to a public address, and Cody has none.
 
 ## Chat with Cody
 

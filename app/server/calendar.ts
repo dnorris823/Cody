@@ -1,8 +1,12 @@
 // The calendars shared with Cody's Google account, read-only (D19).
 //
-// Events are fetched from Google and kept in memory for a few minutes. They
-// are never written to the database, so they stay out of the backups: the
+// Events are fetched from Google and kept in memory for 30 seconds. They are
+// never written to the database, so they stay out of the backups: the
 // family's calendars live at Google, and Cody only looks.
+//
+// Google can push changes only to a public address, and Cody has none (D5).
+// So the Calendar page asks again every 30 seconds while it is open, and a
+// change in Google reaches it within about a minute.
 
 import { z } from "zod";
 import type { CalendarDay, CalendarEvent, CalendarResponse } from "../shared/types.ts";
@@ -11,7 +15,7 @@ import { type Google, GoogleAccessLost, GoogleNotConnected, GoogleUnavailable } 
 import { zonedInstant } from "./schedule.ts";
 
 const API = "https://www.googleapis.com/calendar/v3";
-const CACHE_MS = 5 * 60_000;
+export const CACHE_MS = 30_000;
 
 const calendarList = z.object({
   items: z

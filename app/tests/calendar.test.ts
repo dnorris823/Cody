@@ -4,9 +4,15 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../server/app.ts";
-import { type Calendar, calendarFor, findOverlaps, groupByDay } from "../server/calendar.ts";
+import {
+  CACHE_MS,
+  type Calendar,
+  calendarFor,
+  findOverlaps,
+  groupByDay,
+} from "../server/calendar.ts";
 import { openDb } from "../server/db.ts";
 import { googleFor, saveToken, TOKEN_URL } from "../server/google.ts";
 import { memoryNotifier } from "../server/push.ts";
@@ -298,6 +304,23 @@ describe("calendarFor", () => {
     const before = calls.length;
     await calendar.upcoming(7, now);
     expect(calls.length).toBe(before);
+  });
+
+  it("asks Google again once the cache expires", async () => {
+    connect();
+    const { fetchFn, calls } = fakeGoogle();
+    const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
+    const clock = vi.spyOn(Date, "now");
+    try {
+      clock.mockReturnValue(1_000_000);
+      await calendar.upcoming(7, now);
+      const before = calls.length;
+      clock.mockReturnValue(1_000_000 + CACHE_MS);
+      await calendar.upcoming(7, now);
+      expect(calls.length).toBeGreaterThan(before);
+    } finally {
+      clock.mockRestore();
+    }
   });
 });
 

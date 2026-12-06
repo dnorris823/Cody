@@ -4,6 +4,8 @@ import { api } from "../lib/api.ts";
 import { useLoad } from "../lib/useLoad.ts";
 
 const DAYS = 7;
+// Events change in Google, not in Cody. The server's cache is also 30 seconds.
+const REFRESH_MS = 30_000;
 
 /** "Today", "Tomorrow", or "Wednesday, Dec 9". The date is already the family's. */
 function dayLabel(date: string, index: number): string {
@@ -86,7 +88,9 @@ function NotReady({ data }: { data: Exclude<CalendarResponse, { status: "ok" }> 
 }
 
 export function CalendarPage() {
-  const { data, error } = useLoad(() => api<CalendarResponse>(`/calendar?days=${DAYS}`));
+  const { data, error } = useLoad(() => api<CalendarResponse>(`/calendar?days=${DAYS}`), {
+    refreshMs: REFRESH_MS,
+  });
 
   return (
     <Page title="Calendar" intro="The week ahead from every calendar shared with Cody. Read-only.">
