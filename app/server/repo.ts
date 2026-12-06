@@ -138,11 +138,7 @@ export function listAreas(db: Db): Area[] {
 }
 
 /** Every area with its health, worked out now from its chores. */
-export function listAreasWithHealth(
-  db: Db,
-  timezone: string,
-  at = new Date(),
-): AreaWithHealth[] {
+export function listAreasWithHealth(db: Db, timezone: string, at = new Date()): AreaWithHealth[] {
   const byArea = new Map<number, number[]>();
   for (const chore of listChores(db, timezone, at)) {
     const fresh = freshness(chore, at, timezone);
