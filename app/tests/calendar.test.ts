@@ -12,6 +12,7 @@ import {
   calendarFor,
   findOverlaps,
   groupByDay,
+  isHolidayCalendar,
 } from "../server/calendar.ts";
 import { openDb } from "../server/db.ts";
 import { googleFor, saveToken, TOKEN_URL } from "../server/google.ts";
@@ -36,6 +37,7 @@ function event(overrides: Partial<CalendarEvent>): CalendarEvent {
     end: "2026-12-07T10:00:00-08:00",
     time: "",
     free: false,
+    holiday: false,
     private: false,
     busyOnly: false,
     overlapsWith: [],
@@ -77,6 +79,43 @@ describe("findOverlaps", () => {
     const holiday = event({ key: "holiday", allDay: true, start: "2026-12-07", end: "2026-12-08" });
     const free = event({ key: "free", free: true });
     expect(findOverlaps([meeting, holiday, free])).toEqual([]);
+  });
+
+  it("never counts holidays, even a timed one from a school feed", () => {
+    const meeting = event({ key: "meeting" });
+    const allDay = event({
+      key: "holiday",
+      holiday: true,
+      allDay: true,
+      start: "2026-12-07",
+      end: "2026-12-08",
+    });
+    const earlyRelease = event({
+      key: "early",
+      holiday: true,
+      start: "2026-12-07T09:30:00-08:00",
+      end: "2026-12-07T12:00:00-08:00",
+    });
+    expect(findOverlaps([meeting, allDay, earlyRelease])).toEqual([]);
+  });
+});
+
+describe("isHolidayCalendar", () => {
+  it("knows Google's public holiday calendars by their ID", () => {
+    expect(isHolidayCalendar("en.example#holiday@group.v.calendar.google.com", "Holidays")).toBe(
+      true,
+    );
+  });
+
+  it("knows a calendar named No school in Cody's account", () => {
+    expect(isHolidayCalendar("abc123@import.calendar.google.com", "No school")).toBe(true);
+    expect(isHolidayCalendar("abc123@import.calendar.google.com", " no SCHOOL ")).toBe(true);
+  });
+
+  it("leaves every other calendar alone", () => {
+    expect(isHolidayCalendar("home@example.com", "Home")).toBe(false);
+    expect(isHolidayCalendar("home@example.com", "No school night plans")).toBe(false);
+    expect(isHolidayCalendar("x#holiday@example.com", "Holidays")).toBe(false);
   });
 });
 
@@ -141,6 +180,9 @@ describe("groupByDay", () => {
   });
 });
 
+// An invented holiday calendar. Google's real ones end the same way.
+const HOLIDAYS = "en.example#holiday@group.v.calendar.google.com";
+
 describe("groupByDay over a month grid", () => {
   it("shows an all-day event that spans two months in both", () => {
     // December 2026 starts on a Tuesday, so its grid starts on Sunday, November 29.
@@ -175,6 +217,7 @@ function fakeGoogle(options: { token?: () => Response } = {}) {
           { id: "cody@example.com", summary: "Cody", primary: true },
           { id: "home@example.com", summary: "Home", backgroundColor: "#4a90d9" },
           { id: "work@example.com", summaryOverride: "Alex at work", backgroundColor: "#d94a4a" },
+          { id: HOLIDAYS, summary: "Holidays", backgroundColor: "#0b8043" },
           { id: "family@example.com", summary: "Family", accessRole: "freeBusyReader" },
         ],
       });
@@ -214,6 +257,18 @@ function fakeGoogle(options: { token?: () => Response } = {}) {
             transparency: "transparent",
             start: { dateTime: "2026-12-07T08:00:00-08:00" },
             end: { dateTime: "2026-12-07T23:00:00-08:00" },
+          },
+        ],
+      });
+    }
+    if (url.includes(`/calendars/${encodeURIComponent(HOLIDAYS)}/events`)) {
+      return json({
+        items: [
+          {
+            id: "h1",
+            summary: "Founders Day",
+            start: { date: "2026-12-08" },
+            end: { date: "2026-12-09" },
           },
         ],
       });
@@ -314,6 +369,19 @@ describe("calendarFor", () => {
     expect(today[1]?.time).toBe("6:00 PM to 8:00 PM");
   });
 
+  it("marks events from a holiday calendar", async () => {
+    connect();
+    const { fetchFn } = fakeGoogle();
+    const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
+    const result = await calendar.range(undefined, 7, now);
+    if (result.status !== "ok") throw new Error(result.status);
+    const tomorrow = result.days[1]?.events ?? [];
+    expect(tomorrow.filter((e) => e.holiday).map((e) => [e.title, e.calendar])).toEqual([
+      ["Founders Day", "Holidays"],
+    ]);
+    expect(result.days[0]?.events.every((e) => !e.holiday)).toBe(true);
+  });
+
   it("lists every shared calendar, even one with nothing booked", async () => {
     connect();
     const { fetchFn } = fakeGoogle();
@@ -323,6 +391,7 @@ describe("calendarFor", () => {
     expect(result.calendars).toEqual([
       { id: "home@example.com", name: "Home", color: "#4a90d9" },
       { id: "work@example.com", name: "Alex at work", color: "#d94a4a" },
+      { id: HOLIDAYS, name: "Holidays", color: "#0b8043" },
       { id: "family@example.com", name: "Family", color: "#888888" },
     ]);
   });
@@ -353,6 +422,7 @@ describe("calendarFor", () => {
       ["Busy", false, true],
     ]);
     expect(flags(1)).toEqual([
+      ["Founders Day", false, false],
       ["Busy", true, false],
       ["Surprise party planning", false, true],
     ]);

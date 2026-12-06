@@ -25,6 +25,14 @@ import { zonedInstant } from "./schedule.ts";
 const API = "https://www.googleapis.com/calendar/v3";
 export const CACHE_MS = 30_000;
 
+/**
+ * Calendars whose events are labels on the day, not events: Google's public
+ * holiday calendars, and any calendar named "No school" in Cody's account.
+ */
+export function isHolidayCalendar(id: string, name: string): boolean {
+  return id.endsWith("#holiday@group.v.calendar.google.com") || /^no school$/i.test(name.trim());
+}
+
 const calendarList = z.object({
   items: z
     .array(
@@ -77,11 +85,12 @@ function clock(iso: string, timezone: string): string {
 
 /**
  * Pairs of timed events that overlap. Back-to-back events do not overlap, and
- * neither do all-day events or events marked "free" in Google Calendar.
+ * neither do all-day events, holidays, or events marked "free" in Google
+ * Calendar. A school feed can hold a timed event, such as an early release.
  */
 export function findOverlaps(events: CalendarEvent[]): Array<[string, string]> {
   const timed = events
-    .filter((e) => !e.allDay && !e.free)
+    .filter((e) => !e.allDay && !e.free && !e.holiday)
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   const pairs: Array<[string, string]> = [];
   for (let i = 0; i < timed.length; i++) {
@@ -166,6 +175,7 @@ export function calendarFor(google: Google, timezone: string): Calendar {
     const events: CalendarEvent[] = [];
 
     for (const cal of shared) {
+      const holiday = isHolidayCalendar(cal.id, cal.name);
       let pageToken: string | undefined;
       do {
         const params = new URLSearchParams({
@@ -206,6 +216,7 @@ export function calendarFor(google: Google, timezone: string): Calendar {
             end,
             time: allDay ? "All day" : `${clock(start, timezone)} to ${clock(end, timezone)}`,
             free: item.transparency === "transparent",
+            holiday,
             ...hiddenAs(cal.accessRole, item.visibility, item.summary),
             overlapsWith: [],
           };

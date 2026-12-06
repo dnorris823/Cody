@@ -3,15 +3,18 @@
 
 import { Link } from "react-router";
 import type { CalendarDay } from "../../../shared/types.ts";
+import { DayLabels, withoutHolidays } from "../DayLabels.tsx";
 import { EventItem } from "./EventItem.tsx";
 import { longDate, WEEKDAYS } from "./labels.ts";
 
 const SHOWN = 3;
 
 function cellLabel(day: CalendarDay): string {
-  const count = day.events.length;
-  const parts = [longDate(day.date), count === 1 ? "1 event" : `${count} events`];
-  if (day.events.some((e) => e.overlapsWith.length > 0)) parts.push("has overlaps");
+  const events = withoutHolidays(day.events);
+  const holidays = day.events.filter((e) => e.holiday).map((e) => e.title);
+  const count = events.length;
+  const parts = [longDate(day.date), ...holidays, count === 1 ? "1 event" : `${count} events`];
+  if (events.some((e) => e.overlapsWith.length > 0)) parts.push("has overlaps");
   return parts.join(", ");
 }
 
@@ -37,8 +40,10 @@ export function MonthView({
       </div>
       <div className="month-grid">
         {days.map((day) => {
-          const overlap = day.events.some((e) => e.overlapsWith.length > 0);
-          const hidden = day.events.length - SHOWN;
+          // Holidays show as labels under the day number, not as events.
+          const events = withoutHolidays(day.events);
+          const overlap = events.some((e) => e.overlapsWith.length > 0);
+          const hidden = events.length - SHOWN;
           const classes = [
             "month-cell",
             day.date.slice(0, 7) !== inMonth && "outside",
@@ -55,9 +60,10 @@ export function MonthView({
                 <span className="month-num">{Number(day.date.slice(8))}</span>
                 {overlap && <span className="overlap-dot" title="Overlap" />}
               </span>
-              {day.events.length > 0 && (
+              <DayLabels events={day.events} />
+              {events.length > 0 && (
                 <ul className="month-events">
-                  {day.events.slice(0, SHOWN).map((event) => (
+                  {events.slice(0, SHOWN).map((event) => (
                     <EventItem key={event.key} event={event} compact />
                   ))}
                 </ul>

@@ -31,6 +31,7 @@ function event(key: string, calendarIds: string[], overlapsWith: string[] = []):
     free: false,
     private: false,
     busyOnly: false,
+    holiday: false,
     overlapsWith,
   };
 }

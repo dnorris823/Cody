@@ -133,6 +133,7 @@ describe("Cody's tools", () => {
       free: false,
       private: true,
       busyOnly: false,
+      holiday: false,
       overlapsWith: ["home@example.com/def"],
     };
     const withEvents: Calendar = {
@@ -148,12 +149,24 @@ describe("Cody's tools", () => {
       {
         date: "2026-12-07",
         events: [
-          { title: "Dentist", time: "9:00 AM to 10:00 AM", calendar: "Home", overlaps: true },
+          {
+            title: "Dentist",
+            time: "9:00 AM to 10:00 AM",
+            calendar: "Home",
+            overlaps: true,
+            holiday: false,
+          },
         ],
       },
     ]);
     expect(Object.keys(value[0])).toEqual(["date", "events"]);
-    expect(Object.keys(value[0].events[0])).toEqual(["title", "time", "calendar", "overlaps"]);
+    expect(Object.keys(value[0].events[0])).toEqual([
+      "title",
+      "time",
+      "calendar",
+      "holiday",
+      "overlaps",
+    ]);
   });
 });
 
