@@ -16,6 +16,7 @@ import {
 import type {
   Area,
   Cadence,
+  CalendarChores,
   Chore,
   HistoryEntry,
   Summary,
@@ -23,7 +24,7 @@ import type {
   User,
   Via,
 } from "../shared/types.ts";
-import { isDue } from "./dates.ts";
+import { isDue, localDate, projectDue } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 
 export interface Actor {
@@ -222,6 +223,7 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due: isDue(cadence, lastDoneAt, at, timezone),
+    createdAt: row.created_at as string,
   };
 }
 
@@ -229,6 +231,27 @@ export function listChores(db: Db, timezone: string, at = new Date()): Chore[] {
   return (db.prepare(`${CHORE_SELECT} WHERE c.archived = 0 ORDER BY c.title`).all() as Row[]).map(
     (row) => toChore(row, at, timezone),
   );
+}
+
+/** Weekly and one-time chores on the days they fall due, for the Calendar page. */
+export function choresByDay(
+  db: Db,
+  timezone: string,
+  from: string,
+  days: number,
+  at = new Date(),
+): CalendarChores {
+  const chores = listChores(db, timezone, at);
+  return {
+    today: localDate(at, timezone),
+    days: projectDue(chores, from, days, at, timezone).map(({ date, due }) => ({
+      date,
+      chores: due
+        .map(({ item, overdue }) => ({ chore: item, overdue }))
+        .sort((a, b) => Number(b.overdue) - Number(a.overdue)),
+    })),
+    dailyDue: chores.filter((c) => c.cadence === "daily" && c.due).length,
+  };
 }
 
 function getChore(db: Db, id: number, timezone: string): Chore {

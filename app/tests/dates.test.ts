@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDue } from "../server/dates.ts";
+import { addDays, isDue, type Projectable, projectDue } from "../server/dates.ts";
 
 const tz = "America/Los_Angeles";
 
@@ -30,5 +30,111 @@ describe("isDue", () => {
 
   it("never brings back a one-off chore", () => {
     expect(isDue("once", "2026-03-02T18:00:00Z", new Date("2027-01-01T00:00:00Z"), tz)).toBe(false);
+  });
+});
+
+describe("projectDue", () => {
+  // Noon on Thursday, March 5, 2026, in Los Angeles.
+  const now = new Date("2026-03-05T20:00:00Z");
+  const today = "2026-03-05";
+  const added = "2026-02-01T18:00:00Z";
+
+  type Item = Projectable & { name: string };
+  const chore = (name: string, cadence: Item["cadence"], lastDoneAt: string | null): Item => ({
+    name,
+    cadence,
+    lastDoneAt,
+    createdAt: added,
+  });
+
+  /** Each day that has chores, as "date: name, name!" with ! for overdue. */
+  function plan(items: Item[], from = today, days = 21, at = now): string[] {
+    return projectDue(items, from, days, at, tz)
+      .filter((d) => d.due.length > 0)
+      .map((d) => `${d.date}: ${d.due.map((x) => x.item.name + (x.overdue ? "!" : "")).join(", ")}`);
+  }
+
+  it("returns every day in the range, even empty ones", () => {
+    const days = projectDue([], today, 3, now, tz);
+    expect(days.map((d) => d.date)).toEqual(["2026-03-05", "2026-03-06", "2026-03-07"]);
+  });
+
+  it("shows a weekly chore done today a week from now, then every week", () => {
+    const doneThisMorning = "2026-03-05T16:00:00Z";
+    expect(plan([chore("Mop", "weekly", doneThisMorning)])).toEqual([
+      "2026-03-12: Mop",
+      "2026-03-19: Mop",
+    ]);
+  });
+
+  it("shows a weekly chore never done on today as overdue, then every week", () => {
+    expect(plan([chore("Mop", "weekly", null)])).toEqual([
+      "2026-03-05: Mop!",
+      "2026-03-12: Mop",
+      "2026-03-19: Mop",
+    ]);
+  });
+
+  it("does not call a chore added today overdue", () => {
+    const fresh = { ...chore("Mop", "weekly", null), createdAt: "2026-03-05T17:00:00Z" };
+    expect(plan([fresh], today, 1)).toEqual(["2026-03-05: Mop"]);
+  });
+
+  it("shows a weekly chore that is due later this week on that day", () => {
+    const lastFriday = "2026-02-27T18:00:00Z";
+    expect(plan([chore("Mop", "weekly", lastFriday)], today, 7)).toEqual(["2026-03-06: Mop"]);
+  });
+
+  it("brings a late weekly chore to today, then counts the next week from today", () => {
+    const twoWeeksAgo = "2026-02-19T18:00:00Z";
+    expect(plan([chore("Mop", "weekly", twoWeeksAgo)], today, 8)).toEqual([
+      "2026-03-05: Mop!",
+      "2026-03-12: Mop",
+    ]);
+  });
+
+  it("shows an overdue one-time chore on today only", () => {
+    expect(plan([chore("Fix the gate", "once", null)])).toEqual(["2026-03-05: Fix the gate!"]);
+  });
+
+  it("drops a one-time chore once it is done", () => {
+    expect(plan([chore("Fix the gate", "once", "2026-03-01T18:00:00Z")])).toEqual([]);
+  });
+
+  it("leaves daily chores out", () => {
+    expect(plan([chore("Dishes", "daily", null)])).toEqual([]);
+  });
+
+  it("shows nothing on past days", () => {
+    const lastWeek = addDays(today, -7);
+    expect(plan([chore("Fix the gate", "once", null)], lastWeek, 14)).toEqual([
+      "2026-03-05: Fix the gate!",
+    ]);
+    expect(plan([chore("Mop", "weekly", null)], lastWeek, 7)).toEqual([]);
+  });
+
+  it("starts a range in the future without today's overdue chores", () => {
+    expect(plan([chore("Mop", "weekly", null)], "2026-03-10", 7)).toEqual(["2026-03-12: Mop"]);
+  });
+
+  it("keeps a weekly chore on the same weekday across the daylight saving change", () => {
+    // Clocks in Los Angeles spring forward at 2 a.m. on Sunday, March 8, 2026.
+    // Done at 11:30 p.m. Saturday the 7th, which is already the 8th in UTC.
+    const lateSaturday = "2026-03-08T07:30:00Z";
+    const sameEvening = new Date("2026-03-08T07:45:00Z");
+    expect(plan([chore("Mop", "weekly", lateSaturday)], "2026-03-07", 21, sameEvening)).toEqual([
+      "2026-03-14: Mop",
+      "2026-03-21: Mop",
+    ]);
+  });
+
+  it("keeps a weekly chore on the same weekday when the clocks fall back", () => {
+    // Clocks fall back at 2 a.m. on Sunday, November 1, 2026.
+    const lateSaturday = "2026-10-25T06:30:00Z"; // 11:30 p.m. Saturday, October 24
+    const sunday = new Date("2026-10-25T19:00:00Z");
+    expect(plan([chore("Mop", "weekly", lateSaturday)], "2026-10-25", 14, sunday)).toEqual([
+      "2026-10-31: Mop",
+      "2026-11-07: Mop",
+    ]);
   });
 });
