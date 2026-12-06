@@ -22,6 +22,22 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-06 Calendars reach Cody by opt-in
+
+Decision: the family shares two calendars with Cody's Google account. A
+dedicated "Cody" calendar is shared as "See all event details" and holds the
+events Cody may read in full. The existing family calendar is shared as "See
+only free/busy", so Cody sees a "Busy" block with a time and nothing else.
+Neither share grants "Make changes". An event on any other calendar stays
+hidden from Cody.
+
+Reason: the family wants explicit control over which calendar details reach
+Anthropic. Under this model, a person must choose the "Cody" calendar for an
+event to reach Cody with its title, so a forgotten choice keeps the event
+hidden. Free/busy keeps conflict checks working without titles. This refines
+D19 and needs no code change, because `server/calendar.ts` already reads every
+shared calendar and labels an event with no title as "Busy".
+
 ## 2026-12-05 Chat runs on the Agent SDK with Cody's tools only
 
 Decision: chat uses the Claude Agent SDK with every built-in tool off, no
