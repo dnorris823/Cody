@@ -1,4 +1,5 @@
 import type { CalendarDay, CalendarEvent, CalendarResponse } from "../../shared/types.ts";
+import { DayLabels, withoutHolidays } from "../components/DayLabels.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useLoad } from "../lib/useLoad.ts";
@@ -43,18 +44,20 @@ function EventRow({ event, titles }: { event: CalendarEvent; titles: Map<string,
 }
 
 function Day({ day, index }: { day: CalendarDay; index: number }) {
-  const titles = new Map(day.events.map((e) => [e.key, e.title]));
-  const clashes = day.events.filter((e) => e.overlapsWith.length > 0).length;
+  const events = withoutHolidays(day.events);
+  const titles = new Map(events.map((e) => [e.key, e.title]));
+  const clashes = events.filter((e) => e.overlapsWith.length > 0).length;
   return (
     <Card
       title={dayLabel(day.date, index)}
       aside={clashes > 0 ? <span className="tag overlap">{clashes} overlapping</span> : null}
     >
-      {day.events.length === 0 ? (
+      <DayLabels events={day.events} />
+      {events.length === 0 ? (
         <Empty>Nothing booked.</Empty>
       ) : (
         <ul className="rows events">
-          {day.events.map((event) => (
+          {events.map((event) => (
             <EventRow key={event.key} event={event} titles={titles} />
           ))}
         </ul>
