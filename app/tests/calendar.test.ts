@@ -14,10 +14,10 @@ import {
   groupByDay,
 } from "../server/calendar.ts";
 import { openDb } from "../server/db.ts";
-import { monthGrid } from "../shared/calendarDates.ts";
 import { googleFor, saveToken, TOKEN_URL } from "../server/google.ts";
 import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
+import { monthGrid } from "../shared/calendarDates.ts";
 import type { CalendarEvent, CalendarResponse } from "../shared/types.ts";
 import { testConfig } from "./helpers.ts";
 
