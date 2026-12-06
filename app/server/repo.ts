@@ -18,6 +18,7 @@ import type {
   Cadence,
   CalendarChores,
   Chore,
+  Energy,
   HistoryEntry,
   Summary,
   Timer,
@@ -220,6 +221,7 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
     effectiveAssigneeId: assigneeId ?? (row.area_owner_id as number | null) ?? null,
     cadence,
     minimum: row.minimum === 1,
+    energy: row.energy as Energy,
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due: isDue(cadence, lastDoneAt, at, timezone),
@@ -268,6 +270,7 @@ export interface ChoreInput {
   assigneeId: number | null;
   cadence: Cadence;
   minimum?: boolean;
+  energy?: Energy;
 }
 
 export function createChore(db: Db, actor: Actor, timezone: string, input: ChoreInput): Chore {
@@ -276,7 +279,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, minimum, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, minimum, energy, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           input.title,
@@ -284,6 +287,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           input.assigneeId,
           input.cadence,
           input.minimum ? 1 : 0,
+          input.energy ?? "medium",
           now(),
         ),
     );
@@ -320,10 +324,19 @@ export function updateChore(
       assigneeId: input.assigneeId === undefined ? before.assigneeId : input.assigneeId,
       cadence: input.cadence ?? before.cadence,
       minimum: input.minimum ?? before.minimum,
+      energy: input.energy ?? before.energy,
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, minimum = ? WHERE id = ?",
-    ).run(next.title, next.areaId, next.assigneeId, next.cadence, next.minimum ? 1 : 0, id);
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, minimum = ?, energy = ? WHERE id = ?",
+    ).run(
+      next.title,
+      next.areaId,
+      next.assigneeId,
+      next.cadence,
+      next.minimum ? 1 : 0,
+      next.energy,
+      id,
+    );
     const after = getChore(db, id, timezone);
     let summary = `Changed "${after.title}"`;
     if (before.effectiveAssigneeId !== after.effectiveAssigneeId) {
@@ -332,6 +345,8 @@ export function updateChore(
       summary = after.minimum
         ? `"${after.title}" is now part of the minimum evening`
         : `"${after.title}" is no longer part of the minimum evening`;
+    } else if (before.energy !== after.energy) {
+      summary = `"${after.title}" is now ${after.energy} energy`;
     }
     recordChange(
       db,

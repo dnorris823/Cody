@@ -20,6 +20,7 @@ const chore = (title: string, minimum = false): Chore => ({
   effectiveAssigneeId: 1,
   cadence: "daily",
   minimum,
+  energy: "medium",
   lastDoneAt: null,
   lastDoneBy: null,
   due: true,

@@ -3,7 +3,7 @@ import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
-import type { User } from "../shared/types.ts";
+import { ENERGIES, type User } from "../shared/types.ts";
 import { answer, isBusy, type QueryFn } from "./agent/chat.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
@@ -24,6 +24,7 @@ type Env = { Variables: { user: User; actor: repo.Actor } };
 const id = z.coerce.number().int().positive();
 const nullableId = z.number().int().positive().nullable();
 const cadence = z.enum(["daily", "weekly", "once"]);
+const energy = z.enum(ENERGIES);
 const text = z.string().trim().min(1).max(200);
 
 const areaCreate = z.object({ name: text, ownerId: nullableId });
@@ -34,6 +35,7 @@ const choreCreate = z.object({
   assigneeId: nullableId,
   cadence,
   minimum: z.boolean().optional(),
+  energy: energy.optional(),
 });
 const choreUpdate = choreCreate.partial();
 const noteCreate = z.object({

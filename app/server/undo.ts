@@ -70,6 +70,8 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
           assigneeId: before.assigneeId,
           cadence: before.cadence,
           minimum: before.minimum,
+          // Entries from before energy tags have none. Leave the tag alone.
+          ...(before.energy ? { energy: before.energy } : {}),
         });
         break;
       }

@@ -2,6 +2,10 @@
 
 export type Cadence = "daily" | "weekly" | "once";
 
+/** How much a chore takes out of you. Low-energy chores still happen on a flat evening. */
+export const ENERGIES = ["low", "medium", "high"] as const;
+export type Energy = (typeof ENERGIES)[number];
+
 export interface User {
   id: number;
   name: string;
@@ -26,6 +30,8 @@ export interface Chore {
   cadence: Cadence;
   /** Part of the minimum evening: what counts as done on a hard day. */
   minimum: boolean;
+  /** Medium unless someone tagged it. The low-battery filter shows only low ones. */
+  energy: Energy;
   lastDoneAt: string | null;
   lastDoneBy: number | null;
   due: boolean;

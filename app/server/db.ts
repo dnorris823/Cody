@@ -137,6 +137,11 @@ const MIGRATIONS: string[] = [
     error TEXT
   );
   `,
+  // Energy tags (issue 94). Existing chores become medium.
+  `
+  ALTER TABLE chores ADD COLUMN energy TEXT NOT NULL DEFAULT 'medium'
+    CHECK (energy IN ('low', 'medium', 'high'));
+  `,
 ];
 
 export function openDb(path: string): Db {
