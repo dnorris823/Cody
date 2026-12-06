@@ -1,4 +1,10 @@
 import type { CalendarDay, CalendarEvent, CalendarResponse } from "../../shared/types.ts";
+import {
+  DailyChores,
+  DayChores,
+  type LoadedChores,
+  useCalendarChores,
+} from "../components/calendar/CalendarChores.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useLoad } from "../lib/useLoad.ts";
@@ -42,7 +48,7 @@ function EventRow({ event, titles }: { event: CalendarEvent; titles: Map<string,
   );
 }
 
-function Day({ day, index }: { day: CalendarDay; index: number }) {
+function Day({ day, index, chores }: { day: CalendarDay; index: number; chores: LoadedChores }) {
   const titles = new Map(day.events.map((e) => [e.key, e.title]));
   const clashes = day.events.filter((e) => e.overlapsWith.length > 0).length;
   return (
@@ -59,6 +65,8 @@ function Day({ day, index }: { day: CalendarDay; index: number }) {
           ))}
         </ul>
       )}
+      <DayChores chores={chores.on(day.date)} />
+      {index === 0 && <DailyChores count={chores.dailyDue} />}
     </Card>
   );
 }
@@ -91,15 +99,16 @@ export function CalendarPage() {
   const { data, error } = useLoad(() => api<CalendarResponse>(`/calendar?days=${DAYS}`), {
     refreshMs: REFRESH_MS,
   });
+  const chores = useCalendarChores(DAYS);
 
   return (
     <Page title="Calendar" intro="The week ahead from every calendar shared with Cody. Read-only.">
-      <ErrorNote error={error} />
+      <ErrorNote error={error ?? chores.error} />
       {data && data.status !== "ok" && <NotReady data={data} />}
       {data?.status === "ok" && (
         <div className="stack">
           {data.days.map((day, i) => (
-            <Day key={day.date} day={day} index={i} />
+            <Day key={day.date} day={day} index={i} chores={chores} />
           ))}
         </div>
       )}
