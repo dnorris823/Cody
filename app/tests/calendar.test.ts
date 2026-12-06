@@ -35,6 +35,8 @@ function event(overrides: Partial<CalendarEvent>): CalendarEvent {
     end: "2026-12-07T10:00:00-08:00",
     time: "",
     free: false,
+    private: false,
+    busyOnly: false,
     overlapsWith: [],
     ...overrides,
   };
@@ -172,6 +174,7 @@ function fakeGoogle(options: { token?: () => Response } = {}) {
           { id: "cody@example.com", summary: "Cody", primary: true },
           { id: "home@example.com", summary: "Home", backgroundColor: "#4a90d9" },
           { id: "work@example.com", summaryOverride: "Alex at work", backgroundColor: "#d94a4a" },
+          { id: "family@example.com", summary: "Family", accessRole: "freeBusyReader" },
         ],
       });
     }
@@ -198,6 +201,13 @@ function fakeGoogle(options: { token?: () => Response } = {}) {
             end: { dateTime: "2026-12-07T19:30:00-08:00" },
           },
           {
+            id: "5",
+            summary: "Surprise party planning",
+            visibility: "private",
+            start: { dateTime: "2026-12-08T18:00:00-08:00" },
+            end: { dateTime: "2026-12-08T19:00:00-08:00" },
+          },
+          {
             id: "4",
             summary: "Working from home",
             transparency: "transparent",
@@ -216,6 +226,18 @@ function fakeGoogle(options: { token?: () => Response } = {}) {
             summary: "Dinner with friends",
             start: { dateTime: "2026-12-07T18:00:00-08:00" },
             end: { dateTime: "2026-12-07T20:00:00-08:00" },
+          },
+        ],
+      });
+    }
+    if (url.includes("/calendars/family%40example.com/events")) {
+      // A free/busy calendar sends times and nothing else.
+      return json({
+        items: [
+          {
+            id: "7",
+            start: { dateTime: "2026-12-08T09:00:00-08:00" },
+            end: { dateTime: "2026-12-08T10:00:00-08:00" },
           },
         ],
       });
@@ -289,6 +311,26 @@ describe("calendarFor", () => {
     expect(today.map((e) => e.title)).toEqual(["Working from home", "Dinner with friends", "Busy"]);
     expect(today.map((e) => e.calendar)).toEqual(["Home", "Home", "Home"]);
     expect(today[1]?.time).toBe("6:00 PM to 8:00 PM");
+  });
+
+  it("marks busy-only and private events", async () => {
+    connect();
+    const { fetchFn } = fakeGoogle();
+    const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
+    const result = await calendar.range(undefined, 7, now);
+    if (result.status !== "ok") throw new Error(result.status);
+    const flags = (day: number) =>
+      result.days[day]?.events.map((e) => [e.title, e.busyOnly, e.private]);
+    // The untitled event on a full-detail calendar is private.
+    expect(flags(0)).toEqual([
+      ["Working from home", false, false],
+      ["Dinner with friends", false, false],
+      ["Busy", false, true],
+    ]);
+    expect(flags(1)).toEqual([
+      ["Busy", true, false],
+      ["Surprise party planning", false, true],
+    ]);
   });
 
   it("flags overlaps, but not with events marked free", async () => {
@@ -404,6 +446,7 @@ describe("GET /api/calendar", () => {
   type Asked = { from: string | undefined; days: number };
   const stub = (answer: CalendarResponse, seen: Asked[] = []): Calendar => ({
     eventsBetween: async () => [],
+    details: async () => ({ status: "not-found" }),
     range: async (from, days) => {
       seen.push({ from, days });
       return answer;

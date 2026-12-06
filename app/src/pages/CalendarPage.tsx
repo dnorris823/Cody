@@ -8,6 +8,11 @@ import {
   viewRange,
 } from "../../shared/calendarDates.ts";
 import type { CalendarResponse } from "../../shared/types.ts";
+import {
+  EventDetails,
+  OpenEventContext,
+  useOpenEvent,
+} from "../components/calendar/EventDetails.tsx";
 import { localToday, longDate, monthLabel, rangeLabel } from "../components/calendar/labels.ts";
 import { MonthView } from "../components/calendar/MonthView.tsx";
 import { TodayView } from "../components/calendar/TodayView.tsx";
@@ -80,6 +85,8 @@ export function CalendarPage() {
       ? data.days
       : undefined;
   const showsToday = from <= today && today < addDays(from, days);
+  const { openKey, open, close } = useOpenEvent();
+  const preview = shown?.flatMap((d) => d.events).find((e) => e.key === openKey);
   const step = STEP_NAMES[view];
 
   return (
@@ -127,9 +134,12 @@ export function CalendarPage() {
       <ErrorNote error={error} />
       {data && data.status !== "ok" && <NotReady data={data} />}
       {data?.status === "ok" && !shown && <Empty>Loading...</Empty>}
-      {shown && view === "today" && shown[0] && <TodayView day={shown[0]} today={today} />}
-      {shown && view === "week" && <WeekView days={shown} today={today} />}
-      {shown && view === "month" && <MonthView days={shown} month={date} today={today} />}
+      <OpenEventContext value={open}>
+        {shown && view === "today" && shown[0] && <TodayView day={shown[0]} today={today} />}
+        {shown && view === "week" && <WeekView days={shown} today={today} />}
+        {shown && view === "month" && <MonthView days={shown} month={date} today={today} />}
+      </OpenEventContext>
+      {openKey && <EventDetails eventKey={openKey} preview={preview} onClose={close} />}
     </Page>
   );
 }

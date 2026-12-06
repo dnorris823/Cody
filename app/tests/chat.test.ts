@@ -28,6 +28,7 @@ const config: Config = { ...testConfig, anthropicApiKey: "test-key" };
 const calendar: Calendar = {
   eventsBetween: async () => [],
   range: async () => ({ status: "not-connected" }),
+  details: async () => ({ status: "not-found" }),
 };
 const system: repo.Actor = { userId: null, via: "system" };
 

@@ -208,6 +208,15 @@ export function createApp(
     const { from, days } = calendarQuery.parse(c.req.query());
     return c.json(await calendar.range(from, days));
   });
+  const googleId = z.string().min(1).max(1024);
+  app.get("/calendar/events/:calendarId/:eventId", async (c) =>
+    c.json(
+      await calendar.details(
+        googleId.parse(c.req.param("calendarId")),
+        googleId.parse(c.req.param("eventId")),
+      ),
+    ),
+  );
 
   app.get("/notes", (c) => c.json(listNotes(db)));
   app.post("/notes", async (c) => {
