@@ -228,3 +228,14 @@ export interface CalendarChores {
   /** Daily chores still to do today. The calendar shows them as one line, not per day. */
   dailyDue: number;
 }
+
+/** One chore Cody found in what a person told it (issue 109). Nothing is saved yet. */
+export interface ChoreProposal {
+  title: string;
+  areaId: number | null;
+  /** Null means the area's owner does it. */
+  assigneeId: number | null;
+  cadence: Cadence;
+  /** An existing chore this looks like. Cody never adds a duplicate. */
+  duplicateOf: { id: number; title: string } | null;
+}

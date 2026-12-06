@@ -5,6 +5,7 @@ import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
 import type { User } from "../shared/types.ts";
 import { answer, isBusy, type QueryFn } from "./agent/chat.ts";
+import { fileChores, proposeChores, TellCodyError } from "./agent/tellCody.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
 import { listChat, newConversation } from "./chat.ts";
@@ -51,6 +52,8 @@ const chatMessage = z.object({
   /** The page the person is looking at, such as "/chores". */
   page: z.string().max(100).nullable().optional(),
 });
+const tellCody = z.object({ text: z.string().trim().min(1).max(4000) });
+const tellCodyConfirm = z.object({ chores: z.array(choreCreate).min(1).max(20) });
 const settingUpdate = z.object({
   scope: z.enum(["family", "mine"]),
   value: z.union([z.string().max(50), z.boolean(), z.null()]),
@@ -100,6 +103,8 @@ export function createApp(
     if (error instanceof NeverStoreError) return c.json({ error: error.message }, 422);
     if (error instanceof repo.NotFoundError) return c.json({ error: error.message }, 404);
     if (error instanceof UndoError) return c.json({ error: error.message }, 409);
+    // Not 503: the frontend reads 502 to 504 as "Cody's server is down".
+    if (error instanceof TellCodyError) return c.json({ error: error.message }, 424);
     if (error instanceof z.ZodError || error instanceof TypeError) {
       return c.json(
         { error: "That request didn't make sense to Cody.", detail: error.message },
@@ -155,6 +160,20 @@ export function createApp(
     const chore = repo.createChore(db, c.var.actor, tz, body);
     later(choreAssigned(db, notifier, c.var.actor, null, chore));
     return c.json(chore, 201);
+  });
+  // Tell Cody (issue 109). Proposing saves nothing. Confirming saves as Cody.
+  app.get("/chores/tell", (c) => c.json({ enabled: config.anthropicApiKey !== null }));
+  app.post("/chores/tell", async (c) => {
+    const body = tellCody.parse(await c.req.json());
+    const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
+    return c.json({ proposals: await proposeChores(deps, c.var.user, body.text) });
+  });
+  app.post("/chores/tell/confirm", async (c) => {
+    const body = tellCodyConfirm.parse(await c.req.json());
+    const chores = fileChores(db, c.var.user, tz, body.chores);
+    const actor: repo.Actor = { userId: c.var.user.id, via: "cody" };
+    for (const chore of chores) later(choreAssigned(db, notifier, actor, null, chore));
+    return c.json(chores, 201);
   });
   app.patch("/chores/:id", async (c) => {
     const body = choreUpdate.parse(await c.req.json());
