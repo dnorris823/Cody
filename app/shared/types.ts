@@ -33,6 +33,18 @@ export interface Chore {
   createdAt: string;
 }
 
+/** What the done endpoint returns: the chore, and whether to welcome the person back. */
+export interface ChoreDone extends Chore {
+  /** The person's first chore after 3 or more days with none. */
+  welcomeBack: boolean;
+}
+
+/** Chores one person has done. Never a streak, never a missed count. */
+export interface DoneTotals {
+  thisMonth: number;
+  allTime: number;
+}
+
 export type Via = "app" | "cody" | "system";
 
 export interface HistoryEntry {

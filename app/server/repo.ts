@@ -18,6 +18,7 @@ import type {
   Cadence,
   CalendarChores,
   Chore,
+  DoneTotals,
   HistoryEntry,
   Summary,
   Timer,
@@ -468,6 +469,37 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
     recent: listHistory(db, 8),
   };
+}
+
+// ---------------------------------------------------------------- done totals
+
+/** When this person last finished any chore, or null if never. */
+export function lastDoneBy(db: Db, userId: number): string | null {
+  const row = db
+    .prepare("SELECT MAX(done_at) AS at FROM completions WHERE user_id = ?")
+    .get(userId) as Row | undefined;
+  return (row?.at as string | null | undefined) ?? null;
+}
+
+/**
+ * How many chores this person has done this month and in all. Months are
+ * calendar months in the family's timezone. These are totals that only go up
+ * within their period. Cody never counts what was missed (see DECISIONS.md).
+ */
+export function doneTotals(db: Db, userId: number, timezone: string, at = new Date()): DoneTotals {
+  const allTime = db
+    .prepare("SELECT COUNT(*) AS count FROM completions WHERE user_id = ?")
+    .get(userId) as Row;
+  const month = localDate(at, timezone).slice(0, 7);
+  // A day of slack covers any timezone, then the local month decides.
+  const from = new Date(Date.parse(`${month}-01T00:00:00Z`) - 86_400_000).toISOString();
+  const recent = db
+    .prepare("SELECT done_at FROM completions WHERE user_id = ? AND done_at >= ?")
+    .all(userId, from) as Row[];
+  const thisMonth = recent.filter(
+    (r) => localDate(new Date(r.done_at as string), timezone).slice(0, 7) === month,
+  ).length;
+  return { thisMonth, allTime: allTime.count as number };
 }
 
 // ---------------------------------------------------------------- timer
