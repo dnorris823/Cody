@@ -74,8 +74,17 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
         break;
       }
       case "chore:complete": {
-        const { completionId } = parse<{ completionId: number }>(row.after);
+        const { completionId, sessionId } = parse<{
+          completionId: number;
+          sessionId?: number | null;
+        }>(row.after);
         db.prepare("DELETE FROM completions WHERE id = ?").run(completionId);
+        // The chore wasn't done after all, so its session must not count for timing.
+        if (sessionId) {
+          db.prepare(
+            "UPDATE chore_sessions SET outcome = 'stopped' WHERE id = ? AND outcome = 'done'",
+          ).run(sessionId);
+        }
         db.prepare(
           `INSERT INTO history (at, actor_id, via, entity, entity_id, action, summary)
            VALUES (?, ?, ?, 'chore', ?, 'uncomplete', ?)`,

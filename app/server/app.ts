@@ -17,6 +17,7 @@ import { archiveNote, createNote, listNotes, updateNote } from "./notes.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
 import * as repo from "./repo.ts";
 import { jobStatuses } from "./scheduler.ts";
+import { sessionStarted } from "./sessions.ts";
 import { UndoError, undo } from "./undo.ts";
 
 type Env = { Variables: { user: User; actor: repo.Actor } };
@@ -100,6 +101,7 @@ export function createApp(
     if (error instanceof NeverStoreError) return c.json({ error: error.message }, 422);
     if (error instanceof repo.NotFoundError) return c.json({ error: error.message }, 404);
     if (error instanceof UndoError) return c.json({ error: error.message }, 409);
+    if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
     if (error instanceof z.ZodError || error instanceof TypeError) {
       return c.json(
         { error: "That request didn't make sense to Cody.", detail: error.message },
@@ -167,6 +169,18 @@ export function createApp(
   app.post("/chores/:id/done", (c) =>
     c.json(repo.completeChore(db, c.var.actor, tz, id.parse(c.req.param("id")))),
   );
+  app.post("/chores/:id/start", async (c) => {
+    const { joinSessionId } = z
+      .object({ joinSessionId: id.nullable().optional() })
+      .parse(await c.req.json().catch(() => ({})));
+    const before = repo.openSessionFor(db, c.var.user.id);
+    const session = repo.startSession(db, c.var.actor, tz, id.parse(c.req.param("id")), {
+      joinSessionId: joinSessionId ?? null,
+    });
+    // Starting the chore you're already on changes nothing, so tells nobody.
+    if (session.id !== before?.id) later(sessionStarted(db, notifier, session));
+    return c.json(session, 201);
+  });
   app.delete("/chores/:id", (c) => {
     repo.archiveChore(db, c.var.actor, tz, id.parse(c.req.param("id")));
     return c.body(null, 204);
@@ -242,6 +256,11 @@ export function createApp(
     archiveNote(db, c.var.actor, id.parse(c.req.param("id")));
     return c.body(null, 204);
   });
+
+  app.get("/sessions", (c) => c.json(repo.listOpenSessions(db)));
+  app.post("/sessions/:id/stop", (c) =>
+    c.json(repo.stopSession(db, c.var.actor, id.parse(c.req.param("id")))),
+  );
 
   app.get("/timer", (c) => c.json(repo.latestTimer(db)));
   app.post("/timer", async (c) => {

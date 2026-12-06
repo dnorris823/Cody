@@ -27,6 +27,12 @@ export const SETTINGS = {
     default: true,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
+  notifyOnChoreStart: {
+    label: "Tell me when someone starts a chore",
+    help: "A notification when someone else starts a chore, so you can join in.",
+    default: true,
+    kind: "boolean",
+  } satisfies SettingDef<boolean>,
   briefByEmail: {
     label: "Morning brief by email",
     help: "The brief always shows on the summary page. This also emails it.",
