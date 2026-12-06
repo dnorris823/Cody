@@ -70,9 +70,15 @@ entry. A write that skips the history entry is a bug.
 
 The SDK (`claude-agent-sdk`) is Claude Code packaged as a library, and it drives
 the Claude Code CLI as a subprocess. It is a different package from the
-Anthropic API SDK (`anthropic`). Do not substitute one for the other. The
-container installs `@anthropic-ai/claude-code` for this reason; without it the
-first query raises `CLINotFoundError`.
+Anthropic API SDK (`anthropic`). Do not substitute one for the other. In the
+app, `@anthropic-ai/claude-agent-sdk` brings the CLI as a per-platform binary,
+so nothing else needs installing. The Python container installs
+`@anthropic-ai/claude-code` instead; without it the first query raises
+`CLINotFoundError`.
+
+Cody's chat agent in `app/server/agent/` gets no built-in tools, no settings
+files and a subprocess environment holding only the API key. Its tools in
+`tools.ts` are the only way it touches family data. Keep it that way.
 
 ## Rules that constrain the code
 

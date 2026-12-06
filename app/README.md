@@ -122,6 +122,28 @@ and the Calendar page asks you to run step 2 again.
 Events are never stored. Cody asks Google each time, and keeps the answer in
 memory for five minutes.
 
+## Chat with Cody
+
+The round button on every page opens a chat with Cody. Cody answers from the
+family's data and can add, assign and finish chores and edit notes. Every
+change it makes shows on the History page, marked as Cody, and can be undone.
+
+Chat needs `CODY_ANTHROPIC_API_KEY` in `.env`. `CODY_CHAT_MODEL` picks the
+model and defaults to `claude-sonnet-5-5`.
+
+The agent is the Claude Agent SDK, locked down in `server/agent/chat.ts`:
+
+- No built-in tools, so no shell, no files and no web. Only Cody's tools in
+  `server/agent/tools.ts`, which write through `repo.ts` like the app does.
+- No settings files, and a subprocess environment with the API key and none
+  of the server's other secrets.
+- At most 10 turns and $0.25 per question, and a 2-minute timeout.
+- Each question's cost goes into the `agent_runs` table.
+
+Messages pass the never-store guard before they are saved or sent. The
+conversation lives in the database, so it moves and backs up with everything
+else. "New chat" starts over without deleting the old messages.
+
 ## Add a page
 
 1. Write a component in `src/pages/`. Wrap it in `<Page title="...">`.

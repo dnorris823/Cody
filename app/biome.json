@@ -1,6 +1,6 @@
 {
   "files": {
-    "includes": ["**", "!dist", "!data", "!node_modules"]
+    "includes": ["**", "!dist", "!data", "!live", "!node_modules"]
   },
   "formatter": {
     "indentStyle": "space",

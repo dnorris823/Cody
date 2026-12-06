@@ -23,6 +23,10 @@ export interface Config {
    * Null until it is set, which leaves the Calendar page asking for setup.
    */
   googleClient: { clientId: string; clientSecret: string } | null;
+  /** The key Cody's agent uses, from the Cody workspace. Null turns chat off. */
+  anthropicApiKey: string | null;
+  /** The model chat runs on. */
+  chatModel: string;
 }
 
 export function loadConfig(): Config {
@@ -38,5 +42,7 @@ export function loadConfig(): Config {
       env.CODY_GOOGLE_CLIENT_ID && env.CODY_GOOGLE_CLIENT_SECRET
         ? { clientId: env.CODY_GOOGLE_CLIENT_ID, clientSecret: env.CODY_GOOGLE_CLIENT_SECRET }
         : null,
+    anthropicApiKey: env.CODY_ANTHROPIC_API_KEY || null,
+    chatModel: env.CODY_CHAT_MODEL ?? "claude-sonnet-5-5",
   };
 }

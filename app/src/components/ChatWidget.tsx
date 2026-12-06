@@ -1,0 +1,294 @@
+// Chat with Cody, floating over every page (issue 28).
+//
+// Closed, it is a round button. Open, it covers the screen on a phone and is a
+// side panel on a computer. The conversation stays put while you move between
+// pages, and each message tells Cody which page you are looking at.
+
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router";
+import type { ChatEvent, ChatMessage, ChatState } from "../../shared/types.ts";
+import { api, getDevUser, notifyChanged, send } from "../lib/api.ts";
+import { connection, useOnline } from "../lib/connection.ts";
+import { pages } from "../pages/registry.tsx";
+import { Icon } from "./Icon.tsx";
+
+const TOOL_LABEL: Record<string, string> = {
+  list_chores: "Checking chores",
+  list_areas: "Checking areas",
+  add_chore: "Adding a chore",
+  complete_chore: "Marking it done",
+  assign_chore: "Reassigning",
+  list_notes: "Reading notes",
+  add_note: "Saving a note",
+  edit_note: "Updating a note",
+  read_calendar: "Reading the calendar",
+  recent_history: "Checking history",
+};
+
+/** **bold** inside one line of Cody's answer. Never renders HTML. */
+function inline(line: string): ReactNode[] {
+  return line
+    .split(/(\*\*[^*]+\*\*)/g)
+    .filter(Boolean)
+    .map((part, i) =>
+      part.startsWith("**") && part.endsWith("**") ? (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the parts never reorder
+        <strong key={i}>{part.slice(2, -2)}</strong>
+      ) : (
+        part
+      ),
+    );
+}
+
+/** Paragraphs and simple bullet lists, the only formatting Cody uses. */
+function Formatted({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/\n{2,}/).map((block, i) => {
+        const lines = block.split("\n");
+        const bullets = lines.every((l) => /^\s*[-*] /.test(l));
+        return bullets ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: blocks never reorder
+          <ul key={i}>
+            {lines.map((l, j) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: lines never reorder
+              <li key={j}>{inline(l.replace(/^\s*[-*] /, ""))}</li>
+            ))}
+          </ul>
+        ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: blocks never reorder
+          <p key={i}>
+            {lines.map((l, j) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: lines never reorder
+              <span key={j}>
+                {j > 0 && <br />}
+                {inline(l)}
+              </span>
+            ))}
+          </p>
+        );
+      })}
+    </>
+  );
+}
+
+/** POST a message and yield each server-sent event as it arrives. */
+async function* ask(text: string, page: string | null): AsyncGenerator<ChatEvent> {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  const devUser = getDevUser();
+  if (devUser) headers["x-cody-dev-user"] = devUser;
+  let res: Response;
+  try {
+    res = await fetch("/api/chat", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ text, page }),
+    });
+  } catch {
+    connection.markOffline();
+    yield { type: "error", error: "Cody isn't reachable right now." };
+    return;
+  }
+  if (!res.ok || !res.body) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    yield { type: "error", error: body.error ?? `Request failed (${res.status})` };
+    return;
+  }
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    const frames = buffer.split("\n\n");
+    buffer = frames.pop() ?? "";
+    for (const frame of frames) {
+      const data = frame
+        .split("\n")
+        .filter((l) => l.startsWith("data:"))
+        .map((l) => l.slice(5).trimStart())
+        .join("\n");
+      if (data) yield JSON.parse(data) as ChatEvent;
+    }
+  }
+}
+
+export function ChatWidget() {
+  const online = useOnline();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<ChatState | null>(null);
+  const [draft, setDraft] = useState("");
+  const [pending, setPending] = useState<string | null>(null);
+  const [reply, setReply] = useState("");
+  const [working, setWorking] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const busy = pending !== null;
+
+  useEffect(() => {
+    if (!open) return;
+    api<ChatState>("/chat")
+      .then(setState)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    input.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  // Keep the newest words in view while Cody answers.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on every change in content
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [state, reply, pending, working]);
+
+  if (!online && !open) return null;
+
+  const page = pages.find((p) => p.path === location.pathname)?.title ?? null;
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const text = draft.trim();
+    if (!text || busy) return;
+    setDraft("");
+    setError(null);
+    setPending(text);
+    setReply("");
+    let changed = false;
+    for await (const event of ask(text, page)) {
+      if (event.type === "text") {
+        setWorking(null);
+        setReply((r) => r + event.text);
+      } else if (event.type === "tool") {
+        setWorking(TOOL_LABEL[event.name] ?? "Working");
+        if (!event.name.startsWith("list_") && !event.name.startsWith("read_")) changed = true;
+      } else if (event.type === "done") {
+        // Reload rather than trust the stream: the saved answer may differ.
+        setState(await api<ChatState>("/chat"));
+      } else {
+        setError(event.error);
+        setDraft(text);
+      }
+    }
+    setPending(null);
+    setReply("");
+    setWorking(null);
+    if (changed) notifyChanged();
+    input.current?.focus();
+  }
+
+  async function startOver() {
+    await send("DELETE", "/chat");
+    setState(await api<ChatState>("/chat"));
+    setError(null);
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="chat-fab"
+        onClick={() => setOpen(true)}
+        aria-label="Chat with Cody"
+      >
+        <Icon name="chat" size={26} />
+      </button>
+    );
+  }
+
+  const messages: ChatMessage[] = state?.messages ?? [];
+  const lastSaved = messages.at(-1);
+  // Once the person's message is saved it is in the list. Don't show it twice.
+  const showPending =
+    pending !== null && !(lastSaved?.role === "user" && lastSaved.text === pending);
+
+  return (
+    <section className="chat-panel" aria-label="Chat with Cody">
+      <header className="chat-head">
+        <h2>Cody</h2>
+        <button
+          type="button"
+          className="ghost small"
+          onClick={startOver}
+          disabled={busy || messages.length === 0}
+        >
+          New chat
+        </button>
+        <button
+          type="button"
+          className="ghost icon-button"
+          onClick={() => setOpen(false)}
+          aria-label="Close chat"
+        >
+          <Icon name="close" />
+        </button>
+      </header>
+
+      <div className="chat-log" aria-live="polite">
+        {state && !state.enabled && (
+          <p className="chat-note">
+            Chat isn't set up on this server yet. It needs an Anthropic API key in its{" "}
+            <code>.env</code>.
+          </p>
+        )}
+        {state?.enabled && messages.length === 0 && !busy && (
+          <p className="chat-note">
+            Ask about chores, the calendar or anything in Cody's notes. Cody can add and reassign
+            chores, and every change shows on the History page.
+          </p>
+        )}
+        {messages.map((m) => (
+          <div key={m.id} className={`bubble ${m.role}`}>
+            <Formatted text={m.text} />
+          </div>
+        ))}
+        {showPending && (
+          <div className="bubble user">
+            <Formatted text={pending} />
+          </div>
+        )}
+        {busy && (
+          <div className="bubble assistant">
+            {reply ? <Formatted text={reply} /> : null}
+            {(working || !reply) && <p className="chat-working">{working ?? "Thinking"}…</p>}
+          </div>
+        )}
+        {error && (
+          <p className="error small" role="alert">
+            {error}
+          </p>
+        )}
+        <div ref={end} />
+      </div>
+
+      <form className="chat-form" onSubmit={submit}>
+        <textarea
+          ref={input}
+          rows={1}
+          value={draft}
+          maxLength={4000}
+          placeholder={state?.enabled === false ? "Chat isn't set up" : "Ask Cody"}
+          disabled={state?.enabled === false}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
+          aria-label="Message to Cody"
+        />
+        <button
+          type="submit"
+          className="primary send"
+          disabled={busy || !draft.trim()}
+          aria-label="Send"
+        >
+          <Icon name="send" />
+        </button>
+      </form>
+    </section>
+  );
+}

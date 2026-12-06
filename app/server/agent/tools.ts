@@ -1,0 +1,232 @@
+// The only tools Cody's agent has (issue 28).
+//
+// Every write goes through the same repo.ts and notes.ts functions the app
+// uses, as `{ userId: <the person asking>, via: "cody" }`. So the never-store
+// guard runs, the history log records the change as Cody's, and undo works.
+// Never write SQL here, and never add a tool that reaches outside Cody's data.
+
+import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
+import { z } from "zod";
+import { NeverStoreError } from "../../shared/neverStore.ts";
+import type { User } from "../../shared/types.ts";
+import { choreAssigned } from "../assignments.ts";
+import type { Calendar } from "../calendar.ts";
+import type { Db } from "../db.ts";
+import { createNote, notesForAgent, updateNote } from "../notes.ts";
+import type { Notifier } from "../push.ts";
+import * as repo from "../repo.ts";
+
+/** The MCP server name. Tools reach the model as `mcp__cody__<name>`. */
+export const SERVER_NAME = "cody";
+
+export interface ToolContext {
+  db: Db;
+  timezone: string;
+  notifier: Notifier;
+  calendar: Calendar;
+  /** The person Cody is working for. Writes are recorded as theirs, via Cody. */
+  user: User;
+  /** Called with each tool's name as it runs, so the chat can show progress. */
+  onTool?: (name: string) => void;
+}
+
+type Result = { content: Array<{ type: "text"; text: string }>; isError?: boolean };
+
+const ok = (value: unknown): Result => ({
+  content: [{ type: "text", text: JSON.stringify(value) }],
+});
+const fail = (message: string): Result => ({
+  content: [{ type: "text", text: message }],
+  isError: true,
+});
+
+/** Turn the errors a person can fix into a message for the model. */
+async function guarded(run: () => unknown | Promise<unknown>): Promise<Result> {
+  try {
+    return ok(await run());
+  } catch (error) {
+    if (error instanceof NeverStoreError) {
+      return fail(`Cody can't store that: ${error.message} Ask the person to rephrase it.`);
+    }
+    if (error instanceof repo.NotFoundError) return fail(error.message);
+    throw error;
+  }
+}
+
+const id = z.number().int().positive();
+const cadence = z.enum(["daily", "weekly", "once"]);
+const title = z.string().trim().min(1).max(200);
+
+export function codyTools(ctx: ToolContext) {
+  const { db, timezone: tz, notifier, calendar, user } = ctx;
+  const actor: repo.Actor = { userId: user.id, via: "cody" };
+  const named = (name: string) => ctx.onTool?.(name);
+  const notify = (work: Promise<unknown>) => {
+    work.catch((error) => console.error("Notification failed:", error));
+  };
+
+  return [
+    tool(
+      "list_chores",
+      "Every active chore, with its area, who does it, how often, and whether it is due now.",
+      {},
+      async () => {
+        named("list_chores");
+        const areas = new Map(repo.listAreas(db).map((a) => [a.id, a.name]));
+        return ok(
+          repo.listChores(db, tz).map((c) => ({
+            id: c.id,
+            title: c.title,
+            area: c.areaId === null ? null : (areas.get(c.areaId) ?? null),
+            doneBy: c.effectiveAssigneeId,
+            pinned: c.assigneeId !== null,
+            cadence: c.cadence,
+            minimum: c.minimum,
+            due: c.due,
+            lastDoneAt: c.lastDoneAt,
+          })),
+        );
+      },
+    ),
+    tool("list_areas", "Areas of the house and who owns each one.", {}, async () => {
+      named("list_areas");
+      return ok(repo.listAreas(db));
+    }),
+    tool(
+      "add_chore",
+      "Add a chore. It goes to the area's owner unless assignee_id pins it to someone else.",
+      {
+        title,
+        cadence,
+        area_id: id.nullable().optional(),
+        assignee_id: id.nullable().optional(),
+        minimum: z.boolean().optional(),
+      },
+      async (args) => {
+        named("add_chore");
+        return guarded(() => {
+          const chore = repo.createChore(db, actor, tz, {
+            title: args.title,
+            cadence: args.cadence,
+            areaId: args.area_id ?? null,
+            assigneeId: args.assignee_id ?? null,
+            minimum: args.minimum ?? false,
+          });
+          notify(choreAssigned(db, notifier, actor, null, chore));
+          return chore;
+        });
+      },
+    ),
+    tool("complete_chore", "Mark a chore done now.", { chore_id: id }, async (args) => {
+      named("complete_chore");
+      return guarded(() => repo.completeChore(db, actor, tz, args.chore_id));
+    }),
+    tool(
+      "assign_chore",
+      "Pin a chore to a person, or pass null to give it back to its area's owner.",
+      { chore_id: id, assignee_id: id.nullable() },
+      async (args) => {
+        named("assign_chore");
+        return guarded(() => {
+          const before = repo.listChores(db, tz).find((c) => c.id === args.chore_id) ?? null;
+          const after = repo.updateChore(db, actor, tz, args.chore_id, {
+            assigneeId: args.assignee_id,
+          });
+          notify(choreAssigned(db, notifier, actor, before, after));
+          return after;
+        });
+      },
+    ),
+    tool(
+      "list_notes",
+      "Cody's notes about the household. Set include_sensitive only when the person asks about that subject directly.",
+      { include_sensitive: z.boolean().optional() },
+      async (args) => {
+        named("list_notes");
+        return ok(notesForAgent(db, { includeSensitive: args.include_sensitive === true }));
+      },
+    ),
+    tool(
+      "add_note",
+      "Save a note for Cody to remember. about_user_id is the person it concerns, or null for the household.",
+      {
+        title,
+        body: z.string().max(20_000),
+        about_user_id: id.nullable().optional(),
+        sensitive: z.boolean().optional(),
+      },
+      async (args) => {
+        named("add_note");
+        return guarded(() =>
+          createNote(db, actor, {
+            title: args.title,
+            body: args.body,
+            aboutUserId: args.about_user_id ?? null,
+            sensitive: args.sensitive ?? false,
+          }),
+        );
+      },
+    ),
+    tool(
+      "edit_note",
+      "Change a note's title or body.",
+      { note_id: id, title: title.optional(), body: z.string().max(20_000).optional() },
+      async (args) => {
+        named("edit_note");
+        return guarded(() => {
+          const input: { title?: string; body?: string } = {};
+          if (args.title !== undefined) input.title = args.title;
+          if (args.body !== undefined) input.body = args.body;
+          return updateNote(db, actor, args.note_id, input);
+        });
+      },
+    ),
+    tool(
+      "read_calendar",
+      "Events from the family's shared Google calendars for the next few days, starting today.",
+      { days: z.number().int().min(1).max(14).optional() },
+      async (args) => {
+        named("read_calendar");
+        const result = await calendar.upcoming(args.days ?? 7);
+        if (result.status !== "ok") return fail(`The calendar isn't available: ${result.status}.`);
+        return ok(
+          result.days.map((d) => ({
+            date: d.date,
+            events: d.events.map((e) => ({
+              title: e.title,
+              time: e.time,
+              calendar: e.calendar,
+              overlaps: e.overlapsWith.length > 0,
+            })),
+          })),
+        );
+      },
+    ),
+    tool(
+      "recent_history",
+      "The latest changes anyone made, newest first.",
+      { limit: z.number().int().min(1).max(30).optional() },
+      async (args) => {
+        named("recent_history");
+        return ok(
+          repo.listHistory(db, args.limit ?? 15).map((h) => ({
+            at: h.at,
+            by: h.actorId,
+            via: h.via,
+            summary: h.summary,
+          })),
+        );
+      },
+    ),
+  ];
+}
+
+/** Names as the model sees them. The only tools a chat run may use. */
+export function toolNames(tools: Array<{ name: string }>): string[] {
+  return tools.map((t) => `mcp__${SERVER_NAME}__${t.name}`);
+}
+
+export function codyServer(ctx: ToolContext) {
+  const tools = codyTools(ctx);
+  return { tools, server: createSdkMcpServer({ name: SERVER_NAME, version: "1.0.0", tools }) };
+}

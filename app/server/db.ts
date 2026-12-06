@@ -105,6 +105,38 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE history ADD COLUMN undone_by INTEGER REFERENCES history(id);
   `,
+  // Chat with Cody (issue 28). Messages are guarded like every other write.
+  // They get no history entries: a message changes no family data, and the
+  // changes Cody makes through its tools are logged by repo.ts as usual.
+  // agent_runs is cost bookkeeping, one row per question.
+  `
+  CREATE TABLE chat_messages (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX chat_messages_user ON chat_messages(user_id, id);
+  CREATE TABLE chat_state (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    started_at TEXT NOT NULL
+  );
+  CREATE TABLE agent_runs (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    kind TEXT NOT NULL,
+    model TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    turns INTEGER NOT NULL,
+    input_tokens INTEGER NOT NULL,
+    output_tokens INTEGER NOT NULL,
+    cost_usd REAL NOT NULL,
+    outcome TEXT NOT NULL,
+    error TEXT
+  );
+  `,
 ];
 
 export function openDb(path: string): Db {

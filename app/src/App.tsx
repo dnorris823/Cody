@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router";
+import { ChatWidget } from "./components/ChatWidget.tsx";
 import { Icon } from "./components/Icon.tsx";
 import { PageBoundary } from "./components/PageBoundary.tsx";
 import { Page } from "./components/ui.tsx";
@@ -94,6 +95,7 @@ export function App() {
           </main>
           <BottomBar />
         </div>
+        <ChatWidget />
       </SessionProvider>
     </>
   );
