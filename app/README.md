@@ -144,6 +144,29 @@ Messages pass the never-store guard before they are saved or sent. The
 conversation lives in the database, so it moves and backs up with everything
 else. "New chat" starts over without deleting the old messages.
 
+## Briefs
+
+Cody writes each person a morning brief and a weekly brief. Each one shows on
+the summary page. A scheduled brief also arrives as a notification with its
+first sentence.
+
+Each person picks a mode for each brief in Settings:
+
+| Mode            | What happens                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| On              | Written at the brief time. The weekly brief comes on Sunday. A morning brief more than 3 hours late is skipped. |
+| Only when I ask | Nothing on a schedule. The summary page has a button.                                                           |
+| Off             | Nothing, and no card on the summary page.                                                                       |
+
+A person can ask for 5 briefs a day. Briefs use `CODY_ANTHROPIC_API_KEY`, and
+`CODY_BRIEF_MODEL` picks the model, default `claude-sonnet-5-5`.
+
+A brief is one call to the Messages API with no tools, in `server/briefs.ts`.
+The model sees the person's events, their due chores and the notes
+`notesForAgent` allows. It never sees sensitive notes. Each brief passes the
+never-store guard before it is saved, appends a history entry marked as Cody,
+and records its token counts in the `briefs` table.
+
 ## Add a page
 
 1. Write a component in `src/pages/`. Wrap it in `<Page title="...">`.

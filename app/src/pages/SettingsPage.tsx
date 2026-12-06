@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { type ResolvedSetting, SETTINGS, type SettingValue } from "../../shared/settings.ts";
+import {
+  type ResolvedSetting,
+  SETTINGS,
+  type SettingDef,
+  type SettingValue,
+} from "../../shared/settings.ts";
 import { NotificationsCard } from "../components/NotificationsCard.tsx";
 import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { api, notifyChanged, send, setDevUser } from "../lib/api.ts";
@@ -18,7 +23,18 @@ function Control({
   onChange: (value: SettingValue) => void;
   id: string;
 }) {
-  const def = SETTINGS[setting.key];
+  const def: SettingDef<SettingValue> = SETTINGS[setting.key];
+  if (def.kind === "choice") {
+    return (
+      <select id={id} value={String(value)} onChange={(e) => onChange(e.target.value)}>
+        {def.options?.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    );
+  }
   if (def.kind === "boolean") {
     return (
       <input

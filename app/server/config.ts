@@ -27,6 +27,8 @@ export interface Config {
   anthropicApiKey: string | null;
   /** The model chat runs on. */
   chatModel: string;
+  /** The model that writes briefs. */
+  briefModel: string;
 }
 
 export function loadConfig(): Config {
@@ -44,5 +46,6 @@ export function loadConfig(): Config {
         : null,
     anthropicApiKey: env.CODY_ANTHROPIC_API_KEY || null,
     chatModel: env.CODY_CHAT_MODEL ?? "claude-sonnet-5-5",
+    briefModel: env.CODY_BRIEF_MODEL ?? "claude-sonnet-5-5",
   };
 }

@@ -137,3 +137,40 @@ export type ChatEvent =
   | { type: "tool"; name: string }
   | { type: "done"; message: ChatMessage }
   | { type: "error"; error: string };
+
+export type BriefKind = "morning" | "weekly";
+
+/** Whether the scheduler wrote a brief, or a person asked for it. */
+export type BriefTrigger = "scheduled" | "on-demand";
+
+/** A short written summary Cody prepares for one person. */
+export interface Brief {
+  id: number;
+  userId: number;
+  kind: BriefKind;
+  /** The family date it was written for, YYYY-MM-DD. */
+  forDate: string;
+  /** Plain text. */
+  body: string;
+  trigger: BriefTrigger;
+  createdAt: string;
+}
+
+/** One kind of brief as the summary page shows it. */
+export interface BriefSlot {
+  /** The person's setting for this kind of brief. */
+  mode: "scheduled" | "on-demand" | "off";
+  /** When a scheduled brief arrives, as HH:MM. */
+  time: string;
+  /** The latest brief that is still current: today's, or this week's. */
+  latest: Brief | null;
+  /** Whether the person can ask for one now. */
+  canAsk: boolean;
+}
+
+export interface BriefsResponse {
+  /** False until an Anthropic API key is set on the server. */
+  enabled: boolean;
+  morning: BriefSlot;
+  weekly: BriefSlot;
+}

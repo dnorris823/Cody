@@ -58,3 +58,33 @@ export function lastSlot(hhmm: string, now: Date, timezone: string): Date {
 export function dailyDue(hhmm: string, lastRunAt: string, now: Date, timezone: string): boolean {
   return Date.parse(lastRunAt) < lastSlot(hhmm, now, timezone).getTime();
 }
+
+/** Day of the week for a YYYY-MM-DD date, 0 for Sunday. */
+function weekdayOf(ymd: string): number {
+  return new Date(`${ymd}T12:00:00Z`).getUTCDay();
+}
+
+/** The latest moment at or before `now` when it was `weekday` at `hhmm`. */
+export function lastWeeklySlot(weekday: number, hhmm: string, now: Date, timezone: string): Date {
+  let day = localDate(now, timezone);
+  // Eight days covers the case where this week's slot is still ahead.
+  for (let i = 0; i < 8; i++) {
+    if (weekdayOf(day) === weekday) {
+      const slot = zonedInstant(day, hhmm, timezone);
+      if (slot.getTime() <= now.getTime()) return slot;
+    }
+    day = previousDay(day);
+  }
+  throw new RangeError(`No weekday ${weekday}`);
+}
+
+/** Whether a weekly job should run now. Like `dailyDue`, missed weeks run once. */
+export function weeklyDue(
+  weekday: number,
+  hhmm: string,
+  lastRunAt: string,
+  now: Date,
+  timezone: string,
+): boolean {
+  return Date.parse(lastRunAt) < lastWeeklySlot(weekday, hhmm, now, timezone).getTime();
+}
