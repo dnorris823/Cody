@@ -6,6 +6,7 @@ import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
+import { JustOneLink } from "./JustOnePage.tsx";
 
 type Filter = "mine" | "everyone";
 
@@ -33,14 +34,22 @@ export function ChoresPage() {
       title="Chores"
       intro="Each area has an owner. Its chores go to the owner unless you pin one to someone else."
       actions={
-        <fieldset className="segmented">
-          <legend className="sr-only">Show chores for</legend>
-          {(["everyone", "mine"] as const).map((f) => (
-            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {f === "mine" ? "Mine" : "Everyone"}
-            </button>
-          ))}
-        </fieldset>
+        <>
+          <JustOneLink />
+          <fieldset className="segmented">
+            <legend className="sr-only">Show chores for</legend>
+            {(["everyone", "mine"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={filter === f}
+                onClick={() => setFilter(f)}
+              >
+                {f === "mine" ? "Mine" : "Everyone"}
+              </button>
+            ))}
+          </fieldset>
+        </>
       }
     >
       <ErrorNote error={error} />
