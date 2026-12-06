@@ -9,6 +9,7 @@
 // change in Google reaches it within about a minute.
 
 import { z } from "zod";
+import { addDays } from "../shared/calendarDates.ts";
 import type { CalendarDay, CalendarEvent, CalendarResponse } from "../shared/types.ts";
 import { localDate } from "./dates.ts";
 import { type Google, GoogleAccessLost, GoogleNotConnected, GoogleUnavailable } from "./google.ts";
@@ -50,10 +51,7 @@ const eventList = z.object({
   nextPageToken: z.string().optional(),
 });
 
-/** The calendar date `days` after `ymd`. */
-export function addDays(ymd: string, days: number): string {
-  return new Date(Date.parse(`${ymd}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
-}
+export { addDays };
 
 /** The instant a family day starts. */
 function dayStart(ymd: string, timezone: string): Date {
@@ -122,8 +120,8 @@ export function groupByDay(
 }
 
 export interface Calendar {
-  /** The next `days` family days, starting today. */
-  upcoming(days: number, now?: Date): Promise<CalendarResponse>;
+  /** `days` family days starting on `from`, a YYYY-MM-DD date. `from` defaults to today. */
+  range(from: string | undefined, days: number, now?: Date): Promise<CalendarResponse>;
   /** Every event between two instants, merged across calendars and sorted. */
   eventsBetween(from: Date, to: Date): Promise<CalendarEvent[]>;
 }
@@ -186,20 +184,26 @@ export function calendarFor(google: Google, timezone: string): Calendar {
     }
 
     events.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
-    cache.set(cacheKey, { at: Date.now(), events });
+    // Each range a page asks for gets its own entry. Drop the stale ones so
+    // paging through months does not grow the map without limit.
+    const now = Date.now();
+    for (const [key, entry] of cache) {
+      if (now - entry.at >= CACHE_MS) cache.delete(key);
+    }
+    cache.set(cacheKey, { at: now, events });
     return events;
   }
 
   return {
     eventsBetween,
-    async upcoming(days, now = new Date()) {
-      const today = localDate(now, timezone);
+    async range(from, days, now = new Date()) {
+      const first = from ?? localDate(now, timezone);
       try {
         const events = await eventsBetween(
-          dayStart(today, timezone),
-          dayStart(addDays(today, days), timezone),
+          dayStart(first, timezone),
+          dayStart(addDays(first, days), timezone),
         );
-        return { status: "ok", days: groupByDay(events, today, days, timezone) };
+        return { status: "ok", days: groupByDay(events, first, days, timezone) };
       } catch (error) {
         if (error instanceof GoogleNotConnected) return { status: "not-connected" };
         if (error instanceof GoogleAccessLost) return { status: "access-lost" };

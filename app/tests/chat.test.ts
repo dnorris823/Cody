@@ -27,7 +27,7 @@ const TZ = "America/Los_Angeles";
 const config: Config = { ...testConfig, anthropicApiKey: "test-key" };
 const calendar: Calendar = {
   eventsBetween: async () => [],
-  upcoming: async () => ({ status: "not-connected" }),
+  range: async () => ({ status: "not-connected" }),
 };
 const system: repo.Actor = { userId: null, via: "system" };
 

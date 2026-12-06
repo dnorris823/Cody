@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
+import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
 import type { User } from "../shared/types.ts";
 import { answer, isBusy, type QueryFn } from "./agent/chat.ts";
@@ -199,10 +200,14 @@ export function createApp(
     return c.body(null, 204);
   });
 
-  const calendarDays = z.coerce.number().int().min(1).max(31).default(7);
-  app.get("/calendar", async (c) =>
-    c.json(await calendar.upcoming(calendarDays.parse(c.req.query("days")))),
-  );
+  const calendarQuery = z.object({
+    from: z.string().refine(isYmd, "Use a YYYY-MM-DD date.").optional(),
+    days: z.coerce.number().int().min(1).max(MAX_CALENDAR_DAYS).default(7),
+  });
+  app.get("/calendar", async (c) => {
+    const { from, days } = calendarQuery.parse(c.req.query());
+    return c.json(await calendar.range(from, days));
+  });
 
   app.get("/notes", (c) => c.json(listNotes(db)));
   app.post("/notes", async (c) => {

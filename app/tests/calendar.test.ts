@@ -17,6 +17,7 @@ import { openDb } from "../server/db.ts";
 import { googleFor, saveToken, TOKEN_URL } from "../server/google.ts";
 import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
+import { monthGrid } from "../shared/calendarDates.ts";
 import type { CalendarEvent, CalendarResponse } from "../shared/types.ts";
 import { testConfig } from "./helpers.ts";
 
@@ -137,14 +138,30 @@ describe("groupByDay", () => {
   });
 });
 
+describe("groupByDay over a month grid", () => {
+  it("shows an all-day event that spans two months in both", () => {
+    // December 2026 starts on a Tuesday, so its grid starts on Sunday, November 29.
+    const grid = monthGrid("2026-12-15");
+    const visit = event({ key: "visit", allDay: true, start: "2026-11-30", end: "2026-12-02" });
+    const days = groupByDay([visit], grid.from, grid.weeks * 7, TZ);
+    expect(days[0]?.date).toBe("2026-11-29");
+    expect(days.filter((d) => d.events.length > 0).map((d) => d.date)).toEqual([
+      "2026-11-30",
+      "2026-12-01",
+    ]);
+  });
+});
+
 // A fake Google: one token endpoint and the two Calendar API calls Cody makes.
 function fakeGoogle(options: { token?: () => Response } = {}) {
   const calls: string[] = [];
+  const urls: string[] = [];
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
   const fetchFn = (async (input: string | URL | Request) => {
     const url = String(input);
+    urls.push(url);
     calls.push(url.split("?")[0] ?? url);
     if (url === TOKEN_URL) {
       return options.token ? options.token() : json({ access_token: "a", expires_in: 3600 });
@@ -206,7 +223,7 @@ function fakeGoogle(options: { token?: () => Response } = {}) {
     return json({ error: "unexpected" }, 404);
   }) as typeof fetch;
 
-  return { fetchFn, calls };
+  return { fetchFn, calls, urls };
 }
 
 describe("calendarFor", () => {
@@ -225,7 +242,7 @@ describe("calendarFor", () => {
   it("is not connected without a saved token", async () => {
     const { fetchFn, calls } = fakeGoogle();
     const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
-    expect(await calendar.upcoming(7, now)).toEqual({ status: "not-connected" });
+    expect(await calendar.range(undefined, 7, now)).toEqual({ status: "not-connected" });
     expect(calls).toEqual([]);
   });
 
@@ -233,7 +250,7 @@ describe("calendarFor", () => {
     connect();
     const { fetchFn } = fakeGoogle();
     const calendar = calendarFor(googleFor(null, tokenFile, fetchFn), TZ);
-    expect(await calendar.upcoming(7, now)).toEqual({ status: "not-connected" });
+    expect(await calendar.range(undefined, 7, now)).toEqual({ status: "not-connected" });
   });
 
   it("reports lost access when Google refuses the saved token", async () => {
@@ -246,7 +263,7 @@ describe("calendarFor", () => {
         }),
     });
     const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
-    expect(await calendar.upcoming(7, now)).toEqual({ status: "access-lost" });
+    expect(await calendar.range(undefined, 7, now)).toEqual({ status: "access-lost" });
   });
 
   it("reports Google as unavailable when it can't be reached", async () => {
@@ -255,14 +272,14 @@ describe("calendarFor", () => {
       throw new TypeError("fetch failed");
     }) as typeof fetch;
     const calendar = calendarFor(googleFor(client, tokenFile, down), TZ);
-    expect(await calendar.upcoming(7, now)).toEqual({ status: "unavailable" });
+    expect(await calendar.range(undefined, 7, now)).toEqual({ status: "unavailable" });
   });
 
   it("merges shared calendars into one week", async () => {
     connect();
     const { fetchFn } = fakeGoogle();
     const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
-    const result = await calendar.upcoming(7, now);
+    const result = await calendar.range(undefined, 7, now);
     if (result.status !== "ok") throw new Error(result.status);
 
     expect(result.days).toHaveLength(7);
@@ -278,7 +295,7 @@ describe("calendarFor", () => {
     connect();
     const { fetchFn } = fakeGoogle();
     const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
-    const result = await calendar.upcoming(7, now);
+    const result = await calendar.range(undefined, 7, now);
     if (result.status !== "ok") throw new Error(result.status);
     const byTitle = new Map(result.days[0]?.events.map((e) => [e.title, e.overlapsWith.length]));
     expect(byTitle.get("Dinner with friends")).toBe(1);
@@ -290,8 +307,8 @@ describe("calendarFor", () => {
     connect();
     const { fetchFn, calls } = fakeGoogle();
     const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
-    await calendar.upcoming(7, now);
-    await calendar.upcoming(3, now);
+    await calendar.range(undefined, 7, now);
+    await calendar.range(undefined, 3, now);
     expect(calls.filter((c) => c === TOKEN_URL)).toHaveLength(1);
     expect(calls.some((c) => c.includes("cody%40example.com"))).toBe(false);
   });
@@ -300,9 +317,9 @@ describe("calendarFor", () => {
     connect();
     const { fetchFn, calls } = fakeGoogle();
     const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
-    await calendar.upcoming(7, now);
+    await calendar.range(undefined, 7, now);
     const before = calls.length;
-    await calendar.upcoming(7, now);
+    await calendar.range(undefined, 7, now);
     expect(calls.length).toBe(before);
   });
 
@@ -313,14 +330,60 @@ describe("calendarFor", () => {
     const clock = vi.spyOn(Date, "now");
     try {
       clock.mockReturnValue(1_000_000);
-      await calendar.upcoming(7, now);
+      await calendar.range(undefined, 7, now);
       const before = calls.length;
       clock.mockReturnValue(1_000_000 + CACHE_MS);
-      await calendar.upcoming(7, now);
+      await calendar.range(undefined, 7, now);
       expect(calls.length).toBeGreaterThan(before);
     } finally {
       clock.mockRestore();
     }
+  });
+
+  it("starts a range on the date it is given", async () => {
+    connect();
+    const { fetchFn } = fakeGoogle();
+    const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
+    const result = await calendar.range("2026-12-06", 7, now);
+    if (result.status !== "ok") throw new Error(result.status);
+    expect(result.days.map((d) => d.date)).toEqual([
+      "2026-12-06",
+      "2026-12-07",
+      "2026-12-08",
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11",
+      "2026-12-12",
+    ]);
+    expect(result.days[1]?.events.map((e) => e.title)).toContain("Dinner with friends");
+  });
+
+  it("asks Google for whole family days across a daylight saving change", async () => {
+    connect();
+    const { fetchFn, urls } = fakeGoogle();
+    const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
+    // Clocks go back on November 1, 2026: midnight is 07:00 UTC before, 08:00 after.
+    const result = await calendar.range("2026-10-25", 14, now);
+    if (result.status !== "ok") throw new Error(result.status);
+    expect(result.days).toHaveLength(14);
+    expect(result.days.at(-1)?.date).toBe("2026-11-07");
+    const asked = new URL(urls.find((u) => u.includes("/events?")) ?? "");
+    expect(asked.searchParams.get("timeMin")).toBe("2026-10-25T07:00:00.000Z");
+    expect(asked.searchParams.get("timeMax")).toBe("2026-11-08T08:00:00.000Z");
+  });
+
+  it("caches each range on its own", async () => {
+    connect();
+    const { fetchFn, calls } = fakeGoogle();
+    const calendar = calendarFor(googleFor(client, tokenFile, fetchFn), TZ);
+    await calendar.range("2026-12-06", 7, now);
+    const afterWeek = calls.length;
+    await calendar.range("2026-11-29", 35, now);
+    expect(calls.length).toBeGreaterThan(afterWeek);
+    const afterMonth = calls.length;
+    await calendar.range("2026-12-06", 7, now);
+    await calendar.range("2026-11-29", 35, now);
+    expect(calls.length).toBe(afterMonth);
   });
 });
 
@@ -338,21 +401,35 @@ describe("GET /api/calendar", () => {
     return { get };
   }
 
-  const stub = (answer: CalendarResponse, seen: number[] = []): Calendar => ({
+  type Asked = { from: string | undefined; days: number };
+  const stub = (answer: CalendarResponse, seen: Asked[] = []): Calendar => ({
     eventsBetween: async () => [],
-    upcoming: async (days) => {
-      seen.push(days);
+    range: async (from, days) => {
+      seen.push({ from, days });
       return answer;
     },
   });
 
   it("returns the next 7 days by default", async () => {
-    const seen: number[] = [];
+    const seen: Asked[] = [];
     const { get } = appWith(stub({ status: "ok", days: [] }, seen));
     const res = await get("/api/calendar");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "ok", days: [] });
-    expect(seen).toEqual([7]);
+    expect(seen).toEqual([{ from: undefined, days: 7 }]);
+  });
+
+  it("passes a start date and up to 42 days through", async () => {
+    const seen: Asked[] = [];
+    const { get } = appWith(stub({ status: "ok", days: [] }, seen));
+    expect((await get("/api/calendar?from=2026-04-26&days=42")).status).toBe(200);
+    expect(seen).toEqual([{ from: "2026-04-26", days: 42 }]);
+  });
+
+  it("refuses a start that is not a real date", async () => {
+    const { get } = appWith(stub({ status: "ok", days: [] }));
+    expect((await get("/api/calendar?from=2026-02-30")).status).toBe(400);
+    expect((await get("/api/calendar?from=tomorrow")).status).toBe(400);
   });
 
   it("passes the setup state through", async () => {
@@ -360,10 +437,10 @@ describe("GET /api/calendar", () => {
     expect(await (await get("/api/calendar")).json()).toEqual({ status: "not-connected" });
   });
 
-  it("refuses a range outside 1 to 31 days", async () => {
+  it("refuses a range outside 1 to 42 days", async () => {
     const { get } = appWith(stub({ status: "ok", days: [] }));
     expect((await get("/api/calendar?days=0")).status).toBe(400);
-    expect((await get("/api/calendar?days=90")).status).toBe(400);
+    expect((await get("/api/calendar?days=43")).status).toBe(400);
   });
 
   it("needs a known person", async () => {
