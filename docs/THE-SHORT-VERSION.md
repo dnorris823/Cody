@@ -1,37 +1,42 @@
-# A small computer that keeps track of the family
+# An assistant that keeps track of the family
 
-The short version. 8 September 2026.
+The short version. 5 December 2026.
 
 This is the non-technical half of the plan, written to be read by the family
-rather than by an engineer. The decisions behind it are in [PLAN.md](PLAN.md).
+rather than by an engineer. The decisions behind it are in
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
-I want to put a device about the size of a paperback in the office. It runs an
-assistant that knows our schedule, our lists, and our notes, and it tells us
-what we need to know before we have to ask.
+I want us to have an assistant called Cody. It knows our calendar, our chores,
+and our notes, and it tells us what we need to know before we have to ask.
+
+The first version of this plan was a small box on a shelf in the office. That
+changed. Cody runs on the computer in the office for now, and then on a small
+server I rent for a month or two. We decide on a box of our own after the move.
 
 ## What it actually is
 
-A small, quiet computer that stays on all the time. It uses about as much
-electricity as a phone charger. It has no screen, no camera, and no microphone.
-It sits on a shelf and you never touch it.
+A program that stays on all the time on a computer neither of us touches. It
+has no screen, no camera, and no microphone.
 
-What you touch is a web page on your phone. You open it like any other app, type
-a question, and get an answer. It is Claude, the same assistant I already use,
-except this one remembers our family and can do things on its own.
+What you touch is a web page on your phone. You open it like any other app.
+There is a page for chores, a page for the calendar, and a button on every page
+to ask Cody something. It is Claude, the same assistant I already use, except
+this one knows our household and can do things on its own.
+
+Cody has its own Gmail address. We share our calendar with that address, and we
+forward the mail we want it to see. It never signs in to your account or mine.
 
 ## A message it would send on its own
 
-> **Household assistant**
+> **Cody**
 >
 > Good morning. Tuesday the 15th.
 >
 > You have two things booked at 3:30. One of them needs to move.
 >
-> Trash goes out tonight.
+> Trash goes out tonight. It's yours this week.
 >
 > The car registration expires Friday. It takes about ten minutes online.
->
-> Three things are still on the shopping list from the weekend.
 >
 > Nothing else needs you today.
 
@@ -45,33 +50,33 @@ Two ways, and the second is the one that matters.
 
 > **When is the dentist?**
 >
-> Thursday the 24th at 3:40. It is on your calendar, not mine.
+> Thursday the 24th at 3:40. It's on the shared calendar.
 
-> **Add dog food and coffee to the list.**
+> **Give the bathroom chores to me.**
 >
-> Added. The list has five things on it now.
+> Done. They're yours now. You can undo it from the History page.
 
 > **What is happening this weekend?**
 >
-> Saturday is open until 4. Sunday you said you wanted to leave free, so I have
-> kept it clear.
+> Saturday is open until 4. Sunday is free after lunch.
 
-> **Remind me to call the insurance people when they open.**
+> **Add a weekly chore to clean the fridge.**
 >
-> I will tell you at 8 tomorrow morning.
+> Added. It goes to whoever owns the kitchen.
 
 ### It tells you things you did not ask
 
-This is the part a phone app cannot do. Every morning it looks at the week and
+This is the part a phone app cannot do. Every morning it looks at the day and
 sends one short message. It notices when two things are booked at the same time.
-It notices a renewal date coming up. On Sunday evening it sends a summary of the
-week ahead.
+It notices a renewal date in the mail we forward. On Sunday evening it sends a
+summary of the week ahead. In the evening it tells you what's left on your
+chore list, and nothing at all when there isn't anything.
 
 You do not have to remember to check anything. That is the whole idea.
 
 ## What I think it gets us
 
-- **One place for the boring stuff.** Renewals, appointments, lists, who is
+- **One place for the boring stuff.** Renewals, appointments, chores, who is
   picking up what. Right now that lives in two heads, three apps, and a text
   thread. This gives it one home that either of us can ask.
 - **Fewer dropped balls.** The failures that cost us are the ones nobody was
@@ -80,52 +85,72 @@ You do not have to remember to check anything. That is the whole idea.
 - **Less of it landing on one of us.** Keeping the household schedule in your
   head is real work, and it is invisible work. Handing the tracking to something
   else spreads it out.
-- **It survives the move.** It fits in a backpack and needs no setup at the
-  other end. Whatever we teach it here comes with us.
+- **Nothing to pack for the move.** While it lives on the rented server, it
+  keeps running through the move. Your phone reaches it at the same address
+  before and after.
 
 ## What happens to our information
 
-This is the reason I want a box in the house instead of just using an app, so it
-is worth being precise about.
+This is worth being precise about, and some of it changed since the first
+version of this plan.
 
-- **What it stores stays here.** Our schedule, lists, and notes live on that
-  computer, in our house. No company keeps a readable copy. The backup is
-  encrypted before it leaves, so the backup company stores something they cannot
-  open.
-- **What it sends out.** To answer a question, it sends that question to
-  Anthropic, the company that makes Claude. That is how the intelligence works,
-  and I do not want to pretend otherwise. It sends the question, not our whole
-  file.
+- **Where it lives.** Our chores, notes, and settings sit in one file. For now
+  that file is on the office computer. Next it moves to a server rented from a
+  hosting company. That company runs the machine, so it could in principle read
+  the disk. That is the trade for Cody staying up through power cuts and the
+  move. Later we can bring it home to a box of our own.
+- **What Google holds.** Cody's Gmail keeps the mail we forward to it. Its
+  account can see the calendar we share. Google already holds our own mail and
+  calendar, so this is one more Google account, not a new company.
+- **What it sends to Anthropic.** To answer a question, Cody sends the question
+  to Anthropic, the company that makes Claude. It also sends what it looks up to
+  answer it, such as the chores or the week's events. To pull dates out of
+  forwarded mail, it sends that mail too. Under Anthropic's terms for paying
+  customers, they do not train their models on it. That is how the intelligence
+  works, and I do not want to pretend otherwise.
+- **Medical mail, said honestly.** The first version of this promised that
+  medical details would never go to an outside service. That is not true if we
+  forward mail from the doctor's office. That mail sits in Cody's Gmail and goes to
+  Anthropic so Cody can find the appointment dates. If that is not okay, we
+  simply don't forward that mail. Notes can also be marked sensitive, and Cody
+  reads those only when one of us asks about that subject directly.
 - **What it never records.** No passwords, no account numbers, no card numbers.
-  I write that rule into the system and it refuses. Medical details and anything
-  about the kids stay on our machine and never go into any outside service.
+  That rule is built into the code, and it refuses.
+- **The backup.** Every night it makes a copy, scrambles it with a password only
+  we have, and sends it to a backup company. They store something they cannot
+  open.
 - **What it cannot do.** It has no microphone and no camera. It is not listening
-  in the house. It only knows what we type into it.
+  in the house. It only knows what we type, share, or forward to it.
 - **Nothing is open to the internet.** Only our phones can reach it, through a
-  private connection. There is no website anyone else can find.
+  private connection called Tailscale. There is no website anyone else can find.
+- **You can see everything it does.** The History page lists every change, by
+  whom, and marks the ones Cody made. Any of them can be undone.
+
+### How to stop it seeing something
+
+- **A calendar:** stop sharing it with Cody's address. It loses access at once.
+- **One event:** mark it "Private" in Google Calendar. Cody sees only "Busy".
+- **Some mail:** delete the forwarding filter in Gmail.
+- **A note:** mark it sensitive, or delete it.
 
 ## What it costs
 
-To start:
-
-| Item | Note | Cost |
-|---|---|---|
-| The computer | Small, new, comes with everything installed | $190-220 |
-| A hard drive | Free if I can reuse the one in the old tower. I check first. | $0-180 |
-| **One-time total** | | **$190-400** |
+Nothing to buy up front. The office computer is already on.
 
 Every month:
 
 | Item | Note | Cost |
 |---|---|---|
-| Electricity | About the same as leaving a phone charger plugged in | about $0.50 |
-| Encrypted backup | Offsite copy, in case of fire or theft | about $2 |
-| The AI itself | Charged by usage. I set a hard ceiling before it ever runs, so it cannot spend more than we agree. | we set the cap |
+| The rented server | From the move onward. A small one is enough. | a few dollars |
+| Encrypted backup | Free up to 10 GB, and our file is a few megabytes. | $0 |
+| The AI itself | Charged by usage. A hard ceiling is already set. | up to $60, likely far less |
 
 The honest version of the last line: I do not know the exact monthly number
-until we use it for a month. That is why the cap goes on first. Pick a number
-you are comfortable with and it physically cannot go past it. We look at the
-real figure after a month and decide whether it earned its keep.
+until we use it for a month. My estimate is about $30 a month for everything.
+The ceiling is $60, and I have only put $20 of credit in so far, so it cannot
+spend more than that without me adding more. A typical question costs about a
+cent. We look at the real figure after a month and decide whether it earned its
+keep.
 
 ## Things you should know before saying yes
 
@@ -136,45 +161,46 @@ the real ones.
   misread something occasionally. Do not let it be the only place a doctor
   appointment lives, at least not for a while.
 - **It is one more thing that can break.** If it goes down, nothing is lost. The
-  calendar and the photos still exist. But there will be evenings where I am
-  fixing it instead of doing something else.
+  calendar still lives at Google. But there will be evenings where I am fixing
+  it instead of doing something else.
 - **The first few weeks will be rough.** It will be annoying before it is
   useful. That is normal, and it is the part where your complaints are the most
   valuable thing I have.
 - **It costs money every month.** Small, capped, but not zero. And it is a new
   recurring line, which is worth saying out loud rather than burying.
-- **Your questions go to Anthropic to get answered.** They are not stored by
-  them as our family file, but they do leave the house in order to be answered.
-  That is the trade for it being smart.
+- **Companies are involved.** A hosting company holds the live copy, Google
+  holds Cody's mail, and Anthropic sees what Cody needs to answer each question.
+  None of them can see the backup.
 - **We can stop at any time.** Nothing depends on it. If it is annoying in a
-  month, I unplug it and we are exactly where we are today, minus the cost of
-  the box.
+  month, I switch it off and cancel the server, and we are exactly where we are
+  today.
 
 ## What I need from you
 
 - **One app install and one login.** Tailscale on your phone, so you can reach
-  it from anywhere. It is the private connection. Five minutes, once.
+  Cody from anywhere. I send you an invite, you accept it and sign in with your
+  Google account. Five minutes, once.
+- **Decide what mail Cody should see.** If you want it to catch your school or
+  renewal mail, I can help you set up the forwarding filters. If not, it works
+  fine without them.
 - **Tell me what you actually want it to do.** If I build this from my own head
   I will build the wrong thing. The stuff that annoys you is the stuff worth
   automating.
 - **Use it for two weeks and complain freely.** Specifically about what is slow,
   confusing, or wrong. That feedback is the only way it gets good.
-- **Agree on the monthly ceiling.** Pick the number. I will set it before it
-  runs once.
-- **Read the one-page card when I write it.** What to do if it stops working,
-  and where the backup lives. So you are never stuck waiting for me.
+- **Say if $60 a month is too high a ceiling.** I can lower it in a minute.
 
 ## How this goes
 
 | When | Step | What happens |
 |---|---|---|
-| Before anything else | Get the old photos safe | Three copies, one of them off-site and encrypted, tested by actually restoring it. This happens whether or not we do the rest of it. |
-| Then | Order the box | One purchase. It arrives in a week. |
-| A weekend | Set it up | Mostly me at a keyboard. You install one app and log in once. |
+| Now | Running on the office computer | My phone reaches it. It reads the shared calendar and backs up every night. |
+| Next | Your phone joins | You install Tailscale and accept the invite. I add you to Cody. |
 | Two weeks | Rough and annoying | It works but says dumb things. You tell me what is wrong. |
-| A month in | We look at the real numbers | What it cost, what it caught, whether it earned its shelf space. Then we decide to keep it or stop. |
+| A month in | We look at the real numbers | What it cost, what it caught, whether it earned its keep. Then we decide to keep it or stop. |
+| Around the move | It moves to the rented server | Same address on our phones. Nothing for you to set up again. |
+| After the move | We decide on a box of our own | A box at home costs less than the server after about three years. |
 
 The test is simple. In a month, has it caught something we would have missed?
 
-If it has, it stays. If it has not, I unplug it and we have a small backup
-server, which is worth having anyway.
+If it has, it stays. If it has not, I switch it off and cancel the server.
