@@ -29,6 +29,8 @@ function event(key: string, calendarIds: string[], overlapsWith: string[] = []):
     end: "2026-12-07T10:00:00-08:00",
     time: "9:00 AM to 10:00 AM",
     free: false,
+    private: false,
+    busyOnly: false,
     overlapsWith,
   };
 }

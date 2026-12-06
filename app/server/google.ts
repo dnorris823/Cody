@@ -28,6 +28,11 @@ export class GoogleAccessLost extends Error {
   override name = "GoogleAccessLost";
 }
 
+/** Google has no such item, or it was deleted. */
+export class GoogleNotFound extends Error {
+  override name = "GoogleNotFound";
+}
+
 /** Google could not be reached, or answered with a server error. */
 export class GoogleUnavailable extends Error {
   override name = "GoogleUnavailable";
@@ -127,6 +132,9 @@ export function googleFor(
       if (res.status === 401) {
         cached = null;
         throw new GoogleAccessLost("Google refused Cody's access token.");
+      }
+      if (res.status === 404 || res.status === 410) {
+        throw new GoogleNotFound(`Google answered ${res.status}.`);
       }
       if (!res.ok) throw new GoogleUnavailable(`Google answered ${res.status}.`);
       const parsed = schema.safeParse(await res.json());

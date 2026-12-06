@@ -9,13 +9,16 @@
 // change in Google reaches it within about a minute.
 
 import { z } from "zod";
+import { addDays } from "../shared/calendarDates.ts";
 import type {
   CalendarDay,
   CalendarEvent,
+  CalendarEventResponse,
   CalendarInfo,
   CalendarResponse,
 } from "../shared/types.ts";
 import { localDate } from "./dates.ts";
+import { detailsFor, hiddenAs } from "./eventDetails.ts";
 import { type Google, GoogleAccessLost, GoogleNotConnected, GoogleUnavailable } from "./google.ts";
 import { zonedInstant } from "./schedule.ts";
 
@@ -31,6 +34,7 @@ const calendarList = z.object({
         summaryOverride: z.string().optional(),
         backgroundColor: z.string().optional(),
         primary: z.boolean().optional(),
+        accessRole: z.string().optional(),
       }),
     )
     .default([]),
@@ -47,6 +51,7 @@ const eventList = z.object({
         status: z.string().optional(),
         summary: z.string().optional(),
         transparency: z.string().optional(),
+        visibility: z.string().optional(),
         start: when.optional(),
         end: when.optional(),
       }),
@@ -55,10 +60,7 @@ const eventList = z.object({
   nextPageToken: z.string().optional(),
 });
 
-/** The calendar date `days` after `ymd`. */
-export function addDays(ymd: string, days: number): string {
-  return new Date(Date.parse(`${ymd}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
-}
+export { addDays };
 
 /** The instant a family day starts. */
 function dayStart(ymd: string, timezone: string): Date {
@@ -127,10 +129,12 @@ export function groupByDay(
 }
 
 export interface Calendar {
-  /** The next `days` family days, starting today. */
-  upcoming(days: number, now?: Date): Promise<CalendarResponse>;
+  /** `days` family days starting on `from`, a YYYY-MM-DD date. `from` defaults to today. */
+  range(from: string | undefined, days: number, now?: Date): Promise<CalendarResponse>;
   /** Every event between two instants, merged across calendars and sorted. */
   eventsBetween(from: Date, to: Date): Promise<CalendarEvent[]>;
+  /** One event in full, when someone opens it. Never stored. */
+  details(calendarId: string, eventId: string): Promise<CalendarEventResponse>;
 }
 
 /** What one look at Google finds: the shared calendars and their events. */
@@ -149,17 +153,19 @@ export function calendarFor(google: Google, timezone: string): Calendar {
 
     const list = await google.get(`${API}/users/me/calendarList`, calendarList);
     // Cody's own primary calendar is empty. The shared ones are what matter.
-    const calendars: CalendarInfo[] = list.items
+    const shared = list.items
       .filter((c) => !c.primary)
       .map((c) => ({
         id: c.id,
         name: c.summaryOverride ?? c.summary ?? "Calendar",
         color: c.backgroundColor ?? "#888888",
+        accessRole: c.accessRole,
       }));
+    const calendars: CalendarInfo[] = shared.map(({ id, name, color }) => ({ id, name, color }));
     const seen = new Map<string, CalendarEvent>();
     const events: CalendarEvent[] = [];
 
-    for (const cal of calendars) {
+    for (const cal of shared) {
       let pageToken: string | undefined;
       do {
         const params = new URLSearchParams({
@@ -200,6 +206,7 @@ export function calendarFor(google: Google, timezone: string): Calendar {
             end,
             time: allDay ? "All day" : `${clock(start, timezone)} to ${clock(end, timezone)}`,
             free: item.transparency === "transparent",
+            ...hiddenAs(cal.accessRole, item.visibility, item.summary),
             overlapsWith: [],
           };
           seen.set(dedupe, event);
@@ -210,21 +217,28 @@ export function calendarFor(google: Google, timezone: string): Calendar {
     }
 
     events.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+    // Each range a page asks for gets its own entry. Drop the stale ones so
+    // paging through months does not grow the map without limit.
+    const now = Date.now();
+    for (const [key, entry] of cache) {
+      if (now - entry.at >= CACHE_MS) cache.delete(key);
+    }
     const found = { calendars, events };
-    cache.set(cacheKey, { at: Date.now(), found });
+    cache.set(cacheKey, { at: now, found });
     return found;
   }
 
   return {
     eventsBetween: async (from, to) => (await load(from, to)).events,
-    async upcoming(days, now = new Date()) {
-      const today = localDate(now, timezone);
+    details: detailsFor(google, timezone),
+    async range(from, days, now = new Date()) {
+      const first = from ?? localDate(now, timezone);
       try {
         const { calendars, events } = await load(
-          dayStart(today, timezone),
-          dayStart(addDays(today, days), timezone),
+          dayStart(first, timezone),
+          dayStart(addDays(first, days), timezone),
         );
-        return { status: "ok", calendars, days: groupByDay(events, today, days, timezone) };
+        return { status: "ok", calendars, days: groupByDay(events, first, days, timezone) };
       } catch (error) {
         if (error instanceof GoogleNotConnected) return { status: "not-connected" };
         if (error instanceof GoogleAccessLost) return { status: "access-lost" };
