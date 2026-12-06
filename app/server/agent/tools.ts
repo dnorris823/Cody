@@ -187,7 +187,7 @@ export function codyTools(ctx: ToolContext) {
       { days: z.number().int().min(1).max(14).optional() },
       async (args) => {
         named("read_calendar");
-        const result = await calendar.upcoming(args.days ?? 7);
+        const result = await calendar.range(undefined, args.days ?? 7);
         if (result.status !== "ok") return fail(`The calendar isn't available: ${result.status}.`);
         return ok(
           result.days.map((d) => ({

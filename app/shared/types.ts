@@ -83,10 +83,25 @@ export interface Summary {
   recent: HistoryEntry[];
 }
 
+/** A calendar shared with Cody's Google account. */
+export interface CalendarInfo {
+  /** Google's calendar ID. Often an email address, so keep it out of the database. */
+  id: string;
+  /** The calendar's name, as Cody's account sees it. */
+  name: string;
+  color: string;
+}
+
 /** One event from a calendar shared with Cody's Google account. */
 export interface CalendarEvent {
   /** Calendar ID and event ID, unique across calendars. */
   key: string;
+  /**
+   * The IDs of every shared calendar that holds this event. The first is the
+   * calendar it shows under. An event two people are invited to sits on both
+   * of their calendars and shows once.
+   */
+  calendarIds: string[];
   /** The calendar's name, as Cody's account sees it. */
   calendar: string;
   color: string;
@@ -105,9 +120,57 @@ export interface CalendarEvent {
    * page shows it as a label on the day, not as an event.
    */
   holiday: boolean;
+  /** The owner hid this event's details. */
+  private: boolean;
+  /** The calendar shares only free and busy times with Cody. */
+  busyOnly: boolean;
   /** Keys of the events this one overlaps. */
   overlapsWith: string[];
 }
+
+/** A person on an event, by name. The email shows only when Google has no name. */
+export interface EventPerson {
+  name: string;
+  /** Null for the organizer when Google sends no reply state. */
+  response: "accepted" | "declined" | "tentative" | "needsAction" | null;
+}
+
+/**
+ * One event, in full. Fetched from Google when someone opens it, held in
+ * memory only, and never written to the database.
+ */
+export interface CalendarEventDetails {
+  key: string;
+  calendar: string;
+  color: string;
+  title: string;
+  allDay: boolean;
+  /** "Monday, Dec 7, 6:00 PM to 8:00 PM" in the family's timezone. */
+  when: string;
+  free: boolean;
+  private: boolean;
+  busyOnly: boolean;
+  location: string | null;
+  /** A maps search for the location. */
+  mapsUrl: string | null;
+  /** Plain text. Google sends HTML, and the server strips it. */
+  description: string | null;
+  organizer: EventPerson | null;
+  attendees: EventPerson[];
+  /** The link to join a video call. */
+  videoUrl: string | null;
+  /** "Every Tuesday". Null for a one-off event. */
+  recurrence: string | null;
+  /** Null for busy-only calendars, where the link opens nothing useful. */
+  googleUrl: string | null;
+}
+
+export type CalendarEventResponse =
+  | { status: "ok"; event: CalendarEventDetails }
+  | { status: "not-found" }
+  | { status: "not-connected" }
+  | { status: "access-lost" }
+  | { status: "unavailable" };
 
 export interface CalendarDay {
   /** YYYY-MM-DD in the family's timezone. */
@@ -116,7 +179,7 @@ export interface CalendarDay {
 }
 
 export type CalendarResponse =
-  | { status: "ok"; days: CalendarDay[] }
+  | { status: "ok"; calendars: CalendarInfo[]; days: CalendarDay[] }
   | { status: "not-connected" }
   | { status: "access-lost" }
   | { status: "unavailable" };
