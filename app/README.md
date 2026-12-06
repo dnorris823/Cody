@@ -124,6 +124,44 @@ memory for 30 seconds. An open Calendar page asks again every 30 seconds, and
 again when you come back to it, so a change in Google shows within about a
 minute. Google can push changes only to a public address, and Cody has none.
 
+## Show holidays and no-school days
+
+The Calendar page shows holidays as a label under the day's heading, not as
+an event. Holidays never count as overlaps. Both calendars below are public
+data and carry no family details.
+
+Do this in Google Calendar on the web, signed in as Cody. Not as yourself.
+
+Public holidays:
+
+1. Open https://calendar.google.com.
+2. In the left column, next to "Other calendars", click "+". Click "Browse
+   calendars of interest".
+3. Under "Regional holidays", tick the family's country.
+4. Open the Calendar page in Cody. The holidays show within about a minute.
+
+Cody knows a holiday calendar by its ID, which ends in
+`#holiday@group.v.calendar.google.com`. Its name does not matter.
+
+No-school days, if the school publishes a calendar feed:
+
+1. Find the feed on the school's website. It is a link that ends in `.ics`,
+   often under "Subscribe" or "iCal".
+2. In Google Calendar, next to "Other calendars", click "+". Click "From URL",
+   paste the link and click "Add calendar".
+3. In the left column, point at the new calendar, click its menu, then
+   "Settings". Change its name to `No school`.
+4. Open the Calendar page in Cody and check the next day off.
+
+Cody shows every event from a calendar named `No school` as a day label. If
+the feed also holds picture day and concerts, they become labels too. To show
+them as ordinary events instead, give the calendar any other name.
+
+A feed added "From URL" lags behind the school's website. Google fetches it
+again on its own schedule, often hours apart and sometimes after a day or
+more. Cody cannot make it fetch sooner. For a snow day or another late change,
+check the school's own site.
+
 ## Chat with Cody
 
 The round button on every page opens a chat with Cody. Cody answers from the
