@@ -3,13 +3,13 @@ import { useLocation, useSearchParams } from "react-router";
 import {
   type Area,
   type AreaWithHealth,
-  type Cadence,
   type Chore,
   ENERGIES,
   type Energy,
 } from "../../shared/types.ts";
 import { ChoreRow, ENERGY_LABEL } from "../components/ChoreRow.tsx";
 import { HealthMeter } from "../components/HealthMeter.tsx";
+import { HowOftenSelect, type HowOftenValue } from "../components/HowOften.tsx";
 import { JoinCard } from "../components/JoinCard.tsx";
 import { PersonPicker } from "../components/PersonPicker.tsx";
 import { TellCody } from "../components/TellCody.tsx";
@@ -199,7 +199,8 @@ function AddChore({ areas }: { areas: Area[] }) {
   const [title, setTitle] = useState("");
   const [areaId, setAreaId] = useState("");
   const [assigneeId, setAssigneeId] = useState("");
-  const [cadence, setCadence] = useState<Cadence>("daily");
+  const [howOften, setHowOften] = useState<HowOftenValue>({ cadence: "daily", everyDays: null });
+  const [flexible, setFlexible] = useState(false);
   const [minimum, setMinimum] = useState(false);
   const [energy, setEnergy] = useState<Energy>("medium");
   const [firstStep, setFirstStep] = useState("");
@@ -212,7 +213,8 @@ function AddChore({ areas }: { areas: Area[] }) {
         title,
         areaId: areaId === "" ? null : Number(areaId),
         assigneeId: assigneeId === "" ? null : Number(assigneeId),
-        cadence,
+        ...howOften,
+        flexible: howOften.cadence !== "once" && flexible,
         minimum,
         energy,
         firstStep: firstStep.trim() || null,
@@ -259,17 +261,9 @@ function AddChore({ areas }: { areas: Area[] }) {
             ))}
           </select>
         </label>
-        <label>
+        <label htmlFor="chore-cadence">
           How often
-          <select
-            id="chore-cadence"
-            value={cadence}
-            onChange={(e) => setCadence(e.target.value as Cadence)}
-          >
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-            <option value="once">Once</option>
-          </select>
+          <HowOftenSelect id="chore-cadence" value={howOften} onChange={setHowOften} />
         </label>
         <label>
           Who
@@ -306,6 +300,17 @@ function AddChore({ areas }: { areas: Area[] }) {
         />
         Part of the minimum evening
       </label>
+      {howOften.cadence !== "once" && (
+        <label className="inline">
+          <input
+            id="chore-flexible"
+            type="checkbox"
+            checked={flexible}
+            onChange={(e) => setFlexible(e.target.checked)}
+          />
+          Flexible: fine a little late, never overdue
+        </label>
+      )}
       <ErrorNote error={error} />
       <button type="submit" className="primary" disabled={busy}>
         Add chore

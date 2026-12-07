@@ -4,8 +4,19 @@ import { DatabaseSync } from "node:sqlite";
 
 export type Db = DatabaseSync;
 
+/**
+ * A migration that rebuilds a table. SQLite cannot change a CHECK constraint
+ * in place, so the table is copied into a new one. Foreign keys go off for the
+ * copy: with them on, dropping the old table would cascade-delete every row
+ * that points at it. `migrate` turns them off, runs the SQL in a transaction,
+ * runs `PRAGMA foreign_key_check`, and turns them back on.
+ */
+interface Rebuild {
+  rebuild: string;
+}
+
 // Append only. Never edit a migration that has run; add a new one.
-const MIGRATIONS: string[] = [
+export const MIGRATIONS: Array<string | Rebuild> = [
   `
   CREATE TABLE users (
     id INTEGER PRIMARY KEY,
@@ -192,6 +203,55 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX push_later_send_at ON push_later(send_at);
   `,
+  // Chores that repeat every N days, and flexible chores (issue 95). Rebuilds
+  // chores to widen the cadence CHECK, with SQLite's 12-step procedure. Keep
+  // every column the table had, in the same order. Nothing indexes chores
+  // directly, and no trigger or view uses it.
+  {
+    rebuild: `
+    CREATE TABLE chores_new (
+      id INTEGER PRIMARY KEY,
+      title TEXT NOT NULL,
+      area_id INTEGER REFERENCES areas(id) ON DELETE SET NULL,
+      assignee_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      cadence TEXT NOT NULL CHECK (cadence IN ('daily', 'weekly', 'every', 'once')),
+      archived INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      minimum INTEGER NOT NULL DEFAULT 0,
+      energy TEXT NOT NULL DEFAULT 'medium' CHECK (energy IN ('low', 'medium', 'high')),
+      first_step TEXT,
+      every_days INTEGER CHECK (every_days BETWEEN 2 AND 30),
+      flexible INTEGER NOT NULL DEFAULT 0 CHECK (flexible IN (0, 1)),
+      CHECK ((cadence = 'every') = (every_days IS NOT NULL)),
+      CHECK (cadence <> 'once' OR flexible = 0)
+    );
+    INSERT INTO chores_new
+      (id, title, area_id, assignee_id, cadence, archived, created_at, minimum, energy, first_step)
+      SELECT id, title, area_id, assignee_id, cadence, archived, created_at, minimum, energy, first_step
+      FROM chores;
+    DROP TABLE chores;
+    ALTER TABLE chores_new RENAME TO chores;
+    `,
+  },
+  // A typed estimate on each chore (issue 86), in whole minutes. Null means no
+  // guess. The learned estimate comes from chore_sessions on read, not from here.
+  `
+  ALTER TABLE chores ADD COLUMN estimate_minutes INTEGER
+    CHECK (estimate_minutes IS NULL OR estimate_minutes > 0);
+  `,
+  // Steps for a big chore (issue 90). Saved only when the person accepts them.
+  // done_at is the last tick. It counts only in the chore's current round, so
+  // steps reset when the chore comes due again without a job to clear them.
+  `
+  CREATE TABLE chore_steps (
+    id INTEGER PRIMARY KEY,
+    chore_id INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    done_at TEXT
+  );
+  CREATE INDEX chore_steps_chore ON chore_steps(chore_id, position);
+  `,
 ];
 
 export function openDb(path: string): Db {
@@ -202,13 +262,47 @@ export function openDb(path: string): Db {
   return db;
 }
 
-function migrate(db: Db): void {
+/** Run the migrations the database has not run yet, up to `target`. Tests pass a lower target. */
+export function migrate(db: Db, target = MIGRATIONS.length): void {
   const row = db.prepare("PRAGMA user_version").get() as { user_version: number };
-  for (let version = row.user_version; version < MIGRATIONS.length; version++) {
+  for (let version = row.user_version; version < target; version++) {
+    const migration = MIGRATIONS[version] as string | Rebuild;
+    if (typeof migration === "string") {
+      transaction(db, () => {
+        db.exec(migration);
+        db.exec(`PRAGMA user_version = ${version + 1}`);
+      });
+    } else {
+      rebuildTable(db, migration.rebuild, version + 1);
+    }
+  }
+}
+
+/**
+ * Steps from https://www.sqlite.org/lang_altertable.html#otheralter. The
+ * foreign_keys pragma does nothing inside a transaction, so it changes here,
+ * outside one.
+ */
+function rebuildTable(db: Db, sql: string, version: number): void {
+  const { foreign_keys: before } = db.prepare("PRAGMA foreign_keys").get() as {
+    foreign_keys: number;
+  };
+  db.exec("PRAGMA foreign_keys = OFF");
+  try {
     transaction(db, () => {
-      db.exec(MIGRATIONS[version] as string);
-      db.exec(`PRAGMA user_version = ${version + 1}`);
+      // Count what was broken already, so an old stray row can't stop the app
+      // from starting. Only a key this migration breaks rolls it back.
+      const broken = () => db.prepare("PRAGMA foreign_key_check").all().length;
+      const already = broken();
+      db.exec(sql);
+      const now = broken();
+      if (now > already) {
+        throw new Error(`Migration ${version} broke ${now - already} foreign keys`);
+      }
+      db.exec(`PRAGMA user_version = ${version}`);
     });
+  } finally {
+    db.exec(`PRAGMA foreign_keys = ${before ? "ON" : "OFF"}`);
   }
 }
 
