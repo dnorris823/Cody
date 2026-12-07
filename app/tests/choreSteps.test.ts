@@ -270,6 +270,48 @@ describe("the Break it down endpoint", () => {
     expect(res.status).toBe(424);
   });
 
+  it("passes the person's steer to Cody as a note in the request", async () => {
+    const calls: Call[] = [];
+    const answer = JSON.stringify({ steps: STEPS });
+    const res = await app(fakeQuery(answer, calls))(`/chores/${garage.id}/breakdown`, "POST", {
+      detail: "few",
+      hint: "  I only have 10 minutes  ",
+    });
+    expect(res.status).toBe(200);
+    expect(calls[0]?.prompt).toContain("The person's note: I only have 10 minutes");
+    // The system prompt says how to treat the note, and it is not where the note goes.
+    expect(calls[0]?.options.systemPrompt).not.toContain("10 minutes");
+  });
+
+  it("leaves the note out when there is none", async () => {
+    const calls: Call[] = [];
+    await app(fakeQuery(JSON.stringify({ steps: STEPS }), calls))(
+      `/chores/${garage.id}/breakdown`,
+      "POST",
+      { detail: "some", hint: "   " },
+    );
+    expect(calls[0]?.prompt).not.toContain("The person's note");
+  });
+
+  it("refuses a steer with a secret in it, before calling Cody", async () => {
+    const calls: Call[] = [];
+    const res = await app(fakeQuery(JSON.stringify({ steps: STEPS }), calls))(
+      `/chores/${garage.id}/breakdown`,
+      "POST",
+      { detail: "some", hint: SECRET },
+    );
+    expect(res.status).toBe(422);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("refuses a steer that is too long", async () => {
+    const res = await app()(`/chores/${garage.id}/breakdown`, "POST", {
+      detail: "some",
+      hint: "x".repeat(501),
+    });
+    expect(res.status).toBe(400);
+  });
+
   it("404s for a chore that doesn't exist, and 400s for an unknown detail", async () => {
     const call = app();
     expect((await call("/chores/999/breakdown", "POST", { detail: "some" })).status).toBe(404);

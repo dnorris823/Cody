@@ -28,6 +28,8 @@ export interface Area {
   id: number;
   name: string;
   ownerId: number | null;
+  /** What the area covers, in a few words. Empty when nobody wrote one. */
+  description: string;
 }
 
 /** An area as `GET /areas` returns it. */

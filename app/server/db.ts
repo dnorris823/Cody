@@ -305,6 +305,10 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   `
   ALTER TABLE users ADD COLUMN questionnaire_done_at TEXT;
   `,
+  // A few words on what an area covers, shown on its details page.
+  `
+  ALTER TABLE areas ADD COLUMN description TEXT NOT NULL DEFAULT '';
+  `,
 ];
 
 export function openDb(path: string): Db {

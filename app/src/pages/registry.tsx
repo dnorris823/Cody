@@ -10,7 +10,9 @@
 
 import type { ComponentType } from "react";
 import type { IconName } from "../components/Icon.tsx";
+import { AreaPage } from "./AreaPage.tsx";
 import { CalendarPage } from "./CalendarPage.tsx";
+import { ChorePage } from "./ChorePage.tsx";
 import { ChoresPage } from "./ChoresPage.tsx";
 import { FamilyPage } from "./FamilyPage.tsx";
 import { HistoryPage } from "./HistoryPage.tsx";
@@ -119,5 +121,22 @@ export const pages: PageDef[] = [
     icon: "chores",
     nav: "hidden",
     component: JustOnePage,
+  },
+  // Details pages sit under /chores, so the Chores tab stays lit on them.
+  {
+    path: "/chores/:id",
+    title: "Chore",
+    description: "One chore and all its settings",
+    icon: "chores",
+    nav: "hidden",
+    component: ChorePage,
+  },
+  {
+    path: "/chores/areas/:id",
+    title: "Area",
+    description: "One area, what it covers and its chores",
+    icon: "chores",
+    nav: "hidden",
+    component: AreaPage,
   },
 ];

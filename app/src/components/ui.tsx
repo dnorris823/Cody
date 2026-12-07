@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { Link } from "react-router";
 import type { User } from "../../shared/types.ts";
 import { Icon } from "./Icon.tsx";
 
@@ -7,17 +8,26 @@ export function Page({
   title,
   intro,
   actions,
+  back,
   children,
 }: {
   title: string;
   intro?: ReactNode;
   actions?: ReactNode;
+  /** A link above the title, back to the list a details page came from. */
+  back?: { to: string; label: string };
   children: ReactNode;
 }) {
   return (
     <div className="page">
       <header className="page-head">
         <div>
+          {back && (
+            <Link to={back.to} className="back-link">
+              <Icon name="back" size={16} />
+              {back.label}
+            </Link>
+          )}
           <h1>{title}</h1>
           {intro && <p className="intro">{intro}</p>}
         </div>

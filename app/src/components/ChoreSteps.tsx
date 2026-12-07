@@ -70,6 +70,9 @@ interface Row {
   text: string;
 }
 
+/** The longest steer the server takes for Break it down. */
+const HINT_MAX = 500;
+
 let nextKey = 0;
 const toRows = (steps: string[]): Row[] => steps.map((text) => ({ key: nextKey++, text }));
 
@@ -93,6 +96,8 @@ export function StepsEditor({
 }) {
   const [rows, setRows] = useState<Row[]>(() => toRows(initial));
   const [detail, setDetail] = useState<StepDetail>("some");
+  // The person's steer for Cody, such as "I only have 10 minutes". Sent with each ask.
+  const [hint, setHint] = useState("");
   const [fromCody, setFromCody] = useState(proposedByCody);
   const [busy, setBusy] = useState<"asking" | "saving" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -104,6 +109,7 @@ export function StepsEditor({
     try {
       const { steps } = await send<{ steps: string[] }>("POST", `/chores/${choreId}/breakdown`, {
         detail,
+        ...(hint.trim() ? { hint: hint.trim() } : {}),
       });
       setRows(toRows(steps));
       setFromCody(true);
@@ -166,6 +172,18 @@ export function StepsEditor({
           {askLabel}
         </CodyButton>
       </div>
+      <label className="steps-hint" htmlFor={`${id}-hint`}>
+        Anything Cody should know? (optional)
+        <textarea
+          id={`${id}-hint`}
+          className="plain-text"
+          value={hint}
+          onChange={(e) => setHint(e.target.value)}
+          placeholder="I only have 10 minutes. The vacuum is already out."
+          rows={2}
+          maxLength={HINT_MAX}
+        />
+      </label>
       {!proposedByCody && <CodyLegend />}
       {rows.length > 0 && (
         <ol className="step-rows">

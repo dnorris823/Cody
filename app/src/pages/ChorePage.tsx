@@ -1,0 +1,420 @@
+// One chore's details page, at /chores/:id. The list row keeps done, the
+// title, a few tags and Start. Every other setting lives here.
+
+import { type FormEvent, type ReactNode, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { formatDuration } from "../../shared/bestTime.ts";
+import { estimateLabel, TYPED_MAX } from "../../shared/estimate.ts";
+import { type AreaWithHealth, type Chore, ENERGIES, type Energy } from "../../shared/types.ts";
+import { CheckButton, ENERGY_LABEL, LastDone } from "../components/ChoreRow.tsx";
+import { StepList, StepsEditor } from "../components/ChoreSteps.tsx";
+import {
+  FRESHNESS_LABEL,
+  freshnessTag,
+  HowOftenSelect,
+  type HowOftenValue,
+} from "../components/HowOften.tsx";
+import { PersonPicker } from "../components/PersonPicker.tsx";
+import { PointsChip } from "../components/PointsChip.tsx";
+import { RecentChanges } from "../components/RecentChanges.tsx";
+import { Stopwatch } from "../components/Stopwatch.tsx";
+import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
+import { markDone } from "../components/WelcomeBack.tsx";
+import { api, notifyChanged, send } from "../lib/api.ts";
+import { useSession } from "../lib/session.tsx";
+import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
+import { useLoad } from "../lib/useLoad.ts";
+
+const BACK = { to: "/chores", label: "Chores" };
+
+export function ChorePage() {
+  const choreId = Number(useParams().id);
+  const { data, error } = useLoad(
+    async () => {
+      const [chores, areas] = await Promise.all([
+        api<Chore[]>("/chores"),
+        api<AreaWithHealth[]>("/areas"),
+      ]);
+      return { chore: chores.find((c) => c.id === choreId) ?? null, areas };
+    },
+    { key: String(choreId) },
+  );
+
+  if (!data) {
+    return (
+      <Page title="Chore" back={BACK}>
+        <ErrorNote error={error} />
+      </Page>
+    );
+  }
+  if (!data.chore) {
+    return (
+      <Page title="Chore" back={BACK}>
+        <Empty>This chore isn't here. Someone may have removed it.</Empty>
+      </Page>
+    );
+  }
+  return <ChoreDetails chore={data.chore} areas={data.areas} />;
+}
+
+function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] }) {
+  const { me, users, userById } = useSession();
+  const navigate = useNavigate();
+  const { data: sessions } = useOpenSessions();
+  const { data: bests } = useMyBests();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [editingSteps, setEditingSteps] = useState(false);
+
+  async function run(action: () => Promise<unknown>): Promise<boolean> {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      notifyChanged();
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  const patch = (body: Record<string, unknown>) =>
+    run(() => send("PATCH", `/chores/${chore.id}`, body));
+
+  const onChore = (sessions ?? []).filter((s) => s.choreId === chore.id);
+  const mine = onChore.find((s) => s.userId === me.id);
+  const others = onChore.filter((s) => s.userId !== me.id);
+  const best = bests?.find((b) => b.choreId === chore.id);
+  const fresh = freshnessTag(chore);
+  const estimate = estimateLabel(chore);
+  const area = areas.find((a) => a.id === chore.areaId);
+
+  function remove() {
+    if (!window.confirm(`Remove "${chore.title}"?`)) return;
+    void run(() => send("DELETE", `/chores/${chore.id}`)).then((ok) => {
+      if (ok) navigate("/chores");
+    });
+  }
+
+  return (
+    <Page
+      title={chore.title}
+      back={area ? { to: `/chores/areas/${area.id}`, label: area.name } : BACK}
+    >
+      <div className="stack">
+        <Card>
+          <div className={`chore chore-hero ${chore.due ? "due" : "done"}`}>
+            <CheckButton chore={chore} busy={busy} onDone={() => run(() => markDone(chore.id))} />
+            <div className="chore-main">
+              {chore.firstStep && <span className="chore-step">Start with: {chore.firstStep}</span>}
+              <span className="chore-meta">
+                {fresh && <span className={`tag ${fresh}`}>{FRESHNESS_LABEL[fresh]}</span>}
+                <PointsChip chore={chore} />
+                {mine && (
+                  <span className="tag minimum" title={`Started ${timeAgo(mine.startedAt)}`}>
+                    <Stopwatch since={mine.startedAt} />
+                  </span>
+                )}
+                {best && <span className="tag">Best: {formatDuration(best.durationMs)}</span>}
+                {others.length > 0 && (
+                  <span>
+                    {others.map((s) => userById(s.userId)?.name ?? "Someone").join(" and ")} on it
+                    now
+                  </span>
+                )}
+                <LastDone chore={chore} />
+              </span>
+            </div>
+            <button
+              type="button"
+              className={`pill${mine ? " on" : ""}`}
+              onClick={() =>
+                mine
+                  ? run(() => send("POST", `/sessions/${mine.id}/stop`))
+                  : run(() => send("POST", `/chores/${chore.id}/start`))
+              }
+              disabled={busy}
+              title={mine ? "Stop without finishing" : "Start now, and ask the others to join"}
+            >
+              {mine ? "Stop" : "Start"}
+            </button>
+          </div>
+          <ErrorNote error={error} />
+        </Card>
+
+        <Card title="Steps">
+          {editingSteps ? (
+            <StepsEditor
+              choreId={chore.id}
+              choreTitle={chore.title}
+              initial={chore.steps.map((s) => s.text)}
+              onClose={() => setEditingSteps(false)}
+            />
+          ) : (
+            <>
+              {chore.steps.length === 0 && (
+                <p className="muted small">
+                  A short checklist helps with a big chore. Write one, or ask Cody for one.
+                </p>
+              )}
+              <StepList chore={chore} disabled={busy} />
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setEditingSteps(true)}
+                disabled={busy}
+              >
+                {chore.steps.length > 0 ? "Edit steps" : "Break it down"}
+              </button>
+            </>
+          )}
+        </Card>
+
+        <Card title="Details">
+          <div className="detail-list">
+            <TextSetting
+              id="chore-detail-title"
+              label="Name"
+              value={chore.title}
+              required
+              maxLength={200}
+              disabled={busy}
+              onSave={(title) => patch({ title })}
+            />
+            <TextSetting
+              id="chore-detail-first-step"
+              label="First step"
+              hint="The first move, small enough to start on a hard day"
+              value={chore.firstStep ?? ""}
+              placeholder="Open the dishwasher"
+              maxLength={100}
+              disabled={busy}
+              onSave={(firstStep) => patch({ firstStep: firstStep || null })}
+            />
+            <DetailRow label="Who does it">
+              <PersonPicker
+                id={`assignee-${chore.id}`}
+                label={`Who does "${chore.title}"`}
+                shown={userById(chore.effectiveAssigneeId)}
+                value={chore.assigneeId}
+                users={users}
+                emptyLabel="The area's owner"
+                onChange={(assigneeId) => patch({ assigneeId })}
+                disabled={busy}
+              />
+            </DetailRow>
+            <DetailRow label="Area">
+              <select
+                id="chore-detail-area"
+                aria-label={`Area for "${chore.title}"`}
+                value={chore.areaId ?? ""}
+                onChange={(e) =>
+                  patch({ areaId: e.target.value === "" ? null : Number(e.target.value) })
+                }
+                disabled={busy}
+              >
+                <option value="">No area</option>
+                {areas.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </DetailRow>
+            <DetailRow label="How often">
+              <HowOftenSelect
+                id={`how-often-${chore.id}`}
+                label={`How often "${chore.title}" repeats`}
+                value={chore}
+                onChange={(value: HowOftenValue) => patch({ ...value })}
+                disabled={busy}
+              />
+              {chore.cadence !== "once" && (
+                <button
+                  type="button"
+                  className={`pill${chore.flexible ? " on" : ""}`}
+                  aria-pressed={chore.flexible}
+                  onClick={() => patch({ flexible: !chore.flexible })}
+                  disabled={busy}
+                  title="Fine a little late. Shows fresh, soon or due, never overdue."
+                >
+                  Flexible
+                </button>
+              )}
+            </DetailRow>
+            <DetailRow label="Energy">
+              <select
+                id="chore-detail-energy"
+                aria-label={`Energy for "${chore.title}"`}
+                value={chore.energy}
+                onChange={(e) => patch({ energy: e.target.value as Energy })}
+                disabled={busy}
+              >
+                {ENERGIES.map((level) => (
+                  <option key={level} value={level}>
+                    {ENERGY_LABEL[level]}
+                  </option>
+                ))}
+              </select>
+            </DetailRow>
+            <DetailRow label="Minimum evening" hint="What counts as done on a hard day">
+              <button
+                type="button"
+                className={`pill${chore.minimum ? " on" : ""}`}
+                aria-pressed={chore.minimum}
+                onClick={() => patch({ minimum: !chore.minimum })}
+                disabled={busy}
+              >
+                {chore.minimum ? "Yes" : "No"}
+              </button>
+            </DetailRow>
+            {/* Once Cody has learned the time, a guess no longer shows, so there is nothing to edit. */}
+            {chore.estimateSource === "learned" ? (
+              <DetailRow
+                label="How long"
+                hint="The middle of the last 5 times someone started it and finished"
+              >
+                <span>{estimate}</span>
+              </DetailRow>
+            ) : (
+              <TextSetting
+                id="chore-detail-estimate"
+                label="How long, in minutes"
+                hint="Your guess, until Cody learns the real time after 3 finished starts"
+                value={
+                  chore.typedEstimateMinutes === null ? "" : String(chore.typedEstimateMinutes)
+                }
+                placeholder="Minutes"
+                numeric
+                disabled={busy}
+                onSave={(minutes) => {
+                  const typed = Number.parseInt(minutes, 10);
+                  return patch({ typedEstimateMinutes: Number.isNaN(typed) ? null : typed });
+                }}
+              />
+            )}
+          </div>
+        </Card>
+
+        <RecentChanges entity="chore" id={chore.id} />
+
+        <div>
+          <button type="button" className="secondary danger" onClick={remove} disabled={busy}>
+            Remove this chore
+          </button>
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+/** One labelled setting on a details page. */
+export function DetailRow({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="detail-row">
+      <div className="detail-label">
+        <span className="detail-name">{label}</span>
+        {hint && <span className="muted small">{hint}</span>}
+      </div>
+      <div className="detail-control">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * A text setting that saves when the person presses Save. Save shows only
+ * once the text differs from what is saved, so an unchanged field stays quiet.
+ */
+export function TextSetting({
+  id,
+  label,
+  hint,
+  value,
+  placeholder,
+  maxLength,
+  required = false,
+  numeric = false,
+  multiline = false,
+  disabled,
+  onSave,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  value: string;
+  placeholder?: string;
+  maxLength?: number;
+  required?: boolean;
+  numeric?: boolean;
+  multiline?: boolean;
+  disabled?: boolean;
+  /** Resolves true once saved. On false the draft stays, so nothing is lost. */
+  onSave: (value: string) => Promise<boolean>;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? value;
+  const changed = draft !== null && draft.trim() !== value;
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!changed) return;
+    if (await onSave(text.trim())) setDraft(null);
+  }
+
+  const field = multiline ? (
+    <textarea
+      id={id}
+      className="plain-text"
+      value={text}
+      onChange={(e) => setDraft(e.target.value)}
+      placeholder={placeholder}
+      maxLength={maxLength}
+      rows={3}
+    />
+  ) : (
+    <input
+      id={id}
+      value={text}
+      onChange={(e) => setDraft(e.target.value)}
+      onKeyDown={(e) => e.key === "Escape" && setDraft(null)}
+      placeholder={placeholder}
+      maxLength={maxLength}
+      required={required}
+      {...(numeric
+        ? { type: "number", inputMode: "numeric" as const, min: 1, max: TYPED_MAX }
+        : {})}
+    />
+  );
+
+  return (
+    <form className="detail-row detail-text" onSubmit={save}>
+      <label className="detail-label" htmlFor={id}>
+        <span className="detail-name">{label}</span>
+        {hint && <span className="muted small">{hint}</span>}
+      </label>
+      <div className="detail-control">
+        {field}
+        {changed && (
+          <>
+            <button type="submit" className="primary" disabled={disabled}>
+              Save
+            </button>
+            <button type="button" className="ghost small" onClick={() => setDraft(null)}>
+              Cancel
+            </button>
+          </>
+        )}
+      </div>
+    </form>
+  );
+}
