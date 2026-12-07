@@ -7,7 +7,20 @@
 // Offers (issue 138) are on sale only for a day, a week or a month. Cody can
 // propose a set, and Past perks puts an old one on sale again by hand.
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router";
+import {
+  EFFORT_POINTS,
+  MINIMUM_POINTS,
+  ON_TIME_POINTS,
+  POINTS_CAP,
+  RESCUE_MAX,
+  SIZE_MAX,
+  SIZE_MAX_TYPED,
+  SIZE_STEP_MINUTES,
+  TOGETHER_POINTS,
+  WELCOME_BACK_POINTS,
+} from "../../shared/points.ts";
 import type { Perk, Points, Purchase } from "../../shared/types.ts";
 import { AskCodyForPerks } from "../components/AskCodyForPerks.tsx";
 import { PastPerks } from "../components/PastPerks.tsx";
@@ -93,6 +106,7 @@ export function PerksPage() {
             ))}
           </ul>
         </Card>
+        <HowPointsWork />
       </div>
 
       {open === "ask" && (
@@ -218,6 +232,83 @@ function PerkRow({
       )}
       {error && <span className="error small">{error}</span>}
     </li>
+  );
+}
+
+/**
+ * The rules in plain words. A chore's receipt links here. The numbers come
+ * from shared/points.ts, the same place the server reads them.
+ */
+function HowPointsWork() {
+  const { hash } = useLocation();
+  const section = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (hash === "#how-points") section.current?.scrollIntoView({ block: "start" });
+  }, [hash]);
+  const rows: Array<[string, string, string]> = [
+    [
+      "Effort",
+      `Low ${EFFORT_POINTS.low}, medium ${EFFORT_POINTS.medium}, high ${EFFORT_POINTS.high}`,
+      "Everyone",
+    ],
+    [
+      "Size",
+      `+1 for every ${SIZE_STEP_MINUTES} minutes it usually takes, up to +${SIZE_MAX}. A typed guess counts for +${SIZE_MAX_TYPED} at most, until Cody learns the real time.`,
+      "Everyone",
+    ],
+    [
+      "On time",
+      `+${ON_TIME_POINTS} when done on or before the day it falls due`,
+      "The person it belongs to",
+    ],
+    [
+      "Rescue",
+      `+1 for each day it waited past due, up to +${RESCUE_MAX}`,
+      "Anyone except the person it belongs to",
+    ],
+    [
+      "Together",
+      `+${TOGETHER_POINTS} when done in a joined session`,
+      "Each person who finishes a chore in it",
+    ],
+    ["Minimum evening", `+${MINIMUM_POINTS} for a chore in the minimum evening`, "Everyone"],
+    [
+      "Welcome back",
+      `+${WELCOME_BACK_POINTS} on your first chore after 3 or more quiet days`,
+      "The person doing it",
+    ],
+  ];
+  return (
+    <div id="how-points" ref={section}>
+      <Card title="How points work">
+        <p className="muted">
+          Tap the points on any chore to see its receipt. The lines add up, to at most {POINTS_CAP}.
+        </p>
+        <table className="how-points">
+          <thead>
+            <tr>
+              <th scope="col">Line</th>
+              <th scope="col">Points</th>
+              <th scope="col">Who gets it</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([line, amount, who]) => (
+              <tr key={line}>
+                <th scope="row">{line}</th>
+                <td>{amount}</td>
+                <td>{who}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="muted small">
+          A chore pays once each time it comes round: once a day, once a week from Monday to Sunday,
+          once every few days, or once for a one-time chore. Leaving your own chore never earns you
+          more. A chore nobody owns pays the rescue to anyone.
+        </p>
+      </Card>
+    </div>
   );
 }
 
