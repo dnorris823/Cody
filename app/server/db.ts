@@ -265,6 +265,18 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   );
   ALTER TABLE points ADD COLUMN perk_id INTEGER REFERENCES perks(id);
   `,
+  // High fives (issue 107). One per person per completion. Undoing the
+  // completion deletes the row, so its high fives go with it.
+  `
+  CREATE TABLE high_fives (
+    id INTEGER PRIMARY KEY,
+    completion_id INTEGER NOT NULL REFERENCES completions(id) ON DELETE CASCADE,
+    from_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    UNIQUE (completion_id, from_user_id)
+  );
+  CREATE INDEX high_fives_created ON high_fives(created_at);
+  `,
 ];
 
 export function openDb(path: string): Db {

@@ -9,13 +9,14 @@ import { useLoad } from "../lib/useLoad.ts";
 export function MePage() {
   const { me } = useSession();
   const { data, error } = useLoad(async () => {
-    const [areas, chores, points, totals] = await Promise.all([
+    const [areas, chores, points, totals, highFives] = await Promise.all([
       api<Area[]>("/areas"),
       api<Chore[]>("/chores"),
       api<Points>("/points"),
       api<DoneTotals>("/me/done"),
+      api<{ thisWeek: number }>("/me/high-fives"),
     ]);
-    return { areas, chores, points, totals };
+    return { areas, chores, points, totals, highFives };
   });
   const myAreas = data?.areas.filter((a) => a.ownerId === me.id) ?? [];
   const myChores = data?.chores.filter((c) => c.effectiveAssigneeId === me.id) ?? [];
@@ -70,6 +71,15 @@ export function MePage() {
             <div>
               <dt>All time</dt>
               <dd>{data?.totals.allTime ?? "–"}</dd>
+            </div>
+          </dl>
+        </Card>
+        <Card title="High fives">
+          {/* Since Monday, like "Done this week" on the summary page. */}
+          <dl className="totals">
+            <div>
+              <dt>This week</dt>
+              <dd>{data?.highFives.thisWeek ?? "–"}</dd>
             </div>
           </dl>
         </Card>

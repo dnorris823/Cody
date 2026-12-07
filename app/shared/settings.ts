@@ -33,6 +33,12 @@ export const SETTINGS = {
     default: true,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
+  notifyOnHighFive: {
+    label: "Tell me when someone high-fives me",
+    help: "A notification when someone high-fives a chore you did.",
+    default: true,
+    kind: "boolean",
+  } satisfies SettingDef<boolean>,
   notifyOnPerkBought: {
     label: "Tell me when someone buys a perk",
     help: "A notification when someone else spends points on a perk, so you know to honor it.",

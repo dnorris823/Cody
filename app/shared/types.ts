@@ -143,6 +143,29 @@ export interface HistoryEntry {
   undoable: boolean;
   /** Set once someone undid this change. */
   undone: boolean;
+  /**
+   * On a chore completion that still stands and that a person did: its high
+   * fives. Null on every other entry.
+   */
+  highFives: HighFives | null;
+}
+
+/** The high fives on one completion, as the person reading the history sees them. */
+export interface HighFives {
+  completionId: number;
+  /** Who did the chore. They get the high fives. */
+  doerId: number;
+  count: number;
+  /** Whether the person reading already gave one. */
+  fromMe: boolean;
+}
+
+/** One high five, from one person, on one completion. */
+export interface HighFive {
+  id: number;
+  completionId: number;
+  fromUserId: number;
+  createdAt: string;
 }
 
 export interface Timer {

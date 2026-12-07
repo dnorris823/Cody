@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import type { Summary } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { HouseHealth } from "../components/HealthMeter.tsx";
+import { HighFiveButton } from "../components/HighFive.tsx";
 import { TimerCard } from "../components/TimerCard.tsx";
 import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
@@ -104,7 +105,10 @@ export function SummaryPage() {
               ) : (
                 <Person user={userById(entry.actorId)} size="sm" />
               )}
-              <span>{entry.summary}</span>
+              <span>
+                {entry.summary}
+                <HighFiveButton highFives={entry.highFives} />
+              </span>
               <time dateTime={entry.at}>{timeAgo(entry.at)}</time>
             </li>
           ))}

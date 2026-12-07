@@ -1839,3 +1839,10 @@ textarea {
   color: var(--good);
   font-weight: 500;
 }
+
+/* ------------------------------------------------------------ high fives */
+
+.tag.high-five {
+  background: var(--accent-soft);
+  color: var(--accent);
+}

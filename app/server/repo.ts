@@ -26,6 +26,7 @@ import {
   type Energy,
   EVERY_DAYS_MAX,
   EVERY_DAYS_MIN,
+  type HighFive,
   type HistoryEntry,
   type PointBalance,
   type PointEntry,
@@ -738,8 +739,26 @@ export function tickChoreStep(
 
 // ---------------------------------------------------------------- history
 
-export function listHistory(db: Db, limit = 100): HistoryEntry[] {
-  const rows = db.prepare("SELECT * FROM history ORDER BY id DESC LIMIT ?").all(limit) as Row[];
+/**
+ * The newest history entries. `viewerId` is the person reading, so each
+ * completion's high fives can say whether that person already gave one.
+ */
+export function listHistory(db: Db, limit = 100, viewerId: number | null = null): HistoryEntry[] {
+  // A completion's entry holds its completion id. The join finds the
+  // completion only while it stands: undo deletes the row.
+  const rows = db
+    .prepare(
+      `SELECT h.*, k.id AS hf_completion_id, k.user_id AS hf_doer_id,
+              (SELECT COUNT(*) FROM high_fives f WHERE f.completion_id = k.id) AS hf_count,
+              EXISTS (SELECT 1 FROM high_fives f
+                      WHERE f.completion_id = k.id AND f.from_user_id = ?) AS hf_mine
+       FROM history h
+       LEFT JOIN completions k
+         ON h.entity = 'chore' AND h.action = 'complete' AND h.after IS NOT NULL
+        AND k.id = json_extract(h.after, '$.completionId')
+       ORDER BY h.id DESC LIMIT ?`,
+    )
+    .all(viewerId, limit) as Row[];
   // Only the newest change to a thing can be undone. Undoing an older one
   // would throw away everything that happened to it since.
   const seen = new Set<string>();
@@ -764,6 +783,15 @@ export function listHistory(db: Db, limit = 100): HistoryEntry[] {
         isUndoable(row.entity as string, row.action as string) &&
         // Undo needs the old state, or for a completion, which one to remove.
         (row.action === "create" || row.action === "archive" || hasDetail(row)),
+      highFives:
+        row.hf_completion_id === null || row.hf_doer_id === null
+          ? null
+          : {
+              completionId: row.hf_completion_id as number,
+              doerId: row.hf_doer_id as number,
+              count: row.hf_count as number,
+              fromMe: row.hf_mine === 1,
+            },
     };
   });
 }
@@ -793,6 +821,93 @@ function hasDetail(row: Row): boolean {
 
 export function isUndoable(entity: string, action: string): boolean {
   return UNDOABLE.has(`${entity}:${action}`);
+}
+
+// ---------------------------------------------------------------- high fives
+
+/** A high five that can't happen, such as one for your own chore. */
+export class HighFiveError extends Error {
+  override name = "HighFiveError";
+}
+
+function toHighFive(row: Row): HighFive {
+  return {
+    id: row.id as number,
+    completionId: row.completion_id as number,
+    fromUserId: row.from_user_id as number,
+    createdAt: row.created_at as string,
+  };
+}
+
+/**
+ * High-five someone for a chore they did. One per person per completion, so a
+ * second one returns the first with `created` false and records nothing.
+ */
+export function highFive(
+  db: Db,
+  actor: Actor,
+  completionId: number,
+  at = new Date(),
+): { highFive: HighFive; created: boolean; doerId: number; choreTitle: string } {
+  const from = actor.userId;
+  if (from === null) throw new HighFiveError("Only a person can give a high five.");
+  return transaction(db, () => {
+    const done = db
+      .prepare(
+        `SELECT k.user_id, c.title FROM completions k JOIN chores c ON c.id = k.chore_id
+         WHERE k.id = ?`,
+      )
+      .get(completionId) as Row | undefined;
+    if (!done) throw new NotFoundError(`No completion ${completionId}`);
+    const doerId = (done.user_id as number | null) ?? null;
+    if (doerId === null) throw new HighFiveError("Nobody to high-five for that one.");
+    if (doerId === from) throw new HighFiveError("You can't high-five yourself.");
+    const choreTitle = done.title as string;
+
+    const existing = db
+      .prepare("SELECT * FROM high_fives WHERE completion_id = ? AND from_user_id = ?")
+      .get(completionId, from) as Row | undefined;
+    if (existing) return { highFive: toHighFive(existing), created: false, doerId, choreTitle };
+
+    const id = insertId(
+      db
+        .prepare(
+          "INSERT INTO high_fives (completion_id, from_user_id, created_at) VALUES (?, ?, ?)",
+        )
+        .run(completionId, from, at.toISOString()),
+    );
+    const row = toHighFive(db.prepare("SELECT * FROM high_fives WHERE id = ?").get(id) as Row);
+    recordChange(
+      db,
+      actor,
+      {
+        entity: "high_five",
+        entityId: id,
+        action: "create",
+        summary: `${userName(db, from)} high-fived ${userName(db, doerId)} for "${choreTitle}"`,
+      },
+      null,
+      row,
+    );
+    return { highFive: row, created: true, doerId, choreTitle };
+  });
+}
+
+/** High fives this person got since Monday, in the family's timezone. */
+export function highFivesThisWeek(
+  db: Db,
+  userId: number,
+  timezone: string,
+  at = new Date(),
+): number {
+  const monday = localMidnight(weekStart(localDate(at, timezone)), timezone).toISOString();
+  const row = db
+    .prepare(
+      `SELECT COUNT(*) AS count FROM high_fives f JOIN completions k ON k.id = f.completion_id
+       WHERE k.user_id = ? AND f.created_at >= ?`,
+    )
+    .get(userId, monday) as Row;
+  return row.count as number;
 }
 
 // ---------------------------------------------------------------- points
@@ -849,7 +964,7 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
     minimum: { total: minimum.length, done: minimum.filter((c) => !c.due).length },
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
     points: pointBalances(db),
-    recent: listHistory(db, 8),
+    recent: listHistory(db, 8, me.id),
   };
 }
 
