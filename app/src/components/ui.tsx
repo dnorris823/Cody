@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import type { User } from "../../shared/types.ts";
+import { Icon } from "./Icon.tsx";
 
 /** The frame every page sits in: a title, optional actions, then content. */
 export function Page({
@@ -70,6 +71,53 @@ export function ErrorNote({ error }: { error: string | null }) {
   return (
     <p className="error" role="alert">
       {error}
+    </p>
+  );
+}
+
+const USES_CODY = "(uses Cody)";
+
+/** "Send" becomes "Send (uses Cody)". Text that already says so stays as it is. */
+export function usesCody(text: string): string {
+  const trimmed = text.trim();
+  return trimmed.endsWith(USES_CODY) ? trimmed : `${trimmed} ${USES_CODY}`;
+}
+
+/**
+ * A button that runs Cody, so each tap costs money (issue 136). It takes every
+ * prop a plain button takes except `aria-label`, plus `label`: what the
+ * button does, in words.
+ * The spark and the tint mark it, and its name and tooltip end in "(uses
+ * Cody)". Every new action that runs the agent uses this. Free actions next to
+ * it stay plain buttons.
+ */
+export function CodyButton({
+  label,
+  title,
+  className,
+  children,
+  ...button
+}: Omit<ComponentPropsWithoutRef<"button">, "aria-label"> & { label: string }) {
+  return (
+    <button
+      type="button"
+      {...button}
+      className={className ? `${className} cody` : "cody"}
+      aria-label={usesCody(label)}
+      title={usesCody(title ?? label)}
+    >
+      <Icon name="spark" size={16} className="spark" />
+      {children ?? label}
+    </button>
+  );
+}
+
+/** The one line that explains the spark, where people first meet it. */
+export function CodyLegend() {
+  return (
+    <p className="cody-legend">
+      <Icon name="spark" size={14} className="spark" />
+      Buttons with the spark ask Cody, and each one costs a few cents.
     </p>
   );
 }

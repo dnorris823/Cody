@@ -12,6 +12,10 @@
   --accent: #e4572e;
   --accent-ink: #ffffff;
   --accent-soft: #fde9e2;
+  /* Cody's tint. Only buttons that run Cody, and so cost money, use it. */
+  --cody: #6a46d4;
+  --cody-ink: #ffffff;
+  --cody-soft: #eee8fd;
   --good: #2f8f5b;
   --bad: #b3261e;
   --radius: 14px;
@@ -35,6 +39,9 @@
     --line: #342d2a;
     --accent: #f06a43;
     --accent-soft: #3a1f16;
+    --cody: #ad94ff;
+    --cody-ink: #1a1233;
+    --cody-soft: #2a2241;
     --good: #5cc28a;
     --bad: #f2867e;
   }
@@ -736,6 +743,40 @@ button:disabled {
   font-size: 13px;
 }
 
+/* A button that runs Cody (CodyButton). The spark and the tint say it costs money. */
+.cody {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--cody);
+}
+.spark {
+  flex: none;
+}
+.primary.cody {
+  background: var(--cody);
+  color: var(--cody-ink);
+}
+.ghost.cody:hover {
+  background: var(--cody-soft);
+  color: var(--cody);
+}
+.cody:focus-visible {
+  outline-color: var(--cody);
+}
+.cody-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cody-legend .spark {
+  color: var(--cody);
+}
+
 .segmented {
   margin: 0;
   border: 0;
@@ -1398,6 +1439,9 @@ textarea {
   color: var(--muted);
   margin: 0;
 }
+.chat-note p {
+  margin: 0 0 8px;
+}
 .bubble {
   max-width: 85%;
   padding: 10px 14px;
@@ -1458,11 +1502,11 @@ textarea {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* Wide enough for the spark and the arrow side by side. */
 .chat-form .send {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  padding: 0;
+  min-width: 44px;
+  padding: 0 10px;
+  gap: 2px;
 }
 @media (min-width: 900px) {
   .chat-fab {
