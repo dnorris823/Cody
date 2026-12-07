@@ -4,6 +4,7 @@ import { env } from "node:process";
 import { backupNow, backupsEnabled } from "./backup.ts";
 import type { Db } from "./db.ts";
 import { nudgeJobs } from "./evening.ts";
+import { laterJob } from "./later.ts";
 import type { Notifier } from "./push.ts";
 import { daily, type Job } from "./scheduler.ts";
 
@@ -14,7 +15,10 @@ export interface JobOptions {
 }
 
 export function allJobs(db: Db, options: JobOptions): Job[] {
-  const jobs = [...nudgeJobs(db, options.notifier, options.timezone)];
+  const jobs = [
+    ...nudgeJobs(db, options.notifier, options.timezone),
+    laterJob(db, options.notifier),
+  ];
   // Development mode skips the nightly backup unless CODY_DEV_BACKUPS=1.
   if (backupsEnabled()) {
     jobs.push(

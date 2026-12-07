@@ -137,6 +137,20 @@ const MIGRATIONS: string[] = [
     error TEXT
   );
   `,
+  // "Later" on a chore notification (issue 105). A pending re-send lives here
+  // so a restart keeps it. Push bookkeeping like push_subscriptions, so no
+  // history entry: it changes no family data.
+  `
+  CREATE TABLE push_later (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    chore_id INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+    message TEXT NOT NULL,
+    send_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX push_later_send_at ON push_later(send_at);
+  `,
 ];
 
 export function openDb(path: string): Db {
