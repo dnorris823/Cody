@@ -137,6 +137,47 @@ const MIGRATIONS: string[] = [
     error TEXT
   );
   `,
+  // Energy tags (issue 94). Existing chores become medium.
+  `
+  ALTER TABLE chores ADD COLUMN energy TEXT NOT NULL DEFAULT 'medium'
+    CHECK (energy IN ('low', 'medium', 'high'));
+  `,
+  // A tiny first step on each chore (issue 87): the first physical move.
+  `
+  ALTER TABLE chores ADD COLUMN first_step TEXT;
+  `,
+  // Chore sessions (issue 85). One row each time a person starts a chore.
+  // A joined session points at the first session of its group. Outcome stays
+  // null while the session is open. A person has at most one open session.
+  `
+  CREATE TABLE chore_sessions (
+    id INTEGER PRIMARY KEY,
+    chore_id INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    joined_session_id INTEGER REFERENCES chore_sessions(id) ON DELETE SET NULL,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    outcome TEXT CHECK (outcome IN ('done', 'stopped', 'expired')),
+    CHECK ((ended_at IS NULL) = (outcome IS NULL))
+  );
+  CREATE UNIQUE INDEX chore_sessions_open ON chore_sessions(user_id) WHERE ended_at IS NULL;
+  CREATE INDEX chore_sessions_chore ON chore_sessions(chore_id, outcome, ended_at);
+  `,
+  // Points (issue 101). A balance is the sum of a person's rows. Earning adds
+  // a positive row tied to the completion that earned it. Spending adds a
+  // negative row with no completion. `reason` is a kind, such as 'bounty'.
+  `
+  CREATE TABLE points (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    amount INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    completion_id INTEGER REFERENCES completions(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX points_user ON points(user_id);
+  CREATE INDEX points_completion ON points(completion_id);
+  `,
 ];
 
 export function openDb(path: string): Db {

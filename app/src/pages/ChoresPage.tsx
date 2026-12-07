@@ -1,9 +1,21 @@
 import { type FormEvent, useState } from "react";
-import type { Area, Cadence, Chore } from "../../shared/types.ts";
-import { ChoreRow } from "../components/ChoreRow.tsx";
+import { useSearchParams } from "react-router";
+import {
+  type Area,
+  type AreaWithHealth,
+  type Cadence,
+  type Chore,
+  ENERGIES,
+  type Energy,
+} from "../../shared/types.ts";
+import { ChoreRow, ENERGY_LABEL } from "../components/ChoreRow.tsx";
+import { HealthMeter } from "../components/HealthMeter.tsx";
+import { JoinCard } from "../components/JoinCard.tsx";
+
 import { PersonPicker } from "../components/PersonPicker.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
+import { lowBatteryChores, useLowBattery } from "../lib/lowBattery.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { JustOneLink } from "./JustOnePage.tsx";
@@ -13,15 +25,22 @@ type Filter = "mine" | "everyone";
 export function ChoresPage() {
   const { me } = useSession();
   const [filter, setFilter] = useState<Filter>("everyone");
+  // Set by the push someone else's start sends: /chores?join=<session>.
+  const [params, setParams] = useSearchParams();
+  const joinId = Number(params.get("join")) || null;
+  const lowBattery = useLowBattery();
   const { data, error } = useLoad(async () => {
-    const [areas, chores] = await Promise.all([api<Area[]>("/areas"), api<Chore[]>("/chores")]);
+    const [areas, chores] = await Promise.all([
+      api<AreaWithHealth[]>("/areas"),
+      api<Chore[]>("/chores"),
+    ]);
     return { areas, chores };
   });
 
-  const visible = (data?.chores ?? []).filter(
+  const visible = lowBatteryChores(data?.chores ?? [], lowBattery.on).filter(
     (c) => filter === "everyone" || c.effectiveAssigneeId === me.id,
   );
-  const groups: Array<{ area: Area | null; chores: Chore[] }> = [
+  const groups: Array<{ area: AreaWithHealth | null; chores: Chore[] }> = [
     ...(data?.areas ?? []).map((area) => ({
       area,
       chores: visible.filter((c) => c.areaId === area.id),
@@ -34,8 +53,17 @@ export function ChoresPage() {
       title="Chores"
       intro="Each area has an owner. Its chores go to the owner unless you pin one to someone else."
       actions={
-        <>
+        <div className="chores-actions">
           <JustOneLink />
+          <button
+            type="button"
+            className={`pill${lowBattery.on ? " on" : ""}`}
+            aria-pressed={lowBattery.on}
+            onClick={lowBattery.toggle}
+            title="Show only low-energy chores. Turns off at midnight."
+          >
+            Low battery
+          </button>
           <fieldset className="segmented">
             <legend className="sr-only">Show chores for</legend>
             {(["everyone", "mine"] as const).map((f) => (
@@ -49,10 +77,17 @@ export function ChoresPage() {
               </button>
             ))}
           </fieldset>
-        </>
+        </div>
       }
     >
       <ErrorNote error={error} />
+      {joinId !== null && data && (
+        <JoinCard
+          sessionId={joinId}
+          chores={data.chores}
+          onClose={() => setParams({}, { replace: true })}
+        />
+      )}
       <div className="stack">
         {groups.map(({ area, chores }) => (
           <Card
@@ -60,10 +95,9 @@ export function ChoresPage() {
             title={area?.name ?? "No area"}
             aside={area && <OwnerPicker area={area} />}
           >
+            {area && <HealthMeter area={area} />}
             {chores.length === 0 ? (
-              <Empty>
-                {filter === "mine" ? "Nothing of yours here." : "No chores in this area yet."}
-              </Empty>
+              <Empty>{emptyText(filter, lowBattery.on)}</Empty>
             ) : (
               <ul className="rows">
                 {chores.map((chore) => (
@@ -85,6 +119,15 @@ export function ChoresPage() {
       </div>
     </Page>
   );
+}
+
+function emptyText(filter: Filter, lowBattery: boolean): string {
+  if (lowBattery) {
+    return filter === "mine"
+      ? "Nothing of yours with low energy here."
+      : "No low-energy chores here.";
+  }
+  return filter === "mine" ? "Nothing of yours here." : "No chores in this area yet.";
 }
 
 function OwnerPicker({ area }: { area: Area }) {
@@ -145,6 +188,8 @@ function AddChore({ areas }: { areas: Area[] }) {
   const [assigneeId, setAssigneeId] = useState("");
   const [cadence, setCadence] = useState<Cadence>("daily");
   const [minimum, setMinimum] = useState(false);
+  const [energy, setEnergy] = useState<Energy>("medium");
+  const [firstStep, setFirstStep] = useState("");
   const { error, busy, submit } = useSubmit();
 
   async function onSubmit(event: FormEvent) {
@@ -156,9 +201,14 @@ function AddChore({ areas }: { areas: Area[] }) {
         assigneeId: assigneeId === "" ? null : Number(assigneeId),
         cadence,
         minimum,
+        energy,
+        firstStep: firstStep.trim() || null,
       }),
     );
-    if (ok) setTitle("");
+    if (ok) {
+      setTitle("");
+      setFirstStep("");
+    }
   }
 
   return (
@@ -172,6 +222,16 @@ function AddChore({ areas }: { areas: Area[] }) {
           placeholder="Wipe the counters"
           required
           maxLength={200}
+        />
+      </label>
+      <label>
+        First step (optional)
+        <input
+          id="chore-first-step"
+          value={firstStep}
+          onChange={(e) => setFirstStep(e.target.value)}
+          placeholder="Open the dishwasher"
+          maxLength={100}
         />
       </label>
       <div className="row">
@@ -205,6 +265,20 @@ function AddChore({ areas }: { areas: Area[] }) {
             {users.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Energy
+          <select
+            id="chore-energy"
+            value={energy}
+            onChange={(e) => setEnergy(e.target.value as Energy)}
+          >
+            {ENERGIES.map((level) => (
+              <option key={level} value={level}>
+                {ENERGY_LABEL[level]}
               </option>
             ))}
           </select>

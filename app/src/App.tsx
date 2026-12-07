@@ -4,6 +4,7 @@ import { ChatWidget } from "./components/ChatWidget.tsx";
 import { Icon } from "./components/Icon.tsx";
 import { PageBoundary } from "./components/PageBoundary.tsx";
 import { Page } from "./components/ui.tsx";
+import { WelcomeBack } from "./components/WelcomeBack.tsx";
 import { startHealthPoll, useOnline } from "./lib/connection.ts";
 import { SessionProvider, useSession } from "./lib/session.tsx";
 import { pages } from "./pages/registry.tsx";
@@ -95,6 +96,7 @@ export function App() {
           </main>
           <BottomBar />
         </div>
+        <WelcomeBack />
         <ChatWidget />
       </SessionProvider>
     </>
