@@ -115,10 +115,15 @@ export function codyTools(ctx: ToolContext) {
         );
       },
     ),
-    tool("list_areas", "Areas of the house and who owns each one.", {}, async () => {
-      named("list_areas");
-      return ok(repo.listAreas(db));
-    }),
+    tool(
+      "list_areas",
+      "Areas of the house, who owns each one, and what each covers.",
+      {},
+      async () => {
+        named("list_areas");
+        return ok(repo.listAreas(db));
+      },
+    ),
     tool(
       "add_chore",
       "Add a chore. It goes to the area's owner unless assignee_id pins it to someone else. " +

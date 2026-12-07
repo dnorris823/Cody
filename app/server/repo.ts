@@ -160,6 +160,7 @@ function toArea(row: Row): Area {
     id: row.id as number,
     name: row.name as string,
     ownerId: (row.owner_id as number | null) ?? null,
+    description: (row.description as string | null) ?? "",
   };
 }
 
@@ -191,14 +192,14 @@ function getArea(db: Db, id: number): Area {
 export function createArea(
   db: Db,
   actor: Actor,
-  input: { name: string; ownerId: number | null },
+  input: { name: string; ownerId: number | null; description?: string },
 ): Area {
-  guardWrite(input.name);
+  guardWrite(input.name, input.description);
   return transaction(db, () => {
     const id = insertId(
       db
-        .prepare("INSERT INTO areas (name, owner_id, created_at) VALUES (?, ?, ?)")
-        .run(input.name, input.ownerId, now()),
+        .prepare("INSERT INTO areas (name, owner_id, description, created_at) VALUES (?, ?, ?, ?)")
+        .run(input.name, input.ownerId, input.description ?? "", now()),
     );
     const area = getArea(db, id);
     recordChange(
@@ -221,19 +222,27 @@ export function updateArea(
   db: Db,
   actor: Actor,
   id: number,
-  input: { name?: string; ownerId?: number | null },
+  input: { name?: string; ownerId?: number | null; description?: string },
 ): Area {
-  guardWrite(input.name);
+  guardWrite(input.name, input.description);
   return transaction(db, () => {
     const before = getArea(db, id);
     const name = input.name ?? before.name;
     const ownerId = input.ownerId === undefined ? before.ownerId : input.ownerId;
-    db.prepare("UPDATE areas SET name = ?, owner_id = ? WHERE id = ?").run(name, ownerId, id);
+    const description = input.description ?? before.description;
+    db.prepare("UPDATE areas SET name = ?, owner_id = ?, description = ? WHERE id = ?").run(
+      name,
+      ownerId,
+      description,
+      id,
+    );
     const after = getArea(db, id);
     const summary =
       before.ownerId !== after.ownerId
         ? `${after.name} moved from ${userName(db, before.ownerId)} to ${userName(db, after.ownerId)}`
-        : `Renamed ${before.name} to ${after.name}`;
+        : before.name !== after.name
+          ? `Renamed ${before.name} to ${after.name}`
+          : `Changed what ${after.name} covers`;
     recordChange(
       db,
       actor,
@@ -828,6 +837,8 @@ export interface HistoryFilter {
   /** Words to find in the summary, ignoring case. */
   search?: string;
   order?: "newest" | "oldest";
+  /** Only changes to this one thing, such as one chore on its details page. */
+  thing?: { entity: string; id: number };
 }
 
 /** `%`, `_` and `\` match literally in a LIKE pattern built from this. */
@@ -863,6 +874,10 @@ export function listHistory(
   if (filter.since !== undefined) {
     where.push("h.at >= ?");
     params.push(filter.since.toISOString());
+  }
+  if (filter.thing !== undefined) {
+    where.push("h.entity = ? AND h.entity_id = ?");
+    params.push(filter.thing.entity, filter.thing.id);
   }
   const search = filter.search?.trim();
   if (search) {

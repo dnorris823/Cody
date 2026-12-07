@@ -64,8 +64,17 @@ const everyDays = z.number().int().min(EVERY_DAYS_MIN).max(EVERY_DAYS_MAX).nulla
 const energy = z.enum(ENERGIES);
 const text = z.string().trim().min(1).max(200);
 
-const areaCreate = z.object({ name: text, ownerId: nullableId });
-const areaUpdate = z.object({ name: text.optional(), ownerId: nullableId.optional() });
+const description = z.string().trim().max(500);
+const areaCreate = z.object({
+  name: text,
+  ownerId: nullableId,
+  description: description.default(""),
+});
+const areaUpdate = z.object({
+  name: text.optional(),
+  ownerId: nullableId.optional(),
+  description: description.optional(),
+});
 const choreCreate = z.object({
   title: text,
   areaId: nullableId,
@@ -125,6 +134,9 @@ const historyQuery = z.object({
   order: z.enum(["newest", "oldest"]).optional(),
   q: z.string().trim().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(HISTORY_MAX).optional(),
+  // One chore or one area, for its details page. Both or neither.
+  entity: z.enum(["chore", "area"]).optional(),
+  entityId: z.coerce.number().int().positive().optional(),
 });
 const tellCody = z.object({ text: z.string().trim().min(1).max(4000) });
 const tellCodyConfirm = z
@@ -137,7 +149,11 @@ const tellCodyConfirm = z
       .default([]),
   })
   .refine((b) => b.areas.length + b.chores.length > 0, "Nothing to add.");
-const breakDown = z.object({ detail: z.enum(STEP_DETAILS) });
+const breakDown = z.object({
+  detail: z.enum(STEP_DETAILS),
+  // What the person wants Cody to know, such as "I only have 10 minutes".
+  hint: z.string().trim().max(500).optional(),
+});
 const stepsSave = z.object({
   steps: z.array(z.string().trim().max(MAX_STEP_LENGTH)).max(MAX_STEPS),
   /** The person is accepting steps Cody proposed, so history records them as Cody's. */
@@ -247,6 +263,9 @@ export function createApp(
         : {}),
       ...(q.q !== undefined ? { search: q.q } : {}),
       ...(q.order !== undefined ? { order: q.order } : {}),
+      ...(q.entity !== undefined && q.entityId !== undefined
+        ? { thing: { entity: q.entity, id: q.entityId } }
+        : {}),
     };
     return c.json(repo.listHistory(db, q.limit ?? 200, c.var.user.id, filter));
   });
@@ -307,9 +326,10 @@ export function createApp(
   });
   // Break it down (issue 90). Proposing saves nothing. Only the person's save writes.
   app.post("/chores/:id/breakdown", async (c) => {
-    const { detail } = breakDown.parse(await c.req.json());
+    const { detail, hint } = breakDown.parse(await c.req.json());
     const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
-    const steps = await proposeSteps(deps, c.var.user, id.parse(c.req.param("id")), detail);
+    const choreId = id.parse(c.req.param("id"));
+    const steps = await proposeSteps(deps, c.var.user, choreId, detail, hint ?? "");
     return c.json({ steps });
   });
   app.put("/chores/:id/steps", async (c) => {

@@ -118,7 +118,12 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
       }
       case "area:update": {
         const before = parse<Area>(row.before);
-        updateArea(db, actor, id, { name: before.name, ownerId: before.ownerId });
+        updateArea(db, actor, id, {
+          name: before.name,
+          ownerId: before.ownerId,
+          // Entries from before descriptions existed have none to restore.
+          ...(before.description !== undefined ? { description: before.description } : {}),
+        });
         break;
       }
       case "note:create":

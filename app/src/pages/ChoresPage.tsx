@@ -1,21 +1,15 @@
-import { type FormEvent, useEffect, useState } from "react";
-import { useLocation, useSearchParams } from "react-router";
-import {
-  type Area,
-  type AreaWithHealth,
-  type Chore,
-  ENERGIES,
-  type Energy,
-} from "../../shared/types.ts";
-import { ChoreRow, ENERGY_LABEL } from "../components/ChoreRow.tsx";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
+import type { AreaWithHealth, Chore } from "../../shared/types.ts";
+import { AddArea, AddChore, OwnerPicker } from "../components/ChoreForms.tsx";
+import { ChoreRow } from "../components/ChoreRow.tsx";
 import { HealthMeter } from "../components/HealthMeter.tsx";
-import { HowOftenSelect, type HowOftenValue } from "../components/HowOften.tsx";
+import { Icon } from "../components/Icon.tsx";
 import { JoinCard } from "../components/JoinCard.tsx";
-import { PersonPicker } from "../components/PersonPicker.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { TellCody } from "../components/TellCody.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
-import { api, notifyChanged, send } from "../lib/api.ts";
+import { api } from "../lib/api.ts";
 import {
   AREA_SORT_LABEL,
   type AreaSort,
@@ -388,7 +382,7 @@ function AreasTab({
   );
 }
 
-/** One area: who owns it, how many chores it has, and how fresh it is. */
+/** One area: who owns it, how many chores it has, and how fresh it is. The name opens its page. */
 function AreaRow({
   area,
   count,
@@ -402,7 +396,10 @@ function AreaRow({
     <li className="area-row">
       <div className="area-row-head">
         <div className="area-row-name">
-          <strong>{area.name}</strong>
+          <Link to={`/chores/areas/${area.id}`} className="row-link">
+            <strong>{area.name}</strong>
+            <Icon name="forward" size={16} />
+          </Link>
           {count > 0 ? (
             <button
               type="button"
@@ -418,6 +415,7 @@ function AreaRow({
         </div>
         <OwnerPicker area={area} />
       </div>
+      {area.description && <span className="muted small area-row-about">{area.description}</span>}
       <HealthMeter area={area} compact />
     </li>
   );
@@ -436,223 +434,4 @@ function parseOwner(value: string): OwnerFilter {
 function parseArea(value: string): AreaFilter {
   if (value === "all" || value === "none") return value;
   return Number(value);
-}
-
-function OwnerPicker({ area }: { area: Area }) {
-  const { users, userById } = useSession();
-  const [error, setError] = useState<string | null>(null);
-
-  async function change(ownerId: number | null) {
-    setError(null);
-    try {
-      await send("PATCH", `/areas/${area.id}`, { ownerId });
-      notifyChanged();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  }
-
-  return (
-    <span className="owner">
-      <span className="muted small">Owner</span>
-      <PersonPicker
-        id={`owner-${area.id}`}
-        label={`Owner of ${area.name}`}
-        shown={userById(area.ownerId)}
-        value={area.ownerId}
-        users={users}
-        emptyLabel="No owner"
-        onChange={change}
-      />
-      {error && <span className="error small">{error}</span>}
-    </span>
-  );
-}
-
-function useSubmit() {
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function submit(action: () => Promise<unknown>): Promise<boolean> {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      notifyChanged();
-      return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-  return { error, busy, submit };
-}
-
-function AddChore({ areas, onAdded }: { areas: Area[]; onAdded: () => void }) {
-  const { users } = useSession();
-  const [title, setTitle] = useState("");
-  const [areaId, setAreaId] = useState("");
-  const [assigneeId, setAssigneeId] = useState("");
-  const [howOften, setHowOften] = useState<HowOftenValue>({ cadence: "daily", everyDays: null });
-  const [flexible, setFlexible] = useState(false);
-  const [minimum, setMinimum] = useState(false);
-  const [energy, setEnergy] = useState<Energy>("medium");
-  const [firstStep, setFirstStep] = useState("");
-  const { error, busy, submit } = useSubmit();
-
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    const ok = await submit(() =>
-      send("POST", "/chores", {
-        title,
-        areaId: areaId === "" ? null : Number(areaId),
-        assigneeId: assigneeId === "" ? null : Number(assigneeId),
-        ...howOften,
-        flexible: howOften.cadence !== "once" && flexible,
-        minimum,
-        energy,
-        firstStep: firstStep.trim() || null,
-      }),
-    );
-    if (ok) onAdded();
-  }
-
-  return (
-    <form className="form" onSubmit={onSubmit}>
-      <label>
-        What
-        <input
-          id="chore-title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Wipe the counters"
-          required
-          maxLength={200}
-        />
-      </label>
-      <label>
-        First step (optional)
-        <input
-          id="chore-first-step"
-          value={firstStep}
-          onChange={(e) => setFirstStep(e.target.value)}
-          placeholder="Open the dishwasher"
-          maxLength={100}
-        />
-      </label>
-      <div className="row">
-        <label>
-          Area
-          <select id="chore-area" value={areaId} onChange={(e) => setAreaId(e.target.value)}>
-            <option value="">No area</option>
-            {areas.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label htmlFor="chore-cadence">
-          How often
-          <HowOftenSelect id="chore-cadence" value={howOften} onChange={setHowOften} />
-        </label>
-        <label>
-          Who
-          <select id="chore-who" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-            <option value="">Area owner</option>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Energy
-          <select
-            id="chore-energy"
-            value={energy}
-            onChange={(e) => setEnergy(e.target.value as Energy)}
-          >
-            {ENERGIES.map((level) => (
-              <option key={level} value={level}>
-                {ENERGY_LABEL[level]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <label className="inline">
-        <input
-          id="chore-minimum"
-          type="checkbox"
-          checked={minimum}
-          onChange={(e) => setMinimum(e.target.checked)}
-        />
-        Part of the minimum evening
-      </label>
-      {howOften.cadence !== "once" && (
-        <label className="inline">
-          <input
-            id="chore-flexible"
-            type="checkbox"
-            checked={flexible}
-            onChange={(e) => setFlexible(e.target.checked)}
-          />
-          Flexible: fine a little late, never overdue
-        </label>
-      )}
-      <ErrorNote error={error} />
-      <button type="submit" className="primary" disabled={busy}>
-        Add chore
-      </button>
-    </form>
-  );
-}
-
-function AddArea({ onAdded }: { onAdded: () => void }) {
-  const { users, me } = useSession();
-  const [name, setName] = useState("");
-  const [ownerId, setOwnerId] = useState(String(me.id));
-  const { error, busy, submit } = useSubmit();
-
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    const ok = await submit(() =>
-      send("POST", "/areas", { name, ownerId: ownerId === "" ? null : Number(ownerId) }),
-    );
-    if (ok) onAdded();
-  }
-
-  return (
-    <form className="form" onSubmit={onSubmit}>
-      <label>
-        Name
-        <input
-          id="area-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Bathroom"
-          required
-          maxLength={200}
-        />
-      </label>
-      <label>
-        Owner
-        <select id="area-owner" value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
-          <option value="">No owner</option>
-          {users.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <ErrorNote error={error} />
-      <button type="submit" className="primary" disabled={busy}>
-        Add area
-      </button>
-    </form>
-  );
 }
