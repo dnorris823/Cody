@@ -18,6 +18,7 @@ import { api, notifyChanged, send } from "../lib/api.ts";
 import { lowBatteryChores, useLowBattery } from "../lib/lowBattery.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
+import { JustOneLink } from "./JustOnePage.tsx";
 
 type Filter = "mine" | "everyone";
 
@@ -53,6 +54,7 @@ export function ChoresPage() {
       intro="Each area has an owner. Its chores go to the owner unless you pin one to someone else."
       actions={
         <div className="chores-actions">
+          <JustOneLink />
           <button
             type="button"
             className={`pill${lowBattery.on ? " on" : ""}`}

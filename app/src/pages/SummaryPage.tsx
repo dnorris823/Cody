@@ -7,6 +7,7 @@ import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
+import { JustOneLink } from "./JustOnePage.tsx";
 
 function greeting(hour: number): string {
   if (hour < 12) return "Good morning";
@@ -48,6 +49,7 @@ export function SummaryPage() {
               <ChoreRow key={chore.id} chore={chore} compact />
             ))}
           </ul>
+          {data && data.dueForMe.length > 0 && <JustOneLink />}
         </Card>
 
         <Card title="Done this week">
