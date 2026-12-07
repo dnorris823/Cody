@@ -11,7 +11,7 @@ import type { Config } from "../server/config.ts";
 import { type Db, openDb } from "../server/db.ts";
 import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
-import type { Area, Chore, ChoreProposal, User } from "../shared/types.ts";
+import type { Area, Chore, ChoreProposal, TellCodyProposals, User } from "../shared/types.ts";
 import { testConfig } from "./helpers.ts";
 
 const TZ = "America/Los_Angeles";
@@ -108,7 +108,7 @@ describe("proposeChores", () => {
         duplicate_of: null,
       },
     ]);
-    const proposals = await proposeChores(deps(fakeQuery(answer)), alex, PARAGRAPH);
+    const { chores: proposals } = await proposeChores(deps(fakeQuery(answer)), alex, PARAGRAPH);
     expect(proposals).toEqual<ChoreProposal[]>([
       {
         title: "Empty the dishwasher",
@@ -116,6 +116,7 @@ describe("proposeChores", () => {
         assigneeId: null,
         cadence: "daily",
         duplicateOf: null,
+        newArea: null,
       },
       {
         title: "Clean the oven",
@@ -123,6 +124,7 @@ describe("proposeChores", () => {
         assigneeId: null,
         cadence: "once",
         duplicateOf: null,
+        newArea: null,
       },
       {
         title: "Mow the lawn",
@@ -130,6 +132,7 @@ describe("proposeChores", () => {
         assigneeId: sam.id,
         cadence: "weekly",
         duplicateOf: null,
+        newArea: null,
       },
     ]);
   });
@@ -148,7 +151,11 @@ describe("proposeChores", () => {
       { title: "take out the BINS!", cadence: "weekly", duplicate_of: null },
       { title: "Clean the oven", cadence: "once", duplicate_of: null },
     ]);
-    const proposals = await proposeChores(deps(fakeQuery(answer)), alex, "bins, bins, oven");
+    const { chores: proposals } = await proposeChores(
+      deps(fakeQuery(answer)),
+      alex,
+      "bins, bins, oven",
+    );
     expect(proposals.map((p) => p.duplicateOf)).toEqual([
       { id: bins.id, title: "Take out the bins" },
       { id: bins.id, title: "Take out the bins" },
@@ -161,7 +168,7 @@ describe("proposeChores", () => {
       { title: "Clean the oven", area_id: 99, assignee_id: 99, cadence: "once", duplicate_of: 99 },
       { title: "clean the oven", cadence: "once" },
     ]);
-    const proposals = await proposeChores(deps(fakeQuery(answer)), alex, "oven");
+    const { chores: proposals } = await proposeChores(deps(fakeQuery(answer)), alex, "oven");
     expect(proposals).toEqual([
       {
         title: "Clean the oven",
@@ -169,13 +176,14 @@ describe("proposeChores", () => {
         assigneeId: null,
         cadence: "once",
         duplicateOf: null,
+        newArea: null,
       },
     ]);
   });
 
   it("reads JSON the model wrapped in a code fence", async () => {
     const answer = `\`\`\`json\n${json([{ title: "Clean the oven", cadence: "once" }])}\n\`\`\``;
-    const proposals = await proposeChores(deps(fakeQuery(answer)), alex, "oven");
+    const { chores: proposals } = await proposeChores(deps(fakeQuery(answer)), alex, "oven");
     expect(proposals).toHaveLength(1);
   });
 
@@ -249,8 +257,9 @@ describe("the Tell Cody routes", () => {
     const call = app(fakeQuery(json([{ title: "Clean the oven", cadence: "once" }])));
     const res = await call("/chores/tell", "POST", { text: "Clean the oven" });
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { proposals: ChoreProposal[] };
-    expect(body.proposals.map((p) => p.title)).toEqual(["Clean the oven"]);
+    const body = (await res.json()) as TellCodyProposals;
+    expect(body.chores.map((p) => p.title)).toEqual(["Clean the oven"]);
+    expect(body.areas).toEqual([]);
     expect(repo.listChores(db, TZ)).toHaveLength(1);
   });
 
@@ -280,6 +289,134 @@ describe("the Tell Cody routes", () => {
     const { error } = (await res.json()) as { error: string };
     expect(error).toMatch(/Chore 2/);
     expect(error).not.toContain("4111");
+    expect(repo.listChores(db, TZ).map((c) => c.title)).toEqual(["Take out the bins"]);
+  });
+});
+
+describe("new areas from Tell Cody", () => {
+  const answerWith = (areas: unknown[], chores: unknown[]) => JSON.stringify({ areas, chores });
+
+  it("proposes a new area, and chores that go in it", async () => {
+    const answer = answerWith(
+      [{ name: "Garage", owner_id: sam.id, duplicate_of: null }],
+      [
+        { title: "Sweep the garage", new_area: "garage", cadence: "weekly" },
+        { title: "Wipe the counters", area_id: kitchen.id, cadence: "daily" },
+      ],
+    );
+    const proposals = await proposeChores(deps(fakeQuery(answer)), alex, "Add a garage area");
+    expect(proposals.areas).toEqual([{ name: "Garage", ownerId: sam.id, duplicateOf: null }]);
+    expect(proposals.chores.map((c) => [c.title, c.areaId, c.newArea])).toEqual([
+      ["Sweep the garage", null, "Garage"],
+      ["Wipe the counters", kitchen.id, null],
+    ]);
+  });
+
+  it("flags an area that already exists, and files its chores there", async () => {
+    const answer = answerWith(
+      [{ name: "the kitchen", owner_id: 99 }],
+      [{ title: "Descale the kettle", new_area: "Kitchen", cadence: "once" }],
+    );
+    const proposals = await proposeChores(deps(fakeQuery(answer)), alex, "kitchen");
+    expect(proposals.areas).toEqual([
+      { name: "the kitchen", ownerId: null, duplicateOf: { id: kitchen.id, name: "Kitchen" } },
+    ]);
+    expect(proposals.chores[0]).toMatchObject({ areaId: kitchen.id, newArea: null });
+  });
+
+  it("drops a new_area that names no proposed or existing area", async () => {
+    const answer = answerWith(
+      [],
+      [{ title: "Fix the shed door", new_area: "Shed", cadence: "once" }],
+    );
+    const proposals = await proposeChores(deps(fakeQuery(answer)), alex, "shed");
+    expect(proposals.chores[0]).toMatchObject({ areaId: null, newArea: null });
+  });
+
+  it("reads an answer with no areas key", async () => {
+    const proposals = await proposeChores(
+      deps(fakeQuery(json([{ title: "Clean the oven", cadence: "once" }]))),
+      alex,
+      "oven",
+    );
+    expect(proposals.areas).toEqual([]);
+  });
+});
+
+describe("confirming new areas", () => {
+  function confirm(body: unknown) {
+    const a = createApp(db, config, memoryNotifier(), calendar, fakeQuery(json([])));
+    return a.request("/api/chores/tell/confirm", {
+      method: "POST",
+      headers: { "tailscale-user-login": "alex@example.com", "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
+
+  it("adds the area first, then files chores into it, all as Cody", async () => {
+    const res = await confirm({
+      areas: [{ name: "Garage", ownerId: sam.id }],
+      chores: [
+        {
+          title: "Sweep the garage",
+          areaId: null,
+          assigneeId: null,
+          cadence: "weekly",
+          newArea: "Garage",
+        },
+      ],
+    });
+    expect(res.status).toBe(201);
+    const garage = repo.listAreas(db).find((a) => a.name === "Garage");
+    expect(garage).toMatchObject({ ownerId: sam.id });
+    const sweep = repo.listChores(db, TZ).find((c) => c.title === "Sweep the garage");
+    expect(sweep).toMatchObject({ areaId: garage?.id, effectiveAssigneeId: sam.id });
+    const [latest, before] = repo.listHistory(db, 2);
+    expect(before).toMatchObject({ via: "cody", entity: "area" });
+    expect(latest).toMatchObject({ via: "cody", entity: "chore" });
+  });
+
+  it("adds just an area", async () => {
+    const res = await confirm({ areas: [{ name: "Garage", ownerId: null }] });
+    expect(res.status).toBe(201);
+    expect(repo.listAreas(db).map((a) => a.name)).toContain("Garage");
+  });
+
+  it("reuses an area that already exists by that name", async () => {
+    await confirm({ areas: [{ name: "kitchen", ownerId: null }] });
+    expect(repo.listAreas(db).map((a) => a.name)).toEqual(["Kitchen"]);
+  });
+
+  it("files a chore with no area when its new area wasn't confirmed", async () => {
+    await confirm({
+      chores: [
+        {
+          title: "Sweep the garage",
+          areaId: null,
+          assigneeId: null,
+          cadence: "weekly",
+          newArea: "Garage",
+        },
+      ],
+    });
+    const sweep = repo.listChores(db, TZ).find((c) => c.title === "Sweep the garage");
+    expect(sweep?.areaId).toBeNull();
+  });
+
+  it("refuses an empty confirm", async () => {
+    expect((await confirm({ areas: [], chores: [] })).status).toBe(400);
+  });
+
+  it("blocks an area name with a credential in it, and saves none of the batch", async () => {
+    const res = await confirm({
+      areas: [{ name: "Card 4111 1111 1111 1111", ownerId: null }],
+      chores: [{ title: "Clean the oven", areaId: null, assigneeId: null, cadence: "once" }],
+    });
+    expect(res.status).toBe(422);
+    const { error } = (await res.json()) as { error: string };
+    expect(error).toMatch(/Area 1/);
+    expect(error).not.toContain("4111");
+    expect(repo.listAreas(db).map((a) => a.name)).toEqual(["Kitchen"]);
     expect(repo.listChores(db, TZ).map((c) => c.title)).toEqual(["Take out the bins"]);
   });
 });

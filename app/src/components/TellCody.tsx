@@ -1,25 +1,53 @@
-// Tell Cody your chores, and it files them (issue 109).
+// Tell Cody your chores and areas, and it files them (issue 109).
 //
-// The person types one line or a paragraph. Cody proposes chores, and the
-// person fixes anything wrong before confirming. Nothing saves before that.
-// Cody flags anything that looks like an existing chore and never adds it.
+// The person types one line or a paragraph. Cody proposes new areas and
+// chores, and the person fixes anything wrong before confirming. Nothing saves
+// before that. Cody flags anything that looks like an existing chore or area
+// and never adds it. A chore can go in an area proposed in the same batch.
 
 import { type FormEvent, useState } from "react";
-import type { Area, Cadence, ChoreProposal } from "../../shared/types.ts";
+import type {
+  Area,
+  AreaProposal,
+  Cadence,
+  ChoreProposal,
+  TellCodyProposals,
+} from "../../shared/types.ts";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { ErrorNote } from "./ui.tsx";
 
-type Row = ChoreProposal & { key: number; keep: boolean };
+type AreaRow = AreaProposal & { key: number; keep: boolean };
+/** `newAreaKey` points at an area row, for a chore in an area added in this batch. */
+type ChoreRow = Omit<ChoreProposal, "newArea"> & {
+  key: number;
+  keep: boolean;
+  newAreaKey: number | null;
+};
+
+const NEW = "new:";
+
+function plural(n: number, one: string, many: string): string {
+  return n === 1 ? `1 ${one}` : `${n} ${many}`;
+}
+
+/** "1 area and 3 chores", "2 chores", or "1 area". */
+export function countText(areas: number, chores: number): string {
+  const parts = [];
+  if (areas > 0) parts.push(plural(areas, "area", "areas"));
+  if (chores > 0 || areas === 0) parts.push(plural(chores, "chore", "chores"));
+  return parts.join(" and ");
+}
 
 export function TellCody({ areas }: { areas: Area[] }) {
   const { data: state } = useLoad(() => api<{ enabled: boolean }>("/chores/tell"));
   const [text, setText] = useState("");
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [areaRows, setAreaRows] = useState<AreaRow[]>([]);
+  const [rows, setRows] = useState<ChoreRow[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [added, setAdded] = useState<number | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
   const off = state?.enabled === false;
 
   async function run(action: () => Promise<void>) {
@@ -38,54 +66,108 @@ export function TellCody({ areas }: { areas: Area[] }) {
   function propose(event: FormEvent) {
     event.preventDefault();
     return run(async () => {
-      const { proposals } = await send<{ proposals: ChoreProposal[] }>("POST", "/chores/tell", {
-        text,
-      });
-      setRows(proposals.map((p, key) => ({ ...p, key, keep: p.duplicateOf === null })));
+      const proposals = await send<TellCodyProposals>("POST", "/chores/tell", { text });
+      const newAreas = proposals.areas.map((a, key) => ({
+        ...a,
+        key,
+        keep: a.duplicateOf === null,
+      }));
+      setAreaRows(newAreas);
+      setRows(
+        proposals.chores.map(({ newArea, ...p }, key) => ({
+          ...p,
+          key,
+          keep: p.duplicateOf === null,
+          newAreaKey: newAreas.find((a) => a.name === newArea)?.key ?? null,
+        })),
+      );
     });
   }
 
+  const keptAreas = areaRows.filter((a) => a.keep && a.duplicateOf === null);
   const chosen = (rows ?? []).filter((r) => r.keep && r.duplicateOf === null);
+  /** The new area a chore goes in, if that area is still being added. */
+  const newAreaOf = (row: ChoreRow) => keptAreas.find((a) => a.key === row.newAreaKey);
 
   function confirm(event: FormEvent) {
     event.preventDefault();
     return run(async () => {
       await send("POST", "/chores/tell/confirm", {
-        chores: chosen.map(({ title, areaId, assigneeId, cadence }) => ({
-          title,
-          areaId,
-          assigneeId,
-          cadence,
-        })),
+        areas: keptAreas.map(({ name, ownerId }) => ({ name, ownerId })),
+        chores: chosen.map((row) => {
+          const newArea = newAreaOf(row);
+          return {
+            title: row.title,
+            areaId: newArea ? null : row.areaId,
+            newArea: newArea?.name ?? null,
+            assigneeId: row.assigneeId,
+            cadence: row.cadence,
+          };
+        }),
       });
       notifyChanged();
-      setAdded(chosen.length);
+      setAdded(`Added ${countText(keptAreas.length, chosen.length)}.`);
       setRows(null);
+      setAreaRows([]);
       setText("");
     });
   }
 
-  const change = (key: number, patch: Partial<Row>) =>
+  const changeChore = (key: number, patch: Partial<ChoreRow>) =>
     setRows((current) => (current ?? []).map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const changeArea = (key: number, patch: Partial<AreaRow>) =>
+    setAreaRows((current) => current.map((a) => (a.key === key ? { ...a, ...patch } : a)));
 
   if (rows) {
+    const nothing = rows.length === 0 && areaRows.length === 0;
     return (
       <form className="form" onSubmit={confirm}>
-        {rows.length === 0 ? (
-          <p className="muted">Cody didn't find any chores in that.</p>
-        ) : (
-          <ul className="rows">
-            {rows.map((row) => (
-              <ProposalRow key={row.key} row={row} areas={areas} change={change} />
-            ))}
-          </ul>
+        {nothing && <p className="muted">Cody didn't find any chores or areas in that.</p>}
+        {areaRows.length > 0 && (
+          <>
+            <h3 className="sheet-subhead">New areas</h3>
+            <ul className="rows">
+              {areaRows.map((row) => (
+                <AreaProposalRow key={row.key} row={row} change={changeArea} />
+              ))}
+            </ul>
+          </>
+        )}
+        {rows.length > 0 && (
+          <>
+            {areaRows.length > 0 && <h3 className="sheet-subhead">Chores</h3>}
+            <ul className="rows">
+              {rows.map((row) => (
+                <ProposalRow
+                  key={row.key}
+                  row={row}
+                  areas={areas}
+                  newAreas={keptAreas}
+                  inNewArea={newAreaOf(row) !== undefined}
+                  change={changeChore}
+                />
+              ))}
+            </ul>
+          </>
         )}
         <ErrorNote error={error} />
         <div className="button-row">
-          <button type="submit" className="primary" disabled={busy || chosen.length === 0}>
-            {chosen.length === 1 ? "Add 1 chore" : `Add ${chosen.length} chores`}
+          <button
+            type="submit"
+            className="primary"
+            disabled={busy || keptAreas.length + chosen.length === 0}
+          >
+            Add {countText(keptAreas.length, chosen.length)}
           </button>
-          <button type="button" className="ghost" disabled={busy} onClick={() => setRows(null)}>
+          <button
+            type="button"
+            className="ghost"
+            disabled={busy}
+            onClick={() => {
+              setRows(null);
+              setAreaRows([]);
+            }}
+          >
             Back
           </button>
         </div>
@@ -102,7 +184,7 @@ export function TellCody({ areas }: { areas: Area[] }) {
         </p>
       )}
       <label>
-        <span className="sr-only">Chores to add</span>
+        <span className="sr-only">Chores or areas to add</span>
         <textarea
           id="tell-cody"
           className="tell-cody-text"
@@ -112,13 +194,13 @@ export function TellCody({ areas }: { areas: Area[] }) {
           maxLength={4000}
           required
           disabled={off}
-          placeholder="The oven needs cleaning, and Sam should mow the lawn every week."
+          placeholder="We need a garage area. Sweep it every week, and someone should clean the oven."
         />
       </label>
       <ErrorNote error={error} />
       {added !== null && (
         <p className="muted" role="status">
-          {added === 1 ? "Added 1 chore." : `Added ${added} chores.`}
+          {added}
         </p>
       )}
       <div className="button-row">
@@ -130,14 +212,93 @@ export function TellCody({ areas }: { areas: Area[] }) {
   );
 }
 
+function AreaProposalRow({
+  row,
+  change,
+}: {
+  row: AreaRow;
+  change: (key: number, patch: Partial<AreaRow>) => void;
+}) {
+  const { users } = useSession();
+  const id = `area-proposal-${row.key}`;
+
+  if (row.duplicateOf) {
+    return (
+      <li className="chore proposal">
+        <input
+          type="checkbox"
+          className="proposal-keep"
+          checked={false}
+          disabled
+          aria-label={`Add ${row.name}`}
+        />
+        <div className="chore-main">
+          <span className="chore-title">{row.name}</span>
+          <span className="muted small">
+            "{row.duplicateOf.name}" is already an area, so Cody won't add it.
+          </span>
+        </div>
+      </li>
+    );
+  }
+
+  return (
+    <li className="chore proposal">
+      <input
+        id={`${id}-keep`}
+        type="checkbox"
+        className="proposal-keep"
+        checked={row.keep}
+        onChange={(e) => change(row.key, { keep: e.target.checked })}
+        aria-label={`Add ${row.name}`}
+      />
+      <div className="chore-main">
+        <label>
+          <span className="sr-only">Area name</span>
+          <input
+            id={`${id}-name`}
+            value={row.name}
+            onChange={(e) => change(row.key, { name: e.target.value })}
+            required={row.keep}
+            maxLength={200}
+          />
+        </label>
+        <div className="row">
+          <label>
+            Owner
+            <select
+              id={`${id}-owner`}
+              value={row.ownerId ?? ""}
+              onChange={(e) =>
+                change(row.key, { ownerId: e.target.value === "" ? null : Number(e.target.value) })
+              }
+            >
+              <option value="">No owner</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 function ProposalRow({
   row,
   areas,
+  newAreas,
+  inNewArea,
   change,
 }: {
-  row: Row;
+  row: ChoreRow;
   areas: Area[];
-  change: (key: number, patch: Partial<Row>) => void;
+  newAreas: AreaRow[];
+  inNewArea: boolean;
+  change: (key: number, patch: Partial<ChoreRow>) => void;
 }) {
   const { users } = useSession();
   const id = `proposal-${row.key}`;
@@ -160,6 +321,17 @@ function ProposalRow({
         </div>
       </li>
     );
+  }
+
+  // A chore whose new area was unticked shows, and saves, with no area.
+  const areaValue = inNewArea ? `${NEW}${row.newAreaKey}` : String(row.areaId ?? "");
+
+  function pickArea(value: string) {
+    if (value.startsWith(NEW)) {
+      change(row.key, { areaId: null, newAreaKey: Number(value.slice(NEW.length)) });
+    } else {
+      change(row.key, { areaId: value === "" ? null : Number(value), newAreaKey: null });
+    }
   }
 
   return (
@@ -186,14 +358,13 @@ function ProposalRow({
         <div className="row">
           <label>
             Area
-            <select
-              id={`${id}-area`}
-              value={row.areaId ?? ""}
-              onChange={(e) =>
-                change(row.key, { areaId: e.target.value === "" ? null : Number(e.target.value) })
-              }
-            >
+            <select id={`${id}-area`} value={areaValue} onChange={(e) => pickArea(e.target.value)}>
               <option value="">No area</option>
+              {newAreas.map((a) => (
+                <option key={`new-${a.key}`} value={`${NEW}${a.key}`}>
+                  {a.name} (new)
+                </option>
+              ))}
               {areas.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}

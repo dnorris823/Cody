@@ -17,7 +17,16 @@ import { TellCody } from "../components/TellCody.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import {
+  AREA_SORT_LABEL,
+  type AreaSort,
+  DEFAULT_AREA_VIEW,
+  type OwnerFilter,
+  useAreaView,
+  viewAreas,
+} from "../lib/areaList.ts";
+import {
   type AreaFilter,
+  type ChoreView,
   DEFAULT_VIEW,
   SHOW_LABEL,
   type ShowFilter,
@@ -32,16 +41,22 @@ import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { JustOneLink } from "./JustOnePage.tsx";
 
-type Open = "tell" | "add" | "areas" | null;
+type Tab = "chores" | "areas";
+type Open = "tell" | "add-chore" | "add-area" | null;
 
+const INTRO: Record<Tab, string> = {
+  chores: "Each area has an owner. Its chores go to the owner unless you pin one to someone else.",
+  areas: "The rooms and parts of the house. Each one's chores go to its owner.",
+};
+
+/** The Chores page: a tab for chores and a tab for areas. `?tab=areas` opens the second. */
 export function ChoresPage() {
-  const { me, users } = useSession();
-  const [view, setView] = useChoreView();
-  const [open, setOpen] = useState<Open>(null);
-  // Set by the push someone else's start sends: /chores?join=<session>.
   const [params, setParams] = useSearchParams();
+  const tab: Tab = params.get("tab") === "areas" ? "areas" : "chores";
+  // Set by the push someone else's start sends: /chores?join=<session>.
   const joinId = Number(params.get("join")) || null;
-  const lowBattery = useLowBattery();
+  const [choreView, setChoreView] = useChoreView();
+  const [open, setOpen] = useState<Open>(null);
   const { data, error } = useLoad(async () => {
     const [areas, chores] = await Promise.all([
       api<AreaWithHealth[]>("/areas"),
@@ -60,10 +75,121 @@ export function ChoresPage() {
     }
   }, [loaded, hash]);
 
+  function withParams(change: (q: URLSearchParams) => void) {
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      change(next);
+      return next;
+    });
+  }
+  const goTo = (next: Tab) =>
+    withParams((q) => (next === "areas" ? q.set("tab", "areas") : q.delete("tab")));
+
+  /** From the Areas tab: show every chore in one area. */
+  function showAreaChores(areaId: number) {
+    setChoreView({ who: "everyone", area: areaId, show: "all" });
+    goTo("chores");
+  }
+
   const areas = data?.areas ?? [];
+  const chores = data?.chores ?? [];
+  const close = () => setOpen(null);
+
+  return (
+    <Page
+      title="Chores"
+      intro={INTRO[tab]}
+      actions={
+        <div className="chores-actions">
+          {tab === "chores" && <JustOneLink />}
+          <button type="button" className="secondary" onClick={() => setOpen("tell")}>
+            Tell Cody
+          </button>
+          {tab === "chores" ? (
+            <button type="button" className="secondary" onClick={() => setOpen("add-chore")}>
+              Add a chore
+            </button>
+          ) : (
+            <button type="button" className="secondary" onClick={() => setOpen("add-area")}>
+              Add an area
+            </button>
+          )}
+        </div>
+      }
+    >
+      <div className="segmented page-tabs" role="tablist" aria-label="Chores or areas">
+        {(["chores", "areas"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="tab"
+            id={`tab-${t}`}
+            aria-selected={tab === t}
+            aria-controls="tab-panel"
+            onClick={() => goTo(t)}
+          >
+            {t === "chores" ? "Chores" : "Areas"}
+          </button>
+        ))}
+      </div>
+      <ErrorNote error={error} />
+      {joinId !== null && data && (
+        <JoinCard
+          sessionId={joinId}
+          chores={data.chores}
+          onClose={() => withParams((q) => q.delete("join"))}
+        />
+      )}
+      <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+        {tab === "chores" ? (
+          <ChoresTab
+            areas={areas}
+            chores={chores}
+            loaded={loaded}
+            view={choreView}
+            setView={setChoreView}
+          />
+        ) : (
+          <AreasTab areas={areas} chores={chores} loaded={loaded} onShowChores={showAreaChores} />
+        )}
+      </div>
+
+      {open === "tell" && (
+        <Sheet title="Tell Cody" onClose={close}>
+          <TellCody areas={areas} />
+        </Sheet>
+      )}
+      {open === "add-chore" && (
+        <Sheet title="Add a chore" onClose={close}>
+          <AddChore areas={areas} onAdded={close} />
+        </Sheet>
+      )}
+      {open === "add-area" && (
+        <Sheet title="Add an area" onClose={close}>
+          <AddArea onAdded={close} />
+        </Sheet>
+      )}
+    </Page>
+  );
+}
+
+function ChoresTab({
+  areas,
+  chores,
+  loaded,
+  view,
+  setView,
+}: {
+  areas: AreaWithHealth[];
+  chores: Chore[];
+  loaded: boolean;
+  view: ChoreView;
+  setView: (patch: Partial<ChoreView>) => void;
+}) {
+  const { me, users } = useSession();
+  const lowBattery = useLowBattery();
   const areaName = (id: number | null) => areas.find((a) => a.id === id)?.name;
-  const all = data?.chores ?? [];
-  const shown = viewChores(lowBatteryChores(all, lowBattery.on), view, me.id, areaName);
+  const shown = viewChores(lowBatteryChores(chores, lowBattery.on), view, me.id, areaName);
   const filtered =
     lowBattery.on ||
     view.who !== DEFAULT_VIEW.who ||
@@ -76,147 +202,221 @@ export function ChoresPage() {
   }
 
   return (
-    <Page
-      title="Chores"
-      intro="Each area has an owner. Its chores go to the owner unless you pin one to someone else."
-      actions={
-        <div className="chores-actions">
-          <JustOneLink />
-          <button type="button" className="secondary" onClick={() => setOpen("tell")}>
-            Tell Cody
-          </button>
-          <button type="button" className="secondary" onClick={() => setOpen("add")}>
-            Add a chore
-          </button>
-          <button type="button" className="secondary" onClick={() => setOpen("areas")}>
-            Areas
-          </button>
-        </div>
-      }
-    >
-      <ErrorNote error={error} />
-      {joinId !== null && data && (
-        <JoinCard
-          sessionId={joinId}
-          chores={data.chores}
-          onClose={() => setParams({}, { replace: true })}
-        />
-      )}
-      <Card>
-        <div className="chore-toolbar">
-          <label>
-            Who
-            <select
-              id="chores-who"
-              value={String(view.who)}
-              onChange={(e) => setView({ who: parseWho(e.target.value) })}
-            >
-              <option value="everyone">Everyone</option>
-              <option value="mine">Mine</option>
-              {users
-                .filter((u) => u.id !== me.id)
-                .map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              <option value="nobody">Nobody</option>
-            </select>
-          </label>
-          <label>
-            Area
-            <select
-              id="chores-area"
-              value={String(view.area)}
-              onChange={(e) => setView({ area: parseArea(e.target.value) })}
-            >
-              <option value="all">All areas</option>
-              {areas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-              <option value="none">No area</option>
-            </select>
-          </label>
-          <label>
-            Show
-            <select
-              id="chores-show"
-              value={view.show}
-              onChange={(e) => setView({ show: e.target.value as ShowFilter })}
-            >
-              {(Object.keys(SHOW_LABEL) as ShowFilter[]).map((key) => (
-                <option key={key} value={key}>
-                  {SHOW_LABEL[key]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Sort
-            <select
-              id="chores-sort"
-              value={view.sort}
-              onChange={(e) => setView({ sort: e.target.value as SortOrder })}
-            >
-              {(Object.keys(SORT_LABEL) as SortOrder[]).map((key) => (
-                <option key={key} value={key}>
-                  {SORT_LABEL[key]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            className={`pill${lowBattery.on ? " on" : ""}`}
-            aria-pressed={lowBattery.on}
-            onClick={lowBattery.toggle}
-            title="Show only low-energy chores. Turns off at midnight."
+    <Card>
+      <div className="chore-toolbar">
+        <label>
+          Who
+          <select
+            id="chores-who"
+            value={String(view.who)}
+            onChange={(e) => setView({ who: parseWho(e.target.value) })}
           >
-            Low battery
-          </button>
-        </div>
-        {data && shown.length === 0 ? (
-          all.length === 0 ? (
-            <Empty>No chores yet. Add one, or tell Cody a few at once.</Empty>
-          ) : (
-            <Empty>
-              Nothing matches these filters.{" "}
-              {filtered && (
-                <button type="button" className="ghost small" onClick={showEverything}>
-                  Show everything
-                </button>
-              )}
-            </Empty>
-          )
-        ) : (
-          <ul className="rows">
-            {shown.map((chore) => (
-              <ChoreRow key={chore.id} chore={chore} areaName={areaName(chore.areaId)} />
+            <option value="everyone">Everyone</option>
+            <option value="mine">Mine</option>
+            {users
+              .filter((u) => u.id !== me.id)
+              .map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            <option value="nobody">Nobody</option>
+          </select>
+        </label>
+        <label>
+          Area
+          <select
+            id="chores-area"
+            value={String(view.area)}
+            onChange={(e) => setView({ area: parseArea(e.target.value) })}
+          >
+            <option value="all">All areas</option>
+            {areas.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
             ))}
-          </ul>
-        )}
-      </Card>
+            <option value="none">No area</option>
+          </select>
+        </label>
+        <label>
+          Show
+          <select
+            id="chores-show"
+            value={view.show}
+            onChange={(e) => setView({ show: e.target.value as ShowFilter })}
+          >
+            {(Object.keys(SHOW_LABEL) as ShowFilter[]).map((key) => (
+              <option key={key} value={key}>
+                {SHOW_LABEL[key]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Sort
+          <select
+            id="chores-sort"
+            value={view.sort}
+            onChange={(e) => setView({ sort: e.target.value as SortOrder })}
+          >
+            {(Object.keys(SORT_LABEL) as SortOrder[]).map((key) => (
+              <option key={key} value={key}>
+                {SORT_LABEL[key]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className={`pill${lowBattery.on ? " on" : ""}`}
+          aria-pressed={lowBattery.on}
+          onClick={lowBattery.toggle}
+          title="Show only low-energy chores. Turns off at midnight."
+        >
+          Low battery
+        </button>
+      </div>
+      {loaded && shown.length === 0 ? (
+        chores.length === 0 ? (
+          <Empty>No chores yet. Add one, or tell Cody a few at once.</Empty>
+        ) : (
+          <Empty>
+            Nothing matches these filters.{" "}
+            {filtered && (
+              <button type="button" className="ghost small" onClick={showEverything}>
+                Show everything
+              </button>
+            )}
+          </Empty>
+        )
+      ) : (
+        <ul className="rows">
+          {shown.map((chore) => (
+            <ChoreRow key={chore.id} chore={chore} areaName={areaName(chore.areaId)} />
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
 
-      {open === "tell" && (
-        <Sheet title="Tell Cody" onClose={() => setOpen(null)}>
-          <TellCody areas={areas} />
-        </Sheet>
+function AreasTab({
+  areas,
+  chores,
+  loaded,
+  onShowChores,
+}: {
+  areas: AreaWithHealth[];
+  chores: Chore[];
+  loaded: boolean;
+  onShowChores: (areaId: number) => void;
+}) {
+  const { me, users } = useSession();
+  const [view, setView] = useAreaView();
+  const choreCount = (areaId: number) => chores.filter((c) => c.areaId === areaId).length;
+  const shown = viewAreas(areas, view, me.id, choreCount);
+
+  return (
+    <Card>
+      <div className="chore-toolbar">
+        <label>
+          Owner
+          <select
+            id="areas-owner"
+            value={String(view.owner)}
+            onChange={(e) => setView({ owner: parseOwner(e.target.value) })}
+          >
+            <option value="everyone">Everyone</option>
+            <option value="mine">Mine</option>
+            {users
+              .filter((u) => u.id !== me.id)
+              .map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            <option value="nobody">Nobody</option>
+          </select>
+        </label>
+        <label>
+          Sort
+          <select
+            id="areas-sort"
+            value={view.sort}
+            onChange={(e) => setView({ sort: e.target.value as AreaSort })}
+          >
+            {(Object.keys(AREA_SORT_LABEL) as AreaSort[]).map((key) => (
+              <option key={key} value={key}>
+                {AREA_SORT_LABEL[key]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {loaded && shown.length === 0 ? (
+        areas.length === 0 ? (
+          <Empty>No areas yet. Add one, or tell Cody about the rooms in your house.</Empty>
+        ) : (
+          <Empty>
+            No areas match.{" "}
+            <button
+              type="button"
+              className="ghost small"
+              onClick={() => setView({ owner: DEFAULT_AREA_VIEW.owner })}
+            >
+              Show everyone's
+            </button>
+          </Empty>
+        )
+      ) : (
+        <ul className="rows area-list">
+          {shown.map((area) => (
+            <AreaRow
+              key={area.id}
+              area={area}
+              count={choreCount(area.id)}
+              onShowChores={onShowChores}
+            />
+          ))}
+        </ul>
       )}
-      {open === "add" && (
-        <Sheet title="Add a chore" onClose={() => setOpen(null)}>
-          <AddChore areas={areas} onAdded={() => setOpen(null)} />
-        </Sheet>
-      )}
-      {open === "areas" && (
-        <Sheet title="Areas" onClose={() => setOpen(null)}>
-          <AreaList areas={areas} />
-          <h3 className="sheet-subhead">Add an area</h3>
-          <AddArea />
-        </Sheet>
-      )}
-    </Page>
+    </Card>
+  );
+}
+
+/** One area: who owns it, how many chores it has, and how fresh it is. */
+function AreaRow({
+  area,
+  count,
+  onShowChores,
+}: {
+  area: AreaWithHealth;
+  count: number;
+  onShowChores: (areaId: number) => void;
+}) {
+  return (
+    <li className="area-row">
+      <div className="area-row-head">
+        <div className="area-row-name">
+          <strong>{area.name}</strong>
+          {count > 0 ? (
+            <button
+              type="button"
+              className="ghost small"
+              onClick={() => onShowChores(area.id)}
+              title={`Show the chores in ${area.name}`}
+            >
+              {count === 1 ? "1 chore" : `${count} chores`}
+            </button>
+          ) : (
+            <span className="muted small">No chores yet</span>
+          )}
+        </div>
+        <OwnerPicker area={area} />
+      </div>
+      <HealthMeter area={area} compact />
+    </li>
   );
 }
 
@@ -225,27 +425,14 @@ function parseWho(value: string): WhoFilter {
   return Number(value);
 }
 
-function parseArea(value: string): AreaFilter {
-  if (value === "all" || value === "none") return value;
+function parseOwner(value: string): OwnerFilter {
+  if (value === "everyone" || value === "mine" || value === "nobody") return value;
   return Number(value);
 }
 
-/** Each area with who owns it and how fresh it is. */
-function AreaList({ areas }: { areas: AreaWithHealth[] }) {
-  if (areas.length === 0) return <Empty>No areas yet.</Empty>;
-  return (
-    <ul className="rows area-list">
-      {areas.map((area) => (
-        <li key={area.id} className="area-row">
-          <div className="area-row-head">
-            <strong>{area.name}</strong>
-            <OwnerPicker area={area} />
-          </div>
-          <HealthMeter area={area} compact />
-        </li>
-      ))}
-    </ul>
-  );
+function parseArea(value: string): AreaFilter {
+  if (value === "all" || value === "none") return value;
+  return Number(value);
 }
 
 function OwnerPicker({ area }: { area: Area }) {
@@ -421,7 +608,7 @@ function AddChore({ areas, onAdded }: { areas: Area[]; onAdded: () => void }) {
   );
 }
 
-function AddArea() {
+function AddArea({ onAdded }: { onAdded: () => void }) {
   const { users, me } = useSession();
   const [name, setName] = useState("");
   const [ownerId, setOwnerId] = useState(String(me.id));
@@ -432,7 +619,7 @@ function AddArea() {
     const ok = await submit(() =>
       send("POST", "/areas", { name, ownerId: ownerId === "" ? null : Number(ownerId) }),
     );
-    if (ok) setName("");
+    if (ok) onAdded();
   }
 
   return (

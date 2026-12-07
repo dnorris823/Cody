@@ -752,7 +752,8 @@ button:disabled {
   font-weight: 600;
   color: var(--muted);
 }
-.segmented button[aria-pressed="true"] {
+.segmented button[aria-pressed="true"],
+.segmented button[aria-selected="true"] {
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
@@ -1913,4 +1914,14 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+/* The Chores and Areas tabs at the top of the Chores page. */
+.page-tabs {
+  margin-bottom: 14px;
+}
+.area-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
 }
