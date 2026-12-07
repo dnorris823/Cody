@@ -1,6 +1,17 @@
 // Shapes the server returns and the frontend reads.
 
-export type Cadence = "daily" | "weekly" | "once";
+/** How often a chore repeats. `every` repeats every `everyDays` days. */
+export type Cadence = "daily" | "weekly" | "every" | "once";
+
+/** The fewest and most days an `every` chore can wait between turns. */
+export const EVERY_DAYS_MIN = 2;
+export const EVERY_DAYS_MAX = 30;
+
+/**
+ * Where a repeating chore is in its interval. Soon starts at 75% of it, and
+ * due at 100%. A flexible chore shows this instead of ever being overdue.
+ */
+export type Freshness = "fresh" | "soon" | "due";
 
 /** How much a chore takes out of you. Low-energy chores still happen on a flat evening. */
 export const ENERGIES = ["low", "medium", "high"] as const;
@@ -38,30 +49,77 @@ export interface Chore {
   /** Who does it: the pinned assignee, else the area's owner. */
   effectiveAssigneeId: number | null;
   cadence: Cadence;
+  /** Days between turns, from 2 to 30, for an `every` chore. Null for the others. */
+  everyDays: number | null;
+  /**
+   * A repeating chore that is fine a little late, such as "every 3 days or
+   * so". It shows fresh, soon or due, and never shows as overdue.
+   */
+  flexible: boolean;
   /** Part of the minimum evening: what counts as done on a hard day. */
   minimum: boolean;
   /** Medium unless someone tagged it. The low-battery filter shows only low ones. */
   energy: Energy;
   /** The first physical move, such as "Open the dishwasher". Null when unset. */
   firstStep: string | null;
+  /** A checklist for a big chore, in order (issue 90). Empty for most chores. */
+  steps: ChoreStep[];
   lastDoneAt: string | null;
   lastDoneBy: number | null;
   due: boolean;
+  /** Fresh, soon or due. Null for a one-time chore. */
+  freshness: Freshness | null;
   /** When it was added. A chore never done has been due since then. */
   createdAt: string;
   /**
    * Points for doing it now. The first completion in each window pays 1,
    * plus 1 for each day overdue, up to 10. The window is the day for a daily
-   * chore, the Monday-to-Sunday week for a weekly one, and once ever for a
-   * one-time chore. 0 once it has paid in this window.
+   * chore, the Monday-to-Sunday week for a weekly one, N days from the last
+   * payment for an every-N-days one, and once ever for a one-time chore. 0
+   * once it has paid in this window.
    */
   bounty: number;
+  /**
+   * How long it usually takes, in whole minutes. 0 means under a minute. Null
+   * when nobody typed a guess and it has fewer than 3 finished sessions.
+   * Compare it directly, such as `estimateMinutes <= 2` for a two-minute list.
+   */
+  estimateMinutes: number | null;
+  /** Where `estimateMinutes` came from. Learned replaces typed after 3 sessions. */
+  estimateSource: EstimateSource | null;
+  /** The guess a person typed, kept even once a learned estimate replaces it. */
+  typedEstimateMinutes: number | null;
 }
+
+/** One item on a chore's checklist. */
+export interface ChoreStep {
+  id: number;
+  text: string;
+  /**
+   * Ticked in this round of the chore. A tick from before the last time the
+   * chore was done stops counting once the chore comes due again.
+   */
+  done: boolean;
+}
+
+/** Steps Cody proposed for a chore. Nothing is saved until the person accepts. */
+export interface StepProposal {
+  choreId: number;
+  choreTitle: string;
+  steps: string[];
+}
+/**
+ * `typed`: a person's guess. `learned`: the median of the last 5 sessions that
+ * ended with done.
+ */
+export type EstimateSource = "typed" | "learned";
 
 /** What the done endpoint returns: the chore, and whether to welcome the person back. */
 export interface ChoreDone extends Chore {
   /** The person's first chore after 3 or more days with none. */
   welcomeBack: boolean;
+  /** The time that beat the person's best on this chore. Null when it didn't, or wasn't timed. */
+  newBestMs: number | null;
 }
 
 /** Chores one person has done. Never a streak, never a missed count. */
@@ -140,6 +198,12 @@ export interface ChoreSession {
   durationMs: number | null;
 }
 
+/** A person's fastest done session on one chore. */
+export interface BestTime {
+  choreId: number;
+  durationMs: number;
+}
+
 export interface Note {
   id: number;
   title: string;
@@ -182,6 +246,27 @@ export interface PointEntry {
   reason: string;
   /** The chore that earned it. Null for rows that are not a completion. */
   choreTitle: string | null;
+  /** The perk it bought. Null for rows that are not a purchase. */
+  perkTitle: string | null;
+  createdAt: string;
+}
+
+/** Something the family agreed points can buy (issue 102). */
+export interface Perk {
+  id: number;
+  title: string;
+  price: number;
+}
+
+/** One person buying one perk. `id` is the negative points row. */
+export interface Purchase {
+  id: number;
+  userId: number;
+  perkId: number;
+  perkTitle: string;
+  price: number;
+  /** The buyer's balance after paying. */
+  balance: number;
   createdAt: string;
 }
 
@@ -311,13 +396,18 @@ export interface ChatState {
 export type ChatEvent =
   | { type: "text"; text: string }
   | { type: "tool"; name: string }
+  /** Cody proposed steps for a chore. The chat shows them for the person to save. */
+  | { type: "steps"; proposal: StepProposal }
   | { type: "done"; message: ChatMessage }
   | { type: "error"; error: string };
 
-/** A weekly or one-time chore on the day it falls due. */
+/** A weekly, every-N-days or one-time chore on the day it falls due. */
 export interface CalendarChore {
   chore: Chore;
-  /** It fell due before today and still isn't done. Only ever on today. */
+  /**
+   * It fell due before today and still isn't done. Only ever on today. Never
+   * true for a flexible chore.
+   */
   overdue: boolean;
 }
 

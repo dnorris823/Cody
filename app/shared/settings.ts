@@ -39,6 +39,12 @@ export const SETTINGS = {
     default: true,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
+  notifyOnPerkBought: {
+    label: "Tell me when someone buys a perk",
+    help: "A notification when someone else spends points on a perk, so you know to honor it.",
+    default: true,
+    kind: "boolean",
+  } satisfies SettingDef<boolean>,
   briefByEmail: {
     label: "Morning brief by email",
     help: "The brief always shows on the summary page. This also emails it.",
