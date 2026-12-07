@@ -3,6 +3,7 @@ import { NavLink, Route, Routes, useLocation } from "react-router";
 import { ChatWidget } from "./components/ChatWidget.tsx";
 import { Icon } from "./components/Icon.tsx";
 import { PageBoundary } from "./components/PageBoundary.tsx";
+import { Surprise } from "./components/Surprise.tsx";
 import { Page } from "./components/ui.tsx";
 import { WelcomeBack } from "./components/WelcomeBack.tsx";
 import { startHealthPoll, useOnline } from "./lib/connection.ts";
@@ -97,6 +98,7 @@ export function App() {
           <BottomBar />
         </div>
         <WelcomeBack />
+        <Surprise />
         <ChatWidget />
       </SessionProvider>
     </>
