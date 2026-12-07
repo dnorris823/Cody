@@ -24,6 +24,7 @@ import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
 import { useLoad } from "../lib/useLoad.ts";
+import { DoneMark, useJustDone } from "../themes/justDone.tsx";
 
 const BACK = { to: "/chores", label: "Chores" };
 
@@ -65,6 +66,7 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingSteps, setEditingSteps] = useState(false);
+  const justDone = useJustDone(chore.id);
 
   async function run(action: () => Promise<unknown>): Promise<boolean> {
     setBusy(true);
@@ -101,8 +103,11 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
     <Page title={chore.title} back={BACK}>
       <div className="stack">
         <Card>
-          <div className={`chore chore-hero ${chore.due ? "due" : "done"}`}>
+          <div
+            className={`chore chore-hero ${chore.due ? "due" : "done"}${justDone ? " just-done" : ""}`}
+          >
             <CheckButton chore={chore} busy={busy} onDone={() => run(() => markDone(chore.id))} />
+            <DoneMark show={justDone} />
             <div className="chore-main">
               {chore.firstStep && <span className="chore-step">Start with: {chore.firstStep}</span>}
               <span className="chore-meta">
