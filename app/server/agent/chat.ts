@@ -16,7 +16,12 @@ import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { env as processEnv } from "node:process";
-import { type Options, query, type SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import {
+  type McpSdkServerConfigWithInstance,
+  type Options,
+  query,
+  type SDKMessage,
+} from "@anthropic-ai/claude-agent-sdk";
 import { NeverStoreError } from "../../shared/neverStore.ts";
 import type { ChatEvent, ChatMessage, User } from "../../shared/types.ts";
 import type { Calendar } from "../calendar.ts";
@@ -129,10 +134,28 @@ export function chatOptions(
     user: me,
     onTool,
   });
-  const allowed = toolNames(tools);
   return {
+    ...lockedDown(config, server, toolNames(tools), abortController),
     model: config.chatModel,
     systemPrompt: systemPrompt(listUsers(db), me, config.timezone, page),
+    maxTurns: MAX_TURNS,
+    maxBudgetUsd: MAX_BUDGET_USD,
+    includePartialMessages: true,
+  };
+}
+
+/**
+ * What every Cody agent run shares: no built-in tools, only the given Cody
+ * tools, no settings files, no session files, an empty folder and an
+ * environment with the key alone. Each run adds its own prompt and limits.
+ */
+export function lockedDown(
+  config: Config,
+  server: McpSdkServerConfigWithInstance,
+  allowed: string[],
+  abortController: AbortController,
+): Options {
+  return {
     // No built-in tools at all: no Bash, no files, no web.
     tools: [],
     mcpServers: { [SERVER_NAME]: server },
@@ -144,16 +167,13 @@ export function chatOptions(
         : { behavior: "deny", message: "Cody only uses its own tools." },
     settingSources: [],
     persistSession: false,
-    maxTurns: MAX_TURNS,
-    maxBudgetUsd: MAX_BUDGET_USD,
-    includePartialMessages: true,
     cwd: emptyFolder(),
     env: agentEnv(config.anthropicApiKey ?? ""),
     abortController,
   };
 }
 
-function textOf(message: SDKMessage): string {
+export function textOf(message: SDKMessage): string {
   if (message.type !== "assistant") return "";
   return message.message.content
     .flatMap((block) => (block.type === "text" ? [block.text] : []))

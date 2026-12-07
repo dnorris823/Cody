@@ -13,6 +13,7 @@ import { HealthMeter } from "../components/HealthMeter.tsx";
 import { JoinCard } from "../components/JoinCard.tsx";
 
 import { PersonPicker } from "../components/PersonPicker.tsx";
+import { TellCody } from "../components/TellCody.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { lowBatteryChores, useLowBattery } from "../lib/lowBattery.ts";
@@ -89,6 +90,9 @@ export function ChoresPage() {
         />
       )}
       <div className="stack">
+        <Card title="Tell Cody">
+          <TellCody areas={data?.areas ?? []} />
+        </Card>
         {groups.map(({ area, chores }) => (
           <Card
             key={area?.id ?? "none"}

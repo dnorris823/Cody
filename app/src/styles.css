@@ -1596,3 +1596,16 @@ textarea {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* ------------------------------------------------------------ tell cody */
+
+.tell-cody-text {
+  font: inherit;
+  min-height: 0;
+}
+.proposal {
+  align-items: flex-start;
+}
+.proposal-keep {
+  margin-top: 12px;
+}
