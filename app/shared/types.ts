@@ -32,8 +32,10 @@ export interface Chore {
   /** When it was added. A chore never done has been due since then. */
   createdAt: string;
   /**
-   * Points for doing it now: 1 on the day it falls due, 1 more for each day
-   * overdue, up to 10. 0 when it isn't due.
+   * Points for doing it now. The first completion in each window pays 1,
+   * plus 1 for each day overdue, up to 10. The window is the day for a daily
+   * chore, the Monday-to-Sunday week for a weekly one, and once ever for a
+   * one-time chore. 0 once it has paid in this window.
    */
   bounty: number;
 }

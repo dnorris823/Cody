@@ -59,10 +59,11 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
         <span className="chore-meta">
           <span className="tag">{CADENCE_LABEL[chore.cadence]}</span>
           {chore.minimum && compact && <span className="tag minimum">Minimum</span>}
+          {/* The bounty is 0 once the chore paid in this window, so no tag shows. */}
           {chore.bounty > 1 && (
             <span
               className="tag bounty"
-              title="Points for doing it now. It grows each day it waits."
+              title="Points for doing it now. It grows each day it waits, and pays once per day or week."
             >
               {chore.bounty} pts
             </span>

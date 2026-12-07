@@ -9,11 +9,12 @@ const tz = "America/Los_Angeles";
 const now = new Date("2026-03-05T20:00:00Z");
 const added = "2026-02-01T18:00:00Z";
 
-const chore = (cadence: Bountiable["cadence"], lastDoneAt: string | null): Bountiable => ({
-  cadence,
-  lastDoneAt,
-  createdAt: added,
-});
+/** A chore whose last completion, if any, paid points. */
+const chore = (
+  cadence: Bountiable["cadence"],
+  lastDoneAt: string | null,
+  paidAt = lastDoneAt,
+): Bountiable => ({ cadence, lastDoneAt, createdAt: added, paidAt });
 
 describe("bounty math", () => {
   it("is 1 point on the day a chore falls due", () => {
@@ -40,10 +41,57 @@ describe("bounty math", () => {
     expect(bounty(chore("once", null), now, tz)).toBe(10);
   });
 
-  it("is 0 for a chore that isn't due", () => {
-    expect(bounty(chore("daily", "2026-03-05T18:00:00Z"), now, tz)).toBe(0);
-    expect(bounty(chore("weekly", "2026-03-01T20:00:00Z"), now, tz)).toBe(0);
+  it("pays 1 for a weekly chore done early in a new week", () => {
+    // Done Sunday, March 1. Wednesday is day 3 of its cycle, not due until
+    // Sunday, but a new week started Monday.
+    const weekly = chore("weekly", "2026-03-01T20:00:00Z");
+    expect(bounty(weekly, new Date("2026-03-04T20:00:00Z"), tz)).toBe(1);
+  });
+
+  it("pays nothing for a weekly chore done again in the same week", () => {
+    // Paid Monday, March 2. Thursday is the same week.
+    expect(bounty(chore("weekly", "2026-03-02T20:00:00Z"), now, tz)).toBe(0);
+  });
+
+  it("pays nothing for a daily chore done again the same day", () => {
+    expect(bounty(chore("daily", "2026-03-05T17:00:00Z"), now, tz)).toBe(0);
+    // Paid 10 p.m. Wednesday, asked at 11 p.m.: the same local day, though
+    // both instants are Thursday in UTC.
+    const lateWednesday = new Date("2026-03-05T07:00:00Z");
+    expect(bounty(chore("daily", "2026-03-05T06:00:00Z"), lateWednesday, tz)).toBe(0);
+  });
+
+  it("pays a one-time chore once ever", () => {
     expect(bounty(chore("once", "2026-02-01T20:00:00Z"), now, tz)).toBe(0);
+  });
+
+  it("pays again when the paid completion was taken back", () => {
+    // Done today, but undo removed its points: the window is free again.
+    expect(bounty(chore("daily", "2026-03-05T17:00:00Z", null), now, tz)).toBe(1);
+  });
+
+  it("starts each week on Monday across a spring daylight saving change", () => {
+    // Clocks went forward early Sunday, March 8, 2026.
+    // Paid 12:30 a.m. Monday, March 2 (PST). 11 p.m. Sunday, March 8 (PDT) is
+    // the same week. 1 a.m. Monday, March 9 is the next.
+    const weekly = chore("weekly", "2026-03-02T08:30:00Z");
+    expect(bounty(weekly, new Date("2026-03-09T06:00:00Z"), tz)).toBe(0);
+    expect(bounty(weekly, new Date("2026-03-09T08:00:00Z"), tz)).toBe(1);
+  });
+
+  it("pays on Sunday and again on Monday across a fall daylight saving change", () => {
+    // Clocks went back early Sunday, November 1, 2026.
+    // Paid 12:30 a.m. Monday, October 26 (PDT): Sunday at 11:30 p.m. (PST)
+    // is still that week, so it pays nothing.
+    const paidMonday = chore("weekly", "2026-10-26T07:30:00Z");
+    const sundayNight = new Date("2026-11-02T07:30:00Z");
+    expect(bounty(paidMonday, sundayNight, tz)).toBe(0);
+
+    // Paid last week instead: Sunday pays, and so does Monday after it.
+    const paidLastWeek = chore("weekly", "2026-10-24T20:00:00Z");
+    expect(bounty(paidLastWeek, sundayNight, tz)).toBe(2);
+    const paidSunday = chore("weekly", sundayNight.toISOString());
+    expect(bounty(paidSunday, new Date("2026-11-02T08:30:00Z"), tz)).toBe(1);
   });
 
   it("counts days in the family's timezone", () => {
@@ -52,22 +100,26 @@ describe("bounty math", () => {
       cadence: "once",
       lastDoneAt: null,
       createdAt: "2026-03-05T07:00:00Z",
+      paidAt: null,
     };
     expect(fellDueOn(created, tz)).toBe("2026-03-04");
     // 1 a.m. Thursday morning: one day overdue, though only 2 hours passed.
     expect(bounty(created, new Date("2026-03-05T09:00:00Z"), tz)).toBe(2);
   });
 
-  it("agrees with isDue on whether a chore is due", () => {
-    const cases: Bountiable[] = [];
+  it("agrees with isDue on when a chore falls due", () => {
+    const today = localDate(now, tz);
     for (const cadence of ["daily", "weekly", "once"] as const) {
-      cases.push(chore(cadence, null));
-      for (let day = 0; day < 12; day++) {
-        cases.push(chore(cadence, new Date(now.getTime() - day * 86_400_000).toISOString()));
+      for (let day = -1; day < 12; day++) {
+        const c =
+          day < 0
+            ? chore(cadence, null)
+            : chore(cadence, new Date(now.getTime() - day * 86_400_000).toISOString());
+        const dueOn = fellDueOn(c, tz);
+        const due = isDue(c.cadence, c.lastDoneAt, now, tz);
+        expect(dueOn !== null && dueOn <= today).toBe(due);
+        if (daysOverdue(c, now, tz) > 0) expect(due).toBe(true);
       }
-    }
-    for (const c of cases) {
-      expect(bounty(c, now, tz) > 0).toBe(isDue(c.cadence, c.lastDoneAt, now, tz));
     }
   });
 });
@@ -78,14 +130,14 @@ describe("points for chores", () => {
     t = makeApp();
   });
 
-  async function addChore(title: string, assigneeId: number, daysAgo = 0) {
+  async function addChore(
+    title: string,
+    assigneeId: number,
+    daysAgo = 0,
+    cadence: Chore["cadence"] = "daily",
+  ) {
     const c = await t.json<Chore>(
-      t.request(t.alex, "/api/chores", "POST", {
-        title,
-        areaId: null,
-        assigneeId,
-        cadence: "daily",
-      }),
+      t.request(t.alex, "/api/chores", "POST", { title, areaId: null, assigneeId, cadence }),
     );
     // A chore never done has been due since it was added. Move that back to
     // noon in Los Angeles, `daysAgo` local days before today.
@@ -121,6 +173,15 @@ describe("points for chores", () => {
     expect(await balance(t.alex.id)).toBe(1);
   });
 
+  it("pays a weekly chore once per week", async () => {
+    const c = await addChore("Mop", t.alex.id, 0, "weekly");
+    await done(t.alex, c.id);
+    const again = await done(t.sam, c.id);
+    expect(again.bounty).toBe(0);
+    expect(await balance(t.alex.id)).toBe(1);
+    expect(await balance(t.sam.id)).toBe(0);
+  });
+
   it("pays whoever marks it done, not whose chore it is", async () => {
     const c = await addChore("Litter box", t.alex.id, 2);
     await done(t.sam, c.id);
@@ -146,6 +207,16 @@ describe("points for chores", () => {
     // The chore is overdue again, with its bounty back.
     const chores = await t.json<Chore[]>(t.request(t.alex, "/api/chores"));
     expect(chores.find((x) => x.id === c.id)?.bounty).toBe(5);
+  });
+
+  it("pays again after an undo and a redo in the same window", async () => {
+    const c = await addChore("Dishes", t.alex.id);
+    await done(t.alex, c.id);
+    const latest = (await history())[0] as HistoryEntry;
+    await t.request(t.alex, `/api/history/${latest.id}/undo`, "POST");
+    expect(await balance(t.alex.id)).toBe(0);
+    await done(t.alex, c.id);
+    expect(await balance(t.alex.id)).toBe(1);
   });
 
   it("shows every balance on the summary", async () => {

@@ -208,7 +208,9 @@ export function updateArea(
 const CHORE_SELECT = `
   SELECT c.*, a.owner_id AS area_owner_id,
          (SELECT done_at FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_at,
-         (SELECT user_id FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_by
+         (SELECT user_id FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_by,
+         (SELECT MAX(p.created_at) FROM points p JOIN completions k ON k.id = p.completion_id
+          WHERE k.chore_id = c.id) AS last_paid_at
   FROM chores c LEFT JOIN areas a ON a.id = c.area_id
 `;
 
@@ -229,7 +231,11 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due: isDue(cadence, lastDoneAt, at, timezone),
     createdAt,
-    bounty: bounty({ cadence, lastDoneAt, createdAt }, at, timezone),
+    bounty: bounty(
+      { cadence, lastDoneAt, createdAt, paidAt: (row.last_paid_at as string | null) ?? null },
+      at,
+      timezone,
+    ),
   };
 }
 
