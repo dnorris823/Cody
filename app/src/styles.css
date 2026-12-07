@@ -1636,8 +1636,65 @@ textarea {
   pointer-events: auto;
 }
 @media (min-width: 900px) {
-  .welcome-back-region {
+  .welcome-back-region,
+  .surprise-region {
     left: calc(232px + 40px);
+  }
+}
+
+/* Now and then, a surprise when a chore is done. */
+.surprise-region {
+  position: fixed;
+  left: var(--gutter);
+  right: calc(var(--gutter) + 56px + 12px);
+  bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom, 0px));
+  z-index: 11;
+  pointer-events: none;
+}
+.surprise {
+  width: fit-content;
+  max-width: 420px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  font-weight: 600;
+  animation: surprise-in 220ms ease-out;
+}
+@keyframes surprise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  animation: confetti-fall 1500ms ease-in var(--delay) forwards;
+}
+@keyframes confetti-fall {
+  to {
+    transform: translate(var(--drift), 105vh) rotate(var(--spin));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .surprise {
+    animation: none;
+  }
+  .confetti {
+    display: none;
   }
 }
 

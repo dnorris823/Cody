@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { formatDuration } from "../../shared/bestTime.ts";
 import type { ChoreDone } from "../../shared/types.ts";
 import { send } from "../lib/api.ts";
+import { SURPRISE_EVENT, surpriseOnDone } from "../lib/surprises.ts";
 
 // The server decides when a chore is a welcome back. This only shows it, and
 // says what the person did. It never mentions the gap (see DECISIONS.md).
@@ -12,13 +13,14 @@ const SHOW_MS = 8000;
 
 /**
  * Mark a chore done. A welcome back or a new best shows on whatever page the
- * person is on.
+ * person is on. Otherwise, now and then, a surprise does. Never both.
  */
 export async function markDone(choreId: number): Promise<ChoreDone> {
   const done = await send<ChoreDone>("POST", `/chores/${choreId}/done`);
   if (done.welcomeBack || done.newBestMs !== null) {
     window.dispatchEvent(new CustomEvent<ChoreDone>(WELCOME, { detail: done }));
   }
+  surpriseOnDone(done.welcomeBack || done.newBestMs !== null);
   return done;
 }
 
@@ -33,8 +35,14 @@ export function WelcomeBack() {
 
   useEffect(() => {
     const show = (e: Event) => setDone((e as CustomEvent<ChoreDone>).detail);
+    // A surprise on a later chore replaces this message, so the two never stack.
+    const hide = (e: Event) => (e as CustomEvent<unknown>).detail && setDone(null);
     window.addEventListener(WELCOME, show);
-    return () => window.removeEventListener(WELCOME, show);
+    window.addEventListener(SURPRISE_EVENT, hide);
+    return () => {
+      window.removeEventListener(WELCOME, show);
+      window.removeEventListener(SURPRISE_EVENT, hide);
+    };
   }, []);
 
   useEffect(() => {

@@ -8,11 +8,12 @@ import { formatDuration } from "../../shared/bestTime.ts";
 import { diceButton, rollDice, rollsAfter } from "../../shared/choreDice.ts";
 import { estimateLabel } from "../../shared/estimate.ts";
 import { type ChorePicker, pickNext } from "../../shared/pickChore.ts";
-import type { Chore, ChoreDone } from "../../shared/types.ts";
+import type { Chore } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
 import { Stopwatch } from "../components/Stopwatch.tsx";
 import { ErrorNote } from "../components/ui.tsx";
-import { api, notifyChanged, send } from "../lib/api.ts";
+import { markDone } from "../components/WelcomeBack.tsx";
+import { api, notifyChanged } from "../lib/api.ts";
 import { lowBatteryChores, useLowBattery } from "../lib/lowBattery.ts";
 import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
@@ -134,7 +135,7 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
     setBusy(true);
     setError(null);
     try {
-      const result = await send<ChoreDone>("POST", `/chores/${chore.id}/done`);
+      const result = await markDone(chore.id);
       setDoneIds((ids) => new Set(ids).add(chore.id));
       setLastDone(chore);
       setNewBestMs(result.newBestMs);
