@@ -1,6 +1,17 @@
 // Shapes the server returns and the frontend reads.
 
-export type Cadence = "daily" | "weekly" | "once";
+/** How often a chore repeats. `every` repeats every `everyDays` days. */
+export type Cadence = "daily" | "weekly" | "every" | "once";
+
+/** The fewest and most days an `every` chore can wait between turns. */
+export const EVERY_DAYS_MIN = 2;
+export const EVERY_DAYS_MAX = 30;
+
+/**
+ * Where a repeating chore is in its interval. Soon starts at 75% of it, and
+ * due at 100%. A flexible chore shows this instead of ever being overdue.
+ */
+export type Freshness = "fresh" | "soon" | "due";
 
 /** How much a chore takes out of you. Low-energy chores still happen on a flat evening. */
 export const ENERGIES = ["low", "medium", "high"] as const;
@@ -38,6 +49,13 @@ export interface Chore {
   /** Who does it: the pinned assignee, else the area's owner. */
   effectiveAssigneeId: number | null;
   cadence: Cadence;
+  /** Days between turns, from 2 to 30, for an `every` chore. Null for the others. */
+  everyDays: number | null;
+  /**
+   * A repeating chore that is fine a little late, such as "every 3 days or
+   * so". It shows fresh, soon or due, and never shows as overdue.
+   */
+  flexible: boolean;
   /** Part of the minimum evening: what counts as done on a hard day. */
   minimum: boolean;
   /** Medium unless someone tagged it. The low-battery filter shows only low ones. */
@@ -47,13 +65,16 @@ export interface Chore {
   lastDoneAt: string | null;
   lastDoneBy: number | null;
   due: boolean;
+  /** Fresh, soon or due. Null for a one-time chore. */
+  freshness: Freshness | null;
   /** When it was added. A chore never done has been due since then. */
   createdAt: string;
   /**
    * Points for doing it now. The first completion in each window pays 1,
    * plus 1 for each day overdue, up to 10. The window is the day for a daily
-   * chore, the Monday-to-Sunday week for a weekly one, and once ever for a
-   * one-time chore. 0 once it has paid in this window.
+   * chore, the Monday-to-Sunday week for a weekly one, N days from the last
+   * payment for an every-N-days one, and once ever for a one-time chore. 0
+   * once it has paid in this window.
    */
   bounty: number;
 }
@@ -291,10 +312,13 @@ export type ChatEvent =
   | { type: "done"; message: ChatMessage }
   | { type: "error"; error: string };
 
-/** A weekly or one-time chore on the day it falls due. */
+/** A weekly, every-N-days or one-time chore on the day it falls due. */
 export interface CalendarChore {
   chore: Chore;
-  /** It fell due before today and still isn't done. Only ever on today. */
+  /**
+   * It fell due before today and still isn't done. Only ever on today. Never
+   * true for a flexible chore.
+   */
   overdue: boolean;
 }
 
