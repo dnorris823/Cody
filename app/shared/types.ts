@@ -42,6 +42,8 @@ export interface Chore {
   minimum: boolean;
   /** Medium unless someone tagged it. The low-battery filter shows only low ones. */
   energy: Energy;
+  /** The first physical move, such as "Open the dishwasher". Null when unset. */
+  firstStep: string | null;
   lastDoneAt: string | null;
   lastDoneBy: number | null;
   due: boolean;

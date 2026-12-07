@@ -72,6 +72,8 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
           minimum: before.minimum,
           // Entries from before energy tags have none. Leave the tag alone.
           ...(before.energy ? { energy: before.energy } : {}),
+          // Entries from before issue 87 carry no first step. Leave it alone.
+          firstStep: before.firstStep,
         });
         break;
       }

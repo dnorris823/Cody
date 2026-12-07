@@ -18,27 +18,42 @@ function list(titles: string[]): string {
   return `${titles.slice(0, -1).join(", ")} and ${titles.at(-1)}`;
 }
 
+/**
+ * "Start with: open the dishwasher." The first step of the first chore that
+ * has one, so the nudge ends on a move small enough to make (issue 87).
+ */
+function startWith(chores: Chore[]): string {
+  const step = chores.find((c) => c.firstStep)?.firstStep;
+  if (!step) return "";
+  // Lowercase "Open" but leave "TV" and other capitalised words alone.
+  const lead = /^[A-Z][a-z]/.test(step) ? step[0]?.toLowerCase() + step.slice(1) : step;
+  return ` Start with: ${lead.replace(/[.!]+$/, "")}.`;
+}
+
 /** What the nudge says. Null when there's nothing to nudge about. */
 export function nudgeMessage(due: Chore[]): PushMessage | null {
   if (due.length === 0) return null;
-  const minimum = due.filter((c) => c.minimum).map((c) => c.title);
+  const minimum = due.filter((c) => c.minimum);
   const rest = due.length - minimum.length;
   if (minimum.length > 0) {
+    const titles = list(minimum.map((c) => c.title));
     return {
       title: "Tonight's minimum",
       body:
-        rest > 0
-          ? `${list(minimum)}. The other ${rest} can wait if tonight is hard.`
-          : `${list(minimum)}. That's all tonight.`,
+        (rest > 0
+          ? `${titles}. The other ${rest} can wait if tonight is hard.`
+          : `${titles}. That's all tonight.`) + startWith(minimum),
       url: "/",
       tag: "nudge",
     };
   }
-  const shown = due.slice(0, 3).map((c) => c.title);
+  const shown = due.slice(0, 3);
+  const titles = shown.map((c) => c.title);
   const more = due.length - shown.length;
   return {
     title: due.length === 1 ? "One thing tonight" : `${due.length} things tonight`,
-    body: more > 0 ? `${shown.join(", ")} and ${more} more.` : `${list(shown)}.`,
+    body:
+      (more > 0 ? `${titles.join(", ")} and ${more} more.` : `${list(titles)}.`) + startWith(shown),
     url: "/",
     tag: "nudge",
   };

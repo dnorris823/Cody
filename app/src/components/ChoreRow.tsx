@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { type Chore, ENERGIES, type Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -22,15 +22,19 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
   const { users, userById } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The first-step editor's draft. Null while the editor is closed.
+  const [stepDraft, setStepDraft] = useState<string | null>(null);
 
-  async function run(action: () => Promise<unknown>) {
+  async function run(action: () => Promise<unknown>): Promise<boolean> {
     setBusy(true);
     setError(null);
     try {
       await action();
       notifyChanged();
+      return true;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -42,6 +46,12 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
   const toggleMinimum = () =>
     run(() => send("PATCH", `/chores/${chore.id}`, { minimum: !chore.minimum }));
   const setEnergy = (energy: Energy) => run(() => send("PATCH", `/chores/${chore.id}`, { energy }));
+  const saveStep = async (event: FormEvent) => {
+    event.preventDefault();
+    const firstStep = stepDraft?.trim() || null;
+    // Keep the editor open on an error, such as the never-store guard, so the text isn't lost.
+    if (await run(() => send("PATCH", `/chores/${chore.id}`, { firstStep }))) setStepDraft(null);
+  };
   const remove = () => {
     if (window.confirm(`Remove "${chore.title}"?`)) {
       void run(() => send("DELETE", `/chores/${chore.id}`));
@@ -64,6 +74,31 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
       </button>
       <div className="chore-main">
         <span className="chore-title">{chore.title}</span>
+        {chore.firstStep && stepDraft === null && (
+          <span className="chore-step">Start with: {chore.firstStep}</span>
+        )}
+        {stepDraft !== null && (
+          <form className="step-edit" onSubmit={saveStep}>
+            <input
+              id={`first-step-${chore.id}`}
+              className="step-input"
+              aria-label={`First step for "${chore.title}"`}
+              value={stepDraft}
+              onChange={(e) => setStepDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setStepDraft(null)}
+              placeholder="Open the dishwasher"
+              maxLength={100}
+              // biome-ignore lint/a11y/noAutofocus: the person just tapped to edit this field
+              autoFocus
+            />
+            <button type="submit" className="primary" disabled={busy}>
+              Save
+            </button>
+            <button type="button" className="ghost small" onClick={() => setStepDraft(null)}>
+              Cancel
+            </button>
+          </form>
+        )}
         <span className="chore-meta">
           <span className="tag">{CADENCE_LABEL[chore.cadence]}</span>
           {chore.minimum && compact && <span className="tag minimum">Minimum</span>}
@@ -114,6 +149,15 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            className="ghost small"
+            onClick={() => setStepDraft(chore.firstStep ?? "")}
+            disabled={busy || stepDraft !== null}
+            title="The first physical move, small enough to start on a hard day"
+          >
+            {chore.firstStep ? "Edit first step" : "Add first step"}
+          </button>
           <button type="button" className="ghost small" onClick={remove} disabled={busy}>
             Remove
           </button>

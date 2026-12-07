@@ -21,6 +21,7 @@ const chore = (title: string, minimum = false): Chore => ({
   cadence: "daily",
   minimum,
   energy: "medium",
+  firstStep: null,
   lastDoneAt: null,
   lastDoneBy: null,
   due: true,

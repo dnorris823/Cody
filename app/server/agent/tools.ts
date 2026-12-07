@@ -84,6 +84,7 @@ export function codyTools(ctx: ToolContext) {
             cadence: c.cadence,
             minimum: c.minimum,
             energy: c.energy,
+            firstStep: c.firstStep,
             due: c.due,
             lastDoneAt: c.lastDoneAt,
           })),
@@ -96,7 +97,9 @@ export function codyTools(ctx: ToolContext) {
     }),
     tool(
       "add_chore",
-      "Add a chore. It goes to the area's owner unless assignee_id pins it to someone else. Energy is how much the chore takes out of you, medium if left out.",
+      "Add a chore. It goes to the area's owner unless assignee_id pins it to someone else. " +
+        "Energy is how much the chore takes out of you, medium if left out. " +
+        "first_step is the first physical move, such as 'Open the dishwasher'.",
       {
         title,
         cadence,
@@ -104,6 +107,7 @@ export function codyTools(ctx: ToolContext) {
         assignee_id: id.nullable().optional(),
         minimum: z.boolean().optional(),
         energy: energy.optional(),
+        first_step: z.string().trim().max(100).nullable().optional(),
       },
       async (args) => {
         named("add_chore");
@@ -115,6 +119,7 @@ export function codyTools(ctx: ToolContext) {
             assigneeId: args.assignee_id ?? null,
             minimum: args.minimum ?? false,
             energy: args.energy ?? "medium",
+            firstStep: args.first_step ?? null,
           });
           notify(choreAssigned(db, notifier, actor, null, chore));
           return chore;

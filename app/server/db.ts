@@ -142,6 +142,10 @@ const MIGRATIONS: string[] = [
   ALTER TABLE chores ADD COLUMN energy TEXT NOT NULL DEFAULT 'medium'
     CHECK (energy IN ('low', 'medium', 'high'));
   `,
+  // A tiny first step on each chore (issue 87): the first physical move.
+  `
+  ALTER TABLE chores ADD COLUMN first_step TEXT;
+  `,
 ];
 
 export function openDb(path: string): Db {
