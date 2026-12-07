@@ -4,6 +4,7 @@ import { type Chore, ENERGIES, type Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useOpenSessions } from "../lib/sessions.ts";
+import { StepList, StepsEditor } from "./ChoreSteps.tsx";
 import {
   FRESHNESS_LABEL,
   freshnessTag,
@@ -32,6 +33,7 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
   const [error, setError] = useState<string | null>(null);
   // The first-step editor's draft. Null while the editor is closed.
   const [stepDraft, setStepDraft] = useState<string | null>(null);
+  const [breakingDown, setBreakingDown] = useState(false);
   // The typed estimate editor's draft, in minutes. Null while the editor is closed.
   const [estimateDraft, setEstimateDraft] = useState<string | null>(null);
 
@@ -129,6 +131,16 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
               Cancel
             </button>
           </form>
+        )}
+        {breakingDown ? (
+          <StepsEditor
+            choreId={chore.id}
+            choreTitle={chore.title}
+            initial={chore.steps.map((s) => s.text)}
+            onClose={() => setBreakingDown(false)}
+          />
+        ) : (
+          <StepList chore={chore} disabled={busy} />
         )}
         {estimateDraft !== null && (
           <form className="step-edit" onSubmit={saveEstimate}>
@@ -275,6 +287,15 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
             title="The first physical move, small enough to start on a hard day"
           >
             {chore.firstStep ? "Edit first step" : "Add first step"}
+          </button>
+          <button
+            type="button"
+            className="ghost small"
+            onClick={() => setBreakingDown(true)}
+            disabled={busy || breakingDown}
+            title="A short checklist for a big chore. Cody can propose one."
+          >
+            {chore.steps.length > 0 ? "Edit steps" : "Break it down"}
           </button>
           {/* Once Cody has learned the time, a guess no longer shows, so there is nothing to edit. */}
           {chore.estimateSource !== "learned" && (

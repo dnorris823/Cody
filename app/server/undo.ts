@@ -13,6 +13,7 @@ import {
   isUndoable,
   NotFoundError,
   restoreChore,
+  saveChoreSteps,
   updateArea,
   updateChore,
 } from "./repo.ts";
@@ -82,6 +83,11 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
         });
         break;
       }
+      case "chore:steps":
+        saveChoreSteps(db, actor, timezone, id, parse<string[]>(row.before), {
+          setFirstStep: false,
+        });
+        break;
       case "chore:complete": {
         const { completionId, sessionId } = parse<{
           completionId: number;

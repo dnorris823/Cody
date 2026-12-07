@@ -239,6 +239,19 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   ALTER TABLE chores ADD COLUMN estimate_minutes INTEGER
     CHECK (estimate_minutes IS NULL OR estimate_minutes > 0);
   `,
+  // Steps for a big chore (issue 90). Saved only when the person accepts them.
+  // done_at is the last tick. It counts only in the chore's current round, so
+  // steps reset when the chore comes due again without a job to clear them.
+  `
+  CREATE TABLE chore_steps (
+    id INTEGER PRIMARY KEY,
+    chore_id INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    done_at TEXT
+  );
+  CREATE INDEX chore_steps_chore ON chore_steps(chore_id, position);
+  `,
 ];
 
 export function openDb(path: string): Db {

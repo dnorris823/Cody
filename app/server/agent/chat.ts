@@ -23,7 +23,7 @@ import {
   type SDKMessage,
 } from "@anthropic-ai/claude-agent-sdk";
 import { NeverStoreError } from "../../shared/neverStore.ts";
-import type { ChatEvent, ChatMessage, User } from "../../shared/types.ts";
+import type { ChatEvent, ChatMessage, StepProposal, User } from "../../shared/types.ts";
 import type { Calendar } from "../calendar.ts";
 import { CONTEXT_MESSAGES, listChat, recordRun, saveChatMessage } from "../chat.ts";
 import type { Config } from "../config.ts";
@@ -124,6 +124,7 @@ export function chatOptions(
   page: string | null,
   onTool: (name: string) => void,
   abortController: AbortController,
+  onSteps?: (proposal: StepProposal) => void,
 ): Options {
   const { db, config, notifier, calendar } = deps;
   const { tools, server } = codyServer({
@@ -133,6 +134,7 @@ export function chatOptions(
     calendar,
     user: me,
     onTool,
+    ...(onSteps ? { onSteps } : {}),
   });
   return {
     ...lockedDown(config, server, toolNames(tools), abortController),
@@ -226,6 +228,7 @@ export async function* answer(
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   const tools: string[] = [];
+  const proposals: StepProposal[] = [];
   const parts: string[] = [];
   let streamed = false;
   let outcome = "error";
@@ -235,11 +238,21 @@ export async function* answer(
   try {
     const run = (deps.queryFn ?? query)({
       prompt: buildPrompt(history, me, text),
-      options: chatOptions(deps, me, page, (name) => tools.push(name), abort),
+      options: chatOptions(
+        deps,
+        me,
+        page,
+        (name) => tools.push(name),
+        abort,
+        (proposal) => proposals.push(proposal),
+      ),
     });
 
     for await (const message of run) {
       while (tools.length > 0) yield { type: "tool", name: tools.shift() as string };
+      while (proposals.length > 0) {
+        yield { type: "steps", proposal: proposals.shift() as StepProposal };
+      }
       if (message.type === "stream_event") {
         const event = message.event;
         if (event.type === "message_start" && streamed) yield { type: "text", text: "\n\n" };
@@ -289,6 +302,9 @@ export async function* answer(
       error: failure,
     });
   }
+
+  // A proposal from the run's last tool call arrives after the last message.
+  for (const proposal of proposals) yield { type: "steps", proposal };
 
   let reply = parts.join("\n\n").trim();
   if (failure) reply = reply ? `${reply}\n\n${failure}` : failure;

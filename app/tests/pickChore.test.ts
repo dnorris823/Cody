@@ -17,6 +17,7 @@ function chore(id: number, fields: Partial<Chore> = {}): Chore {
     minimum: false,
     energy: "medium",
     firstStep: null,
+    steps: [],
     bounty: 1,
     estimateMinutes: null,
     estimateSource: null,

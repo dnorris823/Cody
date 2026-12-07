@@ -6,10 +6,11 @@
 
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
-import type { ChatEvent, ChatMessage, ChatState } from "../../shared/types.ts";
+import type { ChatEvent, ChatMessage, ChatState, StepProposal } from "../../shared/types.ts";
 import { api, getDevUser, notifyChanged, send } from "../lib/api.ts";
 import { connection, useOnline } from "../lib/connection.ts";
 import { pages } from "../pages/registry.tsx";
+import { StepsEditor } from "./ChoreSteps.tsx";
 import { Icon } from "./Icon.tsx";
 
 const TOOL_LABEL: Record<string, string> = {
@@ -23,7 +24,10 @@ const TOOL_LABEL: Record<string, string> = {
   edit_note: "Updating a note",
   read_calendar: "Reading the calendar",
   recent_history: "Checking history",
+  break_down_chore: "Breaking it down",
 };
+
+let nextProposal = 0;
 
 /** **bold** inside one line of Cody's answer. Never renders HTML. */
 function inline(line: string): ReactNode[] {
@@ -123,6 +127,8 @@ export function ChatWidget() {
   const [reply, setReply] = useState("");
   const [working, setWorking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Steps Cody proposed in this conversation, waiting for the person to save or dismiss.
+  const [proposals, setProposals] = useState<Array<StepProposal & { key: number }>>([]);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const busy = pending !== null;
@@ -142,7 +148,7 @@ export function ChatWidget() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on every change in content
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [state, reply, pending, working]);
+  }, [state, reply, pending, working, proposals]);
 
   if (!online && !open) return null;
 
@@ -164,6 +170,9 @@ export function ChatWidget() {
       } else if (event.type === "tool") {
         setWorking(TOOL_LABEL[event.name] ?? "Working");
         if (!event.name.startsWith("list_") && !event.name.startsWith("read_")) changed = true;
+      } else if (event.type === "steps") {
+        const proposal = { ...event.proposal, key: nextProposal++ };
+        setProposals((current) => [...current, proposal]);
       } else if (event.type === "done") {
         // Reload rather than trust the stream: the saved answer may differ.
         setState(await api<ChatState>("/chat"));
@@ -181,6 +190,7 @@ export function ChatWidget() {
 
   async function startOver() {
     await send("DELETE", "/chat");
+    setProposals([]);
     setState(await api<ChatState>("/chat"));
     setError(null);
   }
@@ -249,6 +259,20 @@ export function ChatWidget() {
             <Formatted text={pending} />
           </div>
         )}
+        {proposals.map((p) => (
+          <div key={p.key} className="bubble assistant steps-card">
+            <p>
+              Steps for <strong>{p.choreTitle}</strong>. Nothing is saved until you save them.
+            </p>
+            <StepsEditor
+              choreId={p.choreId}
+              choreTitle={p.choreTitle}
+              initial={p.steps}
+              proposedByCody
+              onClose={() => setProposals((current) => current.filter((x) => x.key !== p.key))}
+            />
+          </div>
+        ))}
         {busy && (
           <div className="bubble assistant">
             {reply ? <Formatted text={reply} /> : null}

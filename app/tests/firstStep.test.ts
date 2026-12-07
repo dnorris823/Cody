@@ -43,6 +43,7 @@ const due = (title: string, firstStep: string | null, minimum = false): Chore =>
   estimateSource: null,
   typedEstimateMinutes: null,
   firstStep,
+  steps: [],
   lastDoneAt: null,
   lastDoneBy: null,
   due: true,
