@@ -19,9 +19,11 @@ import type {
   Cadence,
   CalendarChores,
   Chore,
+  ChoreSession,
   DoneTotals,
   Energy,
   HistoryEntry,
+  SessionOutcome,
   Summary,
   Timer,
   User,
@@ -395,6 +397,12 @@ export function updateChore(
 export function completeChore(db: Db, actor: Actor, timezone: string, id: number): Chore {
   return transaction(db, () => {
     const before = getChore(db, id, timezone);
+    // Done closes the person's open session on this chore. The completion's
+    // history entry records it, so undo can take the session back out of timing.
+    const at = new Date();
+    expireSessions(db, at);
+    const open = actor.userId === null ? null : openSessionFor(db, actor.userId, at);
+    const session = open?.choreId === id ? endSession(db, open.id, "done", at.toISOString()) : null;
     const completion = insertId(
       db
         .prepare("INSERT INTO completions (chore_id, user_id, done_at) VALUES (?, ?, ?)")
@@ -410,7 +418,7 @@ export function completeChore(db: Db, actor: Actor, timezone: string, id: number
         summary: `${userName(db, actor.userId)} did "${before.title}"`,
       },
       null,
-      { completionId: completion },
+      { completionId: completion, sessionId: session?.id ?? null },
     );
     return getChore(db, id, timezone);
   });
@@ -659,5 +667,234 @@ export function setSetting(
       action: "update",
       summary: `${def.label} for ${who}: ${value === null ? "back to the family default" : String(value)}`,
     });
+  });
+}
+
+// ---------------------------------------------------------------- chore sessions
+//
+// A session is one person working on one chore, from Start until done, stop
+// or expiry. Later features read them: learned estimates and best times use
+// `listDoneSessions`, and the "who's tidying now" view uses `listOpenSessions`.
+
+/** A session open this long closes as expired. Expired sessions never count for timing. */
+export const SESSION_LIMIT_MS = 2 * 3_600_000;
+
+/** A session change that can't happen, such as joining one that already finished. */
+export class SessionError extends Error {
+  override name = "SessionError";
+}
+
+const SESSION_SELECT = `
+  SELECT s.*, c.title AS chore_title, c.area_id AS chore_area_id
+  FROM chore_sessions s JOIN chores c ON c.id = s.chore_id
+`;
+
+function toSession(row: Row): ChoreSession {
+  const startedAt = row.started_at as string;
+  const endedAt = (row.ended_at as string | null) ?? null;
+  return {
+    id: row.id as number,
+    choreId: row.chore_id as number,
+    choreTitle: row.chore_title as string,
+    areaId: (row.chore_area_id as number | null) ?? null,
+    userId: row.user_id as number,
+    joinedSessionId: (row.joined_session_id as number | null) ?? null,
+    startedAt,
+    endedAt,
+    outcome: (row.outcome as SessionOutcome | null) ?? null,
+    durationMs: endedAt === null ? null : Date.parse(endedAt) - Date.parse(startedAt),
+  };
+}
+
+export function getSession(db: Db, id: number): ChoreSession {
+  const row = db.prepare(`${SESSION_SELECT} WHERE s.id = ?`).get(id) as Row | undefined;
+  if (!row) throw new NotFoundError(`No session ${id}`);
+  return toSession(row);
+}
+
+/** Sessions started at or before this instant are past the limit. */
+const limitCutoff = (at: Date) => new Date(at.getTime() - SESSION_LIMIT_MS).toISOString();
+
+/**
+ * Every open session, oldest first. A session past the limit is left out even
+ * before `expireSessions` closes it, so it never shows as running.
+ */
+export function listOpenSessions(db: Db, at = new Date()): ChoreSession[] {
+  return (
+    db
+      .prepare(
+        `${SESSION_SELECT} WHERE s.ended_at IS NULL AND s.started_at > ? ORDER BY s.started_at`,
+      )
+      .all(limitCutoff(at)) as Row[]
+  ).map(toSession);
+}
+
+/** The person's open session, if they have one. */
+export function openSessionFor(db: Db, userId: number, at = new Date()): ChoreSession | null {
+  return listOpenSessions(db, at).find((s) => s.userId === userId) ?? null;
+}
+
+/**
+ * Sessions that ended with the chore done, newest first. These are the only
+ * sessions that count for timing. Stopped and expired ones never do.
+ */
+export function listDoneSessions(
+  db: Db,
+  filter: { choreId?: number; userId?: number; limit?: number } = {},
+): ChoreSession[] {
+  const where = ["s.outcome = 'done'"];
+  const params: number[] = [];
+  if (filter.choreId !== undefined) {
+    where.push("s.chore_id = ?");
+    params.push(filter.choreId);
+  }
+  if (filter.userId !== undefined) {
+    where.push("s.user_id = ?");
+    params.push(filter.userId);
+  }
+  params.push(filter.limit ?? -1);
+  return (
+    db
+      .prepare(`${SESSION_SELECT} WHERE ${where.join(" AND ")} ORDER BY s.ended_at DESC LIMIT ?`)
+      .all(...params) as Row[]
+  ).map(toSession);
+}
+
+function sessionLength(ms: number | null): string {
+  const minutes = Math.round((ms ?? 0) / 60_000);
+  return minutes < 1 ? "under a minute" : `${minutes} min`;
+}
+
+/** Close a session's row. The caller records the history entry. */
+function endSession(db: Db, id: number, outcome: SessionOutcome, endedAt: string): ChoreSession {
+  db.prepare("UPDATE chore_sessions SET ended_at = ?, outcome = ? WHERE id = ?").run(
+    endedAt,
+    outcome,
+    id,
+  );
+  return getSession(db, id);
+}
+
+/**
+ * Close every session open longer than the limit, as expired. The end time is
+ * the moment it reached the limit. Returns how many it closed.
+ */
+export function expireSessions(db: Db, at = new Date()): number {
+  const system: Actor = { userId: null, via: "system" };
+  return transaction(db, () => {
+    const stale = (
+      db
+        .prepare(`${SESSION_SELECT} WHERE s.ended_at IS NULL AND s.started_at <= ?`)
+        .all(limitCutoff(at)) as Row[]
+    ).map(toSession);
+    for (const before of stale) {
+      const endedAt = new Date(Date.parse(before.startedAt) + SESSION_LIMIT_MS).toISOString();
+      const after = endSession(db, before.id, "expired", endedAt);
+      recordChange(
+        db,
+        system,
+        {
+          entity: "session",
+          entityId: before.id,
+          action: "expire",
+          summary: `${userName(db, before.userId)}'s "${before.choreTitle}" ran past 2 hours and closed`,
+        },
+        before,
+        after,
+      );
+    }
+    return stale.length;
+  });
+}
+
+function stopOpenSession(db: Db, actor: Actor, before: ChoreSession, at: Date): ChoreSession {
+  const after = endSession(db, before.id, "stopped", at.toISOString());
+  recordChange(
+    db,
+    actor,
+    {
+      entity: "session",
+      entityId: before.id,
+      action: "stop",
+      summary: `${userName(db, before.userId)} stopped "${before.choreTitle}" after ${sessionLength(after.durationMs)}`,
+    },
+    before,
+    after,
+  );
+  return after;
+}
+
+/**
+ * Start a chore. Starting the chore you are already on returns that session.
+ * Starting a different one stops the session you had open, so each person has
+ * one at a time. `joinSessionId` links the new session to a running one, and
+ * the link always points at the first session of the group.
+ */
+export function startSession(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  choreId: number,
+  options: { joinSessionId?: number | null } = {},
+  at = new Date(),
+): ChoreSession {
+  const userId = actor.userId;
+  if (userId === null) throw new SessionError("Only a person can start a chore.");
+  return transaction(db, () => {
+    expireSessions(db, at);
+    const chore = getChore(db, choreId, timezone);
+    const current = openSessionFor(db, userId, at);
+    if (current?.choreId === choreId) return current;
+
+    let joined: ChoreSession | null = null;
+    if (options.joinSessionId) {
+      const target = getSession(db, options.joinSessionId);
+      if (target.userId === userId) throw new SessionError("That's your own session.");
+      if (target.endedAt !== null) {
+        throw new SessionError(
+          `${userName(db, target.userId)} already finished "${target.choreTitle}".`,
+        );
+      }
+      joined = target.joinedSessionId === null ? target : getSession(db, target.joinedSessionId);
+    }
+
+    if (current) stopOpenSession(db, actor, current, at);
+    const id = insertId(
+      db
+        .prepare(
+          "INSERT INTO chore_sessions (chore_id, user_id, joined_session_id, started_at) VALUES (?, ?, ?, ?)",
+        )
+        .run(choreId, userId, joined?.id ?? null, at.toISOString()),
+    );
+    const session = getSession(db, id);
+    const name = userName(db, userId);
+    recordChange(
+      db,
+      actor,
+      {
+        entity: "session",
+        entityId: id,
+        action: "start",
+        summary: joined
+          ? `${name} joined ${userName(db, joined.userId)} and started "${chore.title}"`
+          : `${name} started "${chore.title}"`,
+      },
+      null,
+      session,
+    );
+    return session;
+  });
+}
+
+/** Stop a session without finishing the chore. Only the person doing it can stop it. */
+export function stopSession(db: Db, actor: Actor, id: number, at = new Date()): ChoreSession {
+  return transaction(db, () => {
+    expireSessions(db, at);
+    const session = getSession(db, id);
+    if (session.userId !== actor.userId) {
+      throw new SessionError(`Only ${userName(db, session.userId)} can stop that.`);
+    }
+    if (session.endedAt !== null) return session;
+    return stopOpenSession(db, actor, session, at);
   });
 }

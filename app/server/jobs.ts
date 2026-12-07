@@ -6,6 +6,7 @@ import type { Db } from "./db.ts";
 import { nudgeJobs } from "./evening.ts";
 import type { Notifier } from "./push.ts";
 import { daily, type Job } from "./scheduler.ts";
+import { expireSessionsJob } from "./sessions.ts";
 
 export interface JobOptions {
   notifier: Notifier;
@@ -14,7 +15,7 @@ export interface JobOptions {
 }
 
 export function allJobs(db: Db, options: JobOptions): Job[] {
-  const jobs = [...nudgeJobs(db, options.notifier, options.timezone)];
+  const jobs = [...nudgeJobs(db, options.notifier, options.timezone), expireSessionsJob];
   // Development mode skips the nightly backup unless CODY_DEV_BACKUPS=1.
   if (backupsEnabled()) {
     jobs.push(

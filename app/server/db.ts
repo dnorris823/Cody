@@ -146,6 +146,23 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE chores ADD COLUMN first_step TEXT;
   `,
+  // Chore sessions (issue 85). One row each time a person starts a chore.
+  // A joined session points at the first session of its group. Outcome stays
+  // null while the session is open. A person has at most one open session.
+  `
+  CREATE TABLE chore_sessions (
+    id INTEGER PRIMARY KEY,
+    chore_id INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    joined_session_id INTEGER REFERENCES chore_sessions(id) ON DELETE SET NULL,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    outcome TEXT CHECK (outcome IN ('done', 'stopped', 'expired')),
+    CHECK ((ended_at IS NULL) = (outcome IS NULL))
+  );
+  CREATE UNIQUE INDEX chore_sessions_open ON chore_sessions(user_id) WHERE ended_at IS NULL;
+  CREATE INDEX chore_sessions_chore ON chore_sessions(chore_id, outcome, ended_at);
+  `,
 ];
 
 export function openDb(path: string): Db {

@@ -89,6 +89,27 @@ export interface Timer {
   stoppedAt: string | null;
 }
 
+export type SessionOutcome = "done" | "stopped" | "expired";
+
+/** One person working on one chore, from Start until done, stop or expiry. */
+export interface ChoreSession {
+  id: number;
+  choreId: number;
+  choreTitle: string;
+  /** The chore's area, so a "who's tidying now" view can offer a chore nearby. */
+  areaId: number | null;
+  userId: number;
+  /** The first session of the group this one joined. Null for a session started alone. */
+  joinedSessionId: number | null;
+  startedAt: string;
+  /** Null while the session is open. */
+  endedAt: string | null;
+  /** Null while the session is open. Only `done` counts for timing. */
+  outcome: SessionOutcome | null;
+  /** How long it took. Null while open. */
+  durationMs: number | null;
+}
+
 export interface Note {
   id: number;
   title: string;
