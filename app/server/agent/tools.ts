@@ -82,6 +82,7 @@ export function codyTools(ctx: ToolContext) {
             pinned: c.assigneeId !== null,
             cadence: c.cadence,
             minimum: c.minimum,
+            firstStep: c.firstStep,
             due: c.due,
             lastDoneAt: c.lastDoneAt,
           })),
@@ -94,13 +95,15 @@ export function codyTools(ctx: ToolContext) {
     }),
     tool(
       "add_chore",
-      "Add a chore. It goes to the area's owner unless assignee_id pins it to someone else.",
+      "Add a chore. It goes to the area's owner unless assignee_id pins it to someone else. " +
+        "first_step is the first physical move, such as 'Open the dishwasher'.",
       {
         title,
         cadence,
         area_id: id.nullable().optional(),
         assignee_id: id.nullable().optional(),
         minimum: z.boolean().optional(),
+        first_step: z.string().trim().max(100).nullable().optional(),
       },
       async (args) => {
         named("add_chore");
@@ -111,6 +114,7 @@ export function codyTools(ctx: ToolContext) {
             areaId: args.area_id ?? null,
             assigneeId: args.assignee_id ?? null,
             minimum: args.minimum ?? false,
+            firstStep: args.first_step ?? null,
           });
           notify(choreAssigned(db, notifier, actor, null, chore));
           return chore;

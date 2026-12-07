@@ -36,6 +36,8 @@ export interface Chore {
   cadence: Cadence;
   /** Part of the minimum evening: what counts as done on a hard day. */
   minimum: boolean;
+  /** The first physical move, such as "Open the dishwasher". Null when unset. */
+  firstStep: string | null;
   lastDoneAt: string | null;
   lastDoneBy: number | null;
   due: boolean;

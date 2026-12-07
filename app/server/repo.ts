@@ -236,6 +236,7 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
     effectiveAssigneeId: assigneeId ?? (row.area_owner_id as number | null) ?? null,
     cadence,
     minimum: row.minimum === 1,
+    firstStep: (row.first_step as string | null) ?? null,
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due: isDue(cadence, lastDoneAt, at, timezone),
@@ -284,15 +285,23 @@ export interface ChoreInput {
   assigneeId: number | null;
   cadence: Cadence;
   minimum?: boolean;
+  /** Up to 100 characters. Blank or null clears it. */
+  firstStep?: string | null;
+}
+
+/** A blank first step means none. */
+function cleanStep(step: string | null | undefined): string | null {
+  const trimmed = step?.trim() ?? "";
+  return trimmed === "" ? null : trimmed;
 }
 
 export function createChore(db: Db, actor: Actor, timezone: string, input: ChoreInput): Chore {
-  guardWrite(input.title);
+  guardWrite(input.title, input.firstStep);
   return transaction(db, () => {
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, minimum, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, minimum, first_step, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           input.title,
@@ -300,6 +309,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           input.assigneeId,
           input.cadence,
           input.minimum ? 1 : 0,
+          cleanStep(input.firstStep),
           now(),
         ),
     );
@@ -327,7 +337,7 @@ export function updateChore(
   id: number,
   input: Partial<ChoreInput>,
 ): Chore {
-  guardWrite(input.title);
+  guardWrite(input.title, input.firstStep);
   return transaction(db, () => {
     const before = getChore(db, id, timezone);
     const next = {
@@ -336,10 +346,19 @@ export function updateChore(
       assigneeId: input.assigneeId === undefined ? before.assigneeId : input.assigneeId,
       cadence: input.cadence ?? before.cadence,
       minimum: input.minimum ?? before.minimum,
+      firstStep: input.firstStep === undefined ? before.firstStep : cleanStep(input.firstStep),
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, minimum = ? WHERE id = ?",
-    ).run(next.title, next.areaId, next.assigneeId, next.cadence, next.minimum ? 1 : 0, id);
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, minimum = ?, first_step = ? WHERE id = ?",
+    ).run(
+      next.title,
+      next.areaId,
+      next.assigneeId,
+      next.cadence,
+      next.minimum ? 1 : 0,
+      next.firstStep,
+      id,
+    );
     const after = getChore(db, id, timezone);
     let summary = `Changed "${after.title}"`;
     if (before.effectiveAssigneeId !== after.effectiveAssigneeId) {
@@ -348,6 +367,10 @@ export function updateChore(
       summary = after.minimum
         ? `"${after.title}" is now part of the minimum evening`
         : `"${after.title}" is no longer part of the minimum evening`;
+    } else if (before.firstStep !== after.firstStep) {
+      summary = after.firstStep
+        ? `"${after.title}" starts with: ${after.firstStep}`
+        : `"${after.title}" has no first step now`;
     }
     recordChange(
       db,
