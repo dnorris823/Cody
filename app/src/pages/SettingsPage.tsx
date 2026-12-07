@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { type ResolvedSetting, SETTINGS, type SettingValue } from "../../shared/settings.ts";
+import type { AgentSpend } from "../../shared/types.ts";
 import { NotificationsCard } from "../components/NotificationsCard.tsx";
 import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { api, notifyChanged, send, setDevUser } from "../lib/api.ts";
@@ -107,6 +108,7 @@ export function SettingsPage() {
         </div>
       </Card>
       <NotificationsCard />
+      <SpendCard />
       <JobsCard />
       <DevSwitcher />
     </Page>
@@ -165,6 +167,51 @@ function JobsCard() {
               {job.lastError ? `: ${job.lastError}` : ""}
             </span>
             <time dateTime={job.lastRunAt}>{timeAgo(job.lastRunAt)}</time>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** What each kind of agent run is called on screen. */
+const KIND_LABEL: Record<string, string> = {
+  chat: "Chat",
+  tell: "Tell Cody",
+  breakdown: "Break down",
+};
+
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+/** Dollars to the cent. A cost that rounds to $0.00 but is not zero says so. */
+function formatUsd(amount: number): string {
+  if (amount > 0 && amount < 0.005) return "under $0.01";
+  return usd.format(amount);
+}
+
+function questions(runs: number): string {
+  return `${runs} ${runs === 1 ? "question" : "questions"}`;
+}
+
+/** What Cody has cost this month. Everyone in the family sees it. */
+function SpendCard() {
+  const { data } = useLoad(() => api<AgentSpend>("/agent/spend"));
+  return (
+    <Card title="What Cody costs">
+      {data && (
+        <p>
+          Cody this month: <strong>{formatUsd(data.costUsd)}</strong> across {questions(data.runs)}
+        </p>
+      )}
+      {data && data.byKind.length === 0 && (
+        <Empty>Nobody has asked Cody anything this month.</Empty>
+      )}
+      <ul className="feed">
+        {data?.byKind.map((k) => (
+          <li key={k.kind}>
+            <strong>{KIND_LABEL[k.kind] ?? k.kind}</strong>
+            <span className="muted">{questions(k.runs)}</span>
+            <span>{formatUsd(k.costUsd)}</span>
           </li>
         ))}
       </ul>

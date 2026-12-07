@@ -15,6 +15,7 @@ import {
   type SettingValue,
 } from "../shared/settings.ts";
 import {
+  type AgentSpend,
   type Area,
   type AreaWithHealth,
   type Cadence,
@@ -39,6 +40,7 @@ import {
 } from "../shared/types.ts";
 import { bounty } from "./bounty.ts";
 import {
+  addDays,
   freshness,
   freshnessOf,
   isDue,
@@ -997,6 +999,38 @@ export function doneTotals(db: Db, userId: number, timezone: string, at = new Da
     (r) => localDate(new Date(r.done_at as string), timezone).slice(0, 7) === month,
   ).length;
   return { thisMonth, allTime: allTime.count as number };
+}
+
+// ---------------------------------------------------------------- agent spend
+
+/**
+ * What Cody's agent runs cost this calendar month, in the family's timezone.
+ * Failed runs count, since they can spend money too.
+ */
+export function agentSpend(db: Db, timezone: string, at = new Date()): AgentSpend {
+  const month = localDate(at, timezone).slice(0, 7);
+  const from = localMidnight(`${month}-01`, timezone).toISOString();
+  // Day 32 always lands in the next month.
+  const next = addDays(`${month}-01`, 32).slice(0, 7);
+  const until = localMidnight(`${next}-01`, timezone).toISOString();
+  const rows = db
+    .prepare(
+      `SELECT kind, COUNT(*) AS runs, COALESCE(SUM(cost_usd), 0) AS cost FROM agent_runs
+       WHERE started_at >= ? AND started_at < ?
+       GROUP BY kind ORDER BY cost DESC, kind`,
+    )
+    .all(from, until) as Row[];
+  const byKind = rows.map((r) => ({
+    kind: r.kind as string,
+    costUsd: r.cost as number,
+    runs: r.runs as number,
+  }));
+  return {
+    month,
+    costUsd: byKind.reduce((sum, k) => sum + k.costUsd, 0),
+    runs: byKind.reduce((sum, k) => sum + k.runs, 0),
+    byKind,
+  };
 }
 
 // ---------------------------------------------------------------- timer

@@ -322,6 +322,8 @@ export function createApp(
   });
 
   app.get("/jobs", (c) => c.json(jobStatuses(db)));
+  // Everyone in the family sees what Cody costs, not only adults (issue 137).
+  app.get("/agent/spend", (c) => c.json(repo.agentSpend(db, tz)));
 
   app.get("/chat", (c) =>
     c.json({ enabled: config.anthropicApiKey !== null, messages: listChat(db, c.var.user.id) }),
