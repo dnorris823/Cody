@@ -18,7 +18,7 @@ import {
 import type { Chore } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { Icon } from "./Icon.tsx";
-import { ErrorNote } from "./ui.tsx";
+import { CodyButton, CodyLegend, ErrorNote } from "./ui.tsx";
 
 export function StepList({ chore, disabled }: { chore: Chore; disabled?: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -160,10 +160,16 @@ export function StepsEditor({
             </button>
           ))}
         </fieldset>
-        <button type="button" className="ghost small" onClick={ask} disabled={busy !== null}>
-          {busy === "asking" ? "Cody is thinking…" : rows.length > 0 ? "Ask again" : "Ask Cody"}
-        </button>
+        <CodyButton
+          className="ghost small"
+          onClick={ask}
+          disabled={busy !== null}
+          label={
+            busy === "asking" ? "Cody is thinking…" : rows.length > 0 ? "Ask again" : "Ask Cody"
+          }
+        />
       </div>
+      {rows.length === 0 && <CodyLegend />}
       {rows.length > 0 && (
         <ol className="step-rows">
           {rows.map((row, i) => (
