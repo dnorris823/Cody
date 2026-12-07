@@ -16,6 +16,50 @@ export interface PushMessage {
   url?: string;
   /** Notifications with the same tag replace each other instead of stacking. */
   tag?: string;
+  /** The chore this push is about, when it is about exactly one. */
+  choreId?: number;
+  /** Buttons on the notification. Browsers without action support ignore them. */
+  actions?: PushAction[];
+}
+
+/**
+ * A button on a notification. The service worker knows no action by name. It
+ * POSTs the notification to `post`, then opens `open`, so a new button needs
+ * no service worker change.
+ */
+export interface PushAction {
+  /** The name the service worker receives in `event.action`. */
+  action: string;
+  title: string;
+  /** API path to POST to, with the notification's title, body, url and tag as JSON. */
+  post?: string;
+  /** Page to open after the POST succeeds. */
+  open?: string;
+}
+
+/**
+ * The buttons on a push about one chore (issue 105). Android shows at most two,
+ * so the family picked Start and Later. Done is one tap away once Start opens
+ * the chore on its own screen.
+ */
+const CHORE_ACTIONS: Array<(choreId: number) => PushAction> = [
+  (id) => ({
+    action: "start",
+    title: "Start",
+    post: `/api/chores/${id}/start`,
+    open: `/one?chore=${id}`,
+  }),
+  (id) => ({ action: "later", title: "Later", post: `/api/chores/${id}/later` }),
+];
+
+/** Turn a message into a push about one chore: its buttons, and a tap opens it. */
+export function aboutChore(message: PushMessage, choreId: number): PushMessage {
+  return {
+    ...message,
+    url: `/chores#chore-${choreId}`,
+    choreId,
+    actions: CHORE_ACTIONS.map((make) => make(choreId)),
+  };
 }
 
 export interface Subscription {

@@ -50,7 +50,10 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
   const { data, error: loadError } = useLoad(() => api<Chore[]>("/chores"));
 
   const [phase, setPhase] = useState<Phase>("chore");
-  const [currentId, setCurrentId] = useState<number | null>(null);
+  // Start on a chore notification opens /one?chore=12, so that chore comes first.
+  const [currentId, setCurrentId] = useState<number | null>(
+    () => Number(new URLSearchParams(location.search).get("chore")) || null,
+  );
   const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set());
   const [doneIds, setDoneIds] = useState<ReadonlySet<number>>(new Set());
   const [lastDone, setLastDone] = useState<Chore | null>(null);

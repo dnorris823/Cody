@@ -14,6 +14,7 @@ import { localDate } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { timerStarted } from "./evening.ts";
 import { googleFor, tokenPath } from "./google.ts";
+import { remindLater } from "./later.ts";
 import { archiveNote, createNote, listNotes, updateNote } from "./notes.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
 import * as repo from "./repo.ts";
@@ -56,6 +57,12 @@ const chatMessage = z.object({
   text: z.string().trim().min(1).max(4000),
   /** The page the person is looking at, such as "/chores". */
   page: z.string().max(100).nullable().optional(),
+});
+/** A notification sent back by the service worker's "Later" button. */
+const laterRequest = z.object({
+  title: z.string().min(1).max(200),
+  body: z.string().max(1000),
+  tag: z.string().max(200).optional(),
 });
 const tellCody = z.object({ text: z.string().trim().min(1).max(4000) });
 const tellCodyConfirm = z.object({ chores: z.array(choreCreate).min(1).max(20) });
@@ -209,6 +216,12 @@ export function createApp(
     // Starting the chore you're already on changes nothing, so tells nobody.
     if (session.id !== before?.id) later(sessionStarted(db, notifier, session));
     return c.json(session, 201);
+  });
+  // "Later" on a chore notification: the same push again in an hour.
+  app.post("/chores/:id/later", async (c) => {
+    const body = laterRequest.parse(await c.req.json());
+    remindLater(db, notifier, c.var.user.id, id.parse(c.req.param("id")), body);
+    return c.body(null, 204);
   });
   app.delete("/chores/:id", (c) => {
     repo.archiveChore(db, c.var.actor, tz, id.parse(c.req.param("id")));

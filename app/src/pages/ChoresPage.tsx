@@ -1,5 +1,5 @@
-import { type FormEvent, useState } from "react";
-import { useSearchParams } from "react-router";
+import { type FormEvent, useEffect, useState } from "react";
+import { useLocation, useSearchParams } from "react-router";
 import {
   type Area,
   type AreaWithHealth,
@@ -11,7 +11,6 @@ import {
 import { ChoreRow, ENERGY_LABEL } from "../components/ChoreRow.tsx";
 import { HealthMeter } from "../components/HealthMeter.tsx";
 import { JoinCard } from "../components/JoinCard.tsx";
-
 import { PersonPicker } from "../components/PersonPicker.tsx";
 import { TellCody } from "../components/TellCody.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
@@ -37,6 +36,16 @@ export function ChoresPage() {
     ]);
     return { areas, chores };
   });
+
+  // A tap on a chore notification opens /chores#chore-12. The rows load after
+  // the page does, so the browser can't scroll to them on its own.
+  const { hash } = useLocation();
+  const loaded = data !== undefined;
+  useEffect(() => {
+    if (loaded && hash.startsWith("#chore-")) {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: "center" });
+    }
+  }, [loaded, hash]);
 
   const visible = lowBatteryChores(data?.chores ?? [], lowBattery.on).filter(
     (c) => filter === "everyone" || c.effectiveAssigneeId === me.id,

@@ -2,7 +2,7 @@
 
 import type { Area, Chore } from "../shared/types.ts";
 import type { Db } from "./db.ts";
-import { type Notifier, notifyUser } from "./push.ts";
+import { aboutChore, type Notifier, notifyUser, type PushMessage } from "./push.ts";
 import { type Actor, getUser, resolveSettings } from "./repo.ts";
 
 function wantsAssignmentNotices(db: Db, userId: number): boolean {
@@ -17,12 +17,14 @@ async function tell(
   to: number | null,
   body: string,
   url: string,
+  choreId?: number,
 ): Promise<void> {
   // Nobody needs telling that they gave themselves a chore.
   if (to === null || to === actor.userId) return;
   if (!wantsAssignmentNotices(db, to)) return;
   const by = actor.userId === null ? "Cody" : (getUser(db, actor.userId)?.name ?? "Someone");
-  await notifyUser(db, notifier, to, { title: `${by} gave you a chore`, body, url, tag: url });
+  const message: PushMessage = { title: `${by} gave you a chore`, body, url, tag: url };
+  await notifyUser(db, notifier, to, choreId ? aboutChore(message, choreId) : message);
 }
 
 export function choreAssigned(
@@ -33,7 +35,7 @@ export function choreAssigned(
   after: Chore,
 ): Promise<void> {
   if (before && before.effectiveAssigneeId === after.effectiveAssigneeId) return Promise.resolve();
-  return tell(db, notifier, actor, after.effectiveAssigneeId, after.title, "/chores");
+  return tell(db, notifier, actor, after.effectiveAssigneeId, after.title, "/chores", after.id);
 }
 
 export function areaAssigned(

@@ -5,7 +5,7 @@
 import type { Chore, Timer, User } from "../shared/types.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
-import { type Notifier, notifyUser, type PushMessage } from "./push.ts";
+import { aboutChore, type Notifier, notifyUser, type PushMessage } from "./push.ts";
 import { isRunning, latestTimer, listChores, listUsers, resolveSettings } from "./repo.ts";
 import { daily, type Job } from "./scheduler.ts";
 
@@ -30,8 +30,17 @@ function startWith(chores: Chore[]): string {
   return ` Start with: ${lead.replace(/[.!]+$/, "")}.`;
 }
 
-/** What the nudge says. Null when there's nothing to nudge about. */
+/**
+ * What the nudge says. Null when there's nothing to nudge about. A nudge about
+ * one chore gets that chore's buttons.
+ */
 export function nudgeMessage(due: Chore[]): PushMessage | null {
+  const message = nudgeText(due);
+  const only = due.length === 1 ? due[0] : undefined;
+  return message && only ? aboutChore(message, only.id) : message;
+}
+
+function nudgeText(due: Chore[]): PushMessage | null {
   if (due.length === 0) return null;
   const minimum = due.filter((c) => c.minimum);
   const rest = due.length - minimum.length;
