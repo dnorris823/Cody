@@ -237,6 +237,20 @@ The router, the desktop sidebar, the phone bottom bar and the More page all read
 the registry. Keep `nav: "primary"` to four pages, because the phone bar holds
 four plus More.
 
+## Add an action that runs Cody
+
+Every button that runs the agent uses `CodyButton` from
+`src/components/ui.tsx`. It shows the spark, Cody's mark, and a shared tint.
+Its aria-label and tooltip end in "(uses Cody)". The spark tells the family
+which taps cost money, so a paid action on a plain button is a bug.
+
+- Free actions next to it, such as a confirm or Start over, stay plain buttons.
+- Show no price. The cost of one run depends on its turns.
+- Keep the spark when the API key is missing, so people learn it early.
+- Never use a coin or $ glyph. Chores already pay points.
+- Show `CodyLegend` once where people first meet the spark.
+- A settings toggle that turns on a background run also gets the spark.
+
 ## Add a setting
 
 Add one entry to `SETTINGS` in `shared/settings.ts`. The settings page, the

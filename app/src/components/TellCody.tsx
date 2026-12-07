@@ -16,7 +16,7 @@ import type {
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
-import { ErrorNote } from "./ui.tsx";
+import { CodyButton, CodyLegend, ErrorNote } from "./ui.tsx";
 
 type AreaRow = AreaProposal & { key: number; keep: boolean };
 /** `newAreaKey` points at an area row, for a chore in an area added in this batch. */
@@ -175,6 +175,7 @@ export function TellCody({ areas }: { areas: Area[] }) {
     );
   }
 
+  const proposeLabel = busy ? "Cody is reading…" : "Sort it out";
   return (
     <form className="form" onSubmit={propose}>
       {off && (
@@ -204,10 +205,11 @@ export function TellCody({ areas }: { areas: Area[] }) {
         </p>
       )}
       <div className="button-row">
-        <button type="submit" className="primary" disabled={busy || off}>
-          {busy ? "Cody is reading…" : "Sort it out"}
-        </button>
+        <CodyButton type="submit" label={proposeLabel} disabled={busy || off}>
+          {proposeLabel}
+        </CodyButton>
       </div>
+      <CodyLegend />
     </form>
   );
 }

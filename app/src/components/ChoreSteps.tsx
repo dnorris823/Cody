@@ -18,7 +18,7 @@ import {
 import type { Chore } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { Icon } from "./Icon.tsx";
-import { ErrorNote } from "./ui.tsx";
+import { CodyButton, CodyLegend, ErrorNote } from "./ui.tsx";
 
 export function StepList({ chore, disabled }: { chore: Chore; disabled?: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -143,6 +143,8 @@ export function StepsEditor({
       return next;
     });
   const add = () => setRows((current) => [...current, ...toRows([""])]);
+  const askLabel =
+    busy === "asking" ? "Cody is thinking…" : rows.length > 0 ? "Ask again" : "Ask Cody";
 
   return (
     <form className="steps-editor" onSubmit={save} aria-label={`Steps for "${choreTitle}"`}>
@@ -160,10 +162,11 @@ export function StepsEditor({
             </button>
           ))}
         </fieldset>
-        <button type="button" className="ghost small" onClick={ask} disabled={busy !== null}>
-          {busy === "asking" ? "Cody is thinking…" : rows.length > 0 ? "Ask again" : "Ask Cody"}
-        </button>
+        <CodyButton kind="small" label={askLabel} onClick={ask} disabled={busy !== null}>
+          {askLabel}
+        </CodyButton>
       </div>
+      {!proposedByCody && <CodyLegend />}
       {rows.length > 0 && (
         <ol className="step-rows">
           {rows.map((row, i) => (

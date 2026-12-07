@@ -21,6 +21,9 @@ const PATHS = {
   back: "M15 5l-7 7 7 7",
   forward: "M9 5l7 7-7 7",
   dice: "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8.5 7.6a0.9 0.9 0 1 0 0 1.8a0.9 0.9 0 1 0 0 -1.8zM12 11.1a0.9 0.9 0 1 0 0 1.8a0.9 0.9 0 1 0 0 -1.8zM15.5 14.6a0.9 0.9 0 1 0 0 1.8a0.9 0.9 0 1 0 0 -1.8z",
+  // Cody's mark. A button that shows it runs Cody and costs money.
+  spark:
+    "M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8zM19 2.5v3M17.5 4h3",
   offline:
     "M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M19 13a10 10 0 0 0-2.4-1.7M2 9a15 15 0 0 1 4.5-2.8M22 9a15 15 0 0 0-11-4",
 } as const;
@@ -33,7 +36,7 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={name === "spark" ? "currentColor" : "none"}
       stroke="currentColor"
       strokeWidth={name === "more" ? 3 : 1.8}
       strokeLinecap="round"
