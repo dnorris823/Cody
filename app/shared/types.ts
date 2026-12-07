@@ -128,6 +128,23 @@ export interface DoneTotals {
   allTime: number;
 }
 
+/** What Cody's agent runs of one kind cost. Kinds include chat, tell and breakdown. */
+export interface SpendByKind {
+  kind: string;
+  costUsd: number;
+  runs: number;
+}
+
+/** What Cody has cost this calendar month, in the family's timezone. Every run counts, failed ones too. */
+export interface AgentSpend {
+  /** YYYY-MM in the family's timezone. */
+  month: string;
+  costUsd: number;
+  runs: number;
+  /** Highest cost first. */
+  byKind: SpendByKind[];
+}
+
 export type Via = "app" | "cody" | "system";
 
 export interface HistoryEntry {
