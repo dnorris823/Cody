@@ -9,6 +9,7 @@ import type { Chore } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
 import { ErrorNote } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
+import { lowBatteryChores, useLowBattery } from "../lib/lowBattery.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 
@@ -48,6 +49,7 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { data, error: loadError } = useLoad(() => api<Chore[]>("/chores"));
+  const lowBattery = useLowBattery();
 
   const [phase, setPhase] = useState<Phase>("chore");
   // Start on a chore notification opens /one?chore=12, so that chore comes first.
@@ -60,8 +62,9 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // My due chores. A chore just marked done stays out even before the reload lands.
-  const left = (data ?? []).filter(
+  // My due chores, only the low-energy ones with low battery on. A chore just
+  // marked done stays out even before the reload lands.
+  const left = lowBatteryChores(data ?? [], lowBattery.on).filter(
     (c) => c.due && c.effectiveAssigneeId === me.id && !doneIds.has(c.id),
   );
   // Keep showing the same chore while it is still due. Once every chore has
@@ -156,7 +159,11 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
     body = (
       <div className="one-card" key="empty">
         <h1 className="one-title">
-          {doneIds.size > 0 ? "That was the last one on your list." : "Nothing on your list."}
+          {doneIds.size > 0
+            ? "That was the last one on your list."
+            : lowBattery.on
+              ? "Nothing low-energy on your list."
+              : "Nothing on your list."}
         </h1>
         <p className="muted">{doneIds.size > 0 ? kindLine(doneIds.size) : "Enjoy the couch."}</p>
       </div>
