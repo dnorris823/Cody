@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import type { Area, Cadence, Chore } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { PersonPicker } from "../components/PersonPicker.tsx";
+import { TellCody } from "../components/TellCody.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -45,6 +46,9 @@ export function ChoresPage() {
     >
       <ErrorNote error={error} />
       <div className="stack">
+        <Card title="Tell Cody">
+          <TellCody areas={data?.areas ?? []} />
+        </Card>
         {groups.map(({ area, chores }) => (
           <Card
             key={area?.id ?? "none"}
