@@ -19,6 +19,8 @@ const chore = (title: string, minimum = false): Chore => ({
   assigneeId: null,
   effectiveAssigneeId: 1,
   cadence: "daily",
+  everyDays: null,
+  flexible: false,
   minimum,
   energy: "medium",
   firstStep: null,
@@ -26,8 +28,12 @@ const chore = (title: string, minimum = false): Chore => ({
   lastDoneAt: null,
   lastDoneBy: null,
   due: true,
+  freshness: "due",
   createdAt: "2026-03-01T18:00:00Z",
   bounty: 1,
+  estimateMinutes: null,
+  estimateSource: null,
+  typedEstimateMinutes: null,
 });
 
 async function addChore(title: string, assigneeId: number, minimum = false) {

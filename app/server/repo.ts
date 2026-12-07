@@ -5,6 +5,7 @@
 // The history log is what makes undo, the history page and a year-end review
 // possible, so a write that skips it is a bug.
 
+import { LEARN_FROM, learnedMinutes, minutesLabel } from "../shared/estimate.ts";
 import { guardWrite } from "../shared/neverStore.ts";
 import {
   isSettingKey,
@@ -13,28 +14,38 @@ import {
   type SettingKey,
   type SettingValue,
 } from "../shared/settings.ts";
-import type {
-  Area,
-  AreaWithHealth,
-  Cadence,
-  CalendarChores,
-  Chore,
-  ChoreSession,
-  ChoreStep,
-  DoneTotals,
-  Energy,
-  HistoryEntry,
-  PointBalance,
-  PointEntry,
-  Points,
-  SessionOutcome,
-  Summary,
-  Timer,
-  User,
-  Via,
+import {
+  type Area,
+  type AreaWithHealth,
+  type Cadence,
+  type CalendarChores,
+  type Chore,
+  type ChoreSession,
+  type ChoreStep,
+  type DoneTotals,
+  type Energy,
+  EVERY_DAYS_MAX,
+  EVERY_DAYS_MIN,
+  type HistoryEntry,
+  type PointBalance,
+  type PointEntry,
+  type Points,
+  type SessionOutcome,
+  type Summary,
+  type Timer,
+  type User,
+  type Via,
 } from "../shared/types.ts";
 import { bounty } from "./bounty.ts";
-import { freshness, isDue, localDate, localMidnight, projectDue, weekStart } from "./dates.ts";
+import {
+  freshness,
+  freshnessOf,
+  isDue,
+  localDate,
+  localMidnight,
+  projectDue,
+  weekStart,
+} from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 
 export interface Actor {
@@ -44,6 +55,11 @@ export interface Actor {
 
 export class NotFoundError extends Error {
   override name = "NotFoundError";
+}
+
+/** A chore whose fields don't fit together. A TypeError, so the API answers 400. */
+export class ChoreInputError extends TypeError {
+  override name = "ChoreInputError";
 }
 
 type Row = Record<string, unknown>;
@@ -266,12 +282,52 @@ function stepDone(doneAt: string | null, due: boolean, lastDoneAt: string | null
   return doneAt > lastDoneAt;
 }
 
-function toChore(row: Row, at: Date, timezone: string, steps: StepRow[] = []): Chore {
+/**
+ * Each chore's learned estimate in whole minutes, keyed by chore id. Reads the
+ * newest `LEARN_FROM` sessions that ended with done, in one query for every
+ * chore. Stopped and expired sessions never count. A chore with too few done
+ * sessions is left out.
+ */
+function learnedEstimates(db: Db, choreId?: number): Map<number, number> {
+  const one = choreId === undefined ? "" : "AND chore_id = ?";
+  const rows = db
+    .prepare(
+      `SELECT chore_id, started_at, ended_at FROM (
+         SELECT chore_id, started_at, ended_at,
+                ROW_NUMBER() OVER (PARTITION BY chore_id ORDER BY ended_at DESC, id DESC) AS n
+         FROM chore_sessions WHERE outcome = 'done' ${one}
+       ) WHERE n <= ? ORDER BY chore_id, n`,
+    )
+    .all(...(choreId === undefined ? [] : [choreId]), LEARN_FROM) as Row[];
+  const lengths = new Map<number, number[]>();
+  for (const row of rows) {
+    const id = row.chore_id as number;
+    const ms = Date.parse(row.ended_at as string) - Date.parse(row.started_at as string);
+    lengths.set(id, [...(lengths.get(id) ?? []), ms]);
+  }
+  const estimates = new Map<number, number>();
+  for (const [id, newestFirst] of lengths) {
+    const minutes = learnedMinutes(newestFirst);
+    if (minutes !== null) estimates.set(id, minutes);
+  }
+  return estimates;
+}
+
+function toChore(
+  row: Row,
+  at: Date,
+  timezone: string,
+  learned: number | null,
+  steps: StepRow[] = [],
+): Chore {
   const assigneeId = (row.assignee_id as number | null) ?? null;
   const cadence = row.cadence as Cadence;
+  const everyDays = (row.every_days as number | null) ?? null;
   const lastDoneAt = (row.last_done_at as string | null) ?? null;
   const createdAt = row.created_at as string;
-  const due = isDue(cadence, lastDoneAt, at, timezone);
+  const due = isDue(cadence, lastDoneAt, at, timezone, everyDays);
+  const typed = (row.estimate_minutes as number | null) ?? null;
+  const dated = { cadence, everyDays, lastDoneAt, createdAt };
   return {
     id: row.id as number,
     title: row.title as string,
@@ -279,6 +335,8 @@ function toChore(row: Row, at: Date, timezone: string, steps: StepRow[] = []): C
     assigneeId,
     effectiveAssigneeId: assigneeId ?? (row.area_owner_id as number | null) ?? null,
     cadence,
+    everyDays,
+    flexible: row.flexible === 1,
     minimum: row.minimum === 1,
     energy: row.energy as Energy,
     firstStep: (row.first_step as string | null) ?? null,
@@ -288,23 +346,32 @@ function toChore(row: Row, at: Date, timezone: string, steps: StepRow[] = []): C
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due,
+    freshness: freshnessOf(dated, at, timezone),
     createdAt,
-    bounty: bounty(
-      { cadence, lastDoneAt, createdAt, paidAt: (row.last_paid_at as string | null) ?? null },
-      at,
-      timezone,
-    ),
+    bounty: bounty({ ...dated, paidAt: (row.last_paid_at as string | null) ?? null }, at, timezone),
+    // The learned number replaces a typed guess once there is enough data.
+    estimateMinutes: learned ?? typed,
+    estimateSource: learned !== null ? "learned" : typed !== null ? "typed" : null,
+    typedEstimateMinutes: typed,
   };
 }
 
 export function listChores(db: Db, timezone: string, at = new Date()): Chore[] {
   const steps = stepRows(db);
+  const learned = learnedEstimates(db);
   return (db.prepare(`${CHORE_SELECT} WHERE c.archived = 0 ORDER BY c.title`).all() as Row[]).map(
-    (row) => toChore(row, at, timezone, steps.get(row.id as number)),
+    (row) =>
+      toChore(
+        row,
+        at,
+        timezone,
+        learned.get(row.id as number) ?? null,
+        steps.get(row.id as number),
+      ),
   );
 }
 
-/** Weekly and one-time chores on the days they fall due, for the Calendar page. */
+/** Weekly, every-N-days and one-time chores on the days they fall due, for the Calendar page. */
 export function choresByDay(
   db: Db,
   timezone: string,
@@ -330,7 +397,13 @@ function getChore(db: Db, id: number, timezone: string): Chore {
     | Row
     | undefined;
   if (!row) throw new NotFoundError(`No chore ${id}`);
-  return toChore(row, new Date(), timezone, stepRows(db, id).get(id));
+  return toChore(
+    row,
+    new Date(),
+    timezone,
+    learnedEstimates(db, id).get(id) ?? null,
+    stepRows(db, id).get(id),
+  );
 }
 
 export interface ChoreInput {
@@ -338,10 +411,52 @@ export interface ChoreInput {
   areaId: number | null;
   assigneeId: number | null;
   cadence: Cadence;
+  /** Required for an `every` chore, from 2 to 30. Ignored for the others. */
+  everyDays?: number | null;
+  /** Only a repeating chore can be flexible. Ignored for a one-time chore. */
+  flexible?: boolean;
   minimum?: boolean;
   energy?: Energy;
   /** Up to 100 characters. Blank or null clears it. */
   firstStep?: string | null;
+  /** A person's guess in whole minutes. Null clears it. */
+  typedEstimateMinutes?: number | null;
+}
+
+/**
+ * The interval and flexible flag a chore stores for its cadence. Only an
+ * `every` chore keeps an interval, and a one-time chore is never flexible.
+ * Throws a ChoreInputError for a missing or out-of-range interval.
+ */
+function repeatFields(
+  cadence: Cadence,
+  everyDays: number | null | undefined,
+  flexible: boolean | undefined,
+): { everyDays: number | null; flexible: boolean } {
+  if (cadence === "once") return { everyDays: null, flexible: false };
+  if (cadence !== "every") return { everyDays: null, flexible: flexible ?? false };
+  if (
+    typeof everyDays !== "number" ||
+    !Number.isInteger(everyDays) ||
+    everyDays < EVERY_DAYS_MIN ||
+    everyDays > EVERY_DAYS_MAX
+  ) {
+    throw new ChoreInputError(
+      `A chore that repeats every few days needs a number of days from ${EVERY_DAYS_MIN} to ${EVERY_DAYS_MAX}.`,
+    );
+  }
+  return { everyDays, flexible: flexible ?? false };
+}
+
+/** "every 3 days", "every week". For history summaries. */
+function howOften(chore: Pick<Chore, "cadence" | "everyDays" | "flexible">): string {
+  const base = {
+    daily: "every day",
+    weekly: "every week",
+    every: `every ${chore.everyDays} days`,
+    once: "once",
+  }[chore.cadence];
+  return chore.flexible ? `${base} or so` : base;
 }
 
 /** A blank first step means none. */
@@ -352,20 +467,24 @@ function cleanStep(step: string | null | undefined): string | null {
 
 export function createChore(db: Db, actor: Actor, timezone: string, input: ChoreInput): Chore {
   guardWrite(input.title, input.firstStep);
+  const repeat = repeatFields(input.cadence, input.everyDays, input.flexible);
   return transaction(db, () => {
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, minimum, energy, first_step, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, flexible, minimum, energy, first_step, estimate_minutes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           input.title,
           input.areaId,
           input.assigneeId,
           input.cadence,
+          repeat.everyDays,
+          repeat.flexible ? 1 : 0,
           input.minimum ? 1 : 0,
           input.energy ?? "medium",
           cleanStep(input.firstStep),
+          input.typedEstimateMinutes ?? null,
           now(),
         ),
     );
@@ -396,31 +515,46 @@ export function updateChore(
   guardWrite(input.title, input.firstStep);
   return transaction(db, () => {
     const before = getChore(db, id, timezone);
+    const cadence = input.cadence ?? before.cadence;
     const next = {
       title: input.title ?? before.title,
       areaId: input.areaId === undefined ? before.areaId : input.areaId,
       assigneeId: input.assigneeId === undefined ? before.assigneeId : input.assigneeId,
-      cadence: input.cadence ?? before.cadence,
+      cadence,
+      ...repeatFields(
+        cadence,
+        input.everyDays === undefined ? before.everyDays : input.everyDays,
+        input.flexible ?? before.flexible,
+      ),
       minimum: input.minimum ?? before.minimum,
       energy: input.energy ?? before.energy,
       firstStep: input.firstStep === undefined ? before.firstStep : cleanStep(input.firstStep),
+      typedEstimateMinutes:
+        input.typedEstimateMinutes === undefined
+          ? before.typedEstimateMinutes
+          : input.typedEstimateMinutes,
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, minimum = ?, energy = ?, first_step = ? WHERE id = ?",
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, flexible = ?, minimum = ?, energy = ?, first_step = ?, estimate_minutes = ? WHERE id = ?",
     ).run(
       next.title,
       next.areaId,
       next.assigneeId,
       next.cadence,
+      next.everyDays,
+      next.flexible ? 1 : 0,
       next.minimum ? 1 : 0,
       next.energy,
       next.firstStep,
+      next.typedEstimateMinutes,
       id,
     );
     const after = getChore(db, id, timezone);
     let summary = `Changed "${after.title}"`;
     if (before.effectiveAssigneeId !== after.effectiveAssigneeId) {
       summary = `"${after.title}" moved to ${userName(db, after.effectiveAssigneeId)}`;
+    } else if (howOften(before) !== howOften(after)) {
+      summary = `"${after.title}" now repeats ${howOften(after)}`;
     } else if (before.minimum !== after.minimum) {
       summary = after.minimum
         ? `"${after.title}" is now part of the minimum evening`
@@ -431,6 +565,11 @@ export function updateChore(
       summary = after.firstStep
         ? `"${after.title}" starts with: ${after.firstStep}`
         : `"${after.title}" has no first step now`;
+    } else if (before.typedEstimateMinutes !== after.typedEstimateMinutes) {
+      summary =
+        after.typedEstimateMinutes === null
+          ? `"${after.title}" has no typed estimate now`
+          : `"${after.title}" takes about ${minutesLabel(after.typedEstimateMinutes)}`;
     }
     recordChange(
       db,

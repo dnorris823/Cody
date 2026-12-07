@@ -4,6 +4,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { estimateLabel } from "../../shared/estimate.ts";
 import { type ChorePicker, pickNext } from "../../shared/pickChore.ts";
 import type { Chore } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
@@ -179,14 +180,14 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
       </>
     );
   } else {
+    const estimate = estimateLabel(current);
     body = (
       <div className="one-card" key={current.id}>
         {current.minimum && <span className="tag minimum">Minimum</span>}
         <h1 className="one-title">{current.title}</h1>
         {/* First step goes here, as <p className="one-step">, once chores have one.
             See "A tiny first step on each chore". */}
-        {/* Estimate goes here, as <p className="one-estimate">usually N min</p>, once
-            chores have one. See "Learn how long each chore takes". */}
+        {estimate && <p className="one-estimate">{estimate}</p>}
       </div>
     );
     actions = (

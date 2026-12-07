@@ -2,9 +2,16 @@ import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
+import { TYPED_MAX } from "../shared/estimate.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
 import { MAX_STEP_LENGTH, MAX_STEPS, STEP_DETAILS } from "../shared/steps.ts";
-import { type ChoreDone, ENERGIES, type User } from "../shared/types.ts";
+import {
+  type ChoreDone,
+  ENERGIES,
+  EVERY_DAYS_MAX,
+  EVERY_DAYS_MIN,
+  type User,
+} from "../shared/types.ts";
 import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
 import { answer, isBusy, type QueryFn } from "./agent/chat.ts";
 import { fileChores, proposeChores, TellCodyError } from "./agent/tellCody.ts";
@@ -29,7 +36,8 @@ type Env = { Variables: { user: User; actor: repo.Actor } };
 
 const id = z.coerce.number().int().positive();
 const nullableId = z.number().int().positive().nullable();
-const cadence = z.enum(["daily", "weekly", "once"]);
+const cadence = z.enum(["daily", "weekly", "every", "once"]);
+const everyDays = z.number().int().min(EVERY_DAYS_MIN).max(EVERY_DAYS_MAX).nullable();
 const energy = z.enum(ENERGIES);
 const text = z.string().trim().min(1).max(200);
 
@@ -40,9 +48,14 @@ const choreCreate = z.object({
   areaId: nullableId,
   assigneeId: nullableId,
   cadence,
+  // Required with cadence "every". repo.ts checks the pair, since a PATCH
+  // can change one without the other.
+  everyDays: everyDays.optional(),
+  flexible: z.boolean().optional(),
   minimum: z.boolean().optional(),
   energy: energy.optional(),
   firstStep: z.string().trim().max(100).nullable().optional(),
+  typedEstimateMinutes: z.number().int().min(1).max(TYPED_MAX).nullable().optional(),
 });
 const choreUpdate = choreCreate.partial();
 const noteCreate = z.object({

@@ -367,6 +367,9 @@ main {
   flex: 1 1 180px;
   min-width: 0;
 }
+.estimate-input {
+  width: 6em;
+}
 .chore-meta {
   display: flex;
   flex-wrap: wrap;
@@ -808,6 +811,11 @@ button:disabled {
   background: var(--accent-soft);
   color: var(--accent);
 }
+/* A flexible chore's state. Due stays a plain tag: a chore waiting is never red. */
+.tag.fresh {
+  background: color-mix(in srgb, var(--good) 16%, transparent);
+  color: var(--good);
+}
 .tag.bounty {
   background: color-mix(in srgb, var(--good) 16%, transparent);
   color: var(--good);
@@ -920,10 +928,6 @@ button:disabled {
 }
 .cal-chore .chore-title .tag {
   vertical-align: 1px;
-}
-.tag.overdue {
-  background: color-mix(in srgb, var(--bad) 14%, transparent);
-  color: var(--bad);
 }
 .month-chores {
   font-size: 11px;
@@ -1517,6 +1521,11 @@ textarea {
 .one-title {
   font-size: clamp(28px, 8vw, 42px);
   overflow-wrap: anywhere;
+}
+.one-estimate {
+  margin: 0;
+  color: var(--muted);
+  font-size: 18px;
 }
 .one-done {
   display: flex;
