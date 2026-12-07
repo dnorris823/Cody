@@ -4,15 +4,17 @@
 // recorded functions the app uses for any change. So an undo shows up in
 // history like any other change, and can itself be undone.
 
-import type { Area, Chore, Note } from "../shared/types.ts";
+import type { Area, Chore, Note, Perk } from "../shared/types.ts";
 import { type Db, transaction } from "./db.ts";
 import { archiveNote, restoreNote, updateNote } from "./notes.ts";
+import { archivePerk, refundPurchase, restorePerk, updatePerk } from "./perks.ts";
 import {
   type Actor,
   archiveChore,
   isUndoable,
   NotFoundError,
   restoreChore,
+  saveChoreSteps,
   updateArea,
   updateChore,
 } from "./repo.ts";
@@ -69,14 +71,24 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
           areaId: before.areaId,
           assigneeId: before.assigneeId,
           cadence: before.cadence,
+          // Entries from before issue 95 carry neither. Leave them alone.
+          ...(before.everyDays === undefined ? {} : { everyDays: before.everyDays }),
+          ...(before.flexible === undefined ? {} : { flexible: before.flexible }),
           minimum: before.minimum,
           // Entries from before energy tags have none. Leave the tag alone.
           ...(before.energy ? { energy: before.energy } : {}),
           // Entries from before issue 87 carry no first step. Leave it alone.
           firstStep: before.firstStep,
+          // Entries from before issue 86 carry no typed estimate. Leave it alone.
+          typedEstimateMinutes: before.typedEstimateMinutes,
         });
         break;
       }
+      case "chore:steps":
+        saveChoreSteps(db, actor, timezone, id, parse<string[]>(row.before), {
+          setFirstStep: false,
+        });
+        break;
       case "chore:complete": {
         const { completionId, sessionId } = parse<{
           completionId: number;
@@ -107,6 +119,20 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
         break;
       case "note:archive":
         restoreNote(db, actor, id);
+        break;
+      case "perk:create":
+        archivePerk(db, actor, id);
+        break;
+      case "perk:archive":
+        restorePerk(db, actor, id);
+        break;
+      case "perk:update": {
+        const before = parse<Perk>(row.before);
+        updatePerk(db, actor, id, { title: before.title, price: before.price });
+        break;
+      }
+      case "purchase:buy":
+        refundPurchase(db, actor, id);
         break;
       case "note:update": {
         const before = parse<Note>(row.before);

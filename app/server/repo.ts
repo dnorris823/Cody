@@ -5,6 +5,7 @@
 // The history log is what makes undo, the history page and a year-end review
 // possible, so a write that skips it is a bug.
 
+import { LEARN_FROM, learnedMinutes, minutesLabel } from "../shared/estimate.ts";
 import { guardWrite } from "../shared/neverStore.ts";
 import {
   isSettingKey,
@@ -13,27 +14,39 @@ import {
   type SettingKey,
   type SettingValue,
 } from "../shared/settings.ts";
-import type {
-  Area,
-  AreaWithHealth,
-  Cadence,
-  CalendarChores,
-  Chore,
-  ChoreSession,
-  DoneTotals,
-  Energy,
-  HistoryEntry,
-  PointBalance,
-  PointEntry,
-  Points,
-  SessionOutcome,
-  Summary,
-  Timer,
-  User,
-  Via,
+import {
+  type Area,
+  type AreaWithHealth,
+  type Cadence,
+  type CalendarChores,
+  type Chore,
+  type ChoreSession,
+  type ChoreStep,
+  type DoneTotals,
+  type Energy,
+  EVERY_DAYS_MAX,
+  EVERY_DAYS_MIN,
+  type HighFive,
+  type HistoryEntry,
+  type PointBalance,
+  type PointEntry,
+  type Points,
+  type SessionOutcome,
+  type Summary,
+  type Timer,
+  type User,
+  type Via,
 } from "../shared/types.ts";
 import { bounty } from "./bounty.ts";
-import { freshness, isDue, localDate, localMidnight, projectDue, weekStart } from "./dates.ts";
+import {
+  freshness,
+  freshnessOf,
+  isDue,
+  localDate,
+  localMidnight,
+  projectDue,
+  weekStart,
+} from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 
 export interface Actor {
@@ -43,6 +56,11 @@ export interface Actor {
 
 export class NotFoundError extends Error {
   override name = "NotFoundError";
+}
+
+/** A chore whose fields don't fit together. A TypeError, so the API answers 400. */
+export class ChoreInputError extends TypeError {
+  override name = "ChoreInputError";
 }
 
 type Row = Record<string, unknown>;
@@ -234,11 +252,83 @@ const CHORE_SELECT = `
   FROM chores c LEFT JOIN areas a ON a.id = c.area_id
 `;
 
-function toChore(row: Row, at: Date, timezone: string): Chore {
+interface StepRow {
+  id: number;
+  chore_id: number;
+  text: string;
+  done_at: string | null;
+}
+
+/** Each chore's steps in order, for one chore or for all of them. */
+function stepRows(db: Db, choreId?: number): Map<number, StepRow[]> {
+  const sql = "SELECT id, chore_id, text, done_at FROM chore_steps";
+  const rows = (choreId === undefined
+    ? db.prepare(`${sql} ORDER BY chore_id, position`).all()
+    : db
+        .prepare(`${sql} WHERE chore_id = ? ORDER BY position`)
+        .all(choreId)) as unknown as StepRow[];
+  const out = new Map<number, StepRow[]>();
+  for (const row of rows) out.set(row.chore_id, [...(out.get(row.chore_id) ?? []), row]);
+  return out;
+}
+
+/**
+ * Whether a tick counts in the chore's current round. Ticks stay while the
+ * chore is done. Once it comes due again, a tick from before its last
+ * completion is a tick from the last round, so the step resets.
+ */
+function stepDone(doneAt: string | null, due: boolean, lastDoneAt: string | null): boolean {
+  if (doneAt === null) return false;
+  if (!due || lastDoneAt === null) return true;
+  return doneAt > lastDoneAt;
+}
+
+/**
+ * Each chore's learned estimate in whole minutes, keyed by chore id. Reads the
+ * newest `LEARN_FROM` sessions that ended with done, in one query for every
+ * chore. Stopped and expired sessions never count. A chore with too few done
+ * sessions is left out.
+ */
+function learnedEstimates(db: Db, choreId?: number): Map<number, number> {
+  const one = choreId === undefined ? "" : "AND chore_id = ?";
+  const rows = db
+    .prepare(
+      `SELECT chore_id, started_at, ended_at FROM (
+         SELECT chore_id, started_at, ended_at,
+                ROW_NUMBER() OVER (PARTITION BY chore_id ORDER BY ended_at DESC, id DESC) AS n
+         FROM chore_sessions WHERE outcome = 'done' ${one}
+       ) WHERE n <= ? ORDER BY chore_id, n`,
+    )
+    .all(...(choreId === undefined ? [] : [choreId]), LEARN_FROM) as Row[];
+  const lengths = new Map<number, number[]>();
+  for (const row of rows) {
+    const id = row.chore_id as number;
+    const ms = Date.parse(row.ended_at as string) - Date.parse(row.started_at as string);
+    lengths.set(id, [...(lengths.get(id) ?? []), ms]);
+  }
+  const estimates = new Map<number, number>();
+  for (const [id, newestFirst] of lengths) {
+    const minutes = learnedMinutes(newestFirst);
+    if (minutes !== null) estimates.set(id, minutes);
+  }
+  return estimates;
+}
+
+function toChore(
+  row: Row,
+  at: Date,
+  timezone: string,
+  learned: number | null,
+  steps: StepRow[] = [],
+): Chore {
   const assigneeId = (row.assignee_id as number | null) ?? null;
   const cadence = row.cadence as Cadence;
+  const everyDays = (row.every_days as number | null) ?? null;
   const lastDoneAt = (row.last_done_at as string | null) ?? null;
   const createdAt = row.created_at as string;
+  const due = isDue(cadence, lastDoneAt, at, timezone, everyDays);
+  const typed = (row.estimate_minutes as number | null) ?? null;
+  const dated = { cadence, everyDays, lastDoneAt, createdAt };
   return {
     id: row.id as number,
     title: row.title as string,
@@ -246,28 +336,43 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
     assigneeId,
     effectiveAssigneeId: assigneeId ?? (row.area_owner_id as number | null) ?? null,
     cadence,
+    everyDays,
+    flexible: row.flexible === 1,
     minimum: row.minimum === 1,
     energy: row.energy as Energy,
     firstStep: (row.first_step as string | null) ?? null,
+    steps: steps.map(
+      (s): ChoreStep => ({ id: s.id, text: s.text, done: stepDone(s.done_at, due, lastDoneAt) }),
+    ),
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
-    due: isDue(cadence, lastDoneAt, at, timezone),
+    due,
+    freshness: freshnessOf(dated, at, timezone),
     createdAt,
-    bounty: bounty(
-      { cadence, lastDoneAt, createdAt, paidAt: (row.last_paid_at as string | null) ?? null },
-      at,
-      timezone,
-    ),
+    bounty: bounty({ ...dated, paidAt: (row.last_paid_at as string | null) ?? null }, at, timezone),
+    // The learned number replaces a typed guess once there is enough data.
+    estimateMinutes: learned ?? typed,
+    estimateSource: learned !== null ? "learned" : typed !== null ? "typed" : null,
+    typedEstimateMinutes: typed,
   };
 }
 
 export function listChores(db: Db, timezone: string, at = new Date()): Chore[] {
+  const steps = stepRows(db);
+  const learned = learnedEstimates(db);
   return (db.prepare(`${CHORE_SELECT} WHERE c.archived = 0 ORDER BY c.title`).all() as Row[]).map(
-    (row) => toChore(row, at, timezone),
+    (row) =>
+      toChore(
+        row,
+        at,
+        timezone,
+        learned.get(row.id as number) ?? null,
+        steps.get(row.id as number),
+      ),
   );
 }
 
-/** Weekly and one-time chores on the days they fall due, for the Calendar page. */
+/** Weekly, every-N-days and one-time chores on the days they fall due, for the Calendar page. */
 export function choresByDay(
   db: Db,
   timezone: string,
@@ -293,7 +398,13 @@ function getChore(db: Db, id: number, timezone: string): Chore {
     | Row
     | undefined;
   if (!row) throw new NotFoundError(`No chore ${id}`);
-  return toChore(row, new Date(), timezone);
+  return toChore(
+    row,
+    new Date(),
+    timezone,
+    learnedEstimates(db, id).get(id) ?? null,
+    stepRows(db, id).get(id),
+  );
 }
 
 export interface ChoreInput {
@@ -301,10 +412,52 @@ export interface ChoreInput {
   areaId: number | null;
   assigneeId: number | null;
   cadence: Cadence;
+  /** Required for an `every` chore, from 2 to 30. Ignored for the others. */
+  everyDays?: number | null;
+  /** Only a repeating chore can be flexible. Ignored for a one-time chore. */
+  flexible?: boolean;
   minimum?: boolean;
   energy?: Energy;
   /** Up to 100 characters. Blank or null clears it. */
   firstStep?: string | null;
+  /** A person's guess in whole minutes. Null clears it. */
+  typedEstimateMinutes?: number | null;
+}
+
+/**
+ * The interval and flexible flag a chore stores for its cadence. Only an
+ * `every` chore keeps an interval, and a one-time chore is never flexible.
+ * Throws a ChoreInputError for a missing or out-of-range interval.
+ */
+function repeatFields(
+  cadence: Cadence,
+  everyDays: number | null | undefined,
+  flexible: boolean | undefined,
+): { everyDays: number | null; flexible: boolean } {
+  if (cadence === "once") return { everyDays: null, flexible: false };
+  if (cadence !== "every") return { everyDays: null, flexible: flexible ?? false };
+  if (
+    typeof everyDays !== "number" ||
+    !Number.isInteger(everyDays) ||
+    everyDays < EVERY_DAYS_MIN ||
+    everyDays > EVERY_DAYS_MAX
+  ) {
+    throw new ChoreInputError(
+      `A chore that repeats every few days needs a number of days from ${EVERY_DAYS_MIN} to ${EVERY_DAYS_MAX}.`,
+    );
+  }
+  return { everyDays, flexible: flexible ?? false };
+}
+
+/** "every 3 days", "every week". For history summaries. */
+function howOften(chore: Pick<Chore, "cadence" | "everyDays" | "flexible">): string {
+  const base = {
+    daily: "every day",
+    weekly: "every week",
+    every: `every ${chore.everyDays} days`,
+    once: "once",
+  }[chore.cadence];
+  return chore.flexible ? `${base} or so` : base;
 }
 
 /** A blank first step means none. */
@@ -315,20 +468,24 @@ function cleanStep(step: string | null | undefined): string | null {
 
 export function createChore(db: Db, actor: Actor, timezone: string, input: ChoreInput): Chore {
   guardWrite(input.title, input.firstStep);
+  const repeat = repeatFields(input.cadence, input.everyDays, input.flexible);
   return transaction(db, () => {
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, minimum, energy, first_step, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, flexible, minimum, energy, first_step, estimate_minutes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           input.title,
           input.areaId,
           input.assigneeId,
           input.cadence,
+          repeat.everyDays,
+          repeat.flexible ? 1 : 0,
           input.minimum ? 1 : 0,
           input.energy ?? "medium",
           cleanStep(input.firstStep),
+          input.typedEstimateMinutes ?? null,
           now(),
         ),
     );
@@ -359,31 +516,46 @@ export function updateChore(
   guardWrite(input.title, input.firstStep);
   return transaction(db, () => {
     const before = getChore(db, id, timezone);
+    const cadence = input.cadence ?? before.cadence;
     const next = {
       title: input.title ?? before.title,
       areaId: input.areaId === undefined ? before.areaId : input.areaId,
       assigneeId: input.assigneeId === undefined ? before.assigneeId : input.assigneeId,
-      cadence: input.cadence ?? before.cadence,
+      cadence,
+      ...repeatFields(
+        cadence,
+        input.everyDays === undefined ? before.everyDays : input.everyDays,
+        input.flexible ?? before.flexible,
+      ),
       minimum: input.minimum ?? before.minimum,
       energy: input.energy ?? before.energy,
       firstStep: input.firstStep === undefined ? before.firstStep : cleanStep(input.firstStep),
+      typedEstimateMinutes:
+        input.typedEstimateMinutes === undefined
+          ? before.typedEstimateMinutes
+          : input.typedEstimateMinutes,
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, minimum = ?, energy = ?, first_step = ? WHERE id = ?",
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, flexible = ?, minimum = ?, energy = ?, first_step = ?, estimate_minutes = ? WHERE id = ?",
     ).run(
       next.title,
       next.areaId,
       next.assigneeId,
       next.cadence,
+      next.everyDays,
+      next.flexible ? 1 : 0,
       next.minimum ? 1 : 0,
       next.energy,
       next.firstStep,
+      next.typedEstimateMinutes,
       id,
     );
     const after = getChore(db, id, timezone);
     let summary = `Changed "${after.title}"`;
     if (before.effectiveAssigneeId !== after.effectiveAssigneeId) {
       summary = `"${after.title}" moved to ${userName(db, after.effectiveAssigneeId)}`;
+    } else if (howOften(before) !== howOften(after)) {
+      summary = `"${after.title}" now repeats ${howOften(after)}`;
     } else if (before.minimum !== after.minimum) {
       summary = after.minimum
         ? `"${after.title}" is now part of the minimum evening`
@@ -394,6 +566,11 @@ export function updateChore(
       summary = after.firstStep
         ? `"${after.title}" starts with: ${after.firstStep}`
         : `"${after.title}" has no first step now`;
+    } else if (before.typedEstimateMinutes !== after.typedEstimateMinutes) {
+      summary =
+        after.typedEstimateMinutes === null
+          ? `"${after.title}" has no typed estimate now`
+          : `"${after.title}" takes about ${minutesLabel(after.typedEstimateMinutes)}`;
     }
     recordChange(
       db,
@@ -476,10 +653,112 @@ export function restoreChore(db: Db, actor: Actor, timezone: string, id: number)
   });
 }
 
+// ---------------------------------------------------------------- steps
+
+/**
+ * Replace a chore's steps with the ones the person accepted (issue 90). Blank
+ * steps drop out. A step whose text is unchanged keeps its tick. An empty list
+ * clears the steps.
+ *
+ * The first step also becomes the chore's first step, unless one is already
+ * set. Undo passes `setFirstStep: false`, so it puts back only the steps.
+ */
+export function saveChoreSteps(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  choreId: number,
+  texts: string[],
+  options: { setFirstStep?: boolean } = {},
+): Chore {
+  const steps = texts.map((t) => t.trim()).filter((t) => t !== "");
+  guardWrite(...steps);
+  return transaction(db, () => {
+    const before = getChore(db, choreId, timezone);
+    // The first step's own update goes first, so the steps entry is the newest and can be undone.
+    if ((options.setFirstStep ?? true) && before.firstStep === null && steps[0]) {
+      updateChore(db, actor, timezone, choreId, { firstStep: steps[0] });
+    }
+    const ticks = new Map(
+      (stepRows(db, choreId).get(choreId) ?? []).map((s) => [s.text, s.done_at] as const),
+    );
+    db.prepare("DELETE FROM chore_steps WHERE chore_id = ?").run(choreId);
+    const insert = db.prepare(
+      "INSERT INTO chore_steps (chore_id, position, text, done_at) VALUES (?, ?, ?, ?)",
+    );
+    steps.forEach((text, position) => {
+      insert.run(choreId, position, text, ticks.get(text) ?? null);
+    });
+    const after = getChore(db, choreId, timezone);
+    recordChange(
+      db,
+      actor,
+      {
+        entity: "chore",
+        entityId: choreId,
+        action: "steps",
+        summary:
+          steps.length === 0
+            ? `Cleared the steps on "${after.title}"`
+            : `"${after.title}" has ${steps.length === 1 ? "1 step" : `${steps.length} steps`}`,
+      },
+      before.steps.map((s) => s.text),
+      steps,
+    );
+    return after;
+  });
+}
+
+/** Tick or untick one step. It never completes the chore: the person marks that done. */
+export function tickChoreStep(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  choreId: number,
+  stepId: number,
+  done: boolean,
+): Chore {
+  return transaction(db, () => {
+    const chore = getChore(db, choreId, timezone);
+    const step = chore.steps.find((s) => s.id === stepId);
+    if (!step) throw new NotFoundError(`No step ${stepId} on chore ${choreId}`);
+    if (step.done === done) return chore;
+    db.prepare("UPDATE chore_steps SET done_at = ? WHERE id = ?").run(done ? now() : null, stepId);
+    const name = userName(db, actor.userId);
+    recordChange(db, actor, {
+      entity: "chore_step",
+      entityId: stepId,
+      action: done ? "tick" : "untick",
+      summary: done
+        ? `${name} ticked "${step.text}" on "${chore.title}"`
+        : `${name} unticked "${step.text}" on "${chore.title}"`,
+    });
+    return getChore(db, choreId, timezone);
+  });
+}
+
 // ---------------------------------------------------------------- history
 
-export function listHistory(db: Db, limit = 100): HistoryEntry[] {
-  const rows = db.prepare("SELECT * FROM history ORDER BY id DESC LIMIT ?").all(limit) as Row[];
+/**
+ * The newest history entries. `viewerId` is the person reading, so each
+ * completion's high fives can say whether that person already gave one.
+ */
+export function listHistory(db: Db, limit = 100, viewerId: number | null = null): HistoryEntry[] {
+  // A completion's entry holds its completion id. The join finds the
+  // completion only while it stands: undo deletes the row.
+  const rows = db
+    .prepare(
+      `SELECT h.*, k.id AS hf_completion_id, k.user_id AS hf_doer_id,
+              (SELECT COUNT(*) FROM high_fives f WHERE f.completion_id = k.id) AS hf_count,
+              EXISTS (SELECT 1 FROM high_fives f
+                      WHERE f.completion_id = k.id AND f.from_user_id = ?) AS hf_mine
+       FROM history h
+       LEFT JOIN completions k
+         ON h.entity = 'chore' AND h.action = 'complete' AND h.after IS NOT NULL
+        AND k.id = json_extract(h.after, '$.completionId')
+       ORDER BY h.id DESC LIMIT ?`,
+    )
+    .all(viewerId, limit) as Row[];
   // Only the newest change to a thing can be undone. Undoing an older one
   // would throw away everything that happened to it since.
   const seen = new Set<string>();
@@ -504,6 +783,15 @@ export function listHistory(db: Db, limit = 100): HistoryEntry[] {
         isUndoable(row.entity as string, row.action as string) &&
         // Undo needs the old state, or for a completion, which one to remove.
         (row.action === "create" || row.action === "archive" || hasDetail(row)),
+      highFives:
+        row.hf_completion_id === null || row.hf_doer_id === null
+          ? null
+          : {
+              completionId: row.hf_completion_id as number,
+              doerId: row.hf_doer_id as number,
+              count: row.hf_count as number,
+              fromMe: row.hf_mine === 1,
+            },
     };
   });
 }
@@ -513,18 +801,113 @@ const UNDOABLE = new Set([
   "chore:update",
   "chore:complete",
   "chore:archive",
+  "chore:steps",
   "area:update",
   "note:create",
   "note:update",
   "note:archive",
+  "perk:create",
+  "perk:update",
+  "perk:archive",
+  "purchase:buy",
 ]);
 
 function hasDetail(row: Row): boolean {
-  return row.action === "complete" ? row.after !== null : row.before !== null;
+  // A completion and a purchase name what to take back in `after`.
+  return row.action === "complete" || row.action === "buy"
+    ? row.after !== null
+    : row.before !== null;
 }
 
 export function isUndoable(entity: string, action: string): boolean {
   return UNDOABLE.has(`${entity}:${action}`);
+}
+
+// ---------------------------------------------------------------- high fives
+
+/** A high five that can't happen, such as one for your own chore. */
+export class HighFiveError extends Error {
+  override name = "HighFiveError";
+}
+
+function toHighFive(row: Row): HighFive {
+  return {
+    id: row.id as number,
+    completionId: row.completion_id as number,
+    fromUserId: row.from_user_id as number,
+    createdAt: row.created_at as string,
+  };
+}
+
+/**
+ * High-five someone for a chore they did. One per person per completion, so a
+ * second one returns the first with `created` false and records nothing.
+ */
+export function highFive(
+  db: Db,
+  actor: Actor,
+  completionId: number,
+  at = new Date(),
+): { highFive: HighFive; created: boolean; doerId: number; choreTitle: string } {
+  const from = actor.userId;
+  if (from === null) throw new HighFiveError("Only a person can give a high five.");
+  return transaction(db, () => {
+    const done = db
+      .prepare(
+        `SELECT k.user_id, c.title FROM completions k JOIN chores c ON c.id = k.chore_id
+         WHERE k.id = ?`,
+      )
+      .get(completionId) as Row | undefined;
+    if (!done) throw new NotFoundError(`No completion ${completionId}`);
+    const doerId = (done.user_id as number | null) ?? null;
+    if (doerId === null) throw new HighFiveError("Nobody to high-five for that one.");
+    if (doerId === from) throw new HighFiveError("You can't high-five yourself.");
+    const choreTitle = done.title as string;
+
+    const existing = db
+      .prepare("SELECT * FROM high_fives WHERE completion_id = ? AND from_user_id = ?")
+      .get(completionId, from) as Row | undefined;
+    if (existing) return { highFive: toHighFive(existing), created: false, doerId, choreTitle };
+
+    const id = insertId(
+      db
+        .prepare(
+          "INSERT INTO high_fives (completion_id, from_user_id, created_at) VALUES (?, ?, ?)",
+        )
+        .run(completionId, from, at.toISOString()),
+    );
+    const row = toHighFive(db.prepare("SELECT * FROM high_fives WHERE id = ?").get(id) as Row);
+    recordChange(
+      db,
+      actor,
+      {
+        entity: "high_five",
+        entityId: id,
+        action: "create",
+        summary: `${userName(db, from)} high-fived ${userName(db, doerId)} for "${choreTitle}"`,
+      },
+      null,
+      row,
+    );
+    return { highFive: row, created: true, doerId, choreTitle };
+  });
+}
+
+/** High fives this person got since Monday, in the family's timezone. */
+export function highFivesThisWeek(
+  db: Db,
+  userId: number,
+  timezone: string,
+  at = new Date(),
+): number {
+  const monday = localMidnight(weekStart(localDate(at, timezone)), timezone).toISOString();
+  const row = db
+    .prepare(
+      `SELECT COUNT(*) AS count FROM high_fives f JOIN completions k ON k.id = f.completion_id
+       WHERE k.user_id = ? AND f.created_at >= ?`,
+    )
+    .get(userId, monday) as Row;
+  return row.count as number;
 }
 
 // ---------------------------------------------------------------- points
@@ -541,9 +924,10 @@ export function pointBalances(db: Db): PointBalance[] {
 export function points(db: Db, userId: number, limit = 10): Points {
   const rows = db
     .prepare(
-      `SELECT p.*, c.title AS chore_title FROM points p
+      `SELECT p.*, c.title AS chore_title, k2.title AS perk_title FROM points p
        LEFT JOIN completions k ON k.id = p.completion_id
        LEFT JOIN chores c ON c.id = k.chore_id
+       LEFT JOIN perks k2 ON k2.id = p.perk_id
        WHERE p.user_id = ? ORDER BY p.id DESC LIMIT ?`,
     )
     .all(userId, limit) as Row[];
@@ -552,6 +936,7 @@ export function points(db: Db, userId: number, limit = 10): Points {
     amount: r.amount as number,
     reason: r.reason as string,
     choreTitle: (r.chore_title as string | null) ?? null,
+    perkTitle: (r.perk_title as string | null) ?? null,
     createdAt: r.created_at as string,
   }));
   return { balances: pointBalances(db), recent };
@@ -579,7 +964,7 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
     minimum: { total: minimum.length, done: minimum.filter((c) => !c.due).length },
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
     points: pointBalances(db),
-    recent: listHistory(db, 8),
+    recent: listHistory(db, 8, me.id),
   };
 }
 

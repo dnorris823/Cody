@@ -13,22 +13,36 @@ import type { Chore } from "./types.ts";
  */
 export type ChorePicker = (due: readonly Chore[], skip: ReadonlySet<number>) => Chore | null;
 
-type Dated = Pick<Chore, "cadence" | "lastDoneAt" | "createdAt">;
+type Dated = Pick<Chore, "cadence" | "lastDoneAt" | "createdAt"> &
+  Partial<Pick<Chore, "everyDays">>;
 
 const DAY_MS = 86_400_000;
-const REPEAT_DAYS = { daily: 1, weekly: 7, once: 0 } as const;
+
+function repeatDays(chore: Dated): number {
+  switch (chore.cadence) {
+    case "daily":
+      return 1;
+    case "weekly":
+      return 7;
+    case "every":
+      return chore.everyDays ?? 0;
+    case "once":
+      return 0;
+  }
+}
 
 /**
  * When the chore fell due, in milliseconds since the epoch.
  *
  * A chore never done has been due since it was added. A daily chore falls due
- * a day after it was last done, and a weekly one 7 days after. This counts in
+ * a day after it was last done, a weekly one 7 days after, and an
+ * every-N-days one N days after. This counts in
  * whole 24-hour days, not the family's calendar days, so it can be a few hours
  * off. That is close enough to order chores.
  */
 export function dueSince(chore: Dated): number {
   if (chore.lastDoneAt === null) return Date.parse(chore.createdAt);
-  return Date.parse(chore.lastDoneAt) + REPEAT_DAYS[chore.cadence] * DAY_MS;
+  return Date.parse(chore.lastDoneAt) + repeatDays(chore) * DAY_MS;
 }
 
 /** Minimum chores first, then the one that fell due longest ago, then by id. */

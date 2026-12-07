@@ -367,6 +367,9 @@ main {
   flex: 1 1 180px;
   min-width: 0;
 }
+.estimate-input {
+  width: 6em;
+}
 .chore-meta {
   display: flex;
   flex-wrap: wrap;
@@ -808,6 +811,11 @@ button:disabled {
   background: var(--accent-soft);
   color: var(--accent);
 }
+/* A flexible chore's state. Due stays a plain tag: a chore waiting is never red. */
+.tag.fresh {
+  background: color-mix(in srgb, var(--good) 16%, transparent);
+  color: var(--good);
+}
 .tag.bounty {
   background: color-mix(in srgb, var(--good) 16%, transparent);
   color: var(--good);
@@ -920,10 +928,6 @@ button:disabled {
 }
 .cal-chore .chore-title .tag {
   vertical-align: 1px;
-}
-.tag.overdue {
-  background: color-mix(in srgb, var(--bad) 14%, transparent);
-  color: var(--bad);
 }
 .month-chores {
   font-size: 11px;
@@ -1518,6 +1522,15 @@ textarea {
   font-size: clamp(28px, 8vw, 42px);
   overflow-wrap: anywhere;
 }
+.one-estimate {
+  margin: 0;
+  color: var(--muted);
+  font-size: 18px;
+}
+.one-step {
+  margin: 0;
+  font-size: 20px;
+}
 .one-done {
   display: flex;
   align-items: center;
@@ -1526,6 +1539,21 @@ textarea {
   color: var(--good);
   font-weight: 700;
   font-size: 20px;
+}
+/* A chore session in progress, and a time that beat the person's best. */
+.one-timer {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+}
+.one-best {
+  margin: 0;
+  color: var(--good);
+  font-weight: 700;
+  font-size: 20px;
+}
+.stopwatch {
+  font-variant-numeric: tabular-nums;
 }
 .one-actions {
   display: grid;
@@ -1550,8 +1578,36 @@ textarea {
     transform: translateY(8px);
   }
 }
+.one-actions .one-dice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+/* The die tumbles once, inside the 600 ms the view waits before it shows the chore. */
+.one-rolling {
+  justify-items: center;
+  text-align: center;
+}
+.one-die {
+  display: inline-flex;
+  color: var(--accent);
+  animation: one-roll 600ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes one-roll {
+  0% {
+    transform: translateY(-24px) rotate(-200deg) scale(0.7);
+  }
+  60% {
+    transform: translateY(4px) rotate(10deg) scale(1.05);
+  }
+  100% {
+    transform: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .one-card {
+  .one-card,
+  .one-die {
     animation: none;
   }
 }
@@ -1580,8 +1636,65 @@ textarea {
   pointer-events: auto;
 }
 @media (min-width: 900px) {
-  .welcome-back-region {
+  .welcome-back-region,
+  .surprise-region {
     left: calc(232px + 40px);
+  }
+}
+
+/* Now and then, a surprise when a chore is done. */
+.surprise-region {
+  position: fixed;
+  left: var(--gutter);
+  right: calc(var(--gutter) + 56px + 12px);
+  bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom, 0px));
+  z-index: 11;
+  pointer-events: none;
+}
+.surprise {
+  width: fit-content;
+  max-width: 420px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  font-weight: 600;
+  animation: surprise-in 220ms ease-out;
+}
+@keyframes surprise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  animation: confetti-fall 1500ms ease-in var(--delay) forwards;
+}
+@keyframes confetti-fall {
+  to {
+    transform: translate(var(--drift), 105vh) rotate(var(--spin));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .surprise {
+    animation: none;
+  }
+  .confetti {
+    display: none;
   }
 }
 
@@ -1614,6 +1727,124 @@ textarea {
 }
 .proposal-keep {
   margin-top: 12px;
+}
+
+/* ------------------------------------------------------------ chore steps */
+
+/* Steps on a big chore (issue 90). */
+.steps {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 4px;
+}
+.step-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.step-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  min-height: 32px;
+  padding-top: 4px;
+}
+.step-check {
+  margin-top: 2px;
+}
+.step-done {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.steps-editor {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0;
+}
+.steps-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.step-rows {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 6px;
+}
+.step-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.step-row-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------ perks */
+
+.perk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.rows .perk:first-child {
+  border-top: 0;
+}
+.perk-main {
+  flex: 1 1 10em;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.perk-title {
+  font-weight: 600;
+}
+.perk-price {
+  color: var(--muted);
+  font-size: 13px;
+}
+.perk-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.perk-edit {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.perk-edit input:first-child {
+  flex: 1 1 10em;
+  min-width: 0;
+}
+.perk-edit input[type="number"] {
+  width: 6em;
+}
+.perk .error {
+  flex: 1 1 100%;
+}
+.bought {
+  margin: 0;
+  color: var(--good);
+  font-weight: 500;
+}
+
+/* ------------------------------------------------------------ high fives */
+
+.tag.high-five {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 /* ---------------------------------------------------------- tidying now */
