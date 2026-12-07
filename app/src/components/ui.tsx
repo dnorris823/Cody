@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import type { User } from "../../shared/types.ts";
+import { Icon } from "./Icon.tsx";
 
 /** The frame every page sits in: a title, optional actions, then content. */
 export function Page({
@@ -58,6 +59,52 @@ export function Person({ user, size = "md" }: { user: User | undefined; size?: "
       </span>
       {user.name}
     </span>
+  );
+}
+
+/** What the spark means, said once where people first meet it. */
+export const CODY_LEGEND = "Buttons with the spark ask Cody, and each one costs a few cents.";
+
+/**
+ * A button that runs Cody, which calls the Anthropic API and costs money.
+ * Every such action uses this, so the spark and the tint always mean "this
+ * tap costs money". Free actions next to it stay plain buttons.
+ */
+export function CodyButton({
+  label,
+  kind = "primary",
+  className,
+  children,
+  ...rest
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "title"> & {
+  /** The accessible name before "(uses Cody)". Start it with any visible text. */
+  label: string;
+  kind?: "primary" | "small";
+  children?: ReactNode;
+}) {
+  const name = `${label} (uses Cody)`;
+  return (
+    <button
+      type="button"
+      {...rest}
+      className={["cody-button", kind, className].filter(Boolean).join(" ")}
+      aria-label={name}
+      title={name}
+    >
+      <Icon name="spark" size={kind === "small" ? 15 : 18} />
+      {children}
+    </button>
+  );
+}
+
+export function CodyLegend() {
+  return (
+    <p className="cody-legend">
+      <span className="cody-mark">
+        <Icon name="spark" size={14} />
+      </span>
+      {CODY_LEGEND}
+    </p>
   );
 }
 

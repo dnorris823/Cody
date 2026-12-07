@@ -12,6 +12,10 @@
   --accent: #e4572e;
   --accent-ink: #ffffff;
   --accent-soft: #fde9e2;
+  /* The tint on every button that runs Cody and costs money. */
+  --cody: #5a4bd1;
+  --cody-ink: #ffffff;
+  --cody-soft: #ece9fc;
   --good: #2f8f5b;
   --bad: #b3261e;
   --radius: 14px;
@@ -35,6 +39,9 @@
     --line: #342d2a;
     --accent: #f06a43;
     --accent-soft: #3a1f16;
+    --cody: #a49bf7;
+    --cody-ink: #16132b;
+    --cody-soft: #29243f;
     --good: #5cc28a;
     --bad: #f2867e;
   }
@@ -734,6 +741,41 @@ button:disabled {
 }
 .ghost.small {
   font-size: 13px;
+}
+/* A button that runs Cody. The spark and the tint mean the tap costs money. */
+.cody-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.cody-button.primary {
+  background: var(--cody);
+  color: var(--cody-ink);
+}
+.cody-button.small {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  background: var(--cody-soft);
+  color: var(--cody);
+}
+.cody-button.small:hover {
+  background: color-mix(in srgb, var(--cody) 18%, var(--cody-soft));
+}
+.cody-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cody-mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--cody);
 }
 
 .segmented {
@@ -1459,10 +1501,9 @@ textarea {
   outline-offset: 2px;
 }
 .chat-form .send {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  padding: 0;
+  gap: 2px;
+  min-width: 44px;
+  padding: 0 10px;
 }
 @media (min-width: 900px) {
   .chat-fab {

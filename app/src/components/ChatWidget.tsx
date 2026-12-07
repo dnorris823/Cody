@@ -12,6 +12,7 @@ import { connection, useOnline } from "../lib/connection.ts";
 import { pages } from "../pages/registry.tsx";
 import { StepsEditor } from "./ChoreSteps.tsx";
 import { Icon } from "./Icon.tsx";
+import { CodyButton, CodyLegend } from "./ui.tsx";
 
 const TOOL_LABEL: Record<string, string> = {
   list_chores: "Checking chores",
@@ -249,6 +250,7 @@ export function ChatWidget() {
             chores, and every change shows on the History page.
           </p>
         )}
+        {state && messages.length === 0 && !busy && <CodyLegend />}
         {messages.map((m) => (
           <div key={m.id} className={`bubble ${m.role}`}>
             <Formatted text={m.text} />
@@ -304,14 +306,9 @@ export function ChatWidget() {
           }}
           aria-label="Message to Cody"
         />
-        <button
-          type="submit"
-          className="primary send"
-          disabled={busy || !draft.trim()}
-          aria-label="Send"
-        >
-          <Icon name="send" />
-        </button>
+        <CodyButton type="submit" label="Send" className="send" disabled={busy || !draft.trim()}>
+          <Icon name="send" size={18} />
+        </CodyButton>
       </form>
     </section>
   );
