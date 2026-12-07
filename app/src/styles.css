@@ -1527,6 +1527,10 @@ textarea {
   color: var(--muted);
   font-size: 18px;
 }
+.one-step {
+  margin: 0;
+  font-size: 20px;
+}
 .one-done {
   display: flex;
   align-items: center;

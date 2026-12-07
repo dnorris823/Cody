@@ -233,8 +233,7 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
       <div className="one-card" key={current.id}>
         {current.minimum && <span className="tag minimum">Minimum</span>}
         <h1 className="one-title">{current.title}</h1>
-        {/* First step goes here, as <p className="one-step">, once chores have one.
-            See "A tiny first step on each chore". */}
+        {current.firstStep && <p className="one-step">Start with: {current.firstStep}</p>}
         {estimate && <p className="one-estimate">{estimate}</p>}
         {running && (
           <p className="one-timer">
@@ -265,17 +264,15 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
         >
           Done
         </button>
-        {/* Once the dice have rolled, they choose. Close is the way out. */}
-        {rolls === 0 && (
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => notThisOne(current)}
-            disabled={busy || left.length < 2}
-          >
-            Not this one
-          </button>
-        )}
+        {/* The dice limit only the dice. "Not this one" always works. */}
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => notThisOne(current)}
+          disabled={busy || rolling || left.length < 2}
+        >
+          Not this one
+        </button>
         <button
           type="button"
           className="quiet one-dice"
