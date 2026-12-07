@@ -44,6 +44,8 @@ export interface Chore {
   energy: Energy;
   /** The first physical move, such as "Open the dishwasher". Null when unset. */
   firstStep: string | null;
+  /** A checklist for a big chore, in order (issue 90). Empty for most chores. */
+  steps: ChoreStep[];
   lastDoneAt: string | null;
   lastDoneBy: number | null;
   due: boolean;
@@ -56,6 +58,24 @@ export interface Chore {
    * one-time chore. 0 once it has paid in this window.
    */
   bounty: number;
+}
+
+/** One item on a chore's checklist. */
+export interface ChoreStep {
+  id: number;
+  text: string;
+  /**
+   * Ticked in this round of the chore. A tick from before the last time the
+   * chore was done stops counting once the chore comes due again.
+   */
+  done: boolean;
+}
+
+/** Steps Cody proposed for a chore. Nothing is saved until the person accepts. */
+export interface StepProposal {
+  choreId: number;
+  choreTitle: string;
+  steps: string[];
 }
 
 /** What the done endpoint returns: the chore, and whether to welcome the person back. */
@@ -288,6 +308,8 @@ export interface ChatState {
 export type ChatEvent =
   | { type: "text"; text: string }
   | { type: "tool"; name: string }
+  /** Cody proposed steps for a chore. The chat shows them for the person to save. */
+  | { type: "steps"; proposal: StepProposal }
   | { type: "done"; message: ChatMessage }
   | { type: "error"; error: string };
 

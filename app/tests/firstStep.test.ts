@@ -38,6 +38,7 @@ const due = (title: string, firstStep: string | null, minimum = false): Chore =>
   energy: "medium",
   bounty: 1,
   firstStep,
+  steps: [],
   lastDoneAt: null,
   lastDoneBy: null,
   due: true,

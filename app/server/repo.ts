@@ -20,6 +20,7 @@ import type {
   CalendarChores,
   Chore,
   ChoreSession,
+  ChoreStep,
   DoneTotals,
   Energy,
   HistoryEntry,
@@ -234,11 +235,43 @@ const CHORE_SELECT = `
   FROM chores c LEFT JOIN areas a ON a.id = c.area_id
 `;
 
-function toChore(row: Row, at: Date, timezone: string): Chore {
+interface StepRow {
+  id: number;
+  chore_id: number;
+  text: string;
+  done_at: string | null;
+}
+
+/** Each chore's steps in order, for one chore or for all of them. */
+function stepRows(db: Db, choreId?: number): Map<number, StepRow[]> {
+  const sql = "SELECT id, chore_id, text, done_at FROM chore_steps";
+  const rows = (choreId === undefined
+    ? db.prepare(`${sql} ORDER BY chore_id, position`).all()
+    : db
+        .prepare(`${sql} WHERE chore_id = ? ORDER BY position`)
+        .all(choreId)) as unknown as StepRow[];
+  const out = new Map<number, StepRow[]>();
+  for (const row of rows) out.set(row.chore_id, [...(out.get(row.chore_id) ?? []), row]);
+  return out;
+}
+
+/**
+ * Whether a tick counts in the chore's current round. Ticks stay while the
+ * chore is done. Once it comes due again, a tick from before its last
+ * completion is a tick from the last round, so the step resets.
+ */
+function stepDone(doneAt: string | null, due: boolean, lastDoneAt: string | null): boolean {
+  if (doneAt === null) return false;
+  if (!due || lastDoneAt === null) return true;
+  return doneAt > lastDoneAt;
+}
+
+function toChore(row: Row, at: Date, timezone: string, steps: StepRow[] = []): Chore {
   const assigneeId = (row.assignee_id as number | null) ?? null;
   const cadence = row.cadence as Cadence;
   const lastDoneAt = (row.last_done_at as string | null) ?? null;
   const createdAt = row.created_at as string;
+  const due = isDue(cadence, lastDoneAt, at, timezone);
   return {
     id: row.id as number,
     title: row.title as string,
@@ -249,9 +282,12 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
     minimum: row.minimum === 1,
     energy: row.energy as Energy,
     firstStep: (row.first_step as string | null) ?? null,
+    steps: steps.map(
+      (s): ChoreStep => ({ id: s.id, text: s.text, done: stepDone(s.done_at, due, lastDoneAt) }),
+    ),
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
-    due: isDue(cadence, lastDoneAt, at, timezone),
+    due,
     createdAt,
     bounty: bounty(
       { cadence, lastDoneAt, createdAt, paidAt: (row.last_paid_at as string | null) ?? null },
@@ -262,8 +298,9 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
 }
 
 export function listChores(db: Db, timezone: string, at = new Date()): Chore[] {
+  const steps = stepRows(db);
   return (db.prepare(`${CHORE_SELECT} WHERE c.archived = 0 ORDER BY c.title`).all() as Row[]).map(
-    (row) => toChore(row, at, timezone),
+    (row) => toChore(row, at, timezone, steps.get(row.id as number)),
   );
 }
 
@@ -293,7 +330,7 @@ function getChore(db: Db, id: number, timezone: string): Chore {
     | Row
     | undefined;
   if (!row) throw new NotFoundError(`No chore ${id}`);
-  return toChore(row, new Date(), timezone);
+  return toChore(row, new Date(), timezone, stepRows(db, id).get(id));
 }
 
 export interface ChoreInput {
@@ -476,6 +513,90 @@ export function restoreChore(db: Db, actor: Actor, timezone: string, id: number)
   });
 }
 
+// ---------------------------------------------------------------- steps
+
+/**
+ * Replace a chore's steps with the ones the person accepted (issue 90). Blank
+ * steps drop out. A step whose text is unchanged keeps its tick. An empty list
+ * clears the steps.
+ *
+ * The first step also becomes the chore's first step, unless one is already
+ * set. Undo passes `setFirstStep: false`, so it puts back only the steps.
+ */
+export function saveChoreSteps(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  choreId: number,
+  texts: string[],
+  options: { setFirstStep?: boolean } = {},
+): Chore {
+  const steps = texts.map((t) => t.trim()).filter((t) => t !== "");
+  guardWrite(...steps);
+  return transaction(db, () => {
+    const before = getChore(db, choreId, timezone);
+    // The first step's own update goes first, so the steps entry is the newest and can be undone.
+    if ((options.setFirstStep ?? true) && before.firstStep === null && steps[0]) {
+      updateChore(db, actor, timezone, choreId, { firstStep: steps[0] });
+    }
+    const ticks = new Map(
+      (stepRows(db, choreId).get(choreId) ?? []).map((s) => [s.text, s.done_at] as const),
+    );
+    db.prepare("DELETE FROM chore_steps WHERE chore_id = ?").run(choreId);
+    const insert = db.prepare(
+      "INSERT INTO chore_steps (chore_id, position, text, done_at) VALUES (?, ?, ?, ?)",
+    );
+    steps.forEach((text, position) => {
+      insert.run(choreId, position, text, ticks.get(text) ?? null);
+    });
+    const after = getChore(db, choreId, timezone);
+    recordChange(
+      db,
+      actor,
+      {
+        entity: "chore",
+        entityId: choreId,
+        action: "steps",
+        summary:
+          steps.length === 0
+            ? `Cleared the steps on "${after.title}"`
+            : `"${after.title}" has ${steps.length === 1 ? "1 step" : `${steps.length} steps`}`,
+      },
+      before.steps.map((s) => s.text),
+      steps,
+    );
+    return after;
+  });
+}
+
+/** Tick or untick one step. It never completes the chore: the person marks that done. */
+export function tickChoreStep(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  choreId: number,
+  stepId: number,
+  done: boolean,
+): Chore {
+  return transaction(db, () => {
+    const chore = getChore(db, choreId, timezone);
+    const step = chore.steps.find((s) => s.id === stepId);
+    if (!step) throw new NotFoundError(`No step ${stepId} on chore ${choreId}`);
+    if (step.done === done) return chore;
+    db.prepare("UPDATE chore_steps SET done_at = ? WHERE id = ?").run(done ? now() : null, stepId);
+    const name = userName(db, actor.userId);
+    recordChange(db, actor, {
+      entity: "chore_step",
+      entityId: stepId,
+      action: done ? "tick" : "untick",
+      summary: done
+        ? `${name} ticked "${step.text}" on "${chore.title}"`
+        : `${name} unticked "${step.text}" on "${chore.title}"`,
+    });
+    return getChore(db, choreId, timezone);
+  });
+}
+
 // ---------------------------------------------------------------- history
 
 export function listHistory(db: Db, limit = 100): HistoryEntry[] {
@@ -513,6 +634,7 @@ const UNDOABLE = new Set([
   "chore:update",
   "chore:complete",
   "chore:archive",
+  "chore:steps",
   "area:update",
   "note:create",
   "note:update",
