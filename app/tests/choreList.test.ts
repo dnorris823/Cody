@@ -10,6 +10,7 @@ import {
   viewChores,
   writeView,
 } from "../src/lib/choreList.ts";
+import { pointsWorth } from "./pointsFixture.ts";
 
 const ME = 1;
 const SAM = 2;
@@ -30,7 +31,7 @@ function chore(id: number, fields: Partial<Chore> = {}): Chore {
     energy: "medium",
     firstStep: null,
     steps: [],
-    bounty: 1,
+    points: pointsWorth(),
     estimateMinutes: null,
     estimateSource: null,
     typedEstimateMinutes: null,
@@ -94,7 +95,11 @@ describe("sorting", () => {
   });
 
   it("sorts by points, highest first", () => {
-    const chores = [chore(1, { bounty: 1 }), chore(2, { bounty: 7 }), chore(3, { bounty: 3 })];
+    const chores = [
+      chore(1, { points: pointsWorth(1) }),
+      chore(2, { points: pointsWorth(7) }),
+      chore(3, { points: pointsWorth(3) }),
+    ];
     expect(ids(viewChores(chores, view({ sort: "points" }), ME, areaName))).toEqual([2, 3, 1]);
   });
 

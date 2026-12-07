@@ -9,6 +9,7 @@ import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
 import type { Chore, HistoryEntry } from "../shared/types.ts";
 import { makeApp } from "./helpers.ts";
+import { pointsWorth } from "./pointsFixture.ts";
 
 const tz = "America/Los_Angeles";
 let t: ReturnType<typeof makeApp>;
@@ -38,7 +39,7 @@ const due = (title: string, firstStep: string | null, minimum = false): Chore =>
   flexible: false,
   minimum,
   energy: "medium",
-  bounty: 1,
+  points: pointsWorth(),
   estimateMinutes: null,
   estimateSource: null,
   typedEstimateMinutes: null,
@@ -94,7 +95,7 @@ describe("the first step", () => {
     await t.request(t.alex, `/api/chores/${chore.id}`, "PATCH", { firstStep: "Grab a sponge" });
     const [edit] = await t.json<HistoryEntry[]>(t.request(t.alex, "/api/history"));
     await t.request(t.alex, `/api/history/${edit?.id}/undo`, "POST");
-    const [after] = repo.listChores(t.db, tz);
+    const [after] = repo.listChores(t.db, tz, null);
     expect(after?.firstStep).toBe("Open the window");
   });
 
@@ -106,7 +107,7 @@ describe("the first step", () => {
   it("refuses a credential on add and on edit, and writes nothing", async () => {
     const res = await addChore({ firstStep: "wifi password: hunter2" });
     expect(res.status).toBe(422);
-    expect(repo.listChores(t.db, tz)).toEqual([]);
+    expect(repo.listChores(t.db, tz, null)).toEqual([]);
 
     const chore = await t.json<Chore>(addChore({ firstStep: "Open the window" }));
     const before = repo.listHistory(t.db, 50).length;
@@ -114,7 +115,7 @@ describe("the first step", () => {
       firstStep: "card 4111 1111 1111 1111",
     });
     expect(edit.status).toBe(422);
-    expect(repo.listChores(t.db, tz)[0]?.firstStep).toBe("Open the window");
+    expect(repo.listChores(t.db, tz, null)[0]?.firstStep).toBe("Open the window");
     expect(repo.listHistory(t.db, 50)).toHaveLength(before);
   });
 });
@@ -182,7 +183,7 @@ describe("Cody's add_chore tool", () => {
       first_step: "Put the spray on the sink",
     });
     expect(result.error).toBe(false);
-    expect(repo.listChores(t.db, tz)[0]?.firstStep).toBe("Put the spray on the sink");
+    expect(repo.listChores(t.db, tz, null)[0]?.firstStep).toBe("Put the spray on the sink");
   });
 
   it("refuses a credential in the first step", async () => {
@@ -193,6 +194,6 @@ describe("Cody's add_chore tool", () => {
     });
     expect(result.error).toBe(true);
     expect(result.text).toMatch(/can't store that/);
-    expect(repo.listChores(t.db, tz)).toEqual([]);
+    expect(repo.listChores(t.db, tz, null)).toEqual([]);
   });
 });

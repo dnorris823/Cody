@@ -220,32 +220,32 @@ describe("spending and bounties", () => {
       t.request(t.alex, "/api/chores", "POST", {
         title: "Dishes",
         areaId: null,
-        assigneeId: t.alex.id,
+        assigneeId: t.sam.id,
         cadence: "daily",
       }),
     );
-    // Overdue 5 days, so it pays 6.
+    // Sam's chore, overdue 5 days, so Alex's rescue pays 2 for effort and 5 for the wait.
     const createdAt = `${addDays(localDate(new Date(), tz), -5)}T20:00:00Z`;
     t.db.prepare("UPDATE chores SET created_at = ? WHERE id = ?").run(createdAt, chore.id);
     await t.request(t.alex, `/api/chores/${chore.id}/done`, "POST");
-    expect(await balance(t.alex)).toBe(6);
+    expect(await balance(t.alex)).toBe(7);
 
     const bountyNow = async () =>
       (await t.json<Chore[]>(t.request(t.alex, "/api/chores"))).find((c) => c.id === chore.id)
-        ?.bounty;
+        ?.points.now;
     expect(await bountyNow()).toBe(0);
 
     // A purchase is a newer points row, but not tied to a completion.
     await buy(t.alex, await addPerk("Pick the movie", 5));
     expect(await bountyNow()).toBe(0);
     await t.request(t.alex, `/api/chores/${chore.id}/done`, "POST");
-    expect(await balance(t.alex)).toBe(1);
+    expect(await balance(t.alex)).toBe(2);
 
     // Undoing the purchase leaves the chore's window paid too.
     const purchase = (await history()).find((h) => h.entity === "purchase") as HistoryEntry;
     await t.request(t.alex, `/api/history/${purchase.id}/undo`, "POST");
     expect(await bountyNow()).toBe(0);
-    expect(await balance(t.alex)).toBe(6);
+    expect(await balance(t.alex)).toBe(7);
   });
 
   it("goes below zero if the points spent were earned by a completion later undone", async () => {
@@ -253,7 +253,7 @@ describe("spending and bounties", () => {
       t.request(t.alex, "/api/chores", "POST", {
         title: "Gutters",
         areaId: null,
-        assigneeId: t.alex.id,
+        assigneeId: t.sam.id,
         cadence: "once",
       }),
     );
@@ -261,13 +261,14 @@ describe("spending and bounties", () => {
     t.db.prepare("UPDATE chores SET created_at = ? WHERE id = ?").run(createdAt, chore.id);
     await t.request(t.alex, `/api/chores/${chore.id}/done`, "POST");
     const completion = await latest();
-    const movie = await addPerk("Pick the movie", 10);
+    // Sam's chore, 9 days overdue: 2 for effort and 5 for Alex's rescue.
+    const movie = await addPerk("Pick the movie", 7);
     await buy(t.alex, movie);
     expect(await balance(t.alex)).toBe(0);
 
     // The completion was a mistake. Undo takes its points back anyway.
     await t.request(t.alex, `/api/history/${completion.id}/undo`, "POST");
-    expect(await balance(t.alex)).toBe(-10);
+    expect(await balance(t.alex)).toBe(-7);
     expect((await buy(t.alex, movie)).status).toBe(409);
   });
 });

@@ -48,7 +48,8 @@ beforeEach(() => {
   });
 });
 
-const chore = (at = new Date()) => repo.listChores(db, TZ, at).find((c) => c.id === garage.id);
+const chore = (at = new Date()) =>
+  repo.listChores(db, TZ, null, at).find((c) => c.id === garage.id);
 const stepCount = () =>
   (db.prepare("SELECT COUNT(*) AS n FROM chore_steps").get() as { n: number }).n;
 const lastHistory = () => repo.listHistory(db, 1)[0] as HistoryEntry;

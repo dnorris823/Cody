@@ -4,6 +4,7 @@ import * as repo from "../server/repo.ts";
 import { tick } from "../server/scheduler.ts";
 import type { Chore, Summary, Timer } from "../shared/types.ts";
 import { makeApp } from "./helpers.ts";
+import { pointsWorth } from "./pointsFixture.ts";
 
 const tz = "America/Los_Angeles";
 let t: ReturnType<typeof makeApp>;
@@ -30,7 +31,7 @@ const chore = (title: string, minimum = false): Chore => ({
   due: true,
   freshness: "due",
   createdAt: "2026-03-01T18:00:00Z",
-  bounty: 1,
+  points: pointsWorth(),
   estimateMinutes: null,
   estimateSource: null,
   typedEstimateMinutes: null,

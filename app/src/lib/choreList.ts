@@ -86,7 +86,7 @@ export function viewChores(
     quickest: (a, b) =>
       (a.estimateMinutes ?? Number.POSITIVE_INFINITY) -
         (b.estimateMinutes ?? Number.POSITIVE_INFINITY) || byDue(a, b),
-    points: (a, b) => b.bounty - a.bounty || byDue(a, b),
+    points: (a, b) => b.points.now - a.points.now || byDue(a, b),
   };
   return shown.sort(order[view.sort]);
 }

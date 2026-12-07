@@ -109,7 +109,7 @@ describe("finishing a chore", () => {
       session.id,
     ]);
     const completion = repo.listHistory(t.db).find((h) => h.action === "complete");
-    expect(completion?.summary).toBe('Alex did "Wipe the counters"');
+    expect(completion?.summary).toBe('Alex did "Wipe the counters" for 3 points');
   });
 
   it("leaves someone else's session, and a session on another chore, open", async () => {

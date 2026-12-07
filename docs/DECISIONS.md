@@ -37,6 +37,49 @@ store needs no change when issue 135 lands. One entry per offer matches Tell
 Cody, where each confirmed chore undoes on its own. Keeping the library title
 stops a loose match from renaming a perk the family already knows.
 
+## 2026-12-07 Points reward effort, not waiting, and show why
+
+Decision: a chore's points are receipt lines that add up, capped at 15. It
+still pays once per window: the day, the Monday-to-Sunday week, N days from
+its last payment, or once ever.
+
+| Line | Points | Who gets it |
+|---|---|---|
+| Effort | low 1, medium 2, high 3 | Everyone |
+| Size | +1 per 15 minutes of estimate, up to +4. A typed estimate counts for at most +1 | Everyone |
+| On time | +1 on or before the day it falls due | The person it belongs to |
+| Rescue | +1 per day past due, up to +5 | Anyone except the person it belongs to |
+| Together | +1 when done in a joined session | The person who finishes it |
+| Minimum evening | +1 for a minimum-evening chore | Everyone |
+| Welcome back | +2 on the first chore after 3 or more quiet days | The person doing it |
+
+A chore that belongs to nobody pays the rescue line to anyone.
+`app/server/bounty.ts` builds the receipt for the person asking. The client
+renders the lines it gets and never repeats the rules. `completeChore` saves
+the total in `points` and the lines in the history entry.
+
+Reason: under the rising bounty, the person a chore belonged to earned more
+by leaving it, and a 45-minute chore paid the same as a 2-minute one. Now the
+owner only loses the on-time point by waiting. The growing payout goes to
+whoever rescues the chore, which keeps the point of issue 101. A typed
+estimate counts for little because anyone can type one, while a learned
+estimate comes from timed sessions. Showing the receipt lets the family check
+the rules instead of trusting a number. This supersedes the rising bounty
+below.
+
+## 2026-12-06 Rising bounties on neglected chores. Superseded
+
+> **Superseded on 2026-12-07** by "Points reward effort, not waiting, and show
+> why". The reasoning below stays as the record of why the bounty was chosen.
+
+Decision: a chore done on time pays 1 point. An overdue chore pays 1 more for
+each day it waited past due, up to 10, to whoever marks it done, even on
+someone else's chore. It pays once per window. The chore row shows the bounty
+when it is above 1.
+
+Reason: a chore nobody wants gets easier to skip each day. A bounty makes it
+more attractive each day instead.
+
 ## 2026-12-06 Count what got done, never what got missed
 
 Decision: Cody shows totals that only go up, such as chores done this month and

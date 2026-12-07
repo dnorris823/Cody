@@ -210,6 +210,20 @@ then confirm. Nothing saves before that.
 - The box needs the same `CODY_ANTHROPIC_API_KEY` as chat, and says so when
   it's missing.
 
+## How chores pay points
+
+Every chore shows a points chip. Tap it to see the receipt: one line each for
+effort, size, on time, rescue and the minimum evening, then the total. The
+value depends on who looks, because only someone other than the owner gets the
+rescue line. The Perks page explains the rules under "How points work".
+
+- `server/bounty.ts` builds the receipt. The numbers live in `shared/points.ts`.
+  The client renders the lines it gets, so a new kind of line needs no UI.
+- `listChores` takes the id of the person looking. Pass null for nobody in
+  particular, which drops the on-time and rescue lines.
+- `completeChore` adds together and welcome back, which only a completion can
+  earn. It saves the total in `points` and the lines in the history entry.
+
 ## Stock the perks store
 
 Perks come in two kinds. A standing perk is on sale until someone retires it.

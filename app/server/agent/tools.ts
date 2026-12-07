@@ -84,13 +84,16 @@ export function codyTools(ctx: ToolContext) {
         "estimateMinutes is how long it usually takes, in whole minutes, where 0 means under a minute. " +
         "estimateSource says whether that comes from timed sessions (learned) or a person's guess (typed). Both are null with neither. " +
         "everyDays is set when cadence is 'every'. A flexible chore is fine a little late: never call it overdue. " +
-        "freshness is fresh, soon or due. On a tired evening, suggest due chores with low energy.",
+        "freshness is fresh, soon or due. On a tired evening, suggest due chores with low energy. " +
+        "points is what the chore pays the person you are talking to if they do it now, 0 if it already paid this time round. " +
+        "It counts effort, size, being on time for your own chore, rescuing someone else's overdue chore, and the minimum evening. " +
+        "Use it to answer what is worth the most right now.",
       {},
       async () => {
         named("list_chores");
         const areas = new Map(repo.listAreas(db).map((a) => [a.id, a.name]));
         return ok(
-          repo.listChores(db, tz).map((c) => ({
+          repo.listChores(db, tz, user.id).map((c) => ({
             id: c.id,
             title: c.title,
             area: c.areaId === null ? null : (areas.get(c.areaId) ?? null),
@@ -107,6 +110,7 @@ export function codyTools(ctx: ToolContext) {
             due: c.due,
             freshness: c.freshness,
             lastDoneAt: c.lastDoneAt,
+            points: c.points.now,
           })),
         );
       },
@@ -165,7 +169,7 @@ export function codyTools(ctx: ToolContext) {
       },
       async (args) => {
         named("break_down_chore");
-        const chore = repo.listChores(db, tz).find((c) => c.id === args.chore_id);
+        const chore = repo.listChores(db, tz, user.id).find((c) => c.id === args.chore_id);
         if (!chore) return fail(`No chore ${args.chore_id}`);
         const steps = cleanSteps(args.steps);
         if (steps.length === 0) return fail("Every step was blank.");
@@ -189,7 +193,8 @@ export function codyTools(ctx: ToolContext) {
       async (args) => {
         named("assign_chore");
         return guarded(() => {
-          const before = repo.listChores(db, tz).find((c) => c.id === args.chore_id) ?? null;
+          const before =
+            repo.listChores(db, tz, user.id).find((c) => c.id === args.chore_id) ?? null;
           const after = repo.updateChore(db, actor, tz, args.chore_id, {
             assigneeId: args.assignee_id,
           });
