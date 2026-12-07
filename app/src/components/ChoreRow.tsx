@@ -3,6 +3,7 @@ import { type Chore, ENERGIES, type Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useOpenSessions } from "../lib/sessions.ts";
+import { StepList, StepsEditor } from "./ChoreSteps.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { timeAgo } from "./ui.tsx";
 import { markDone } from "./WelcomeBack.tsx";
@@ -26,6 +27,7 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
   const [error, setError] = useState<string | null>(null);
   // The first-step editor's draft. Null while the editor is closed.
   const [stepDraft, setStepDraft] = useState<string | null>(null);
+  const [breakingDown, setBreakingDown] = useState(false);
 
   async function run(action: () => Promise<unknown>): Promise<boolean> {
     setBusy(true);
@@ -107,6 +109,16 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
               Cancel
             </button>
           </form>
+        )}
+        {breakingDown ? (
+          <StepsEditor
+            choreId={chore.id}
+            choreTitle={chore.title}
+            initial={chore.steps.map((s) => s.text)}
+            onClose={() => setBreakingDown(false)}
+          />
+        ) : (
+          <StepList chore={chore} disabled={busy} />
         )}
         <span className="chore-meta">
           <span className="tag">{CADENCE_LABEL[chore.cadence]}</span>
@@ -191,6 +203,15 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
             title="The first physical move, small enough to start on a hard day"
           >
             {chore.firstStep ? "Edit first step" : "Add first step"}
+          </button>
+          <button
+            type="button"
+            className="ghost small"
+            onClick={() => setBreakingDown(true)}
+            disabled={busy || breakingDown}
+            title="A short checklist for a big chore. Cody can propose one."
+          >
+            {chore.steps.length > 0 ? "Edit steps" : "Break it down"}
           </button>
           <button type="button" className="ghost small" onClick={remove} disabled={busy}>
             Remove
