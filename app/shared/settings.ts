@@ -1,13 +1,22 @@
 // Every behavior is a setting. The family sets a default, and each person can
 // override it. A new setting is one entry here.
 
+import { APPEARANCES, DEFAULT_THEME, THEMES } from "./themes.ts";
+
+export interface SettingChoice {
+  value: string;
+  label: string;
+}
+
 export interface SettingDef<T> {
   label: string;
   help: string;
   default: T;
-  kind: "time" | "boolean" | "number";
+  kind: "time" | "boolean" | "number" | "choice";
   /** The smallest and largest value a number setting takes. */
   range?: { min: number; max: number };
+  /** Every value a choice setting takes, in the order the page shows them. */
+  choices?: readonly SettingChoice[];
 }
 
 export const SETTINGS = {
@@ -66,6 +75,20 @@ export const SETTINGS = {
     default: true,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
+  theme: {
+    label: "Theme",
+    help: "Colour, type, shape and motion. Each theme has a light and a dark version.",
+    default: DEFAULT_THEME,
+    kind: "choice",
+    choices: THEMES,
+  } satisfies SettingDef<string>,
+  appearance: {
+    label: "Light or dark",
+    help: "Auto follows the phone.",
+    default: "auto",
+    kind: "choice",
+    choices: APPEARANCES,
+  } satisfies SettingDef<string>,
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;
@@ -76,6 +99,12 @@ export interface ResolvedSetting {
   family: SettingValue;
   mine: SettingValue | null;
   effective: SettingValue;
+}
+
+/** The label a choice setting shows for a value, or the value itself. */
+export function choiceLabel(key: SettingKey, value: SettingValue): string {
+  const def: SettingDef<SettingValue> = SETTINGS[key];
+  return def.choices?.find((c) => c.value === value)?.label ?? String(value);
 }
 
 export function isSettingKey(key: string): key is SettingKey {

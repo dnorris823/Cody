@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../server/app.ts";
-import { openDb } from "../server/db.ts";
+import { type Db, openDb } from "../server/db.ts";
 import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
 import type { Area, Chore, HistoryEntry, Summary, User } from "../shared/types.ts";
@@ -10,9 +10,10 @@ import { testConfig } from "./helpers.ts";
 let app: ReturnType<typeof createApp>;
 let alex: User;
 let sam: User;
+let db: Db;
 
 beforeEach(() => {
-  const db = openDb(":memory:");
+  db = openDb(":memory:");
   const system: repo.Actor = { userId: null, via: "system" };
   alex = repo.createUser(db, system, { name: "Alex", tailscaleLogin: "alex@example.com" });
   sam = repo.createUser(db, system, { name: "Sam", tailscaleLogin: "sam@example.com" });
@@ -163,5 +164,31 @@ describe("settings", () => {
       as(alex, "PUT", { scope: "family", value: "yes" }),
     );
     expect(res.status).toBe(400);
+  });
+
+  it("takes a choice from its list and rejects anything else", async () => {
+    type S = Array<{ key: string; mine: unknown; effective: unknown }>;
+    const bad = await app.request(
+      "/api/settings/theme",
+      as(sam, "PUT", { scope: "mine", value: "neon" }),
+    );
+    expect(bad.status).toBe(400);
+
+    const mine = await json<S>(
+      app.request("/api/settings/appearance", as(sam, "PUT", { scope: "mine", value: "dark" })),
+    );
+    expect(mine.find((s) => s.key === "appearance")).toMatchObject({ effective: "dark" });
+    expect(mine.find((s) => s.key === "theme")).toMatchObject({
+      mine: null,
+      effective: "warm-paper",
+    });
+  });
+
+  it("names a choice by its label in the history", async () => {
+    await app.request("/api/settings/appearance", as(sam, "PUT", { scope: "mine", value: "dark" }));
+    const rows = db.prepare("SELECT summary FROM history WHERE entity = 'setting'").all() as {
+      summary: string;
+    }[];
+    expect(rows.at(-1)?.summary).toBe("Light or dark for Sam: Dark");
   });
 });
