@@ -38,11 +38,17 @@ export interface PushAction {
 }
 
 /**
- * The buttons on a push about one chore (issue 105). To add a button, add an
- * entry. Android shows at most two buttons, so a third one needs a choice.
+ * The buttons on a push about one chore (issue 105). Android shows at most two,
+ * so the family picked Start and Later. Done is one tap away once Start opens
+ * the chore on its own screen.
  */
 const CHORE_ACTIONS: Array<(choreId: number) => PushAction> = [
-  (id) => ({ action: "done", title: "Done", post: `/api/chores/${id}/done` }),
+  (id) => ({
+    action: "start",
+    title: "Start",
+    post: `/api/chores/${id}/start`,
+    open: `/one?chore=${id}`,
+  }),
   (id) => ({ action: "later", title: "Later", post: `/api/chores/${id}/later` }),
 ];
 

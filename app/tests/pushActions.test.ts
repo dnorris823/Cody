@@ -50,14 +50,19 @@ const shown = (m: PushMessage) => ({ title: m.title, body: m.body, tag: m.tag })
 const inAnHour = (from = new Date()) => new Date(from.getTime() + LATER_MS + 1000);
 
 describe("chore notifications", () => {
-  it("get Done and Later buttons, and a tap opens the chore", async () => {
+  it("get Start and Later buttons, and a tap opens the chore", async () => {
     const chore = await choreForAlex();
     expect(lastPush()).toMatchObject({
       choreId: chore.id,
       url: `/chores#chore-${chore.id}`,
       tag: "/chores",
       actions: [
-        { action: "done", title: "Done", post: `/api/chores/${chore.id}/done` },
+        {
+          action: "start",
+          title: "Start",
+          post: `/api/chores/${chore.id}/start`,
+          open: `/one?chore=${chore.id}`,
+        },
         { action: "later", title: "Later", post: `/api/chores/${chore.id}/later` },
       ],
     });
@@ -79,26 +84,24 @@ describe("chore notifications", () => {
   });
 });
 
-describe("Done", () => {
-  it("marks the chore done, with a history entry", async () => {
+describe("Start", () => {
+  it("opens a session on the chore, then opens it on its own screen", async () => {
     const chore = await choreForAlex();
-    const done = lastPush().actions?.find((a) => a.action === "done");
+    const start = lastPush().actions?.find((a) => a.action === "start");
+    expect(start?.open).toBe(`/one?chore=${chore.id}`);
     // The service worker POSTs the notification to the button's path.
-    const res = await t.request(t.alex, done?.post ?? "", "POST", shown(lastPush()));
-    expect(res.status).toBe(200);
-    expect((await res.json()).due).toBe(false);
-    expect(repo.listHistory(t.db, 1)[0]).toMatchObject({
-      actorId: t.alex.id,
-      via: "app",
-      entity: "chore",
-      entityId: chore.id,
-      action: "complete",
+    const res = await t.request(t.alex, start?.post ?? "", "POST", shown(lastPush()));
+    expect(res.status).toBe(201);
+    expect(repo.openSessionFor(t.db, t.alex.id)).toMatchObject({
+      choreId: chore.id,
+      userId: t.alex.id,
+      endedAt: null,
     });
   });
 
   it("needs the login header like every other request", async () => {
     const chore = await choreForAlex();
-    const res = await t.request(null, `/api/chores/${chore.id}/done`, "POST");
+    const res = await t.request(null, `/api/chores/${chore.id}/start`, "POST");
     expect(res.status).toBe(401);
   });
 });
