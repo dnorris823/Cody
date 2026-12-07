@@ -15,7 +15,7 @@ import {
 } from "../shared/types.ts";
 import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
 import { answer, isBusy, type QueryFn } from "./agent/chat.ts";
-import { fileChores, proposeChores, TellCodyError } from "./agent/tellCody.ts";
+import { fileProposals, proposeChores, TellCodyError } from "./agent/tellCody.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
 import { listChat, newConversation } from "./chat.ts";
@@ -92,7 +92,16 @@ const laterRequest = z.object({
   tag: z.string().max(200).optional(),
 });
 const tellCody = z.object({ text: z.string().trim().min(1).max(4000) });
-const tellCodyConfirm = z.object({ chores: z.array(choreCreate).min(1).max(20) });
+const tellCodyConfirm = z
+  .object({
+    areas: z.array(areaCreate).max(10).default([]),
+    // newArea names one of `areas`, for a chore in an area added in the same batch.
+    chores: z
+      .array(choreCreate.extend({ newArea: text.nullable().optional() }))
+      .max(20)
+      .default([]),
+  })
+  .refine((b) => b.areas.length + b.chores.length > 0, "Nothing to add.");
 const breakDown = z.object({ detail: z.enum(STEP_DETAILS) });
 const stepsSave = z.object({
   steps: z.array(z.string().trim().max(MAX_STEP_LENGTH)).max(MAX_STEPS),
@@ -228,14 +237,14 @@ export function createApp(
   app.post("/chores/tell", async (c) => {
     const body = tellCody.parse(await c.req.json());
     const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
-    return c.json({ proposals: await proposeChores(deps, c.var.user, body.text) });
+    return c.json(await proposeChores(deps, c.var.user, body.text));
   });
   app.post("/chores/tell/confirm", async (c) => {
     const body = tellCodyConfirm.parse(await c.req.json());
-    const chores = fileChores(db, c.var.user, tz, body.chores);
+    const filed = fileProposals(db, c.var.user, tz, body);
     const actor: repo.Actor = { userId: c.var.user.id, via: "cody" };
-    for (const chore of chores) later(choreAssigned(db, notifier, actor, null, chore));
-    return c.json(chores, 201);
+    for (const chore of filed.chores) later(choreAssigned(db, notifier, actor, null, chore));
+    return c.json(filed, 201);
   });
   app.patch("/chores/:id", async (c) => {
     const body = choreUpdate.parse(await c.req.json());

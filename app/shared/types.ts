@@ -434,4 +434,24 @@ export interface ChoreProposal {
   cadence: Cadence;
   /** An existing chore this looks like. Cody never adds a duplicate. */
   duplicateOf: { id: number; title: string } | null;
+  /**
+   * The name of an area proposed in the same answer, for a chore that belongs
+   * in an area that doesn't exist yet. Null when `areaId` is set or no area fits.
+   */
+  newArea: string | null;
+}
+
+/** A new area Cody found in what a person told it. Nothing is saved yet. */
+export interface AreaProposal {
+  name: string;
+  /** Null means nobody owns it yet. */
+  ownerId: number | null;
+  /** An existing area with the same name. Cody never adds a duplicate. */
+  duplicateOf: { id: number; name: string } | null;
+}
+
+/** What `POST /chores/tell` returns. */
+export interface TellCodyProposals {
+  areas: AreaProposal[];
+  chores: ChoreProposal[];
 }
