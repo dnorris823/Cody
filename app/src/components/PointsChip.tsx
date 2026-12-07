@@ -1,0 +1,94 @@
+// The points chip on a chore, and the receipt it opens (issue 135). The chip
+// is a button, not a tooltip, so it works on a phone. The receipt renders
+// whatever lines the server sends, so a new kind of line needs no change here.
+
+import { useState } from "react";
+import { Link } from "react-router";
+import type { Chore } from "../../shared/types.ts";
+import { dayLabel, pointsChip, pts, todayHere, windowLine } from "../lib/points.ts";
+import { useSession } from "../lib/session.tsx";
+import { Sheet } from "./Sheet.tsx";
+
+export function PointsChip({ chore }: { chore: Chore }) {
+  const [open, setOpen] = useState(false);
+  const chip = pointsChip(chore.points, chore.due, todayHere());
+  return (
+    <>
+      <button
+        type="button"
+        className={`tag points-chip${chip.muted ? " muted" : ""}`}
+        onClick={() => setOpen(true)}
+        aria-label={`${chore.title}: ${chip.label}`}
+      >
+        {chip.text}
+      </button>
+      {open && (
+        <Sheet title={chore.title} onClose={() => setOpen(false)}>
+          <PointsReceipt chore={chore} />
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+export function PointsReceipt({ chore }: { chore: Chore }) {
+  const { me, userById } = useSession();
+  const today = todayHere();
+  const { points } = chore;
+
+  if (points.paid) {
+    const who =
+      points.paid.userId === me.id ? "You" : (userById(points.paid.userId)?.name ?? "Someone");
+    const on = dayLabel(todayHere(new Date(points.paid.at)), today);
+    return (
+      <div className="receipt">
+        <p>
+          {who} earned {pts(points.paid.amount)} for this{" "}
+          {on === "today" || on === "yesterday" ? on : `on ${on}`}.
+        </p>
+        <p className="muted">
+          {points.paysAgainOn === null
+            ? "It pays once, and it has."
+            : `It pays again ${dayLabel(points.paysAgainOn, today)}.`}
+        </p>
+        <HowPointsWork />
+      </div>
+    );
+  }
+
+  const sum = points.lines.reduce((total, line) => total + line.amount, 0);
+  const notYet = !chore.due && points.dueOn !== null && points.dueOn > today;
+  return (
+    <div className="receipt">
+      <dl className="receipt-lines">
+        {points.lines.map((line, i) => (
+          <div className="receipt-line" key={`${line.kind}-${line.label}`}>
+            <dt>{line.label}</dt>
+            <dd>{i === 0 ? line.amount : `+${line.amount}`}</dd>
+          </div>
+        ))}
+        <div className="receipt-line receipt-total">
+          <dt>Worth now to you</dt>
+          <dd>{pts(points.now)}</dd>
+        </div>
+      </dl>
+      {sum > points.cap && <p className="muted small">A chore pays at most {pts(points.cap)}.</p>}
+      {points.tomorrow > points.now && (
+        <p className="small">Tomorrow, if nobody does it first: {pts(points.tomorrow)}.</p>
+      )}
+      {notYet && points.dueOn && (
+        <p className="muted small">It falls due {dayLabel(points.dueOn, today)}.</p>
+      )}
+      <p className="muted small">{windowLine(chore.cadence, chore.everyDays)}</p>
+      <HowPointsWork />
+    </div>
+  );
+}
+
+function HowPointsWork() {
+  return (
+    <p className="small">
+      <Link to="/perks#how-points">How points work</Link>
+    </p>
+  );
+}

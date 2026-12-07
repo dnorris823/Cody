@@ -269,7 +269,7 @@ export async function proposeChores(
 
   return cleanProposals(
     parsed,
-    repo.listChores(db, config.timezone),
+    repo.listChores(db, config.timezone, null),
     repo.listAreas(db),
     new Set(repo.listUsers(db).map((u) => u.id)),
   );

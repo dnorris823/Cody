@@ -53,7 +53,7 @@ describe("energy tags", () => {
     await t.request(t.alex, `/api/chores/${chore.id}`, "PATCH", { energy: "low" });
     const [latest] = await t.json<HistoryEntry[]>(t.request(t.alex, "/api/history"));
     await t.request(t.alex, `/api/history/${latest?.id}/undo`, "POST");
-    expect(repo.listChores(t.db, TZ)[0]?.energy).toBe("medium");
+    expect(repo.listChores(t.db, TZ, null)[0]?.energy).toBe("medium");
   });
 
   it("reject a level that doesn't exist", async () => {
@@ -163,7 +163,7 @@ describe("the low-battery toggle", () => {
       }),
     );
     await t.request(t.alex, `/api/chores/${mine.id}`, "PATCH", { assigneeId: t.alex.id });
-    const chores = repo.listChores(t.db, TZ);
+    const chores = repo.listChores(t.db, TZ, null);
 
     expect(lowBatteryChores(chores, false)).toHaveLength(3);
     const low = lowBatteryChores(chores, true);

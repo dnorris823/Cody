@@ -67,7 +67,7 @@ export async function proposeSteps(
   detail: StepDetail,
 ): Promise<string[]> {
   const { db, config } = deps;
-  const chore = repo.listChores(db, config.timezone).find((c) => c.id === choreId);
+  const chore = repo.listChores(db, config.timezone, me.id).find((c) => c.id === choreId);
   if (!chore) throw new repo.NotFoundError(`No chore ${choreId}`);
   if (!config.anthropicApiKey) {
     throw new BreakDownError("Cody isn't set up. Add CODY_ANTHROPIC_API_KEY to the server's .env.");

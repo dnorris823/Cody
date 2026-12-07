@@ -32,7 +32,7 @@ describe("undo", () => {
     expect((await undoLatest()).status).toBe(200);
     expect((await chores())[0]?.due).toBe(true);
     const [undoEntry, original] = await history();
-    expect(undoEntry?.summary).toBe('Undid: Alex did "Dishes"');
+    expect(undoEntry?.summary).toBe('Undid: Alex did "Dishes" for 3 points');
     expect(original?.undone).toBe(true);
   });
 

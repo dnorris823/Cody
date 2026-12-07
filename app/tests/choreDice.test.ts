@@ -11,6 +11,7 @@ import {
   rollsAfter,
 } from "../shared/choreDice.ts";
 import type { Chore } from "../shared/types.ts";
+import { pointsWorth } from "./pointsFixture.ts";
 
 const DAY_MS = 86_400_000;
 const NOW = Date.parse("2026-12-06T12:00:00.000Z");
@@ -30,7 +31,7 @@ function chore(id: number, days: number, fields: Partial<Chore> = {}): Chore {
     energy: "medium",
     firstStep: null,
     steps: [],
-    bounty: 1,
+    points: pointsWorth(),
     estimateMinutes: null,
     estimateSource: null,
     typedEstimateMinutes: null,

@@ -50,7 +50,7 @@ function session(choreId: number, minutes: number, outcome: SessionOutcome = "do
     );
 }
 
-const read = (id: number) => repo.listChores(t.db, tz).find((c) => c.id === id) as Chore;
+const read = (id: number) => repo.listChores(t.db, tz, null).find((c) => c.id === id) as Chore;
 
 describe("learnedMinutes", () => {
   it("is null with fewer than 3 sessions", () => {

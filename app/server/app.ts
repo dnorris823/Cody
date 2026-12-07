@@ -46,7 +46,6 @@ import * as repo from "./repo.ts";
 import { jobStatuses } from "./scheduler.ts";
 import { sessionStarted } from "./sessions.ts";
 import { UndoError, undo } from "./undo.ts";
-import { isWelcomeBack } from "./welcomeBack.ts";
 
 type Env = { Variables: { user: User; actor: repo.Actor } };
 
@@ -242,7 +241,7 @@ export function createApp(
     return c.json(after);
   });
 
-  app.get("/chores", (c) => c.json(repo.listChores(db, tz)));
+  app.get("/chores", (c) => c.json(repo.listChores(db, tz, c.var.user.id)));
   app.post("/chores", async (c) => {
     const body = choreCreate.parse(await c.req.json());
     const chore = repo.createChore(db, c.var.actor, tz, body);
@@ -266,7 +265,7 @@ export function createApp(
   app.patch("/chores/:id", async (c) => {
     const body = choreUpdate.parse(await c.req.json());
     const choreId = id.parse(c.req.param("id"));
-    const before = repo.listChores(db, tz).find((ch) => ch.id === choreId) ?? null;
+    const before = repo.listChores(db, tz, c.var.user.id).find((ch) => ch.id === choreId) ?? null;
     const after = repo.updateChore(db, c.var.actor, tz, choreId, body);
     later(choreAssigned(db, notifier, c.var.actor, before, after));
     return c.json(after);
@@ -290,8 +289,6 @@ export function createApp(
     return c.json(repo.tickChoreStep(db, c.var.actor, tz, choreId, stepId, done));
   });
   app.post("/chores/:id/done", (c) => {
-    // Read before the write, so the gap is the one before this chore.
-    const previous = repo.lastDoneBy(db, c.var.user.id);
     const choreId = id.parse(c.req.param("id"));
     // Done closes the person's open session on this chore. A new best is
     // announced here and nowhere else, so it shows once.
@@ -300,7 +297,6 @@ export function createApp(
     const finished = open?.choreId === choreId ? repo.getSession(db, open.id) : null;
     const done: ChoreDone = {
       ...chore,
-      welcomeBack: isWelcomeBack(previous, new Date(), tz),
       newBestMs: finished
         ? newBest(repo.listDoneSessions(db, { userId: c.var.user.id, choreId }), finished)
         : null,
@@ -386,7 +382,7 @@ export function createApp(
   });
   app.get("/calendar/chores", (c) => {
     const { from, days } = choreRange.parse(c.req.query());
-    return c.json(repo.choresByDay(db, tz, from ?? localDate(new Date(), tz), days));
+    return c.json(repo.choresByDay(db, tz, from ?? localDate(new Date(), tz), days, c.var.user.id));
   });
 
   app.get("/notes", (c) => c.json(listNotes(db)));

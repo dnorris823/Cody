@@ -76,7 +76,7 @@ export function nudgeJobs(db: Db, notifier: Notifier, timezone: string): Job[] {
       () => String(setting(db, user.id, "nudgeTime") ?? "20:00"),
       async (ctx) => {
         if (setting(db, user.id, "eveningNudge") !== true) return;
-        const due = listChores(db, timezone, ctx.now).filter(
+        const due = listChores(db, timezone, user.id, ctx.now).filter(
           (c) => c.due && c.effectiveAssigneeId === user.id,
         );
         const message = nudgeMessage(due.sort((a, b) => Number(b.minimum) - Number(a.minimum)));

@@ -23,6 +23,7 @@ import {
   type Chore,
   type ChoreSession,
   type ChoreStep,
+  type CompletedChore,
   type DoneTotals,
   type Energy,
   EVERY_DAYS_MAX,
@@ -38,7 +39,7 @@ import {
   type User,
   type Via,
 } from "../shared/types.ts";
-import { bounty } from "./bounty.ts";
+import { completionPoints, pointsInfo } from "./bounty.ts";
 import {
   addDays,
   freshness,
@@ -50,6 +51,7 @@ import {
   weekStart,
 } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
+import { isWelcomeBack } from "./welcomeBack.ts";
 
 export interface Actor {
   userId: number | null;
@@ -168,7 +170,7 @@ export function listAreas(db: Db): Area[] {
 /** Every area with its health, worked out now from its chores. */
 export function listAreasWithHealth(db: Db, timezone: string, at = new Date()): AreaWithHealth[] {
   const byArea = new Map<number, number[]>();
-  for (const chore of listChores(db, timezone, at)) {
+  for (const chore of listChores(db, timezone, null, at)) {
     const fresh = freshness(chore, at, timezone);
     if (chore.areaId === null || fresh === null) continue;
     byArea.set(chore.areaId, [...(byArea.get(chore.areaId) ?? []), fresh]);
@@ -249,9 +251,16 @@ const CHORE_SELECT = `
   SELECT c.*, a.owner_id AS area_owner_id,
          (SELECT done_at FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_at,
          (SELECT user_id FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_by,
-         (SELECT MAX(p.created_at) FROM points p JOIN completions k ON k.id = p.completion_id
-          WHERE k.chore_id = c.id) AS last_paid_at
+         (SELECT p.id FROM points p JOIN completions k ON k.id = p.completion_id
+          WHERE k.chore_id = c.id ORDER BY p.created_at DESC, p.id DESC LIMIT 1) AS last_paid_id
   FROM chores c LEFT JOIN areas a ON a.id = c.area_id
+`;
+
+/** A chore row with its newest payment, for the once-per-window check and the receipt. */
+const CHORE_WITH_PAID = `
+  SELECT w.*, lp.user_id AS last_paid_by, lp.amount AS last_paid_amount,
+         lp.created_at AS last_paid_at
+  FROM (${CHORE_SELECT}) w LEFT JOIN points lp ON lp.id = w.last_paid_id
 `;
 
 interface StepRow {
@@ -320,6 +329,7 @@ function toChore(
   row: Row,
   at: Date,
   timezone: string,
+  viewerId: number | null,
   learned: number | null,
   steps: StepRow[] = [],
 ): Chore {
@@ -331,17 +341,32 @@ function toChore(
   const due = isDue(cadence, lastDoneAt, at, timezone, everyDays);
   const typed = (row.estimate_minutes as number | null) ?? null;
   const dated = { cadence, everyDays, lastDoneAt, createdAt };
+  const effectiveAssigneeId = assigneeId ?? (row.area_owner_id as number | null) ?? null;
+  const energy = row.energy as Energy;
+  const minimum = row.minimum === 1;
+  // The learned number replaces a typed guess once there is enough data.
+  const estimateMinutes = learned ?? typed;
+  const estimateSource = learned !== null ? "learned" : typed !== null ? "typed" : null;
+  const paidAt = (row.last_paid_at as string | null) ?? null;
+  const lastPaid =
+    paidAt === null
+      ? null
+      : {
+          userId: (row.last_paid_by as number | null) ?? null,
+          amount: row.last_paid_amount as number,
+          at: paidAt,
+        };
   return {
     id: row.id as number,
     title: row.title as string,
     areaId: (row.area_id as number | null) ?? null,
     assigneeId,
-    effectiveAssigneeId: assigneeId ?? (row.area_owner_id as number | null) ?? null,
+    effectiveAssigneeId,
     cadence,
     everyDays,
     flexible: row.flexible === 1,
-    minimum: row.minimum === 1,
-    energy: row.energy as Energy,
+    minimum,
+    energy,
     firstStep: (row.first_step as string | null) ?? null,
     steps: steps.map(
       (s): ChoreStep => ({ id: s.id, text: s.text, done: stepDone(s.done_at, due, lastDoneAt) }),
@@ -351,26 +376,42 @@ function toChore(
     due,
     freshness: freshnessOf(dated, at, timezone),
     createdAt,
-    bounty: bounty({ ...dated, paidAt: (row.last_paid_at as string | null) ?? null }, at, timezone),
-    // The learned number replaces a typed guess once there is enough data.
-    estimateMinutes: learned ?? typed,
-    estimateSource: learned !== null ? "learned" : typed !== null ? "typed" : null,
+    points: pointsInfo(
+      { ...dated, lastPaid, energy, estimateMinutes, estimateSource, minimum, effectiveAssigneeId },
+      viewerId,
+      at,
+      timezone,
+    ),
+    estimateMinutes,
+    estimateSource,
     typedEstimateMinutes: typed,
   };
 }
 
-export function listChores(db: Db, timezone: string, at = new Date()): Chore[] {
+/**
+ * Every active chore. `viewerId` is the person looking: each chore's points
+ * are what that person would earn, since only someone other than the owner
+ * gets the rescue line. Null means nobody in particular.
+ */
+export function listChores(
+  db: Db,
+  timezone: string,
+  viewerId: number | null,
+  at = new Date(),
+): Chore[] {
   const steps = stepRows(db);
   const learned = learnedEstimates(db);
-  return (db.prepare(`${CHORE_SELECT} WHERE c.archived = 0 ORDER BY c.title`).all() as Row[]).map(
-    (row) =>
-      toChore(
-        row,
-        at,
-        timezone,
-        learned.get(row.id as number) ?? null,
-        steps.get(row.id as number),
-      ),
+  return (
+    db.prepare(`${CHORE_WITH_PAID} WHERE w.archived = 0 ORDER BY w.title`).all() as Row[]
+  ).map((row) =>
+    toChore(
+      row,
+      at,
+      timezone,
+      viewerId,
+      learned.get(row.id as number) ?? null,
+      steps.get(row.id as number),
+    ),
   );
 }
 
@@ -380,9 +421,10 @@ export function choresByDay(
   timezone: string,
   from: string,
   days: number,
+  viewerId: number | null,
   at = new Date(),
 ): CalendarChores {
-  const chores = listChores(db, timezone, at);
+  const chores = listChores(db, timezone, viewerId, at);
   return {
     today: localDate(at, timezone),
     days: projectDue(chores, from, days, at, timezone).map(({ date, due }) => ({
@@ -395,15 +437,23 @@ export function choresByDay(
   };
 }
 
-function getChore(db: Db, id: number, timezone: string): Chore {
-  const row = db.prepare(`${CHORE_SELECT} WHERE c.id = ? AND c.archived = 0`).get(id) as
+/** One active chore, with its points for `viewerId`. */
+function getChore(
+  db: Db,
+  id: number,
+  timezone: string,
+  viewerId: number | null,
+  at = new Date(),
+): Chore {
+  const row = db.prepare(`${CHORE_WITH_PAID} WHERE w.id = ? AND w.archived = 0`).get(id) as
     | Row
     | undefined;
   if (!row) throw new NotFoundError(`No chore ${id}`);
   return toChore(
     row,
-    new Date(),
+    at,
     timezone,
+    viewerId,
     learnedEstimates(db, id).get(id) ?? null,
     stepRows(db, id).get(id),
   );
@@ -491,7 +541,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           now(),
         ),
     );
-    const chore = getChore(db, id, timezone);
+    const chore = getChore(db, id, timezone, actor.userId);
     recordChange(
       db,
       actor,
@@ -517,7 +567,7 @@ export function updateChore(
 ): Chore {
   guardWrite(input.title, input.firstStep);
   return transaction(db, () => {
-    const before = getChore(db, id, timezone);
+    const before = getChore(db, id, timezone, actor.userId);
     const cadence = input.cadence ?? before.cadence;
     const next = {
       title: input.title ?? before.title,
@@ -552,7 +602,7 @@ export function updateChore(
       next.typedEstimateMinutes,
       id,
     );
-    const after = getChore(db, id, timezone);
+    const after = getChore(db, id, timezone, actor.userId);
     let summary = `Changed "${after.title}"`;
     if (before.effectiveAssigneeId !== after.effectiveAssigneeId) {
       summary = `"${after.title}" moved to ${userName(db, after.effectiveAssigneeId)}`;
@@ -585,27 +635,43 @@ export function updateChore(
   });
 }
 
-export function completeChore(db: Db, actor: Actor, timezone: string, id: number): Chore {
+/**
+ * Mark a chore done, and pay the person doing it (issue 135). The points
+ * row holds the total, and the history entry holds the lines, so undo can
+ * take both back. A chore pays once per window, so a second completion in the
+ * same window pays nothing.
+ */
+export function completeChore(db: Db, actor: Actor, timezone: string, id: number): CompletedChore {
   return transaction(db, () => {
-    const before = getChore(db, id, timezone);
     // Done closes the person's open session on this chore. The completion's
     // history entry records it, so undo can take the session back out of timing.
     const when = new Date();
     const at = when.toISOString();
+    const before = getChore(db, id, timezone, actor.userId, when);
+    // Read before the insert, so the gap is the one before this chore.
+    const welcomeBack =
+      actor.userId !== null && isWelcomeBack(lastDoneBy(db, actor.userId), when, timezone);
     expireSessions(db, when);
     const open = actor.userId === null ? null : openSessionFor(db, actor.userId, when);
     const session = open?.choreId === id ? endSession(db, open.id, "done", at) : null;
+    const together = session !== null && sessionHadCompany(db, session);
     const completion = insertId(
       db
         .prepare("INSERT INTO completions (chore_id, user_id, done_at) VALUES (?, ?, ?)")
         .run(id, actor.userId, at),
     );
-    // The bounty goes to whoever marks it done, even on someone else's chore.
-    const points = actor.userId === null ? 0 : before.bounty;
-    if (points > 0) {
+    // The points go to whoever marks it done, even on someone else's chore.
+    const paid = completionPoints(
+      { ...before, lastPaid: before.points.paid },
+      actor.userId,
+      when,
+      timezone,
+      { together, welcomeBack },
+    );
+    if (paid.total > 0) {
       db.prepare(
         "INSERT INTO points (user_id, amount, reason, completion_id, created_at) VALUES (?, ?, 'bounty', ?, ?)",
-      ).run(actor.userId, points, completion, at);
+      ).run(actor.userId, paid.total, completion, at);
     }
     const name = userName(db, actor.userId);
     recordChange(
@@ -616,20 +682,30 @@ export function completeChore(db: Db, actor: Actor, timezone: string, id: number
         entityId: id,
         action: "complete",
         summary:
-          points > 1
-            ? `${name} did "${before.title}" for ${points} points`
+          paid.total > 0
+            ? `${name} did "${before.title}" for ${paid.total === 1 ? "1 point" : `${paid.total} points`}`
             : `${name} did "${before.title}"`,
       },
       null,
-      { completionId: completion, points, sessionId: session?.id ?? null },
+      {
+        completionId: completion,
+        points: paid.total,
+        lines: paid.lines,
+        sessionId: session?.id ?? null,
+      },
     );
-    return getChore(db, id, timezone);
+    return {
+      ...getChore(db, id, timezone, actor.userId),
+      welcomeBack,
+      pointsEarned: paid.total,
+      pointsLines: paid.lines,
+    };
   });
 }
 
 export function archiveChore(db: Db, actor: Actor, timezone: string, id: number): void {
   transaction(db, () => {
-    const before = getChore(db, id, timezone);
+    const before = getChore(db, id, timezone, actor.userId);
     db.prepare("UPDATE chores SET archived = 1 WHERE id = ?").run(id);
     recordChange(
       db,
@@ -644,7 +720,7 @@ export function archiveChore(db: Db, actor: Actor, timezone: string, id: number)
 export function restoreChore(db: Db, actor: Actor, timezone: string, id: number): Chore {
   return transaction(db, () => {
     db.prepare("UPDATE chores SET archived = 0 WHERE id = ?").run(id);
-    const chore = getChore(db, id, timezone);
+    const chore = getChore(db, id, timezone, actor.userId);
     recordChange(db, actor, {
       entity: "chore",
       entityId: id,
@@ -676,7 +752,7 @@ export function saveChoreSteps(
   const steps = texts.map((t) => t.trim()).filter((t) => t !== "");
   guardWrite(...steps);
   return transaction(db, () => {
-    const before = getChore(db, choreId, timezone);
+    const before = getChore(db, choreId, timezone, actor.userId);
     // The first step's own update goes first, so the steps entry is the newest and can be undone.
     if ((options.setFirstStep ?? true) && before.firstStep === null && steps[0]) {
       updateChore(db, actor, timezone, choreId, { firstStep: steps[0] });
@@ -691,7 +767,7 @@ export function saveChoreSteps(
     steps.forEach((text, position) => {
       insert.run(choreId, position, text, ticks.get(text) ?? null);
     });
-    const after = getChore(db, choreId, timezone);
+    const after = getChore(db, choreId, timezone, actor.userId);
     recordChange(
       db,
       actor,
@@ -721,7 +797,7 @@ export function tickChoreStep(
   done: boolean,
 ): Chore {
   return transaction(db, () => {
-    const chore = getChore(db, choreId, timezone);
+    const chore = getChore(db, choreId, timezone, actor.userId);
     const step = chore.steps.find((s) => s.id === stepId);
     if (!step) throw new NotFoundError(`No step ${stepId} on chore ${choreId}`);
     if (step.done === done) return chore;
@@ -735,7 +811,7 @@ export function tickChoreStep(
         ? `${name} ticked "${step.text}" on "${chore.title}"`
         : `${name} unticked "${step.text}" on "${chore.title}"`,
     });
-    return getChore(db, choreId, timezone);
+    return getChore(db, choreId, timezone, actor.userId);
   });
 }
 
@@ -957,7 +1033,7 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
        WHERE done_at >= ? AND user_id IS NOT NULL GROUP BY user_id`,
     )
     .all(monday) as Row[];
-  const mine = listChores(db, timezone, at).filter((c) => c.effectiveAssigneeId === me.id);
+  const mine = listChores(db, timezone, me.id, at).filter((c) => c.effectiveAssigneeId === me.id);
   const minimum = mine.filter((c) => c.minimum);
   return {
     me,
@@ -1245,6 +1321,22 @@ export function listDoneSessions(
   ).map(toSession);
 }
 
+/**
+ * Whether a session was part of a joined group: it joined someone, or someone
+ * joined it. Joining needs the other session open at the time, so the people
+ * worked at the same time.
+ */
+function sessionHadCompany(db: Db, session: ChoreSession): boolean {
+  const root = session.joinedSessionId ?? session.id;
+  const row = db
+    .prepare(
+      `SELECT COUNT(DISTINCT user_id) AS people FROM chore_sessions
+       WHERE (id = ? OR joined_session_id = ?) AND user_id != ?`,
+    )
+    .get(root, root, session.userId) as Row;
+  return (row.people as number) > 0;
+}
+
 function sessionLength(ms: number | null): string {
   const minutes = Math.round((ms ?? 0) / 60_000);
   return minutes < 1 ? "under a minute" : `${minutes} min`;
@@ -1327,7 +1419,7 @@ export function startSession(
   if (userId === null) throw new SessionError("Only a person can start a chore.");
   return transaction(db, () => {
     expireSessions(db, at);
-    const chore = getChore(db, choreId, timezone);
+    const chore = getChore(db, choreId, timezone, actor.userId);
     const current = openSessionFor(db, userId, at);
     if (current?.choreId === choreId) return current;
 

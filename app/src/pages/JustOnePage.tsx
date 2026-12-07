@@ -10,6 +10,7 @@ import { estimateLabel } from "../../shared/estimate.ts";
 import { type ChorePicker, pickNext } from "../../shared/pickChore.ts";
 import type { Chore } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
+import { PointsChip } from "../components/PointsChip.tsx";
 import { Stopwatch } from "../components/Stopwatch.tsx";
 import { ErrorNote } from "../components/ui.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
@@ -107,7 +108,8 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
+      // Escape in the points receipt closes the receipt, not the page.
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) closeRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -232,7 +234,10 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
     const estimate = estimateLabel(current);
     body = (
       <div className="one-card" key={current.id}>
-        {current.minimum && <span className="tag minimum">Minimum</span>}
+        <p className="one-tags">
+          {current.minimum && <span className="tag minimum">Minimum</span>}
+          <PointsChip chore={current} />
+        </p>
         <h1 className="one-title">{current.title}</h1>
         {current.firstStep && <p className="one-step">Start with: {current.firstStep}</p>}
         {estimate && <p className="one-estimate">{estimate}</p>}

@@ -3,7 +3,7 @@
 
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
-import { type Bountiable, bounty, fellDueOn } from "../server/bounty.ts";
+import { fellDueOn, type Pointable, pointsInfo } from "../server/bounty.ts";
 import { freshnessOf, isDue, type Projectable, projectDue } from "../server/dates.ts";
 import { MIGRATIONS, migrate } from "../server/db.ts";
 import { dueSince } from "../shared/pickChore.ts";
@@ -219,33 +219,41 @@ describe("projectDue for flexible chores", () => {
 });
 
 describe("points for an every-N-days chore", () => {
-  // Every 3 days, done and paid noon Monday, March 2.
-  const chore: Bountiable = {
+  // Every 3 days, low effort, belongs to person 1. Done and paid noon Monday, March 2.
+  const chore: Pointable = {
     cadence: "every",
     everyDays: 3,
     lastDoneAt: "2026-03-02T20:00:00Z",
     createdAt: added,
-    paidAt: "2026-03-02T20:00:00Z",
+    lastPaid: { userId: 1, amount: 2, at: "2026-03-02T20:00:00Z" },
+    energy: "low",
+    estimateMinutes: null,
+    estimateSource: null,
+    minimum: false,
+    effectiveAssigneeId: 1,
   };
   const on = (day: number) => new Date(`2026-03-${String(day).padStart(2, "0")}T20:00:00Z`);
+  // Person 2 helps, so the rescue line shows the days overdue.
+  const bounty = (c: Pointable, at: Date) => pointsInfo(c, 2, at, tz).now;
 
   it("falls due N days after it was done", () => {
     expect(fellDueOn(chore, tz)).toBe("2026-03-05");
   });
 
   it("pays once in the N days from its last payment", () => {
-    expect(bounty(chore, on(2), tz)).toBe(0);
-    expect(bounty(chore, on(4), tz)).toBe(0);
+    expect(bounty(chore, on(2))).toBe(0);
+    expect(bounty(chore, on(4))).toBe(0);
+    expect(pointsInfo(chore, 2, on(4), tz).paysAgainOn).toBe("2026-03-05");
     // Day 3: the window is over, and the chore is due today.
-    expect(bounty(chore, on(5), tz)).toBe(1);
-    expect(bounty(chore, on(7), tz)).toBe(3);
+    expect(bounty(chore, on(5))).toBe(1);
+    expect(bounty(chore, on(7))).toBe(3);
   });
 
   it("measures the window from the payment, not the last completion", () => {
     // Done again on March 3 without pay. The window still ends March 5.
     const again = { ...chore, lastDoneAt: "2026-03-03T20:00:00Z" };
-    expect(bounty(again, on(4), tz)).toBe(0);
-    expect(bounty(again, on(5), tz)).toBe(1);
+    expect(bounty(again, on(4))).toBe(0);
+    expect(bounty(again, on(5))).toBe(1);
   });
 });
 

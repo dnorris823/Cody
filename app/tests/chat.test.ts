@@ -67,6 +67,22 @@ describe("Cody's tools", () => {
     expect(latest).toMatchObject({ via: "cody", actorId: alex.id, entity: "chore" });
   });
 
+  it("list what each chore pays the person asking", async () => {
+    const created = repo.createChore(db, { userId: alex.id, via: "app" }, TZ, {
+      title: "Sweep the porch",
+      areaId: null,
+      assigneeId: alex.id,
+      cadence: "daily",
+    });
+    // Three days overdue: Alex, the owner, gets effort only. Sam gets the rescue too.
+    const createdAt = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    db.prepare("UPDATE chores SET created_at = ? WHERE id = ?").run(createdAt, created.id);
+    const forAlex = (await tools(alex)("list_chores")).value;
+    const forSam = (await tools(sam)("list_chores")).value;
+    expect(forAlex[0].points).toBe(2);
+    expect(forSam[0].points).toBe(5);
+  });
+
   it("refuse to store a card number, and say why", async () => {
     const call = tools();
     const result = await call("add_chore", {
@@ -75,7 +91,7 @@ describe("Cody's tools", () => {
     });
     expect(result.error).toBe(true);
     expect(result.text).toMatch(/can't store that/);
-    expect(repo.listChores(db, TZ)).toHaveLength(0);
+    expect(repo.listChores(db, TZ, null)).toHaveLength(0);
   });
 
   it("assign a chore and mark it done", async () => {

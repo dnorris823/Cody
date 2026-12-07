@@ -14,6 +14,7 @@ import {
   howOftenLabel,
 } from "./HowOften.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
+import { PointsChip } from "./PointsChip.tsx";
 import { Stopwatch } from "./Stopwatch.tsx";
 import { timeAgo } from "./ui.tsx";
 import { markDone } from "./WelcomeBack.tsx";
@@ -201,15 +202,7 @@ export function ChoreRow({
             </span>
           )}
           {chore.minimum && compact && <span className="tag minimum">Minimum</span>}
-          {/* The bounty is 0 once the chore paid in this window, so no tag shows. */}
-          {chore.bounty > 1 && (
-            <span
-              className="tag bounty"
-              title="Points for doing it now. It grows each day it waits, and pays once each time the chore comes round."
-            >
-              {chore.bounty} pts
-            </span>
-          )}
+          <PointsChip chore={chore} />
           {mine && (
             <span className="tag minimum" title={`Started ${timeAgo(mine.startedAt)}`}>
               <Stopwatch since={mine.startedAt} />

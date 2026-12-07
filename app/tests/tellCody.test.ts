@@ -140,7 +140,7 @@ describe("proposeChores", () => {
   it("saves nothing but the run's cost", async () => {
     const answer = json([{ title: "Clean the oven", cadence: "once" }]);
     await proposeChores(deps(fakeQuery(answer)), alex, "Clean the oven");
-    expect(repo.listChores(db, TZ)).toHaveLength(1);
+    expect(repo.listChores(db, TZ, null)).toHaveLength(1);
     const run = db.prepare("SELECT kind, outcome FROM agent_runs").get();
     expect(run).toEqual({ kind: "tell", outcome: "success" });
   });
@@ -260,7 +260,7 @@ describe("the Tell Cody routes", () => {
     const body = (await res.json()) as TellCodyProposals;
     expect(body.chores.map((p) => p.title)).toEqual(["Clean the oven"]);
     expect(body.areas).toEqual([]);
-    expect(repo.listChores(db, TZ)).toHaveLength(1);
+    expect(repo.listChores(db, TZ, null)).toHaveLength(1);
   });
 
   it("saves confirmed chores as Cody, working for the person", async () => {
@@ -271,7 +271,7 @@ describe("the Tell Cody routes", () => {
       ],
     });
     expect(res.status).toBe(201);
-    const titles = repo.listChores(db, TZ).map((c) => c.title);
+    const titles = repo.listChores(db, TZ, null).map((c) => c.title);
     expect(titles).toEqual(expect.arrayContaining(["Clean the oven", "Mow the lawn"]));
     const [latest, before] = repo.listHistory(db, 2);
     expect(latest).toMatchObject({ via: "cody", actorId: alex.id, entity: "chore" });
@@ -289,7 +289,7 @@ describe("the Tell Cody routes", () => {
     const { error } = (await res.json()) as { error: string };
     expect(error).toMatch(/Chore 2/);
     expect(error).not.toContain("4111");
-    expect(repo.listChores(db, TZ).map((c) => c.title)).toEqual(["Take out the bins"]);
+    expect(repo.listChores(db, TZ, null).map((c) => c.title)).toEqual(["Take out the bins"]);
   });
 });
 
@@ -369,7 +369,7 @@ describe("confirming new areas", () => {
     expect(res.status).toBe(201);
     const garage = repo.listAreas(db).find((a) => a.name === "Garage");
     expect(garage).toMatchObject({ ownerId: sam.id });
-    const sweep = repo.listChores(db, TZ).find((c) => c.title === "Sweep the garage");
+    const sweep = repo.listChores(db, TZ, null).find((c) => c.title === "Sweep the garage");
     expect(sweep).toMatchObject({ areaId: garage?.id, effectiveAssigneeId: sam.id });
     const [latest, before] = repo.listHistory(db, 2);
     expect(before).toMatchObject({ via: "cody", entity: "area" });
@@ -399,7 +399,7 @@ describe("confirming new areas", () => {
         },
       ],
     });
-    const sweep = repo.listChores(db, TZ).find((c) => c.title === "Sweep the garage");
+    const sweep = repo.listChores(db, TZ, null).find((c) => c.title === "Sweep the garage");
     expect(sweep?.areaId).toBeNull();
   });
 
@@ -417,6 +417,6 @@ describe("confirming new areas", () => {
     expect(error).toMatch(/Area 1/);
     expect(error).not.toContain("4111");
     expect(repo.listAreas(db).map((a) => a.name)).toEqual(["Kitchen"]);
-    expect(repo.listChores(db, TZ).map((c) => c.title)).toEqual(["Take out the bins"]);
+    expect(repo.listChores(db, TZ, null).map((c) => c.title)).toEqual(["Take out the bins"]);
   });
 });

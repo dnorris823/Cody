@@ -72,13 +72,10 @@ export interface Chore {
   /** When it was added. A chore never done has been due since then. */
   createdAt: string;
   /**
-   * Points for doing it now. The first completion in each window pays 1,
-   * plus 1 for each day overdue, up to 10. The window is the day for a daily
-   * chore, the Monday-to-Sunday week for a weekly one, N days from the last
-   * payment for an every-N-days one, and once ever for a one-time chore. 0
-   * once it has paid in this window.
+   * What doing it is worth to the person asking, as receipt lines (issue
+   * 135). `server/bounty.ts` builds it, so the client never repeats the rules.
    */
-  bounty: number;
+  points: PointsInfo;
   /**
    * How long it usually takes, in whole minutes. 0 means under a minute. Null
    * when nobody typed a guess and it has fewer than 3 finished sessions.
@@ -114,10 +111,70 @@ export interface StepProposal {
  */
 export type EstimateSource = "typed" | "learned";
 
-/** What the done endpoint returns: the chore, and whether to welcome the person back. */
-export interface ChoreDone extends Chore {
+/** What kind of points line it is. A client renders any kind by its label. */
+export type PointsKind =
+  | "effort"
+  | "size"
+  | "on_time"
+  | "rescue"
+  | "together"
+  | "minimum"
+  | "welcome_back";
+
+/** One line of a chore's points receipt, such as "High effort 3". */
+export interface PointsLine {
+  kind: PointsKind;
+  /** "High effort", "Waited 3 days". */
+  label: string;
+  amount: number;
+}
+
+/** Who a chore last paid, in the window that holds now. */
+export interface PointsPaid {
+  /** Null only for rows from before people had ids, which never happens today. */
+  userId: number | null;
+  amount: number;
+  /** When it paid, as an ISO instant. */
+  at: string;
+}
+
+/**
+ * What a chore is worth to one person, as a receipt. Together and welcome
+ * back depend on the completion itself, so they appear only in what the done
+ * endpoint returns, never on a listed chore.
+ */
+export interface PointsInfo {
+  /**
+   * What doing it now would pay this person, line by line, before the
+   * once-per-window check. Their sum can pass `cap`.
+   */
+  lines: PointsLine[];
+  /** The total for the person asking, at most `cap`. 0 once it paid in this window. */
+  now: number;
+  /** The same one day later, if still not done. */
+  tomorrow: number;
+  /** The most one completion can pay. */
+  cap: number;
+  /** The payment in the window that holds now. Null if it has not paid in this window. */
+  paid: PointsPaid | null;
+  /** The day it pays again, YYYY-MM-DD in the family's timezone. Null unless paid, and for a one-time chore. */
+  paysAgainOn: string | null;
+  /** The day it fell due or falls due next, YYYY-MM-DD. Null for a one-time chore that is done. */
+  dueOn: string | null;
+}
+
+/** What `completeChore` returns: the chore, and what the completion paid. */
+export interface CompletedChore extends Chore {
   /** The person's first chore after 3 or more days with none. */
   welcomeBack: boolean;
+  /** Points this completion paid. 0 when the chore already paid in this window. */
+  pointsEarned: number;
+  /** The lines it paid. Empty when it paid nothing. */
+  pointsLines: PointsLine[];
+}
+
+/** What the done endpoint returns: the completion, and any new best time. */
+export interface ChoreDone extends CompletedChore {
   /** The time that beat the person's best on this chore. Null when it didn't, or wasn't timed. */
   newBestMs: number | null;
 }

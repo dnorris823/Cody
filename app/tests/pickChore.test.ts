@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { byJustOneOrder, dueSince, pickNext } from "../shared/pickChore.ts";
 import type { Chore } from "../shared/types.ts";
+import { pointsWorth } from "./pointsFixture.ts";
 
 function chore(id: number, fields: Partial<Chore> = {}): Chore {
   return {
@@ -18,7 +19,7 @@ function chore(id: number, fields: Partial<Chore> = {}): Chore {
     energy: "medium",
     firstStep: null,
     steps: [],
-    bounty: 1,
+    points: pointsWorth(),
     estimateMinutes: null,
     estimateSource: null,
     typedEstimateMinutes: null,
