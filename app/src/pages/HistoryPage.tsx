@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { HistoryEntry } from "../../shared/types.ts";
+import { HighFiveButton } from "../components/HighFive.tsx";
 import { Card, Empty, ErrorNote, Page, Person } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -60,6 +61,7 @@ export function HistoryPage() {
                     {entry.summary}
                     {entry.via === "cody" && <span className="tag">Cody</span>}
                     {entry.undone && <span className="tag">Undone</span>}
+                    <HighFiveButton highFives={entry.highFives} />
                     {entry.undoable && (
                       <button
                         type="button"

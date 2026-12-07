@@ -1615,3 +1615,10 @@ textarea {
 .proposal-keep {
   margin-top: 12px;
 }
+
+/* ------------------------------------------------------------ high fives */
+
+.tag.high-five {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
