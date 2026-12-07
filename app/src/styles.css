@@ -336,6 +336,12 @@ main {
 .rows .chore:first-child {
   border-top: 0;
 }
+/* The chore a notification opened. */
+.rows .chore:target {
+  background: var(--accent-soft);
+  border-radius: 8px;
+  padding-inline: 8px;
+}
 .chore-main {
   flex: 1;
   display: grid;

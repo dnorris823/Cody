@@ -41,7 +41,7 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
   };
 
   return (
-    <li className={`chore ${chore.due ? "due" : "done"}`}>
+    <li id={`chore-${chore.id}`} className={`chore ${chore.due ? "due" : "done"}`}>
       <button
         type="button"
         className="check"

@@ -1,4 +1,5 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
+import { useLocation } from "react-router";
 import type { Area, Cadence, Chore } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { PersonPicker } from "../components/PersonPicker.tsx";
@@ -16,6 +17,16 @@ export function ChoresPage() {
     const [areas, chores] = await Promise.all([api<Area[]>("/areas"), api<Chore[]>("/chores")]);
     return { areas, chores };
   });
+
+  // A tap on a chore notification opens /chores#chore-12. The rows load after
+  // the page does, so the browser can't scroll to them on its own.
+  const { hash } = useLocation();
+  const loaded = data !== undefined;
+  useEffect(() => {
+    if (loaded && hash.startsWith("#chore-")) {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: "center" });
+    }
+  }, [loaded, hash]);
 
   const visible = (data?.chores ?? []).filter(
     (c) => filter === "everyone" || c.effectiveAssigneeId === me.id,
