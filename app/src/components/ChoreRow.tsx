@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Chore } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
+import { useOpenSessions } from "../lib/sessions.ts";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { timeAgo } from "./ui.tsx";
 
@@ -12,7 +13,8 @@ const CADENCE_LABEL = { daily: "Daily", weekly: "Weekly", once: "Once" } as cons
  * where the only action that matters is "done".
  */
 export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: boolean }) {
-  const { users, userById } = useSession();
+  const { me, users, userById } = useSession();
+  const { data: sessions } = useOpenSessions();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +31,13 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
     }
   }
 
+  const onChore = (sessions ?? []).filter((s) => s.choreId === chore.id);
+  const mine = onChore.find((s) => s.userId === me.id);
+  const others = onChore.filter((s) => s.userId !== me.id);
+
   const done = () => run(() => send("POST", `/chores/${chore.id}/done`));
+  const start = () => run(() => send("POST", `/chores/${chore.id}/start`));
+  const stop = () => mine && run(() => send("POST", `/sessions/${mine.id}/stop`));
   const reassign = (assigneeId: number | null) =>
     run(() => send("PATCH", `/chores/${chore.id}`, { assigneeId }));
   const toggleMinimum = () =>
@@ -59,6 +67,12 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
         <span className="chore-meta">
           <span className="tag">{CADENCE_LABEL[chore.cadence]}</span>
           {chore.minimum && compact && <span className="tag minimum">Minimum</span>}
+          {mine && <span className="tag minimum">Started {timeAgo(mine.startedAt)}</span>}
+          {others.length > 0 && (
+            <span>
+              {others.map((s) => userById(s.userId)?.name ?? "Someone").join(" and ")} on it now
+            </span>
+          )}
           {chore.lastDoneAt ? (
             <span>
               Done {timeAgo(chore.lastDoneAt)}
@@ -70,6 +84,16 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
         </span>
         {error && <span className="error small">{error}</span>}
       </div>
+      <button
+        type="button"
+        className={`pill${mine ? " on" : ""}`}
+        onClick={mine ? stop : start}
+        disabled={busy}
+        aria-label={mine ? `Stop "${chore.title}"` : `Start "${chore.title}"`}
+        title={mine ? "Stop without finishing" : "Start now, and ask the others to join"}
+      >
+        {mine ? "Stop" : "Start"}
+      </button>
       {compact ? null : (
         <div className="chore-side">
           <PersonPicker

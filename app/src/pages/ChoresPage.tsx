@@ -1,6 +1,8 @@
 import { type FormEvent, useState } from "react";
+import { useSearchParams } from "react-router";
 import type { Area, Cadence, Chore } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
+import { JoinCard } from "../components/JoinCard.tsx";
 import { PersonPicker } from "../components/PersonPicker.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
@@ -12,6 +14,9 @@ type Filter = "mine" | "everyone";
 export function ChoresPage() {
   const { me } = useSession();
   const [filter, setFilter] = useState<Filter>("everyone");
+  // Set by the push someone else's start sends: /chores?join=<session>.
+  const [params, setParams] = useSearchParams();
+  const joinId = Number(params.get("join")) || null;
   const { data, error } = useLoad(async () => {
     const [areas, chores] = await Promise.all([api<Area[]>("/areas"), api<Chore[]>("/chores")]);
     return { areas, chores };
@@ -44,6 +49,13 @@ export function ChoresPage() {
       }
     >
       <ErrorNote error={error} />
+      {joinId !== null && data && (
+        <JoinCard
+          sessionId={joinId}
+          chores={data.chores}
+          onClose={() => setParams({}, { replace: true })}
+        />
+      )}
       <div className="stack">
         {groups.map(({ area, chores }) => (
           <Card
