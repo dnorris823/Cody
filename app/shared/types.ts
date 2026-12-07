@@ -19,6 +19,16 @@ export interface Area {
   ownerId: number | null;
 }
 
+/** An area as `GET /areas` returns it. */
+export interface AreaWithHealth extends Area {
+  /**
+   * The average freshness of its repeating chores, from 0 to 1. Each is 1 on
+   * the day it is done and 0 when it is one full interval overdue. Null when
+   * the area has no repeating chores.
+   */
+  health: number | null;
+}
+
 export interface Chore {
   id: number;
   title: string;

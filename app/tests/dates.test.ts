@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { addDays, isDue, type Projectable, projectDue } from "../server/dates.ts";
+import {
+  addDays,
+  freshness,
+  isDue,
+  type Projectable,
+  projectDue,
+  type Repeatable,
+} from "../server/dates.ts";
 
 const tz = "America/Los_Angeles";
 
@@ -138,5 +145,69 @@ describe("projectDue", () => {
       "2026-10-31: Mop",
       "2026-11-07: Mop",
     ]);
+  });
+});
+
+describe("freshness", () => {
+  // Noon on Thursday, March 5, 2026, in Los Angeles.
+  const now = new Date("2026-03-05T20:00:00Z");
+  const chore = (cadence: Repeatable["cadence"], lastDoneAt: string | null): Repeatable => ({
+    cadence,
+    lastDoneAt,
+    createdAt: "2026-02-01T18:00:00Z",
+  });
+
+  it("is full for a chore done today", () => {
+    expect(freshness(chore("daily", "2026-03-05T16:00:00Z"), now, tz)).toBe(1);
+    expect(freshness(chore("weekly", "2026-03-05T16:00:00Z"), now, tz)).toBe(1);
+  });
+
+  it("is half on the day a chore falls due", () => {
+    expect(freshness(chore("daily", "2026-03-04T18:00:00Z"), now, tz)).toBe(0.5);
+    expect(freshness(chore("weekly", "2026-02-26T18:00:00Z"), now, tz)).toBe(0.5);
+  });
+
+  it("falls a little each day between", () => {
+    // Done Sunday, four days ago.
+    expect(freshness(chore("weekly", "2026-03-01T18:00:00Z"), now, tz)).toBeCloseTo(1 - 4 / 14);
+  });
+
+  it("is empty for a chore one interval late, and stays there", () => {
+    expect(freshness(chore("daily", "2026-03-03T18:00:00Z"), now, tz)).toBe(0);
+    expect(freshness(chore("weekly", "2026-02-19T18:00:00Z"), now, tz)).toBe(0);
+    expect(freshness(chore("weekly", "2026-01-01T18:00:00Z"), now, tz)).toBe(0);
+  });
+
+  it("counts a chore never done as due since it was added", () => {
+    const addedToday = { ...chore("weekly", null), createdAt: "2026-03-05T17:00:00Z" };
+    expect(freshness(addedToday, now, tz)).toBe(0.5);
+    const addedLastFriday = { ...chore("weekly", null), createdAt: "2026-02-27T18:00:00Z" };
+    expect(freshness(addedLastFriday, now, tz)).toBeCloseTo(0.5 - 6 / 14);
+  });
+
+  it("has no freshness for a one-time chore", () => {
+    expect(freshness(chore("once", null), now, tz)).toBeNull();
+    expect(freshness(chore("once", "2026-03-05T16:00:00Z"), now, tz)).toBeNull();
+  });
+
+  it("counts days in the family's timezone, not 24-hour blocks", () => {
+    // 11 p.m. Monday in Los Angeles, then 7 a.m. Tuesday: one day later.
+    const doneLate = "2026-03-03T07:00:00Z";
+    expect(freshness(chore("daily", doneLate), new Date("2026-03-03T15:00:00Z"), tz)).toBe(0.5);
+  });
+
+  it("counts whole days across the daylight saving change", () => {
+    // Clocks in Los Angeles spring forward at 2 a.m. on Sunday, March 8, 2026,
+    // so Saturday night to the next Saturday night is 167 hours, not 168.
+    const lateSaturday = "2026-03-08T07:30:00Z"; // 11:30 p.m. Saturday, March 7
+    const sixDaysLater = new Date("2026-03-14T06:30:00Z"); // 11:30 p.m. Friday, March 13
+    const sevenDaysLater = new Date("2026-03-15T06:30:00Z"); // 11:30 p.m. Saturday, March 14
+    expect(freshness(chore("weekly", lateSaturday), sixDaysLater, tz)).toBeCloseTo(1 - 6 / 14);
+    expect(freshness(chore("weekly", lateSaturday), sevenDaysLater, tz)).toBe(0.5);
+    // Clocks fall back at 2 a.m. on Sunday, November 1, 2026: a 25-hour day.
+    // Done just after midnight, it is still that day 24 hours and 15 minutes later.
+    const justAfterMidnight = "2026-11-01T07:30:00Z"; // 12:30 a.m. Sunday, November 1
+    const lateSunday = new Date("2026-11-02T07:45:00Z"); // 11:45 p.m. Sunday, November 1
+    expect(freshness(chore("daily", justAfterMidnight), lateSunday, tz)).toBe(1);
   });
 });

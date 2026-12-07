@@ -15,6 +15,7 @@ import {
 } from "../shared/settings.ts";
 import type {
   Area,
+  AreaWithHealth,
   Cadence,
   CalendarChores,
   Chore,
@@ -25,7 +26,7 @@ import type {
   User,
   Via,
 } from "../shared/types.ts";
-import { isDue, localDate, projectDue } from "./dates.ts";
+import { freshness, isDue, localDate, projectDue } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 
 export interface Actor {
@@ -135,6 +136,21 @@ function toArea(row: Row): Area {
 
 export function listAreas(db: Db): Area[] {
   return (db.prepare("SELECT * FROM areas ORDER BY name").all() as Row[]).map(toArea);
+}
+
+/** Every area with its health, worked out now from its chores. */
+export function listAreasWithHealth(db: Db, timezone: string, at = new Date()): AreaWithHealth[] {
+  const byArea = new Map<number, number[]>();
+  for (const chore of listChores(db, timezone, at)) {
+    const fresh = freshness(chore, at, timezone);
+    if (chore.areaId === null || fresh === null) continue;
+    byArea.set(chore.areaId, [...(byArea.get(chore.areaId) ?? []), fresh]);
+  }
+  return listAreas(db).map((area) => {
+    const values = byArea.get(area.id);
+    const health = values ? values.reduce((sum, v) => sum + v, 0) / values.length : null;
+    return { ...area, health };
+  });
 }
 
 function getArea(db: Db, id: number): Area {

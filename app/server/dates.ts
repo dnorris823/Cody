@@ -33,6 +33,55 @@ export function isDue(
   return cadence === "daily" ? days >= 1 : days >= 7;
 }
 
+/** What `freshness` needs to know about a chore. */
+export interface Repeatable {
+  cadence: Cadence;
+  lastDoneAt: string | null;
+  createdAt: string;
+}
+
+/** Days between doing a chore and it falling due again. Null for a chore that does not repeat. */
+export function intervalDays(chore: Repeatable): number | null {
+  switch (chore.cadence) {
+    case "daily":
+      return 1;
+    case "weekly":
+      return 7;
+    case "once":
+      return null;
+  }
+}
+
+/**
+ * How many intervals have passed since a chore was last done. 1 means it is
+ * due today. Null for a chore that does not repeat.
+ *
+ * A chore never done has been due since it was added, so it counts from one
+ * interval before that.
+ */
+export function intervalsSinceDone(chore: Repeatable, now: Date, timezone: string): number | null {
+  const interval = intervalDays(chore);
+  if (interval === null) return null;
+  const today = localDate(now, timezone);
+  if (chore.lastDoneAt === null) {
+    return 1 + daysBetween(localDate(new Date(chore.createdAt), timezone), today) / interval;
+  }
+  return daysBetween(localDate(new Date(chore.lastDoneAt), timezone), today) / interval;
+}
+
+/**
+ * How fresh a repeating chore is, from 1 on the day it is done to 0 when it
+ * is one full interval overdue. A chore on its due day is at 0.5. Null for a
+ * chore that does not repeat.
+ *
+ * Days are counted in the family's timezone, like `isDue`.
+ */
+export function freshness(chore: Repeatable, now: Date, timezone: string): number | null {
+  const elapsed = intervalsSinceDone(chore, now, timezone);
+  if (elapsed === null) return null;
+  return Math.min(1, Math.max(0, 1 - elapsed / 2));
+}
+
 /** The calendar date `days` after `ymd`. Noon UTC keeps daylight saving out of it. */
 export function addDays(ymd: string, days: number): string {
   return new Date(Date.parse(`${ymd}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);

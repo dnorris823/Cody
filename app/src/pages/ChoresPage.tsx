@@ -1,6 +1,14 @@
 import { type FormEvent, useState } from "react";
-import { type Area, type Cadence, type Chore, ENERGIES, type Energy } from "../../shared/types.ts";
+import {
+  type Area,
+  type AreaWithHealth,
+  type Cadence,
+  type Chore,
+  ENERGIES,
+  type Energy,
+} from "../../shared/types.ts";
 import { ChoreRow, ENERGY_LABEL } from "../components/ChoreRow.tsx";
+import { HealthMeter } from "../components/HealthMeter.tsx";
 import { PersonPicker } from "../components/PersonPicker.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
@@ -15,14 +23,17 @@ export function ChoresPage() {
   const [filter, setFilter] = useState<Filter>("everyone");
   const lowBattery = useLowBattery();
   const { data, error } = useLoad(async () => {
-    const [areas, chores] = await Promise.all([api<Area[]>("/areas"), api<Chore[]>("/chores")]);
+    const [areas, chores] = await Promise.all([
+      api<AreaWithHealth[]>("/areas"),
+      api<Chore[]>("/chores"),
+    ]);
     return { areas, chores };
   });
 
   const visible = lowBatteryChores(data?.chores ?? [], lowBattery.on).filter(
     (c) => filter === "everyone" || c.effectiveAssigneeId === me.id,
   );
-  const groups: Array<{ area: Area | null; chores: Chore[] }> = [
+  const groups: Array<{ area: AreaWithHealth | null; chores: Chore[] }> = [
     ...(data?.areas ?? []).map((area) => ({
       area,
       chores: visible.filter((c) => c.areaId === area.id),
@@ -69,6 +80,7 @@ export function ChoresPage() {
             title={area?.name ?? "No area"}
             aside={area && <OwnerPicker area={area} />}
           >
+            {area && <HealthMeter area={area} />}
             {chores.length === 0 ? (
               <Empty>{emptyText(filter, lowBattery.on)}</Empty>
             ) : (

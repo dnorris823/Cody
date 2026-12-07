@@ -137,7 +137,7 @@ export function createApp(
     return c.json(repo.listHistory(db, 200));
   });
 
-  app.get("/areas", (c) => c.json(repo.listAreas(db)));
+  app.get("/areas", (c) => c.json(repo.listAreasWithHealth(db, tz)));
   app.post("/areas", async (c) => {
     const body = areaCreate.parse(await c.req.json());
     return c.json(repo.createArea(db, c.var.actor, body), 201);
