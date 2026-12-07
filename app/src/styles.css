@@ -1846,3 +1846,12 @@ textarea {
   background: var(--accent-soft);
   color: var(--accent);
 }
+
+/* ---------------------------------------------------------- tidying now */
+
+.feed.tidying li {
+  align-items: center;
+}
+.card .feed.tidying .just-one {
+  margin-top: 0;
+}

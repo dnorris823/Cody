@@ -30,7 +30,7 @@ const ROLL_MS = 600;
 
 type Phase = "chore" | "pause" | "more" | "enough";
 
-const OPENED = { openedJustOne: true };
+export const OPENED = { openedJustOne: true };
 
 /** A link that opens the view. Closing it then steps back to where it opened. */
 export function JustOneLink() {

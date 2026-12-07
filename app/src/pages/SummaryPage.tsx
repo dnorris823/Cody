@@ -3,6 +3,7 @@ import type { Summary } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { HouseHealth } from "../components/HealthMeter.tsx";
 import { HighFiveButton } from "../components/HighFive.tsx";
+import { TidyingNow } from "../components/TidyingNow.tsx";
 import { TimerCard } from "../components/TimerCard.tsx";
 import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
@@ -28,6 +29,7 @@ export function SummaryPage() {
     <Page title={`${greeting(new Date().getHours())}, ${me.name}`}>
       <ErrorNote error={error} />
       <TimerCard />
+      {data && <TidyingNow chores={data.dueForMe} />}
       <div className="grid two">
         <Card
           title="Yours tonight"

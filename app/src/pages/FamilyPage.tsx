@@ -1,4 +1,5 @@
 import type { Area, Chore, Summary } from "../../shared/types.ts";
+import { TidyingNow } from "../components/TidyingNow.tsx";
 import { Card, ErrorNote, Page, Person } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -18,6 +19,7 @@ export function FamilyPage() {
   return (
     <Page title="Family" intro="Who owns what, and what's on each plate.">
       <ErrorNote error={error} />
+      {data && <TidyingNow chores={data.chores} />}
       <div className="grid two">
         {users.map((user) => {
           const areas = data?.areas.filter((a) => a.ownerId === user.id) ?? [];
