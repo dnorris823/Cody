@@ -1,0 +1,46 @@
+import type { ComponentType } from "react";
+import type { Mode } from "../../shared/themes.ts";
+
+// A theme's special touches: the parts of a theme that CSS tokens can't do on
+// their own. Each one is optional. A theme without one gets today's behaviour.
+// See "Special touches" in app/DESIGN.md.
+
+export interface CelebrationProps {
+  mode: Mode;
+  /** How long the celebration stays mounted. Finish the animation inside it. */
+  durationMs: number;
+}
+
+export interface DoneMarkProps {
+  mode: Mode;
+  /** The person asked for less motion. Show the end state with no animation. */
+  reducedMotion: boolean;
+  /** How long the mark stays mounted after the chore is marked done. */
+  durationMs: number;
+}
+
+export interface AmbientProps {
+  mode: Mode;
+  reducedMotion: boolean;
+}
+
+export interface ThemeTouches {
+  /**
+   * Plays when a chore's surprise is a celebration. The default is confetti in
+   * the theme's --celebrate-1 to --celebrate-5. Never mounted when the person
+   * asked for less motion.
+   */
+  Celebration?: ComponentType<CelebrationProps>;
+  /**
+   * Shows inside a chore row, and on the chore's page, for a moment after it is
+   * marked done. The row also carries the class `just-done` for that moment, so
+   * a theme can animate with CSS alone. The default is no mark: the check fills.
+   */
+  DoneMark?: ComponentType<DoneMarkProps>;
+  /**
+   * Mounted once for the whole app while the theme is active. Use it for a
+   * touch that needs code, such as a tint that follows the time of day. Set CSS
+   * variables on document.documentElement and remove them when it unmounts.
+   */
+  Ambient?: ComponentType<AmbientProps>;
+}

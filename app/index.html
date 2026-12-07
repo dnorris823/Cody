@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#e4572e" />
+    <!-- src/themes/look.ts fills these in from the theme registry. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Cody" />
@@ -11,6 +13,34 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Cody</title>
+    <script>
+      // Paint the last theme before anything shows, so the page never flashes
+      // the wrong one. src/themes/look.ts writes this cache and takes over once
+      // the app loads. The server's settings stay the source of truth.
+      (() => {
+        let look = {};
+        try {
+          look = JSON.parse(localStorage.getItem("cody.look") || "{}") || {};
+        } catch {}
+        const appearance = look.appearance || "auto";
+        const dark =
+          appearance === "dark" ||
+          (appearance === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+        const mode = dark ? "dark" : "light";
+        const root = document.documentElement;
+        root.setAttribute("data-theme", look.theme || "warm-paper");
+        root.setAttribute("data-appearance", appearance);
+        root.setAttribute("data-mode", mode);
+        const color = look.themeColor;
+        if (!color) return;
+        for (const m of ["light", "dark"]) {
+          const tag = document.querySelector(
+            `meta[name="theme-color"][media="(prefers-color-scheme: ${m})"]`,
+          );
+          if (tag) tag.setAttribute("content", appearance === "auto" ? color[m] : color[mode]);
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,49 +1,85 @@
-/* Cody's look, in one file.
-   Tokens first. Every colour is defined once and redefined for dark mode. */
+/* Cody's look. Read app/DESIGN.md before changing anything here.
 
-:root {
-  color-scheme: light dark;
-  --bg: #faf8f6;
-  --surface: #ffffff;
-  --sunk: #f2eeea;
-  --ink: #1d1a18;
-  --muted: #6d655f;
-  --line: #e6e0da;
-  --accent: #e4572e;
-  --accent-ink: #ffffff;
-  --accent-soft: #fde9e2;
-  /* The tint on every button that runs Cody and costs money. */
-  --cody: #5a4bd1;
-  --cody-ink: #ffffff;
-  --cody-soft: #ece9fc;
-  --good: #2f8f5b;
-  --bad: #b3261e;
-  --radius: 14px;
+   Components use only tokens. Colours, shadows and the scrim live in one file
+   per theme under src/themes/. This file holds the default for every other
+   token, and a theme overrides the ones it changes.
+
+   The defaults sit inside :where(), so any theme rule beats them. They apply to
+   every [data-theme] element, not only <html>. That way a theme preview in the
+   picker works out its own sizes from its own base. */
+
+:where(:root, [data-theme]) {
+  /* Type. Every size follows --type-base, so a theme with a bigger base grows
+     everything in step. */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-body);
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --type-base: 16px;
+  --type-2xs: calc(var(--type-base) * 0.6875);
+  --type-xs: calc(var(--type-base) * 0.75);
+  --type-sm: calc(var(--type-base) * 0.8125);
+  --type-md: calc(var(--type-base) * 0.875);
+  --type-compact: calc(var(--type-base) * 0.9375);
+  --type-h2: calc(var(--type-base) * 1.0625);
+  --type-lg: calc(var(--type-base) * 1.125);
+  --type-brand: calc(var(--type-base) * 1.1875);
+  --type-xl: calc(var(--type-base) * 1.25);
+  --type-stat: calc(var(--type-base) * 2);
+  --type-h1: clamp(calc(var(--type-base) * 1.625), 4vw, calc(var(--type-base) * 2.125));
+  --type-hero: clamp(calc(var(--type-base) * 1.75), 8vw, calc(var(--type-base) * 2.625));
+  --type-timer: clamp(calc(var(--type-base) * 2.125), 6vw, calc(var(--type-base) * 2.75));
+  /* A text box never goes below 16px. iOS zooms the page when a smaller one takes focus. */
+  --type-input: max(16px, var(--type-base));
+  --leading-body: 1.5;
+  --leading-tight: 1.15;
+
+  /* Corners, by the size of the thing they round. */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+
+  /* Density. 1 is today's spacing. Above 1 is airier, below 1 is tighter. */
+  --density: 1;
+  --space-page: calc(18px * var(--density));
+  --space-stack: calc(14px * var(--density));
+  --space-card-y: calc(16px * var(--density));
+  --space-card-x: calc(18px * var(--density));
+  --space-row: calc(10px * var(--density));
+
+  /* Motion. */
+  --duration-short: 220ms;
+  --duration-medium: 400ms;
+  --ease-standard: ease;
+  --ease-out: ease-out;
+  --ease-in: ease-in;
+  --ease-settle: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  /* Layout. Themes leave these alone. */
   --gutter: max(16px, env(safe-area-inset-left, 0px));
   --bar-h: 64px;
-  font:
-    16px / 1.5 system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+
+  color-scheme: light;
+  color: var(--text);
+  font: var(--type-base) / var(--leading-body) var(--font-body);
+}
+:where([data-theme][data-mode="dark"]) {
+  color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141110;
-    --surface: #1d1917;
-    --sunk: #262120;
-    --ink: #f3ede8;
-    --muted: #a69c95;
-    --line: #342d2a;
-    --accent: #f06a43;
-    --accent-soft: #3a1f16;
-    --cody: #a49bf7;
-    --cody-ink: #16132b;
-    --cody-soft: #29243f;
-    --good: #5cc28a;
-    --bad: #f2867e;
+/* Less motion turns theme animations off. A state change still shows, at once.
+   The person's device setting beats any theme, so these two are important. */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-theme] {
+    /* biome-ignore lint/complexity/noImportantStyles: the device setting must beat every theme */
+    --duration-short: 0ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: the device setting must beat every theme */
+    --duration-medium: 0ms !important;
   }
 }
 
@@ -54,8 +90,8 @@
 html,
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--ink);
+  background: var(--canvas);
+  color: var(--text);
 }
 body {
   -webkit-tap-highlight-color: transparent;
@@ -66,24 +102,25 @@ a {
 h1,
 h2 {
   margin: 0;
+  font-family: var(--font-display);
   letter-spacing: -0.01em;
-  line-height: 1.15;
+  line-height: var(--leading-tight);
 }
 h1 {
-  font-size: clamp(26px, 4vw, 34px);
+  font-size: var(--type-h1);
 }
 h2 {
-  font-size: 17px;
+  font-size: var(--type-h2);
 }
 p {
   margin: 0 0 8px;
 }
 
 .muted {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .small {
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 .sr-only {
   position: absolute;
@@ -127,9 +164,9 @@ main {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  color: var(--muted);
+  color: var(--text-muted);
   text-decoration: none;
-  font-size: 11px;
+  font-size: var(--type-2xs);
   font-weight: 600;
 }
 .bottombar a.active {
@@ -175,13 +212,13 @@ main {
     align-items: center;
     gap: 12px;
     padding: 9px 12px;
-    border-radius: 10px;
-    color: var(--ink);
+    border-radius: var(--radius-md);
+    color: var(--text);
     text-decoration: none;
     font-weight: 500;
   }
   .sidebar a:hover {
-    background: var(--sunk);
+    background: var(--surface-sunk);
   }
   .sidebar a.active {
     background: var(--accent-soft);
@@ -192,14 +229,14 @@ main {
     align-items: center;
     gap: 10px;
     font-weight: 700;
-    font-size: 19px;
+    font-size: var(--type-brand);
     padding: 0 8px;
   }
   .signed-in {
     margin-top: auto;
     padding: 0 12px;
-    font-size: 13px;
-    color: var(--muted);
+    font-size: var(--type-sm);
+    color: var(--text-muted);
   }
 }
 
@@ -213,8 +250,8 @@ main {
   gap: 8px;
   padding: calc(8px + env(safe-area-inset-top, 0px)) var(--gutter) 8px;
   background: var(--bad);
-  color: #fff;
-  font-size: 14px;
+  color: var(--on-bad);
+  font-size: var(--type-md);
   font-weight: 600;
 }
 
@@ -228,7 +265,7 @@ main {
 
 .page {
   display: grid;
-  gap: 18px;
+  gap: var(--space-page);
 }
 .page-head {
   display: flex;
@@ -238,13 +275,13 @@ main {
   gap: 12px;
 }
 .intro {
-  color: var(--muted);
+  color: var(--text-muted);
   margin-top: 6px;
   max-width: 60ch;
 }
 .grid {
   display: grid;
-  gap: 18px;
+  gap: var(--space-page);
 }
 @media (min-width: 720px) {
   .grid.two {
@@ -253,14 +290,14 @@ main {
 }
 .stack {
   display: grid;
-  gap: 14px;
+  gap: var(--space-stack);
 }
 
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 16px 18px;
+  border-radius: var(--radius-xl);
+  padding: var(--space-card-y) var(--space-card-x);
 }
 .card-head {
   display: flex;
@@ -271,11 +308,11 @@ main {
   margin-bottom: 10px;
 }
 .card-head a {
-  font-size: 14px;
+  font-size: var(--type-md);
 }
 
 .empty {
-  color: var(--muted);
+  color: var(--text-muted);
   margin: 4px 0;
 }
 .error {
@@ -284,17 +321,17 @@ main {
 }
 .error.small {
   display: block;
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 
 .tag {
   display: inline-block;
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   margin-left: 6px;
-  background: var(--sunk);
-  color: var(--muted);
-  font-size: 12px;
+  background: var(--surface-sunk);
+  color: var(--text-muted);
+  font-size: var(--type-xs);
   font-weight: 600;
 }
 
@@ -312,18 +349,18 @@ main {
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 13px;
+  border-radius: var(--radius-round);
+  color: var(--on-person);
+  font-size: var(--type-sm);
   font-weight: 700;
 }
 .person.sm {
-  font-size: 14px;
+  font-size: var(--type-md);
 }
 .person.sm .dot {
   width: 22px;
   height: 22px;
-  font-size: 11px;
+  font-size: var(--type-2xs);
 }
 
 /* ------------------------------------------------------------ chores */
@@ -336,11 +373,13 @@ main {
 /* The check, the chore and Start share a line. The controls get a line of
    their own underneath, so they never squeeze the chore text. */
 .chore {
+  /* A theme's done mark can position itself over the row. */
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 10px 0;
+  padding: var(--space-row) 0;
   border-top: 1px solid var(--line);
 }
 .rows .chore:first-child {
@@ -349,7 +388,7 @@ main {
 /* The chore a notification opened. */
 .rows .chore:target {
   background: var(--accent-soft);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding-inline: 8px;
 }
 .chore-main {
@@ -363,11 +402,11 @@ main {
   font-weight: 600;
 }
 .chore.done .chore-title {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .chore-step {
-  color: var(--muted);
-  font-size: 14px;
+  color: var(--text-muted);
+  font-size: var(--type-md);
 }
 .step-edit {
   display: flex;
@@ -387,8 +426,8 @@ main {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
 }
 .chore-meta .tag {
   margin-left: 0;
@@ -407,7 +446,7 @@ main {
   flex: none;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   padding: 0;
   border: 2px solid var(--line);
   background: var(--surface);
@@ -435,7 +474,7 @@ main {
   border-color: var(--good);
 }
 .chore.done .check svg {
-  stroke: #fff;
+  stroke: var(--on-good);
 }
 
 .owner {
@@ -460,15 +499,15 @@ main {
 }
 .bar {
   height: 10px;
-  border-radius: 5px;
-  background: var(--sunk);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunk);
   overflow: hidden;
 }
 .bar span {
   display: block;
   height: 100%;
-  border-radius: 5px;
-  transition: width 0.4s;
+  border-radius: var(--radius-pill);
+  transition: width var(--duration-medium) var(--ease-standard);
 }
 @media (prefers-reduced-motion: reduce) {
   .bar span {
@@ -476,7 +515,7 @@ main {
   }
 }
 
-/* Area health. The fill fades from --good toward --muted as the area goes
+/* Area health. The fill fades from --good toward --text-muted as the area goes
    stale, so a neglected room reads as gray, never as red. */
 .health {
   display: grid;
@@ -487,21 +526,21 @@ main {
 }
 .health-track {
   height: 8px;
-  border-radius: 4px;
-  background: var(--sunk);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunk);
   overflow: hidden;
 }
 .health-fill {
   display: block;
   height: 100%;
   width: calc(var(--health) * 100%);
-  border-radius: 4px;
-  background: color-mix(in oklab, var(--good) calc(var(--health) * 100%), var(--muted));
-  transition: width 0.4s;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--good) calc(var(--health) * 100%), var(--text-muted));
+  transition: width var(--duration-medium) var(--ease-standard);
 }
 .health-value {
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -540,16 +579,16 @@ main {
   grid-template-columns: max-content 1fr max-content;
   gap: 12px;
   align-items: baseline;
-  padding: 8px 0;
+  padding: calc(var(--space-row) * 0.8) 0;
   border-top: 1px solid var(--line);
-  font-size: 15px;
+  font-size: var(--type-compact);
 }
 .feed li:first-child {
   border-top: 0;
 }
 .feed time {
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
   white-space: nowrap;
 }
 @media (max-width: 520px) {
@@ -572,7 +611,7 @@ main {
   gap: 12px;
 }
 .facts dt {
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .facts dd {
   margin: 0;
@@ -588,13 +627,13 @@ main {
 }
 .balance {
   margin: 0 0 12px;
-  font-size: 32px;
+  font-size: var(--type-stat);
   font-weight: 700;
 }
 .balance small {
-  font-size: 15px;
+  font-size: var(--type-compact);
   font-weight: 500;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .menu {
@@ -607,7 +646,7 @@ main {
   align-items: center;
   gap: 14px;
   padding: 12px 4px;
-  color: var(--ink);
+  color: var(--text);
   text-decoration: none;
   border-top: 1px solid var(--line);
 }
@@ -631,13 +670,13 @@ main {
   align-items: center;
 }
 .settings-head {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--type-sm);
+  color: var(--text-muted);
   font-weight: 600;
   padding-bottom: 6px;
 }
 .setting {
-  padding: 12px 0;
+  padding: calc(var(--space-row) * 1.2) 0;
   border-top: 1px solid var(--line);
 }
 .setting p {
@@ -663,8 +702,8 @@ main {
   .cell-label {
     display: inline;
     min-width: 8em;
-    font-size: 13px;
-    color: var(--muted);
+    font-size: var(--type-sm);
+    color: var(--text-muted);
   }
 }
 
@@ -689,9 +728,9 @@ select {
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
-  font-size: 16px;
+  font-size: var(--type-input);
 }
 input[type="checkbox"] {
   width: 22px;
@@ -713,35 +752,35 @@ button:disabled {
 .primary {
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-weight: 600;
   background: var(--accent);
-  color: var(--accent-ink);
+  color: var(--on-accent);
   justify-self: start;
 }
 /* A plain action button, for when the page already has a primary one. */
 .secondary {
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--line);
   background: var(--surface);
   font-weight: 600;
 }
 .secondary:hover {
-  background: var(--sunk);
+  background: var(--surface-sunk);
 }
 .ghost {
   padding: 6px 10px;
-  border-radius: 8px;
-  color: var(--muted);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
 }
 .ghost:hover {
-  background: var(--sunk);
-  color: var(--ink);
+  background: var(--surface-sunk);
+  color: var(--text);
 }
 .ghost.small {
-  font-size: 13px;
+  font-size: var(--type-sm);
 }
 /* A button that runs Cody. The spark and the tint mean the tap costs money. */
 .cody-button {
@@ -753,12 +792,12 @@ button:disabled {
 }
 .cody-button.primary {
   background: var(--cody);
-  color: var(--cody-ink);
+  color: var(--on-cody);
 }
 .cody-button.small {
   padding: 6px 10px;
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: var(--radius-sm);
+  font-size: var(--type-sm);
   background: var(--cody-soft);
   color: var(--cody);
 }
@@ -770,8 +809,8 @@ button:disabled {
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--type-sm);
+  color: var(--text-muted);
 }
 .cody-mark {
   display: inline-flex;
@@ -785,21 +824,21 @@ button:disabled {
   min-inline-size: 0;
   display: inline-flex;
   padding: 3px;
-  border-radius: 12px;
-  background: var(--sunk);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunk);
 }
 .segmented button {
   min-height: 38px;
   padding: 0 14px;
-  border-radius: 9px;
+  border-radius: calc(var(--radius-lg) - 3px);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .segmented button[aria-pressed="true"],
 .segmented button[aria-selected="true"] {
   background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  color: var(--text);
+  box-shadow: var(--shadow-pressed);
 }
 
 .form {
@@ -809,7 +848,7 @@ button:disabled {
 .form label {
   display: grid;
   gap: 4px;
-  font-size: 14px;
+  font-size: var(--type-md);
   font-weight: 600;
 }
 .form .row {
@@ -821,7 +860,7 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--type-md);
 }
 
 .button-row {
@@ -834,11 +873,11 @@ button:disabled {
 .pill {
   min-height: 32px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--line);
-  font-size: 13px;
+  font-size: var(--type-sm);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .pill.on {
   background: var(--accent-soft);
@@ -848,10 +887,10 @@ button:disabled {
 .energy-picker {
   min-height: 32px;
   padding: 0 10px;
-  border-radius: 999px;
-  font-size: 13px;
+  border-radius: var(--radius-pill);
+  font-size: var(--type-sm);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .chores-actions {
   display: flex;
@@ -872,7 +911,7 @@ button:disabled {
 .points-chip {
   border: 0;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--type-xs);
   font-weight: 600;
   line-height: inherit;
   cursor: pointer;
@@ -880,8 +919,8 @@ button:disabled {
   color: var(--good);
 }
 .points-chip.muted {
-  background: var(--sunk);
-  color: var(--muted);
+  background: var(--surface-sunk);
+  color: var(--text-muted);
 }
 .points-chip:focus-visible {
   outline: 2px solid var(--accent);
@@ -930,7 +969,7 @@ button:disabled {
 .how-points {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--type-md);
 }
 .how-points th,
 .how-points td {
@@ -940,8 +979,8 @@ button:disabled {
   border-bottom: 1px solid var(--line);
 }
 .how-points thead th {
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
 }
 #how-points {
   scroll-margin-top: 16px;
@@ -976,9 +1015,9 @@ button:disabled {
   align-items: center;
   gap: 6px;
   padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--sunk);
-  font-size: 13px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunk);
+  font-size: var(--type-sm);
   font-weight: 600;
 }
 
@@ -990,7 +1029,7 @@ button:disabled {
   align-items: baseline;
   gap: 12px;
   width: 100%;
-  padding: 10px 0;
+  padding: var(--space-row) 0;
   text-align: left;
 }
 .rows .event:first-child {
@@ -999,8 +1038,8 @@ button:disabled {
 .event-time {
   flex: 0 0 11em;
   white-space: nowrap;
-  color: var(--muted);
-  font-size: 14px;
+  color: var(--text-muted);
+  font-size: var(--type-md);
   font-variant-numeric: tabular-nums;
 }
 .event-main {
@@ -1021,13 +1060,13 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
 }
 .swatch {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   flex: none;
 }
 .cal-chores {
@@ -1067,12 +1106,12 @@ button:disabled {
   vertical-align: 1px;
 }
 .month-chores {
-  font-size: 11px;
-  color: var(--muted);
+  font-size: var(--type-2xs);
+  color: var(--text-muted);
 }
 .cal-daily {
   margin: 8px 0 0;
-  font-size: 14px;
+  font-size: var(--type-md);
   font-weight: 500;
 }
 
@@ -1092,11 +1131,11 @@ button:disabled {
   gap: 8px;
   min-height: 36px;
   padding: 0 14px 0 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--line);
-  font-size: 14px;
+  font-size: var(--type-md);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .calendar-chip .swatch {
   width: 10px;
@@ -1106,7 +1145,7 @@ button:disabled {
 .calendar-chip[aria-pressed="true"] {
   border-color: var(--cal);
   background: color-mix(in srgb, var(--cal) 14%, transparent);
-  color: var(--ink);
+  color: var(--text);
 }
 .calendar-chip[aria-pressed="true"] .swatch {
   background: var(--cal);
@@ -1137,7 +1176,7 @@ button:disabled {
 .month {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-xl);
   overflow: hidden;
 }
 .month-head,
@@ -1148,8 +1187,8 @@ button:disabled {
 .month-weekday {
   padding: 6px 0;
   text-align: center;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
   font-weight: 600;
 }
 .month-cell {
@@ -1161,7 +1200,7 @@ button:disabled {
   padding: 4px 3px;
   border-top: 1px solid var(--line);
   border-left: 1px solid var(--line);
-  color: var(--ink);
+  color: var(--text);
   text-decoration: none;
   overflow: hidden;
 }
@@ -1169,11 +1208,11 @@ button:disabled {
   border-left: 0;
 }
 .month-cell:hover {
-  background: var(--sunk);
+  background: var(--surface-sunk);
 }
 .month-cell.outside {
-  background: color-mix(in srgb, var(--sunk) 60%, transparent);
-  color: var(--muted);
+  background: color-mix(in srgb, var(--surface-sunk) 60%, transparent);
+  color: var(--text-muted);
 }
 .month-cell .day-labels {
   margin: 0;
@@ -1182,7 +1221,7 @@ button:disabled {
 .month-cell .day-label {
   max-width: 100%;
   padding: 0 6px;
-  font-size: 11px;
+  font-size: var(--type-2xs);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1194,7 +1233,7 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--type-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -1203,16 +1242,16 @@ button:disabled {
   place-items: center;
   min-width: 22px;
   height: 22px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 .month-cell.today .month-num {
   background: var(--accent);
-  color: var(--accent-ink);
+  color: var(--on-accent);
 }
 .overlap-dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--bad);
 }
 .month-events {
@@ -1225,15 +1264,15 @@ button:disabled {
 .event-chip {
   padding-left: 3px;
   border-left: 3px solid;
-  font-size: 11px;
+  font-size: var(--type-2xs);
   line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .month-more {
-  color: var(--muted);
-  font-size: 11px;
+  color: var(--text-muted);
+  font-size: var(--type-2xs);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1245,7 +1284,7 @@ button:disabled {
   }
   .event-chip,
   .month-more {
-    font-size: 12px;
+    font-size: var(--type-xs);
   }
 }
 /* An event's details: a bottom sheet on a phone, a dialog on a desktop. */
@@ -1256,13 +1295,13 @@ button:disabled {
   margin: auto 0 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius) var(--radius) 0 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.2);
+  color: var(--text);
+  box-shadow: var(--shadow-sheet);
 }
 .event-sheet::backdrop {
-  background: rgb(0 0 0 / 0.4);
+  background: var(--scrim);
 }
 .event-sheet-body {
   display: grid;
@@ -1279,7 +1318,7 @@ button:disabled {
 }
 .event-sheet-head h2 {
   margin-bottom: 4px;
-  font-size: 20px;
+  font-size: var(--type-xl);
   overflow-wrap: anywhere;
 }
 .event-sheet-head p {
@@ -1291,8 +1330,8 @@ button:disabled {
 .detail-hidden {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--sunk);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunk);
 }
 .detail-fields {
   display: grid;
@@ -1300,8 +1339,8 @@ button:disabled {
   margin: 0;
 }
 .detail-field dt {
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
   font-weight: 600;
 }
 .detail-field dd {
@@ -1333,8 +1372,8 @@ button:disabled {
     width: min(520px, calc(100% - 32px));
     max-height: 80dvh;
     margin: auto;
-    border-radius: var(--radius);
-    box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-dialog);
   }
   .event-sheet-body {
     padding: 20px 24px 24px;
@@ -1344,7 +1383,7 @@ button:disabled {
 .win {
   margin: 0 0 6px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--good) 15%, transparent);
   color: var(--good);
   font-weight: 600;
@@ -1357,7 +1396,7 @@ button:disabled {
   gap: 12px 20px;
 }
 .timer-clock {
-  font-size: clamp(34px, 6vw, 44px);
+  font-size: var(--type-timer);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -1378,8 +1417,8 @@ button:disabled {
   margin-top: 14px;
 }
 .note-group h2 {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--type-sm);
+  color: var(--text-muted);
   margin-bottom: 4px;
 }
 .note-link {
@@ -1389,7 +1428,7 @@ button:disabled {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   text-align: left;
   border-top: 1px solid var(--line);
 }
@@ -1400,20 +1439,16 @@ button:disabled {
   display: grid;
 }
 .note-link:hover {
-  background: var(--sunk);
+  background: var(--surface-sunk);
 }
 .note-link.active {
   background: var(--accent-soft);
 }
 textarea {
-  font:
-    15px / 1.5 ui-monospace,
-    SFMono-Regular,
-    Consolas,
-    monospace;
+  font: var(--type-compact) / var(--leading-body) var(--font-mono);
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: inherit;
   resize: vertical;
@@ -1428,7 +1463,7 @@ textarea {
 }
 
 .undone {
-  color: var(--muted);
+  color: var(--text-muted);
   text-decoration: line-through;
 }
 .undone .tag {
@@ -1443,18 +1478,18 @@ textarea {
   min-height: 36px;
   padding: 3px 10px 3px 4px;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--muted);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
 }
 .person-picker:hover {
-  background: var(--sunk);
+  background: var(--surface-sunk);
 }
 .person-picker:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .person-picker .person {
-  color: var(--ink);
+  color: var(--text);
 }
 .person-picker select {
   position: absolute;
@@ -1465,7 +1500,7 @@ textarea {
   border: 0;
   opacity: 0;
   cursor: pointer;
-  font-size: 16px;
+  font-size: var(--type-input);
 }
 .person-picker.disabled {
   opacity: 0.5;
@@ -1482,10 +1517,10 @@ textarea {
   place-items: center;
   width: 56px;
   height: 56px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-fab);
 }
 .chat-panel {
   position: fixed;
@@ -1493,7 +1528,7 @@ textarea {
   z-index: 20;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background: var(--canvas);
 }
 .chat-head {
   display: flex;
@@ -1506,7 +1541,7 @@ textarea {
 .chat-head h2 {
   flex: 1;
   margin: 0;
-  font-size: 18px;
+  font-size: var(--type-lg);
 }
 .icon-button {
   display: grid;
@@ -1523,13 +1558,13 @@ textarea {
   padding: 16px var(--gutter);
 }
 .chat-note {
-  color: var(--muted);
+  color: var(--text-muted);
   margin: 0;
 }
 .bubble {
   max-width: 85%;
   padding: 10px 14px;
-  border-radius: 16px;
+  border-radius: var(--radius-2xl);
   overflow-wrap: anywhere;
 }
 .bubble p,
@@ -1548,17 +1583,17 @@ textarea {
 .bubble.user {
   align-self: flex-end;
   background: var(--accent-soft);
-  border-bottom-right-radius: 4px;
+  border-bottom-right-radius: var(--radius-xs);
 }
 .bubble.assistant {
   align-self: flex-start;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-bottom-left-radius: 4px;
+  border-bottom-left-radius: var(--radius-xs);
 }
 .chat-working {
-  color: var(--muted);
-  font-size: 14px;
+  color: var(--text-muted);
+  font-size: var(--type-md);
 }
 .chat-form {
   display: flex;
@@ -1574,10 +1609,10 @@ textarea {
   max-height: 160px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
   font: inherit;
-  font-size: 16px;
+  font-size: var(--type-input);
   color: inherit;
   resize: none;
   field-sizing: content;
@@ -1600,7 +1635,7 @@ textarea {
     inset: 0 0 0 auto;
     width: 400px;
     border-left: 1px solid var(--line);
-    box-shadow: -8px 0 24px rgb(0 0 0 / 0.15);
+    box-shadow: var(--shadow-panel);
   }
 }
 
@@ -1627,7 +1662,7 @@ textarea {
   flex-direction: column;
   overflow-y: auto;
   padding: env(safe-area-inset-top, 0px) var(--gutter) calc(24px + env(safe-area-inset-bottom, 0px));
-  background: var(--bg);
+  background: var(--canvas);
 }
 .one-top {
   display: flex;
@@ -1652,20 +1687,20 @@ textarea {
   display: grid;
   justify-items: start;
   gap: 10px;
-  animation: one-in 220ms ease-out;
+  animation: one-in var(--duration-short) var(--ease-out);
 }
 .one-title {
-  font-size: clamp(28px, 8vw, 42px);
+  font-size: var(--type-hero);
   overflow-wrap: anywhere;
 }
 .one-estimate {
   margin: 0;
-  color: var(--muted);
-  font-size: 18px;
+  color: var(--text-muted);
+  font-size: var(--type-lg);
 }
 .one-step {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--type-xl);
 }
 .one-done {
   display: flex;
@@ -1674,19 +1709,19 @@ textarea {
   margin: 0;
   color: var(--good);
   font-weight: 700;
-  font-size: 20px;
+  font-size: var(--type-xl);
 }
 /* A chore session in progress, and a time that beat the person's best. */
 .one-timer {
   margin: 0;
-  font-size: 32px;
+  font-size: var(--type-stat);
   font-weight: 700;
 }
 .one-best {
   margin: 0;
   color: var(--good);
   font-weight: 700;
-  font-size: 20px;
+  font-size: var(--type-xl);
 }
 .stopwatch {
   font-variant-numeric: tabular-nums;
@@ -1700,8 +1735,8 @@ textarea {
 .one-actions button {
   width: 100%;
   min-height: 56px;
-  border-radius: 12px;
-  font-size: 18px;
+  border-radius: var(--radius-lg);
+  font-size: var(--type-lg);
   font-weight: 600;
 }
 .one-actions .quiet {
@@ -1728,7 +1763,7 @@ textarea {
 .one-die {
   display: inline-flex;
   color: var(--accent);
-  animation: one-roll 600ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  animation: one-roll 600ms var(--ease-settle);
 }
 @keyframes one-roll {
   0% {
@@ -1763,10 +1798,10 @@ textarea {
   gap: 12px;
   max-width: 420px;
   padding: 10px 12px 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   border: 1px solid color-mix(in srgb, var(--good) 40%, var(--line));
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  box-shadow: var(--shadow-float);
   color: var(--good);
   font-weight: 600;
   pointer-events: auto;
@@ -1791,12 +1826,12 @@ textarea {
   width: fit-content;
   max-width: 420px;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  box-shadow: var(--shadow-float);
   font-weight: 600;
-  animation: surprise-in 220ms ease-out;
+  animation: surprise-in var(--duration-short) var(--ease-out);
 }
 @keyframes surprise-in {
   from {
@@ -1817,7 +1852,7 @@ textarea {
   left: var(--x);
   width: 8px;
   height: 12px;
-  border-radius: 2px;
+  border-radius: calc(var(--radius-xs) / 2);
   animation: confetti-fall 1500ms ease-in var(--delay) forwards;
 }
 @keyframes confetti-fall {
@@ -1842,12 +1877,12 @@ textarea {
   margin: 0;
 }
 .totals dt {
-  color: var(--muted);
-  font-size: 14px;
+  color: var(--text-muted);
+  font-size: var(--type-md);
 }
 .totals dd {
   margin: 0;
-  font-size: 32px;
+  font-size: var(--type-stat);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1884,7 +1919,7 @@ textarea {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--type-md);
   min-height: 32px;
   padding-top: 4px;
 }
@@ -1892,7 +1927,7 @@ textarea {
   margin-top: 2px;
 }
 .step-done {
-  color: var(--muted);
+  color: var(--text-muted);
   text-decoration: line-through;
 }
 .steps-editor {
@@ -1929,7 +1964,7 @@ textarea {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 10px 0;
+  padding: var(--space-row) 0;
   border-top: 1px solid var(--line);
 }
 .rows .perk:first-child {
@@ -1945,8 +1980,8 @@ textarea {
   font-weight: 600;
 }
 .perk-price {
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
 }
 .perk-side {
   display: flex;
@@ -1998,7 +2033,7 @@ textarea {
   display: grid;
   justify-items: start;
   gap: 4px;
-  font-size: 14px;
+  font-size: var(--type-md);
   font-weight: 600;
 }
 .setting-number {
@@ -2042,28 +2077,28 @@ textarea {
   display: grid;
   gap: 4px;
   flex: 1 1 8rem;
-  font-size: 13px;
+  font-size: var(--type-sm);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .chore-toolbar select {
   min-height: 38px;
-  color: var(--ink);
+  color: var(--text);
 }
 .chore-toolbar .pill {
   min-height: 38px;
 }
 .tag.area {
-  color: var(--ink);
+  color: var(--text);
 }
 .sheet-subhead {
   margin: 8px 0 0;
-  font-size: 16px;
+  font-size: var(--type-input);
 }
 .area-row {
   display: grid;
   gap: 6px;
-  padding: 10px 0;
+  padding: var(--space-row) 0;
   border-top: 1px solid var(--line);
 }
 .area-list .area-row:first-child {
@@ -2084,7 +2119,7 @@ textarea {
   display: flex;
   align-items: flex-end;
   gap: 4px;
-  padding-left: var(--radius);
+  padding-left: var(--radius-xl);
 }
 .folder-tabs button {
   position: relative;
@@ -2092,13 +2127,13 @@ textarea {
   padding: 0 20px;
   border: 1px solid var(--line);
   border-bottom: 0;
-  border-radius: 12px 12px 0 0;
-  background: var(--sunk);
-  color: var(--muted);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--surface-sunk);
+  color: var(--text-muted);
   font-weight: 600;
 }
 .folder-tabs button:hover {
-  color: var(--ink);
+  color: var(--text);
 }
 .folder-tabs button[aria-selected="true"] {
   z-index: 1;
@@ -2106,7 +2141,7 @@ textarea {
   /* Overlaps the list's top border, so the tab and the list read as one piece. */
   margin-bottom: -1px;
   background: var(--surface);
-  color: var(--ink);
+  color: var(--text);
 }
 .area-row-name {
   display: flex;
@@ -2146,7 +2181,7 @@ textarea {
 }
 .questionnaire legend {
   padding: 0;
-  font-size: 14px;
+  font-size: var(--type-md);
   font-weight: 600;
 }
 .question-choices {
@@ -2168,12 +2203,12 @@ textarea {
   align-items: center;
   gap: 4px;
   margin-bottom: 6px;
-  color: var(--muted);
-  font-size: 14px;
+  color: var(--text-muted);
+  font-size: var(--type-md);
   text-decoration: none;
 }
 .back-link:hover {
-  color: var(--ink);
+  color: var(--text);
 }
 /* A title or name that opens its details page. It reads as text, not a link. */
 .row-link {
@@ -2190,7 +2225,7 @@ textarea {
 .row-more {
   min-width: 32px;
   margin-left: -6px;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 .chore-hero {
   border-top: 0;
@@ -2205,7 +2240,7 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  padding: 12px 0;
+  padding: calc(var(--space-row) * 1.2) 0;
   border-top: 1px solid var(--line);
 }
 .detail-list > .detail-row:first-child {
@@ -2240,7 +2275,7 @@ textarea {
 /* Short free text in a form, unlike the Notes editor's tall monospace box. */
 textarea.plain-text {
   font: inherit;
-  font-size: 16px;
+  font-size: var(--type-input);
   min-height: 0;
 }
 .secondary.danger {
@@ -2252,5 +2287,124 @@ textarea.plain-text {
 .steps-hint {
   display: grid;
   gap: 4px;
-  font-size: 14px;
+  font-size: var(--type-md);
+}
+
+/* ------------------------------------------------------------ themes */
+
+/* The theme picker. Each preview sets its own data-theme and data-mode, so it
+   draws with that theme's tokens whatever the page's theme is. */
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.theme-option {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+.theme-option:has(.theme-radio:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.theme-option:has(.theme-radio:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.theme-option-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.theme-radio {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.theme-previews {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.theme-preview {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+}
+.theme-preview-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: calc(var(--radius-xl) / 2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.theme-preview-check {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-round);
+  background: var(--good);
+}
+.theme-preview-lines {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+.theme-preview-title {
+  font-family: var(--font-display);
+  font-size: var(--type-sm);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+}
+.theme-preview-muted {
+  height: 4px;
+  width: 80%;
+  border-radius: var(--radius-pill);
+  background: var(--text-muted);
+}
+.theme-preview-buttons {
+  display: flex;
+  gap: 4px;
+}
+.theme-preview-button {
+  flex: 1;
+  height: 10px;
+  border-radius: calc(var(--radius-md) / 2);
+}
+.theme-preview-accent {
+  background: var(--accent);
+}
+.theme-preview-cody {
+  background: var(--cody);
+}
+.look-appearance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.look-family {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.look-note {
+  flex: 1 1 100%;
+  margin: 0;
 }
