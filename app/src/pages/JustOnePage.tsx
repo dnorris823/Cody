@@ -8,7 +8,8 @@ import { type ChorePicker, pickNext } from "../../shared/pickChore.ts";
 import type { Chore } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
 import { ErrorNote } from "../components/ui.tsx";
-import { api, notifyChanged, send } from "../lib/api.ts";
+import { markDone } from "../components/WelcomeBack.tsx";
+import { api, notifyChanged } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 
@@ -105,7 +106,7 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
     setBusy(true);
     setError(null);
     try {
-      await send("POST", `/chores/${chore.id}/done`);
+      await markDone(chore.id);
       setDoneIds((ids) => new Set(ids).add(chore.id));
       setLastDone(chore);
       setCurrentId(null);
