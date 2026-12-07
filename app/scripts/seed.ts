@@ -66,7 +66,15 @@ repo.createChore(db, system, tz, {
   assigneeId: null,
   cadence: "weekly",
 });
+repo.createChore(db, system, tz, {
+  title: "Water the plants",
+  areaId: kitchen.id,
+  assigneeId: null,
+  cadence: "every",
+  everyDays: 3,
+  flexible: true,
+});
 
 console.log(
-  `Seeded ${repo.listUsers(db).length} people, 3 areas and 6 chores into ${config.dbPath}.`,
+  `Seeded ${repo.listUsers(db).length} people, 3 areas and 7 chores into ${config.dbPath}.`,
 );
