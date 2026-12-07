@@ -293,7 +293,13 @@ function NoteEditor({
               Delete
             </button>
           )}
-          {saved && !dirty && <span className="muted small">Saved</span>}
+          {/* A note can be saved by other routes too, such as the questionnaire,
+              so an unchanged note always says it is saved. */}
+          {note && !dirty && (
+            <span className="muted small" role="status">
+              {saved ? "Saved" : "Saved. Edit anything to save again."}
+            </span>
+          )}
           {dirty && note && <span className="muted small">Unsaved changes</span>}
         </div>
       </form>
