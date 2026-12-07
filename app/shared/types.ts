@@ -118,6 +118,8 @@ export type EstimateSource = "typed" | "learned";
 export interface ChoreDone extends Chore {
   /** The person's first chore after 3 or more days with none. */
   welcomeBack: boolean;
+  /** The time that beat the person's best on this chore. Null when it didn't, or wasn't timed. */
+  newBestMs: number | null;
 }
 
 /** Chores one person has done. Never a streak, never a missed count. */
@@ -171,6 +173,12 @@ export interface ChoreSession {
   outcome: SessionOutcome | null;
   /** How long it took. Null while open. */
   durationMs: number | null;
+}
+
+/** A person's fastest done session on one chore. */
+export interface BestTime {
+  choreId: number;
+  durationMs: number;
 }
 
 export interface Note {

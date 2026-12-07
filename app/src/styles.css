@@ -1536,6 +1536,21 @@ textarea {
   font-weight: 700;
   font-size: 20px;
 }
+/* A chore session in progress, and a time that beat the person's best. */
+.one-timer {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+}
+.one-best {
+  margin: 0;
+  color: var(--good);
+  font-weight: 700;
+  font-size: 20px;
+}
+.stopwatch {
+  font-variant-numeric: tabular-nums;
+}
 .one-actions {
   display: grid;
   gap: 12px;
