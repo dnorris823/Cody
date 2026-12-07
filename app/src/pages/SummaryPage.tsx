@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { Summary } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
+import { HouseHealth } from "../components/HealthMeter.tsx";
 import { TimerCard } from "../components/TimerCard.tsx";
 import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
@@ -64,6 +65,8 @@ export function SummaryPage() {
           </ul>
         </Card>
       </div>
+
+      <HouseHealth />
 
       <Card title="Recently" aside={<Link to="/history">All history</Link>}>
         {data && data.recent.length === 0 && <Empty>Nothing has happened yet.</Empty>}

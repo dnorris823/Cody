@@ -450,6 +450,60 @@ main {
   }
 }
 
+/* Area health. The fill fades from --good toward --muted as the area goes
+   stale, so a neglected room reads as gray, never as red. */
+.health {
+  display: grid;
+  grid-template-columns: 1fr 4ch;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.health-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sunk);
+  overflow: hidden;
+}
+.health-fill {
+  display: block;
+  height: 100%;
+  width: calc(var(--health) * 100%);
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--good) calc(var(--health) * 100%), var(--muted));
+  transition: width 0.4s;
+}
+.health-value {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.health.compact {
+  gap: 8px;
+  margin: 0;
+}
+.health.compact .health-track {
+  height: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .health-fill {
+    transition: none;
+  }
+}
+.house-health {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px 18px;
+}
+.house-health li {
+  display: grid;
+  gap: 2px;
+}
+
 .feed {
   list-style: none;
   margin: 0;
