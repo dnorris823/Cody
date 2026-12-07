@@ -3,8 +3,9 @@ import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
-import type { User } from "../shared/types.ts";
+import { type ChoreDone, ENERGIES, type User } from "../shared/types.ts";
 import { answer, isBusy, type QueryFn } from "./agent/chat.ts";
+import { fileChores, proposeChores, TellCodyError } from "./agent/tellCody.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
 import { listChat, newConversation } from "./chat.ts";
@@ -18,13 +19,16 @@ import { archiveNote, createNote, listNotes, updateNote } from "./notes.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
 import * as repo from "./repo.ts";
 import { jobStatuses } from "./scheduler.ts";
+import { sessionStarted } from "./sessions.ts";
 import { UndoError, undo } from "./undo.ts";
+import { isWelcomeBack } from "./welcomeBack.ts";
 
 type Env = { Variables: { user: User; actor: repo.Actor } };
 
 const id = z.coerce.number().int().positive();
 const nullableId = z.number().int().positive().nullable();
 const cadence = z.enum(["daily", "weekly", "once"]);
+const energy = z.enum(ENERGIES);
 const text = z.string().trim().min(1).max(200);
 
 const areaCreate = z.object({ name: text, ownerId: nullableId });
@@ -35,6 +39,8 @@ const choreCreate = z.object({
   assigneeId: nullableId,
   cadence,
   minimum: z.boolean().optional(),
+  energy: energy.optional(),
+  firstStep: z.string().trim().max(100).nullable().optional(),
 });
 const choreUpdate = choreCreate.partial();
 const noteCreate = z.object({
@@ -58,6 +64,8 @@ const laterRequest = z.object({
   body: z.string().max(1000),
   tag: z.string().max(200).optional(),
 });
+const tellCody = z.object({ text: z.string().trim().min(1).max(4000) });
+const tellCodyConfirm = z.object({ chores: z.array(choreCreate).min(1).max(20) });
 const settingUpdate = z.object({
   scope: z.enum(["family", "mine"]),
   value: z.union([z.string().max(50), z.boolean(), z.null()]),
@@ -107,6 +115,9 @@ export function createApp(
     if (error instanceof NeverStoreError) return c.json({ error: error.message }, 422);
     if (error instanceof repo.NotFoundError) return c.json({ error: error.message }, 404);
     if (error instanceof UndoError) return c.json({ error: error.message }, 409);
+    // Not 503: the frontend reads 502 to 504 as "Cody's server is down".
+    if (error instanceof TellCodyError) return c.json({ error: error.message }, 424);
+    if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
     if (error instanceof z.ZodError || error instanceof TypeError) {
       return c.json(
         { error: "That request didn't make sense to Cody.", detail: error.message },
@@ -134,15 +145,17 @@ export function createApp(
   });
 
   app.get("/me", (c) => c.json(c.var.user));
+  app.get("/me/done", (c) => c.json(repo.doneTotals(db, c.var.user.id, tz)));
   app.get("/users", (c) => c.json(repo.listUsers(db)));
   app.get("/summary", (c) => c.json(repo.summary(db, c.var.user, tz)));
+  app.get("/points", (c) => c.json(repo.points(db, c.var.user.id)));
   app.get("/history", (c) => c.json(repo.listHistory(db, 200)));
   app.post("/history/:id/undo", (c) => {
     undo(db, c.var.actor, tz, id.parse(c.req.param("id")));
     return c.json(repo.listHistory(db, 200));
   });
 
-  app.get("/areas", (c) => c.json(repo.listAreas(db)));
+  app.get("/areas", (c) => c.json(repo.listAreasWithHealth(db, tz)));
   app.post("/areas", async (c) => {
     const body = areaCreate.parse(await c.req.json());
     return c.json(repo.createArea(db, c.var.actor, body), 201);
@@ -163,6 +176,20 @@ export function createApp(
     later(choreAssigned(db, notifier, c.var.actor, null, chore));
     return c.json(chore, 201);
   });
+  // Tell Cody (issue 109). Proposing saves nothing. Confirming saves as Cody.
+  app.get("/chores/tell", (c) => c.json({ enabled: config.anthropicApiKey !== null }));
+  app.post("/chores/tell", async (c) => {
+    const body = tellCody.parse(await c.req.json());
+    const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
+    return c.json({ proposals: await proposeChores(deps, c.var.user, body.text) });
+  });
+  app.post("/chores/tell/confirm", async (c) => {
+    const body = tellCodyConfirm.parse(await c.req.json());
+    const chores = fileChores(db, c.var.user, tz, body.chores);
+    const actor: repo.Actor = { userId: c.var.user.id, via: "cody" };
+    for (const chore of chores) later(choreAssigned(db, notifier, actor, null, chore));
+    return c.json(chores, 201);
+  });
   app.patch("/chores/:id", async (c) => {
     const body = choreUpdate.parse(await c.req.json());
     const choreId = id.parse(c.req.param("id"));
@@ -171,9 +198,25 @@ export function createApp(
     later(choreAssigned(db, notifier, c.var.actor, before, after));
     return c.json(after);
   });
-  app.post("/chores/:id/done", (c) =>
-    c.json(repo.completeChore(db, c.var.actor, tz, id.parse(c.req.param("id")))),
-  );
+  app.post("/chores/:id/done", (c) => {
+    // Read before the write, so the gap is the one before this chore.
+    const previous = repo.lastDoneBy(db, c.var.user.id);
+    const chore = repo.completeChore(db, c.var.actor, tz, id.parse(c.req.param("id")));
+    const done: ChoreDone = { ...chore, welcomeBack: isWelcomeBack(previous, new Date(), tz) };
+    return c.json(done);
+  });
+  app.post("/chores/:id/start", async (c) => {
+    const { joinSessionId } = z
+      .object({ joinSessionId: id.nullable().optional() })
+      .parse(await c.req.json().catch(() => ({})));
+    const before = repo.openSessionFor(db, c.var.user.id);
+    const session = repo.startSession(db, c.var.actor, tz, id.parse(c.req.param("id")), {
+      joinSessionId: joinSessionId ?? null,
+    });
+    // Starting the chore you're already on changes nothing, so tells nobody.
+    if (session.id !== before?.id) later(sessionStarted(db, notifier, session));
+    return c.json(session, 201);
+  });
   // "Later" on a chore notification: the same push again in an hour.
   app.post("/chores/:id/later", async (c) => {
     const body = laterRequest.parse(await c.req.json());
@@ -255,6 +298,11 @@ export function createApp(
     archiveNote(db, c.var.actor, id.parse(c.req.param("id")));
     return c.body(null, 204);
   });
+
+  app.get("/sessions", (c) => c.json(repo.listOpenSessions(db)));
+  app.post("/sessions/:id/stop", (c) =>
+    c.json(repo.stopSession(db, c.var.actor, id.parse(c.req.param("id")))),
+  );
 
   app.get("/timer", (c) => c.json(repo.latestTimer(db)));
   app.post("/timer", async (c) => {

@@ -2,6 +2,10 @@
 
 export type Cadence = "daily" | "weekly" | "once";
 
+/** How much a chore takes out of you. Low-energy chores still happen on a flat evening. */
+export const ENERGIES = ["low", "medium", "high"] as const;
+export type Energy = (typeof ENERGIES)[number];
+
 export interface User {
   id: number;
   name: string;
@@ -15,6 +19,16 @@ export interface Area {
   ownerId: number | null;
 }
 
+/** An area as `GET /areas` returns it. */
+export interface AreaWithHealth extends Area {
+  /**
+   * The average freshness of its repeating chores, from 0 to 1. Each is 1 on
+   * the day it is done and 0 when it is one full interval overdue. Null when
+   * the area has no repeating chores.
+   */
+  health: number | null;
+}
+
 export interface Chore {
   id: number;
   title: string;
@@ -26,11 +40,34 @@ export interface Chore {
   cadence: Cadence;
   /** Part of the minimum evening: what counts as done on a hard day. */
   minimum: boolean;
+  /** Medium unless someone tagged it. The low-battery filter shows only low ones. */
+  energy: Energy;
+  /** The first physical move, such as "Open the dishwasher". Null when unset. */
+  firstStep: string | null;
   lastDoneAt: string | null;
   lastDoneBy: number | null;
   due: boolean;
   /** When it was added. A chore never done has been due since then. */
   createdAt: string;
+  /**
+   * Points for doing it now. The first completion in each window pays 1,
+   * plus 1 for each day overdue, up to 10. The window is the day for a daily
+   * chore, the Monday-to-Sunday week for a weekly one, and once ever for a
+   * one-time chore. 0 once it has paid in this window.
+   */
+  bounty: number;
+}
+
+/** What the done endpoint returns: the chore, and whether to welcome the person back. */
+export interface ChoreDone extends Chore {
+  /** The person's first chore after 3 or more days with none. */
+  welcomeBack: boolean;
+}
+
+/** Chores one person has done. Never a streak, never a missed count. */
+export interface DoneTotals {
+  thisMonth: number;
+  allTime: number;
 }
 
 export type Via = "app" | "cody" | "system";
@@ -59,6 +96,27 @@ export interface Timer {
   stoppedAt: string | null;
 }
 
+export type SessionOutcome = "done" | "stopped" | "expired";
+
+/** One person working on one chore, from Start until done, stop or expiry. */
+export interface ChoreSession {
+  id: number;
+  choreId: number;
+  choreTitle: string;
+  /** The chore's area, so a "who's tidying now" view can offer a chore nearby. */
+  areaId: number | null;
+  userId: number;
+  /** The first session of the group this one joined. Null for a session started alone. */
+  joinedSessionId: number | null;
+  startedAt: string;
+  /** Null while the session is open. */
+  endedAt: string | null;
+  /** Null while the session is open. Only `done` counts for timing. */
+  outcome: SessionOutcome | null;
+  /** How long it took. Null while open. */
+  durationMs: number | null;
+}
+
 export interface Note {
   id: number;
   title: string;
@@ -81,8 +139,33 @@ export interface Summary {
   dueForMe: Chore[];
   /** My minimum-evening chores, and how many are done for now. */
   minimum: { total: number; done: number };
+  /** Chores each person has done since Monday, in the family's timezone. */
   doneThisWeek: Array<{ userId: number; count: number }>;
+  /** Each person's point balance. People with no points are left out. */
+  points: PointBalance[];
   recent: HistoryEntry[];
+}
+
+export interface PointBalance {
+  userId: number;
+  points: number;
+}
+
+/** One row of a person's points: earned for a chore, or spent. */
+export interface PointEntry {
+  id: number;
+  amount: number;
+  /** What kind of row it is, such as "bounty". */
+  reason: string;
+  /** The chore that earned it. Null for rows that are not a completion. */
+  choreTitle: string | null;
+  createdAt: string;
+}
+
+export interface Points {
+  balances: PointBalance[];
+  /** The asking person's newest rows, newest first. */
+  recent: PointEntry[];
 }
 
 /** A calendar shared with Cody's Google account. */
@@ -227,4 +310,15 @@ export interface CalendarChores {
   days: ChoreDay[];
   /** Daily chores still to do today. The calendar shows them as one line, not per day. */
   dailyDue: number;
+}
+
+/** One chore Cody found in what a person told it (issue 109). Nothing is saved yet. */
+export interface ChoreProposal {
+  title: string;
+  areaId: number | null;
+  /** Null means the area's owner does it. */
+  assigneeId: number | null;
+  cadence: Cadence;
+  /** An existing chore this looks like. Cody never adds a duplicate. */
+  duplicateOf: { id: number; title: string } | null;
 }

@@ -1,6 +1,6 @@
-import type { Area, Chore } from "../../shared/types.ts";
+import type { Area, Chore, DoneTotals, Points } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
-import { Card, Empty, ErrorNote, Page, Person } from "../components/ui.tsx";
+import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
@@ -8,11 +8,17 @@ import { useLoad } from "../lib/useLoad.ts";
 export function MePage() {
   const { me } = useSession();
   const { data, error } = useLoad(async () => {
-    const [areas, chores] = await Promise.all([api<Area[]>("/areas"), api<Chore[]>("/chores")]);
-    return { areas, chores };
+    const [areas, chores, points, totals] = await Promise.all([
+      api<Area[]>("/areas"),
+      api<Chore[]>("/chores"),
+      api<Points>("/points"),
+      api<DoneTotals>("/me/done"),
+    ]);
+    return { areas, chores, points, totals };
   });
   const myAreas = data?.areas.filter((a) => a.ownerId === me.id) ?? [];
   const myChores = data?.chores.filter((c) => c.effectiveAssigneeId === me.id) ?? [];
+  const balance = data?.points.balances.find((b) => b.userId === me.id)?.points ?? 0;
 
   return (
     <Page title="Me">
@@ -33,6 +39,36 @@ export function MePage() {
             <div>
               <dt>Areas</dt>
               <dd>{myAreas.length ? myAreas.map((a) => a.name).join(", ") : "None"}</dd>
+            </div>
+          </dl>
+        </Card>
+        <Card title="My points">
+          <p className="balance">
+            {balance} <small>points</small>
+          </p>
+          {data && data.points.recent.length === 0 && (
+            <Empty>Mark a chore done to earn points. Overdue chores are worth more.</Empty>
+          )}
+          <ul className="feed">
+            {data?.points.recent.map((entry) => (
+              <li key={entry.id}>
+                <strong>{entry.amount > 0 ? `+${entry.amount}` : entry.amount}</strong>
+                <span>{entry.choreTitle ?? entry.reason}</span>
+                <time dateTime={entry.createdAt}>{timeAgo(entry.createdAt)}</time>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card title="Chores done">
+          {/* Totals that only go up. Never a streak or a missed count (see DECISIONS.md). */}
+          <dl className="totals">
+            <div>
+              <dt>This month</dt>
+              <dd>{data?.totals.thisMonth ?? "–"}</dd>
+            </div>
+            <div>
+              <dt>All time</dt>
+              <dd>{data?.totals.allTime ?? "–"}</dd>
             </div>
           </dl>
         </Card>

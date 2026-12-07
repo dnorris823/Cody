@@ -22,6 +22,18 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-06 Count what got done, never what got missed
+
+Decision: Cody shows totals that only go up, such as chores done this month and
+in all. It never shows a streak, a missed count or a red overdue badge. A
+person's first chore after 3 or more calendar days with none, in the family's
+timezone, gets a "Welcome back" message. The message names the chore and says
+nothing about the gap. A person's first chore ever is not a welcome back.
+
+Reason: a broken streak makes people feel they failed, and some stop using the
+app after one. The server decides a welcome back in `server/welcomeBack.ts`, so
+every client shows the same rule and the client only displays it.
+
 ## 2026-12-06 Calendars reach Cody by opt-in
 
 Decision: the family shares two calendars with Cody's Google account. A

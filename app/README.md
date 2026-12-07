@@ -190,6 +190,23 @@ Messages pass the never-store guard before they are saved or sent. The
 conversation lives in the database, so it moves and backs up with everything
 else. "New chat" starts over without deleting the old messages.
 
+## Tell Cody your chores
+
+The "Tell Cody" box at the top of the Chores page takes a line or a paragraph.
+Cody splits it into chores and picks an area, a cadence and a person for each.
+You fix anything wrong, then confirm. Nothing saves before that.
+
+- The proposal run in `server/agent/tellCody.ts` uses the chat's lock-down. Its
+  only tools are `list_areas` and `list_chores`, so it can't write. It gets 2
+  turns and $0.10.
+- Cody flags anything that looks like an existing chore and doesn't add it.
+  The server also matches titles itself, so a duplicate the model misses is
+  still caught.
+- Confirmed chores save through `repo.createChore` as Cody, working for you.
+  One title the never-store guard refuses saves none of them.
+- The box needs the same `CODY_ANTHROPIC_API_KEY` as chat, and says so when
+  it's missing.
+
 ## Add a page
 
 1. Write a component in `src/pages/`. Wrap it in `<Page title="...">`.
