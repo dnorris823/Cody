@@ -4,6 +4,7 @@ import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { timeAgo } from "./ui.tsx";
+import { markDone } from "./WelcomeBack.tsx";
 
 const CADENCE_LABEL = { daily: "Daily", weekly: "Weekly", once: "Once" } as const;
 
@@ -35,7 +36,7 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
     }
   }
 
-  const done = () => run(() => send("POST", `/chores/${chore.id}/done`));
+  const done = () => run(() => markDone(chore.id));
   const reassign = (assigneeId: number | null) =>
     run(() => send("PATCH", `/chores/${chore.id}`, { assigneeId }));
   const toggleMinimum = () =>

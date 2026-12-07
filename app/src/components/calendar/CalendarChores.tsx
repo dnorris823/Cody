@@ -6,10 +6,11 @@
 import { createContext, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { CalendarChore, CalendarChores, ChoreDay } from "../../../shared/types.ts";
-import { api, notifyChanged, send } from "../../lib/api.ts";
+import { api, notifyChanged } from "../../lib/api.ts";
 import { useSession } from "../../lib/session.tsx";
 import { useLoad } from "../../lib/useLoad.ts";
 import { Person } from "../ui.tsx";
+import { markDone } from "../WelcomeBack.tsx";
 
 export interface LoadedChores {
   /** Today in the family's timezone, once loaded. */
@@ -87,7 +88,7 @@ function CalendarChoreRow({ item }: { item: CalendarChore }) {
     setBusy(true);
     setError(null);
     try {
-      await send("POST", `/chores/${chore.id}/done`);
+      await markDone(chore.id);
       notifyChanged();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

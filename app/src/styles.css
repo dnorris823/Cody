@@ -1420,3 +1420,51 @@ textarea {
     box-shadow: -8px 0 24px rgb(0 0 0 / 0.15);
   }
 }
+
+/* The first chore after a few quiet days. Says what was done, never the gap. */
+.welcome-back-region {
+  position: fixed;
+  left: var(--gutter);
+  right: calc(var(--gutter) + 56px + 12px);
+  bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom, 0px));
+  z-index: 11;
+  pointer-events: none;
+}
+.welcome-back {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 420px;
+  padding: 10px 12px 10px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--good) 40%, var(--line));
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  color: var(--good);
+  font-weight: 600;
+  pointer-events: auto;
+}
+@media (min-width: 900px) {
+  .welcome-back-region {
+    left: calc(232px + 40px);
+  }
+}
+
+/* Chores done on the Me page. */
+.totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.totals dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.totals dd {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

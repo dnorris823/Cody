@@ -3,7 +3,7 @@ import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
-import { ENERGIES, type User } from "../shared/types.ts";
+import { type ChoreDone, ENERGIES, type User } from "../shared/types.ts";
 import { answer, isBusy, type QueryFn } from "./agent/chat.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
@@ -18,6 +18,7 @@ import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from 
 import * as repo from "./repo.ts";
 import { jobStatuses } from "./scheduler.ts";
 import { UndoError, undo } from "./undo.ts";
+import { isWelcomeBack } from "./welcomeBack.ts";
 
 type Env = { Variables: { user: User; actor: repo.Actor } };
 
@@ -129,6 +130,7 @@ export function createApp(
   });
 
   app.get("/me", (c) => c.json(c.var.user));
+  app.get("/me/done", (c) => c.json(repo.doneTotals(db, c.var.user.id, tz)));
   app.get("/users", (c) => c.json(repo.listUsers(db)));
   app.get("/summary", (c) => c.json(repo.summary(db, c.var.user, tz)));
   app.get("/history", (c) => c.json(repo.listHistory(db, 200)));
@@ -166,9 +168,13 @@ export function createApp(
     later(choreAssigned(db, notifier, c.var.actor, before, after));
     return c.json(after);
   });
-  app.post("/chores/:id/done", (c) =>
-    c.json(repo.completeChore(db, c.var.actor, tz, id.parse(c.req.param("id")))),
-  );
+  app.post("/chores/:id/done", (c) => {
+    // Read before the write, so the gap is the one before this chore.
+    const previous = repo.lastDoneBy(db, c.var.user.id);
+    const chore = repo.completeChore(db, c.var.actor, tz, id.parse(c.req.param("id")));
+    const done: ChoreDone = { ...chore, welcomeBack: isWelcomeBack(previous, new Date(), tz) };
+    return c.json(done);
+  });
   app.delete("/chores/:id", (c) => {
     repo.archiveChore(db, c.var.actor, tz, id.parse(c.req.param("id")));
     return c.body(null, 204);
