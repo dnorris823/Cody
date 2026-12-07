@@ -237,6 +237,24 @@ The router, the desktop sidebar, the phone bottom bar and the More page all read
 the registry. Keep `nav: "primary"` to four pages, because the phone bar holds
 four plus More.
 
+## Add an action that runs Cody
+
+Every button that runs the agent costs money, so it uses `CodyButton` from
+`src/components/ui.tsx`. It takes the same props as a plain button, plus
+`label`, the words for what it does. It shows Cody's spark and a violet tint,
+and its name and tooltip end in "(uses Cody)". The `--cody` tokens in
+`src/styles.css` hold the tint for both themes.
+
+- Mark the button that starts the run, not the button that opens the sheet.
+- Keep free actions next to it, such as a confirm step or "New chat", as plain
+  buttons.
+- Show `<CodyLegend />` once where people first meet the button.
+- Add the component and its route to `AGENT_CALLS` in
+  `tests/codyButton.test.ts`.
+
+The buttons that run Cody now are chat's send, Tell Cody's "Sort it out", and
+"Ask Cody" in the step editor.
+
 ## Add a setting
 
 Add one entry to `SETTINGS` in `shared/settings.ts`. The settings page, the
