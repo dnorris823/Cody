@@ -1,4 +1,4 @@
-import type { Cadence } from "../shared/types.ts";
+import type { Cadence, Freshness } from "../shared/types.ts";
 
 /** The calendar date of `when` in `timezone`, as YYYY-MM-DD. */
 export function localDate(when: Date, timezone: string): string {
@@ -16,7 +16,8 @@ export function daysBetween(fromYmd: string, toYmd: string): number {
 }
 
 /**
- * Whether a chore needs doing now.
+ * Whether a chore needs doing now. `everyDays` is the interval of an `every`
+ * chore, and is ignored for the others.
  *
  * Days are counted in the family's timezone, so a daily chore done at 11 p.m.
  * is due again the next morning, not 24 hours later.
@@ -26,27 +27,35 @@ export function isDue(
   lastDoneAt: string | null,
   now: Date,
   timezone: string,
+  everyDays: number | null = null,
 ): boolean {
   if (lastDoneAt === null) return true;
-  if (cadence === "once") return false;
+  const interval = intervalDays({ cadence, everyDays });
+  if (interval === null) return false;
   const days = daysBetween(localDate(new Date(lastDoneAt), timezone), localDate(now, timezone));
-  return cadence === "daily" ? days >= 1 : days >= 7;
+  return days >= interval;
 }
 
 /** What `freshness` needs to know about a chore. */
 export interface Repeatable {
   cadence: Cadence;
+  /** Required for an `every` chore. Ignored for the others. */
+  everyDays?: number | null;
   lastDoneAt: string | null;
   createdAt: string;
 }
 
 /** Days between doing a chore and it falling due again. Null for a chore that does not repeat. */
-export function intervalDays(chore: Repeatable): number | null {
+export function intervalDays(chore: Pick<Repeatable, "cadence" | "everyDays">): number | null {
   switch (chore.cadence) {
     case "daily":
       return 1;
     case "weekly":
       return 7;
+    case "every":
+      // The database CHECK makes this impossible. Fail loudly rather than guess.
+      if (!chore.everyDays) throw new TypeError("An every-N-days chore has no N");
+      return chore.everyDays;
     case "once":
       return null;
   }
@@ -80,6 +89,24 @@ export function freshness(chore: Repeatable, now: Date, timezone: string): numbe
   const elapsed = intervalsSinceDone(chore, now, timezone);
   if (elapsed === null) return null;
   return Math.min(1, Math.max(0, 1 - elapsed / 2));
+}
+
+/** Soon starts at this share of the interval. */
+export const SOON_AT = 0.75;
+
+/**
+ * Fresh, soon or due, for a repeating chore. Null for a chore that does not
+ * repeat. Soon starts at 75% of the interval and due at 100%, counted in whole
+ * days like `isDue`, so this says due exactly when `isDue` does.
+ *
+ * A daily chore is never soon: it goes from fresh to due overnight. An
+ * every-3-days chore is not soon either, since 2 of 3 days is under 75%.
+ */
+export function freshnessOf(chore: Repeatable, now: Date, timezone: string): Freshness | null {
+  const elapsed = intervalsSinceDone(chore, now, timezone);
+  if (elapsed === null) return null;
+  if (elapsed >= 1) return "due";
+  return elapsed >= SOON_AT ? "soon" : "fresh";
 }
 
 /** The calendar date `days` after `ymd`. Noon UTC keeps daylight saving out of it. */
@@ -128,10 +155,9 @@ export function localMidnight(ymd: string, timezone: string): Date {
 }
 
 /** What `projectDue` needs to know about a chore. */
-export interface Projectable {
-  cadence: Cadence;
-  lastDoneAt: string | null;
-  createdAt: string;
+export interface Projectable extends Repeatable {
+  /** A flexible chore is never marked overdue. */
+  flexible?: boolean;
 }
 
 export interface ProjectedDay<T> {
@@ -141,12 +167,14 @@ export interface ProjectedDay<T> {
 }
 
 /**
- * The days in a range on which each weekly and one-time chore falls due.
+ * The days in a range on which each weekly, every-N-days and one-time chore
+ * falls due.
  *
  * A chore has no due date, so this projects one. It assumes each chore gets
  * done on the day it falls due. A chore that is already due shows on today,
- * marked overdue if it fell due before today. Days before today show nothing,
- * because the history log already records what was done.
+ * marked overdue if it fell due before today, unless it is flexible. Days
+ * before today show nothing, because the history log already records what was
+ * done.
  *
  * Daily chores are left out. They would fill every day.
  */
@@ -170,17 +198,18 @@ export function projectDue<T extends Projectable>(
   for (const item of items) {
     if (item.cadence === "daily") continue;
     if (item.cadence === "once" && item.lastDoneAt !== null) continue;
-    // Never done: due since it was added. Weekly: due 7 days after it was last done.
+    const interval = intervalDays(item);
+    // Never done: due since it was added. Otherwise one interval after it was last done.
     const dueOn =
-      item.lastDoneAt === null
+      item.lastDoneAt === null || interval === null
         ? localDate(new Date(item.createdAt), timezone)
-        : addDays(localDate(new Date(item.lastDoneAt), timezone), 7);
+        : addDays(localDate(new Date(item.lastDoneAt), timezone), interval);
     // Late or not, a chore that is already due shows on today.
-    const overdue = dueOn < today;
-    const first = overdue ? today : dueOn;
-    put(first, item, overdue);
-    if (item.cadence === "weekly") {
-      for (let date = addDays(first, 7); date <= last; date = addDays(date, 7)) {
+    const late = dueOn < today;
+    const first = late ? today : dueOn;
+    put(first, item, late && !item.flexible);
+    if (interval !== null) {
+      for (let date = addDays(first, interval); date <= last; date = addDays(date, interval)) {
         put(date, item, false);
       }
     }

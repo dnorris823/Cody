@@ -12,6 +12,8 @@ function chore(id: number, fields: Partial<Chore> = {}): Chore {
     assigneeId: null,
     effectiveAssigneeId: 1,
     cadence: "daily",
+    everyDays: null,
+    flexible: false,
     minimum: false,
     energy: "medium",
     firstStep: null,
@@ -19,6 +21,7 @@ function chore(id: number, fields: Partial<Chore> = {}): Chore {
     lastDoneAt: null,
     lastDoneBy: null,
     due: true,
+    freshness: "due",
     createdAt: "2026-11-01T12:00:00.000Z",
     ...fields,
   };

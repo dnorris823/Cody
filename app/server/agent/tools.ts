@@ -8,7 +8,7 @@
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { NeverStoreError } from "../../shared/neverStore.ts";
-import { ENERGIES, type User } from "../../shared/types.ts";
+import { ENERGIES, EVERY_DAYS_MAX, EVERY_DAYS_MIN, type User } from "../../shared/types.ts";
 import { choreAssigned } from "../assignments.ts";
 import type { Calendar } from "../calendar.ts";
 import type { Db } from "../db.ts";
@@ -49,12 +49,13 @@ async function guarded(run: () => unknown | Promise<unknown>): Promise<Result> {
       return fail(`Cody can't store that: ${error.message} Ask the person to rephrase it.`);
     }
     if (error instanceof repo.NotFoundError) return fail(error.message);
+    if (error instanceof repo.ChoreInputError) return fail(error.message);
     throw error;
   }
 }
 
 const id = z.number().int().positive();
-const cadence = z.enum(["daily", "weekly", "once"]);
+const cadence = z.enum(["daily", "weekly", "every", "once"]);
 const energy = z.enum(ENERGIES);
 const title = z.string().trim().min(1).max(200);
 
@@ -69,7 +70,9 @@ export function codyTools(ctx: ToolContext) {
   return [
     tool(
       "list_chores",
-      "Every active chore, with its area, who does it, how often, its energy (low, medium or high), and whether it is due now. On a tired evening, suggest due chores with low energy.",
+      "Every active chore, with its area, who does it, how often, its energy (low, medium or high), and whether it is due now. " +
+        "everyDays is set when cadence is 'every'. A flexible chore is fine a little late: never call it overdue. " +
+        "freshness is fresh, soon or due. On a tired evening, suggest due chores with low energy.",
       {},
       async () => {
         named("list_chores");
@@ -82,10 +85,13 @@ export function codyTools(ctx: ToolContext) {
             doneBy: c.effectiveAssigneeId,
             pinned: c.assigneeId !== null,
             cadence: c.cadence,
+            everyDays: c.everyDays,
+            flexible: c.flexible,
             minimum: c.minimum,
             energy: c.energy,
             firstStep: c.firstStep,
             due: c.due,
+            freshness: c.freshness,
             lastDoneAt: c.lastDoneAt,
           })),
         );
@@ -99,10 +105,14 @@ export function codyTools(ctx: ToolContext) {
       "add_chore",
       "Add a chore. It goes to the area's owner unless assignee_id pins it to someone else. " +
         "Energy is how much the chore takes out of you, medium if left out. " +
-        "first_step is the first physical move, such as 'Open the dishwasher'.",
+        "first_step is the first physical move, such as 'Open the dishwasher'. " +
+        "For a chore that repeats every few days, use cadence 'every' with every_days from 2 to 30. " +
+        "Set flexible for a repeating chore that is fine a little late, such as 'every 3 days or so'.",
       {
         title,
         cadence,
+        every_days: z.number().int().min(EVERY_DAYS_MIN).max(EVERY_DAYS_MAX).nullable().optional(),
+        flexible: z.boolean().optional(),
         area_id: id.nullable().optional(),
         assignee_id: id.nullable().optional(),
         minimum: z.boolean().optional(),
@@ -115,6 +125,8 @@ export function codyTools(ctx: ToolContext) {
           const chore = repo.createChore(db, actor, tz, {
             title: args.title,
             cadence: args.cadence,
+            everyDays: args.every_days ?? null,
+            flexible: args.flexible ?? false,
             areaId: args.area_id ?? null,
             assigneeId: args.assignee_id ?? null,
             minimum: args.minimum ?? false,
