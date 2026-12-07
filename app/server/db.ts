@@ -295,6 +295,11 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   CREATE INDEX perk_offers_perk ON perk_offers(perk_id, ends_on);
   CREATE INDEX perk_offers_ends ON perk_offers(ends_on);
   `,
+  // History filters (the History page). Undo needs the newest change to each
+  // thing, so this index keeps that check fast as history grows.
+  `
+  CREATE INDEX history_entity ON history(entity, entity_id, id);
+  `,
 ];
 
 export function openDb(path: string): Db {

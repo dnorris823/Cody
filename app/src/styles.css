@@ -2113,3 +2113,14 @@ textarea {
   align-items: baseline;
   gap: 4px 10px;
 }
+/* History filters. The search box gets more room than the menus. */
+.chore-toolbar .history-search {
+  flex: 2 1 14rem;
+}
+.chore-toolbar .history-search input {
+  min-height: 38px;
+}
+.history-more {
+  display: block;
+  margin: 12px auto 0;
+}

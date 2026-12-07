@@ -1,0 +1,81 @@
+// Filters and sorting for the History page, shared by the page and the server.
+
+/** Kinds of thing a change can be about. Each groups one or more history entities. */
+export const HISTORY_GROUPS = {
+  chores: { label: "Chores", entities: ["chore", "chore_step", "session", "high_five"] },
+  areas: { label: "Areas", entities: ["area"] },
+  notes: { label: "Notes", entities: ["note"] },
+  perks: { label: "Perks and points", entities: ["perk", "offer", "purchase"] },
+  people: { label: "People and settings", entities: ["user", "setting"] },
+  timer: { label: "Tidy timer", entities: ["timer"] },
+} as const;
+
+export type HistoryGroup = keyof typeof HISTORY_GROUPS;
+/** Who made a change happen: a person in the app, Cody working for them, or setup. */
+export type HistorySource = "all" | "app" | "cody" | "system";
+export type HistoryWhen = "today" | "week" | "month" | "all";
+export type HistoryOrder = "newest" | "oldest";
+
+export interface HistoryQuery {
+  /** Everyone, or one person by id. */
+  who: "everyone" | number;
+  source: HistorySource;
+  what: "all" | HistoryGroup;
+  when: HistoryWhen;
+  order: HistoryOrder;
+  /** Words to find in the summary. Empty finds everything. */
+  search: string;
+}
+
+export const DEFAULT_HISTORY_QUERY: HistoryQuery = {
+  who: "everyone",
+  source: "all",
+  what: "all",
+  when: "all",
+  order: "newest",
+  search: "",
+};
+
+export const SOURCE_LABEL: Record<HistorySource, string> = {
+  all: "Anyone or Cody",
+  app: "By hand",
+  cody: "By Cody",
+  system: "Setup",
+};
+
+export const WHEN_LABEL: Record<HistoryWhen, string> = {
+  today: "Today",
+  week: "Last 7 days",
+  month: "Last 30 days",
+  all: "All time",
+};
+
+export const ORDER_LABEL: Record<HistoryOrder, string> = {
+  newest: "Newest first",
+  oldest: "Oldest first",
+};
+
+/** How many days back each window starts, counting today. Null means no limit. */
+export const WHEN_DAYS: Record<HistoryWhen, number | null> = {
+  today: 1,
+  week: 7,
+  month: 30,
+  all: null,
+};
+
+export const HISTORY_PAGE = 100;
+export const HISTORY_MAX = 1000;
+
+/** The query string for `GET /api/history`. Defaults are left out. */
+export function historyParams(query: HistoryQuery, limit: number): string {
+  const params = new URLSearchParams();
+  if (query.who !== "everyone") params.set("who", String(query.who));
+  if (query.source !== "all") params.set("source", query.source);
+  if (query.what !== "all") params.set("what", query.what);
+  if (query.when !== "all") params.set("when", query.when);
+  if (query.order !== "newest") params.set("order", query.order);
+  const search = query.search.trim();
+  if (search) params.set("q", search);
+  params.set("limit", String(limit));
+  return params.toString();
+}

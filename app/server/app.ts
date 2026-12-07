@@ -4,6 +4,7 @@ import { z } from "zod";
 import { bestTimes, newBest } from "../shared/bestTime.ts";
 import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
 import { TYPED_MAX } from "../shared/estimate.ts";
+import { HISTORY_GROUPS, HISTORY_MAX, WHEN_DAYS } from "../shared/history.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
 import { MAX_STEP_LENGTH, MAX_STEPS, STEP_DETAILS } from "../shared/steps.ts";
 import {
@@ -22,7 +23,7 @@ import { areaAssigned, choreAssigned } from "./assignments.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
 import { listChat, newConversation } from "./chat.ts";
 import type { Config } from "./config.ts";
-import { localDate } from "./dates.ts";
+import { addDays, localDate, localMidnight } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { timerStarted } from "./evening.ts";
 import { googleFor, tokenPath } from "./google.ts";
@@ -105,6 +106,15 @@ const laterRequest = z.object({
   title: z.string().min(1).max(200),
   body: z.string().max(1000),
   tag: z.string().max(200).optional(),
+});
+const historyQuery = z.object({
+  who: z.coerce.number().int().positive().optional(),
+  source: z.enum(["app", "cody", "system"]).optional(),
+  what: z.enum(Object.keys(HISTORY_GROUPS) as [keyof typeof HISTORY_GROUPS]).optional(),
+  when: z.enum(["today", "week", "month", "all"]).optional(),
+  order: z.enum(["newest", "oldest"]).optional(),
+  q: z.string().trim().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(HISTORY_MAX).optional(),
 });
 const tellCody = z.object({ text: z.string().trim().min(1).max(4000) });
 const tellCodyConfirm = z
@@ -214,7 +224,21 @@ export function createApp(
   app.get("/users", (c) => c.json(repo.listUsers(db)));
   app.get("/summary", (c) => c.json(repo.summary(db, c.var.user, tz)));
   app.get("/points", (c) => c.json(repo.points(db, c.var.user.id)));
-  app.get("/history", (c) => c.json(repo.listHistory(db, 200, c.var.user.id)));
+  app.get("/history", (c) => {
+    const q = historyQuery.parse(c.req.query());
+    const days = q.when ? WHEN_DAYS[q.when] : null;
+    const filter: repo.HistoryFilter = {
+      ...(q.who !== undefined ? { actorId: q.who } : {}),
+      ...(q.source !== undefined ? { via: q.source } : {}),
+      ...(q.what !== undefined ? { entities: HISTORY_GROUPS[q.what].entities } : {}),
+      ...(days !== null
+        ? { since: localMidnight(addDays(localDate(new Date(), tz), 1 - days), tz) }
+        : {}),
+      ...(q.q !== undefined ? { search: q.q } : {}),
+      ...(q.order !== undefined ? { order: q.order } : {}),
+    };
+    return c.json(repo.listHistory(db, q.limit ?? 200, c.var.user.id, filter));
+  });
   app.post("/history/:id/undo", (c) => {
     undo(db, c.var.actor, tz, id.parse(c.req.param("id")));
     return c.json(repo.listHistory(db, 200, c.var.user.id));

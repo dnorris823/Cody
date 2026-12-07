@@ -817,33 +817,86 @@ export function tickChoreStep(
 
 // ---------------------------------------------------------------- history
 
+/** Narrows the history list. Every field is optional. */
+export interface HistoryFilter {
+  actorId?: number;
+  via?: Via;
+  /** Only changes to these entities. */
+  entities?: readonly string[];
+  /** Only changes at or after this instant. */
+  since?: Date;
+  /** Words to find in the summary, ignoring case. */
+  search?: string;
+  order?: "newest" | "oldest";
+}
+
+/** `%`, `_` and `\` match literally in a LIKE pattern built from this. */
+function likeEscape(text: string): string {
+  return text.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
 /**
- * The newest history entries. `viewerId` is the person reading, so each
- * completion's high fives can say whether that person already gave one.
+ * History entries, newest first unless the filter says otherwise. `viewerId`
+ * is the person reading, so each completion's high fives can say whether that
+ * person already gave one.
  */
-export function listHistory(db: Db, limit = 100, viewerId: number | null = null): HistoryEntry[] {
+export function listHistory(
+  db: Db,
+  limit = 100,
+  viewerId: number | null = null,
+  filter: HistoryFilter = {},
+): HistoryEntry[] {
+  const where: string[] = [];
+  const params: Array<string | number> = [];
+  if (filter.actorId !== undefined) {
+    where.push("h.actor_id = ?");
+    params.push(filter.actorId);
+  }
+  if (filter.via !== undefined) {
+    where.push("h.via = ?");
+    params.push(filter.via);
+  }
+  if (filter.entities !== undefined) {
+    where.push(`h.entity IN (${filter.entities.map(() => "?").join(", ") || "NULL"})`);
+    params.push(...filter.entities);
+  }
+  if (filter.since !== undefined) {
+    where.push("h.at >= ?");
+    params.push(filter.since.toISOString());
+  }
+  const search = filter.search?.trim();
+  if (search) {
+    where.push("h.summary LIKE ? ESCAPE '\\'");
+    params.push(`%${likeEscape(search)}%`);
+  }
+  const order = filter.order === "oldest" ? "ASC" : "DESC";
+
   // A completion's entry holds its completion id. The join finds the
   // completion only while it stands: undo deletes the row.
+  //
+  // Only the newest change to a thing can be undone. Undoing an older one
+  // would throw away everything that happened to it since. The check runs
+  // over the whole table, not the filtered rows, so a filter never makes an
+  // older change look like the newest.
   const rows = db
     .prepare(
       `SELECT h.*, k.id AS hf_completion_id, k.user_id AS hf_doer_id,
               (SELECT COUNT(*) FROM high_fives f WHERE f.completion_id = k.id) AS hf_count,
               EXISTS (SELECT 1 FROM high_fives f
-                      WHERE f.completion_id = k.id AND f.from_user_id = ?) AS hf_mine
+                      WHERE f.completion_id = k.id AND f.from_user_id = ?) AS hf_mine,
+              NOT EXISTS (SELECT 1 FROM history n
+                          WHERE n.entity = h.entity AND n.entity_id IS h.entity_id
+                            AND n.id > h.id) AS is_newest
        FROM history h
        LEFT JOIN completions k
          ON h.entity = 'chore' AND h.action = 'complete' AND h.after IS NOT NULL
         AND k.id = json_extract(h.after, '$.completionId')
-       ORDER BY h.id DESC LIMIT ?`,
+       ${where.length > 0 ? `WHERE ${where.join(" AND ")}` : ""}
+       ORDER BY h.id ${order} LIMIT ?`,
     )
-    .all(viewerId, limit) as Row[];
-  // Only the newest change to a thing can be undone. Undoing an older one
-  // would throw away everything that happened to it since.
-  const seen = new Set<string>();
+    .all(viewerId, ...params, limit) as Row[];
   return rows.map((row) => {
-    const key = `${row.entity}:${row.entity_id}`;
-    const newest = !seen.has(key);
-    seen.add(key);
+    const newest = row.is_newest === 1;
     const undone = row.undone_by !== null && row.undone_by !== undefined;
     return {
       id: row.id as number,
