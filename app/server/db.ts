@@ -300,6 +300,11 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   `
   CREATE INDEX history_entity ON history(entity, entity_id, id);
   `,
+  // The questionnaire on the Notes page. Set when a person answers or skips
+  // it, so it shows to each person once. The answers live in a note.
+  `
+  ALTER TABLE users ADD COLUMN questionnaire_done_at TEXT;
+  `,
 ];
 
 export function openDb(path: string): Db {

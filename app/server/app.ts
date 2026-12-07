@@ -6,6 +6,7 @@ import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
 import { TYPED_MAX } from "../shared/estimate.ts";
 import { HISTORY_GROUPS, HISTORY_MAX, WHEN_DAYS } from "../shared/history.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
+import { ANSWER_MAX } from "../shared/questionnaire.ts";
 import { MAX_STEP_LENGTH, MAX_STEPS, STEP_DETAILS } from "../shared/steps.ts";
 import {
   type ChoreDone,
@@ -43,6 +44,12 @@ import {
   updatePerk,
 } from "./perks.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
+import {
+  answerQuestionnaire,
+  QuestionnaireError,
+  questionnaireDone,
+  skipQuestionnaire,
+} from "./questionnaire.ts";
 import * as repo from "./repo.ts";
 import { jobStatuses } from "./scheduler.ts";
 import { sessionStarted } from "./sessions.ts";
@@ -79,6 +86,9 @@ const noteCreate = z.object({
   body: z.string().max(20_000),
   aboutUserId: nullableId,
   sensitive: z.boolean(),
+});
+const questionnaireAnswers = z.object({
+  answers: z.record(z.string().max(40), z.string().max(ANSWER_MAX)),
 });
 const perkCreate = z.object({ title: text, price: z.number().int().min(1).max(10_000) });
 const perkSpan = z.enum(PERK_SPANS);
@@ -190,6 +200,7 @@ export function createApp(
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
     if (error instanceof PerkError) return c.json({ error: error.message }, 409);
+    if (error instanceof QuestionnaireError) return c.json({ error: error.message }, 409);
     if (error instanceof z.ZodError || error instanceof TypeError) {
       return c.json(
         { error: "That request didn't make sense to Cody.", detail: error.message },
@@ -420,6 +431,17 @@ export function createApp(
   });
   app.delete("/notes/:id", (c) => {
     archiveNote(db, c.var.actor, id.parse(c.req.param("id")));
+    return c.body(null, 204);
+  });
+
+  // The questionnaire on the Notes page, for the person asking.
+  app.get("/questionnaire", (c) => c.json({ done: questionnaireDone(db, c.var.user.id) }));
+  app.post("/questionnaire", async (c) => {
+    const { answers } = questionnaireAnswers.parse(await c.req.json());
+    return c.json(answerQuestionnaire(db, c.var.actor, c.var.user, answers), 201);
+  });
+  app.post("/questionnaire/skip", (c) => {
+    skipQuestionnaire(db, c.var.actor, c.var.user);
     return c.body(null, 204);
   });
 
