@@ -3,10 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  type Random,
   daysOverdue,
   diceButton,
   diceWeight,
+  type Random,
   rollDice,
   rollsAfter,
 } from "../shared/choreDice.ts";
