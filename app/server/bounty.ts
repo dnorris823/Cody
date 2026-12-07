@@ -8,7 +8,7 @@
 // counts them, so a chore is "on time" on the day it falls due.
 
 import type { Cadence } from "../shared/types.ts";
-import { addDays, daysBetween, localDate } from "./dates.ts";
+import { addDays, daysBetween, localDate, weekStart } from "./dates.ts";
 
 export const BOUNTY_ON_TIME = 1;
 export const BOUNTY_MAX = 10;
@@ -48,19 +48,13 @@ export function daysOverdue(chore: Bountiable, now: Date, timezone: string): num
   return Math.max(0, daysBetween(dueOn, localDate(now, timezone)));
 }
 
-/** The Monday on or before `ymd`. Noon UTC keeps daylight saving out of it. */
-function mondayOf(ymd: string): string {
-  const weekday = new Date(`${ymd}T12:00:00Z`).getUTCDay();
-  return addDays(ymd, -((weekday + 6) % 7));
-}
-
 /** Whether the chore already paid points in the window that holds `now`. */
 function paidThisWindow(chore: Bountiable, now: Date, timezone: string): boolean {
   if (chore.paidAt === null) return false;
   if (chore.cadence === "once") return true;
   const paid = localDate(new Date(chore.paidAt), timezone);
   const today = localDate(now, timezone);
-  return chore.cadence === "daily" ? paid === today : mondayOf(paid) === mondayOf(today);
+  return chore.cadence === "daily" ? paid === today : weekStart(paid) === weekStart(today);
 }
 
 /**

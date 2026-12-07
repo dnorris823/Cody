@@ -33,9 +33,98 @@ export function isDue(
   return cadence === "daily" ? days >= 1 : days >= 7;
 }
 
+/** What `freshness` needs to know about a chore. */
+export interface Repeatable {
+  cadence: Cadence;
+  lastDoneAt: string | null;
+  createdAt: string;
+}
+
+/** Days between doing a chore and it falling due again. Null for a chore that does not repeat. */
+export function intervalDays(chore: Repeatable): number | null {
+  switch (chore.cadence) {
+    case "daily":
+      return 1;
+    case "weekly":
+      return 7;
+    case "once":
+      return null;
+  }
+}
+
+/**
+ * How many intervals have passed since a chore was last done. 1 means it is
+ * due today. Null for a chore that does not repeat.
+ *
+ * A chore never done has been due since it was added, so it counts from one
+ * interval before that.
+ */
+export function intervalsSinceDone(chore: Repeatable, now: Date, timezone: string): number | null {
+  const interval = intervalDays(chore);
+  if (interval === null) return null;
+  const today = localDate(now, timezone);
+  if (chore.lastDoneAt === null) {
+    return 1 + daysBetween(localDate(new Date(chore.createdAt), timezone), today) / interval;
+  }
+  return daysBetween(localDate(new Date(chore.lastDoneAt), timezone), today) / interval;
+}
+
+/**
+ * How fresh a repeating chore is, from 1 on the day it is done to 0 when it
+ * is one full interval overdue. A chore on its due day is at 0.5. Null for a
+ * chore that does not repeat.
+ *
+ * Days are counted in the family's timezone, like `isDue`.
+ */
+export function freshness(chore: Repeatable, now: Date, timezone: string): number | null {
+  const elapsed = intervalsSinceDone(chore, now, timezone);
+  if (elapsed === null) return null;
+  return Math.min(1, Math.max(0, 1 - elapsed / 2));
+}
+
 /** The calendar date `days` after `ymd`. Noon UTC keeps daylight saving out of it. */
 export function addDays(ymd: string, days: number): string {
   return new Date(Date.parse(`${ymd}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** The Monday that starts the week of `ymd`. Weeks run Monday to Sunday. */
+export function weekStart(ymd: string): string {
+  const weekday = new Date(`${ymd}T12:00:00Z`).getUTCDay(); // 0 is Sunday
+  return addDays(ymd, -((weekday + 6) % 7));
+}
+
+/** How far `timezone`'s clock is ahead of UTC at `when`, in milliseconds. */
+function offsetMs(when: Date, timezone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+  }).formatToParts(when);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((p) => p.type === type)?.value);
+  const wall = Date.UTC(
+    part("year"),
+    part("month") - 1,
+    part("day"),
+    part("hour"),
+    part("minute"),
+    part("second"),
+  );
+  return wall - Math.floor(when.getTime() / 1000) * 1000;
+}
+
+/** The instant midnight starts on `ymd` in `timezone`. */
+export function localMidnight(ymd: string, timezone: string): Date {
+  const utcMidnight = Date.parse(`${ymd}T00:00:00Z`);
+  // Guess with the offset at UTC midnight, then correct it once. The second
+  // pass matters when a daylight saving change falls between the two.
+  const guess = utcMidnight - offsetMs(new Date(utcMidnight), timezone);
+  return new Date(utcMidnight - offsetMs(new Date(guess), timezone));
 }
 
 /** What `projectDue` needs to know about a chore. */

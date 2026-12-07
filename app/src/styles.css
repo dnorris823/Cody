@@ -347,6 +347,20 @@ main {
 .chore.done .chore-title {
   color: var(--muted);
 }
+.chore-step {
+  color: var(--muted);
+  font-size: 14px;
+}
+.step-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0;
+}
+.step-input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
 .chore-meta {
   display: flex;
   flex-wrap: wrap;
@@ -448,6 +462,60 @@ main {
   .bar span {
     transition: none;
   }
+}
+
+/* Area health. The fill fades from --good toward --muted as the area goes
+   stale, so a neglected room reads as gray, never as red. */
+.health {
+  display: grid;
+  grid-template-columns: 1fr 4ch;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.health-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sunk);
+  overflow: hidden;
+}
+.health-fill {
+  display: block;
+  height: 100%;
+  width: calc(var(--health) * 100%);
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--good) calc(var(--health) * 100%), var(--muted));
+  transition: width 0.4s;
+}
+.health-value {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.health.compact {
+  gap: 8px;
+  margin: 0;
+}
+.health.compact .health-track {
+  height: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .health-fill {
+    transition: none;
+  }
+}
+.house-health {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px 18px;
+}
+.house-health li {
+  display: grid;
+  gap: 2px;
 }
 
 .feed {
@@ -715,6 +783,20 @@ button:disabled {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
+}
+.energy-picker {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.chores-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 .tag.minimum {
   background: var(--accent-soft);
@@ -1374,4 +1456,52 @@ textarea {
     border-left: 1px solid var(--line);
     box-shadow: -8px 0 24px rgb(0 0 0 / 0.15);
   }
+}
+
+/* The first chore after a few quiet days. Says what was done, never the gap. */
+.welcome-back-region {
+  position: fixed;
+  left: var(--gutter);
+  right: calc(var(--gutter) + 56px + 12px);
+  bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom, 0px));
+  z-index: 11;
+  pointer-events: none;
+}
+.welcome-back {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 420px;
+  padding: 10px 12px 10px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--good) 40%, var(--line));
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  color: var(--good);
+  font-weight: 600;
+  pointer-events: auto;
+}
+@media (min-width: 900px) {
+  .welcome-back-region {
+    left: calc(232px + 40px);
+  }
+}
+
+/* Chores done on the Me page. */
+.totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.totals dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.totals dd {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }

@@ -1,4 +1,4 @@
-import type { Area, Chore, Points } from "../../shared/types.ts";
+import type { Area, Chore, DoneTotals, Points } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
@@ -8,12 +8,13 @@ import { useLoad } from "../lib/useLoad.ts";
 export function MePage() {
   const { me } = useSession();
   const { data, error } = useLoad(async () => {
-    const [areas, chores, points] = await Promise.all([
+    const [areas, chores, points, totals] = await Promise.all([
       api<Area[]>("/areas"),
       api<Chore[]>("/chores"),
       api<Points>("/points"),
+      api<DoneTotals>("/me/done"),
     ]);
-    return { areas, chores, points };
+    return { areas, chores, points, totals };
   });
   const myAreas = data?.areas.filter((a) => a.ownerId === me.id) ?? [];
   const myChores = data?.chores.filter((c) => c.effectiveAssigneeId === me.id) ?? [];
@@ -57,6 +58,19 @@ export function MePage() {
               </li>
             ))}
           </ul>
+        </Card>
+        <Card title="Chores done">
+          {/* Totals that only go up. Never a streak or a missed count (see DECISIONS.md). */}
+          <dl className="totals">
+            <div>
+              <dt>This month</dt>
+              <dd>{data?.totals.thisMonth ?? "–"}</dd>
+            </div>
+            <div>
+              <dt>All time</dt>
+              <dd>{data?.totals.allTime ?? "–"}</dd>
+            </div>
+          </dl>
         </Card>
         <Card title="All my chores">
           {data && myChores.length === 0 && <Empty>No chores yet.</Empty>}
