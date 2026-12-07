@@ -192,6 +192,12 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX push_later_send_at ON push_later(send_at);
   `,
+  // A typed estimate on each chore (issue 86), in whole minutes. Null means no
+  // guess. The learned estimate comes from chore_sessions on read, not from here.
+  `
+  ALTER TABLE chores ADD COLUMN estimate_minutes INTEGER
+    CHECK (estimate_minutes IS NULL OR estimate_minutes > 0);
+  `,
 ];
 
 export function openDb(path: string): Db {

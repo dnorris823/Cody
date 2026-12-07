@@ -56,7 +56,23 @@ export interface Chore {
    * one-time chore. 0 once it has paid in this window.
    */
   bounty: number;
+  /**
+   * How long it usually takes, in whole minutes. 0 means under a minute. Null
+   * when nobody typed a guess and it has fewer than 3 finished sessions.
+   * Compare it directly, such as `estimateMinutes <= 2` for a two-minute list.
+   */
+  estimateMinutes: number | null;
+  /** Where `estimateMinutes` came from. Learned replaces typed after 3 sessions. */
+  estimateSource: EstimateSource | null;
+  /** The guess a person typed, kept even once a learned estimate replaces it. */
+  typedEstimateMinutes: number | null;
 }
+
+/**
+ * `typed`: a person's guess. `learned`: the median of the last 5 sessions that
+ * ended with done.
+ */
+export type EstimateSource = "typed" | "learned";
 
 /** What the done endpoint returns: the chore, and whether to welcome the person back. */
 export interface ChoreDone extends Chore {

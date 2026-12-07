@@ -5,6 +5,7 @@
 // The history log is what makes undo, the history page and a year-end review
 // possible, so a write that skips it is a bug.
 
+import { LEARN_FROM, learnedMinutes, minutesLabel } from "../shared/estimate.ts";
 import { guardWrite } from "../shared/neverStore.ts";
 import {
   isSettingKey,
@@ -234,11 +235,43 @@ const CHORE_SELECT = `
   FROM chores c LEFT JOIN areas a ON a.id = c.area_id
 `;
 
-function toChore(row: Row, at: Date, timezone: string): Chore {
+/**
+ * Each chore's learned estimate in whole minutes, keyed by chore id. Reads the
+ * newest `LEARN_FROM` sessions that ended with done, in one query for every
+ * chore. Stopped and expired sessions never count. A chore with too few done
+ * sessions is left out.
+ */
+function learnedEstimates(db: Db, choreId?: number): Map<number, number> {
+  const one = choreId === undefined ? "" : "AND chore_id = ?";
+  const rows = db
+    .prepare(
+      `SELECT chore_id, started_at, ended_at FROM (
+         SELECT chore_id, started_at, ended_at,
+                ROW_NUMBER() OVER (PARTITION BY chore_id ORDER BY ended_at DESC, id DESC) AS n
+         FROM chore_sessions WHERE outcome = 'done' ${one}
+       ) WHERE n <= ? ORDER BY chore_id, n`,
+    )
+    .all(...(choreId === undefined ? [] : [choreId]), LEARN_FROM) as Row[];
+  const lengths = new Map<number, number[]>();
+  for (const row of rows) {
+    const id = row.chore_id as number;
+    const ms = Date.parse(row.ended_at as string) - Date.parse(row.started_at as string);
+    lengths.set(id, [...(lengths.get(id) ?? []), ms]);
+  }
+  const estimates = new Map<number, number>();
+  for (const [id, newestFirst] of lengths) {
+    const minutes = learnedMinutes(newestFirst);
+    if (minutes !== null) estimates.set(id, minutes);
+  }
+  return estimates;
+}
+
+function toChore(row: Row, at: Date, timezone: string, learned: number | null): Chore {
   const assigneeId = (row.assignee_id as number | null) ?? null;
   const cadence = row.cadence as Cadence;
   const lastDoneAt = (row.last_done_at as string | null) ?? null;
   const createdAt = row.created_at as string;
+  const typed = (row.estimate_minutes as number | null) ?? null;
   return {
     id: row.id as number,
     title: row.title as string,
@@ -258,12 +291,17 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
       at,
       timezone,
     ),
+    // The learned number replaces a typed guess once there is enough data.
+    estimateMinutes: learned ?? typed,
+    estimateSource: learned !== null ? "learned" : typed !== null ? "typed" : null,
+    typedEstimateMinutes: typed,
   };
 }
 
 export function listChores(db: Db, timezone: string, at = new Date()): Chore[] {
+  const learned = learnedEstimates(db);
   return (db.prepare(`${CHORE_SELECT} WHERE c.archived = 0 ORDER BY c.title`).all() as Row[]).map(
-    (row) => toChore(row, at, timezone),
+    (row) => toChore(row, at, timezone, learned.get(row.id as number) ?? null),
   );
 }
 
@@ -293,7 +331,7 @@ function getChore(db: Db, id: number, timezone: string): Chore {
     | Row
     | undefined;
   if (!row) throw new NotFoundError(`No chore ${id}`);
-  return toChore(row, new Date(), timezone);
+  return toChore(row, new Date(), timezone, learnedEstimates(db, id).get(id) ?? null);
 }
 
 export interface ChoreInput {
@@ -305,6 +343,8 @@ export interface ChoreInput {
   energy?: Energy;
   /** Up to 100 characters. Blank or null clears it. */
   firstStep?: string | null;
+  /** A person's guess in whole minutes. Null clears it. */
+  typedEstimateMinutes?: number | null;
 }
 
 /** A blank first step means none. */
@@ -319,7 +359,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, minimum, energy, first_step, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, minimum, energy, first_step, estimate_minutes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           input.title,
@@ -329,6 +369,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           input.minimum ? 1 : 0,
           input.energy ?? "medium",
           cleanStep(input.firstStep),
+          input.typedEstimateMinutes ?? null,
           now(),
         ),
     );
@@ -367,9 +408,13 @@ export function updateChore(
       minimum: input.minimum ?? before.minimum,
       energy: input.energy ?? before.energy,
       firstStep: input.firstStep === undefined ? before.firstStep : cleanStep(input.firstStep),
+      typedEstimateMinutes:
+        input.typedEstimateMinutes === undefined
+          ? before.typedEstimateMinutes
+          : input.typedEstimateMinutes,
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, minimum = ?, energy = ?, first_step = ? WHERE id = ?",
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, minimum = ?, energy = ?, first_step = ?, estimate_minutes = ? WHERE id = ?",
     ).run(
       next.title,
       next.areaId,
@@ -378,6 +423,7 @@ export function updateChore(
       next.minimum ? 1 : 0,
       next.energy,
       next.firstStep,
+      next.typedEstimateMinutes,
       id,
     );
     const after = getChore(db, id, timezone);
@@ -394,6 +440,11 @@ export function updateChore(
       summary = after.firstStep
         ? `"${after.title}" starts with: ${after.firstStep}`
         : `"${after.title}" has no first step now`;
+    } else if (before.typedEstimateMinutes !== after.typedEstimateMinutes) {
+      summary =
+        after.typedEstimateMinutes === null
+          ? `"${after.title}" has no typed estimate now`
+          : `"${after.title}" takes about ${minutesLabel(after.typedEstimateMinutes)}`;
     }
     recordChange(
       db,

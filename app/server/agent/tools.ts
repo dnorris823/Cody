@@ -69,7 +69,10 @@ export function codyTools(ctx: ToolContext) {
   return [
     tool(
       "list_chores",
-      "Every active chore, with its area, who does it, how often, its energy (low, medium or high), and whether it is due now. On a tired evening, suggest due chores with low energy.",
+      "Every active chore, with its area, who does it, how often, its energy (low, medium or high), and whether it is due now. " +
+        "estimateMinutes is how long it usually takes, in whole minutes, where 0 means under a minute. " +
+        "estimateSource says whether that comes from timed sessions (learned) or a person's guess (typed). Both are null with neither. " +
+        "On a tired evening, suggest due chores with low energy.",
       {},
       async () => {
         named("list_chores");
@@ -85,6 +88,8 @@ export function codyTools(ctx: ToolContext) {
             minimum: c.minimum,
             energy: c.energy,
             firstStep: c.firstStep,
+            estimateMinutes: c.estimateMinutes,
+            estimateSource: c.estimateSource,
             due: c.due,
             lastDoneAt: c.lastDoneAt,
           })),
