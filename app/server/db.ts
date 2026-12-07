@@ -192,6 +192,19 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX push_later_send_at ON push_later(send_at);
   `,
+  // Family perks (issue 102). A retired perk keeps its row, so old purchases
+  // still name it. A purchase is a negative `points` row with reason 'perk',
+  // no completion, and the perk it bought.
+  `
+  CREATE TABLE perks (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    price INTEGER NOT NULL CHECK (price > 0),
+    archived INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+  ALTER TABLE points ADD COLUMN perk_id INTEGER REFERENCES perks(id);
+  `,
 ];
 
 export function openDb(path: string): Db {

@@ -159,6 +159,27 @@ export interface PointEntry {
   reason: string;
   /** The chore that earned it. Null for rows that are not a completion. */
   choreTitle: string | null;
+  /** The perk it bought. Null for rows that are not a purchase. */
+  perkTitle: string | null;
+  createdAt: string;
+}
+
+/** Something the family agreed points can buy (issue 102). */
+export interface Perk {
+  id: number;
+  title: string;
+  price: number;
+}
+
+/** One person buying one perk. `id` is the negative points row. */
+export interface Purchase {
+  id: number;
+  userId: number;
+  perkId: number;
+  perkTitle: string;
+  price: number;
+  /** The buyer's balance after paying. */
+  balance: number;
   createdAt: string;
 }
 
