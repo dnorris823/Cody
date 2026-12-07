@@ -94,8 +94,8 @@ export function LookCard({ settings, save }: { settings: ResolvedSetting[]; save
               type="button"
               className="secondary"
               onClick={() => {
-                save("theme", "mine", null);
-                save("appearance", "mine", null);
+                if (theme.mine !== null) save("theme", "mine", null);
+                if (appearance.mine !== null) save("appearance", "mine", null);
               }}
             >
               Use the family default
@@ -106,8 +106,10 @@ export function LookCard({ settings, save }: { settings: ResolvedSetting[]; save
               type="button"
               className="secondary"
               onClick={() => {
-                save("theme", "family", mine.theme);
-                save("appearance", "family", mine.appearance);
+                if (mine.theme !== family.theme) save("theme", "family", mine.theme);
+                if (mine.appearance !== family.appearance) {
+                  save("appearance", "family", mine.appearance);
+                }
               }}
             >
               Make mine the family default

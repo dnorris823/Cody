@@ -296,6 +296,13 @@ which taps cost money, so a paid action on a plain button is a bug.
 - Show `CodyLegend` once where people first meet the spark.
 - A settings toggle that turns on a background run also gets the spark.
 
+## Add a theme
+
+Read `DESIGN.md` first. A theme is one CSS file in `src/themes/`, one entry in
+`src/themes/registry.ts`, and any fonts it needs from Fontsource. Components
+use tokens only, and `npm test` checks every theme's contrast in light and
+dark.
+
 ## Add a setting
 
 Add one entry to `SETTINGS` in `shared/settings.ts`. The settings page, the

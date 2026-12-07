@@ -1,0 +1,354 @@
+# Cody's design
+
+Read this before any UI work. It holds the token contract, how to add a theme,
+the ban list and the six theme briefs. The issue
+[Six themes, each with light and dark](https://github.com/dnorris823/Cody/issues/150)
+explains why.
+
+## Rules for components
+
+- Use tokens only. A colour, size, radius, shadow or duration comes from a
+  `var(--token)` in the tables below.
+- Never write a hex value or a colour function such as `rgb()` outside
+  `src/themes/`. `tests/rawColours.test.ts` fails if you do.
+- A component never changes per theme. A theme changes token values, adds CSS
+  that targets existing classes, and plugs in the special touches below.
+- Themes do not move things around. Layout belongs to the components.
+- A person's own colour, and a Google calendar's colour, are data. They come
+  from the database and stay as they are.
+
+## How a theme reaches the page
+
+The settings `theme` and `appearance` live in `shared/settings.ts`, with a
+family default and a per-person override like every other setting. The theme
+ids are in `shared/themes.ts`.
+
+`src/themes/look.ts` puts three attributes on `<html>`:
+
+| Attribute         | Values                                                     | Meaning                                                                                             |
+| ----------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `data-theme`      | `warm-paper`, `nordic`, `garden`, `ink`, `sunny`, `pastel` | The theme on screen. An unbuilt theme shows the default.                                            |
+| `data-appearance` | `auto`, `light`, `dark`                                    | The person's setting.                                                                               |
+| `data-mode`       | `light`, `dark`                                            | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
+
+Theme CSS keys on `data-mode`, so each theme writes its dark values once. The
+theme picker draws previews by putting `data-theme` and `data-mode` on a small
+element, so theme rules must never be tied to `:root` or `html`.
+
+`look.ts` also keeps a copy in `localStorage` under `cody.look`. The inline
+script in `index.html` reads it before the first paint, so the page never
+flashes the wrong theme. The server's settings stay the source of truth.
+`LookProvider` loads them and applies any change.
+
+The two `<meta name="theme-color">` tags take their colours from the registry.
+`public/manifest.webmanifest` carries the default theme's colours, and a test
+checks they match.
+
+## The token contract
+
+### Set by every theme
+
+Each theme file sets all of these in its light block. The dark block overrides
+whichever change in dark. Colour tokens must be hex, or `var()` of another
+colour token, so the contrast test can read them.
+
+| Token                              | Use                                                          |
+| ---------------------------------- | ------------------------------------------------------------ |
+| `--canvas`                         | The page behind everything                                   |
+| `--surface`                        | Cards, sheets, the bars                                      |
+| `--surface-sunk`                   | Tracks, tags, hover, the inactive tab                        |
+| `--text`                           | Body text                                                    |
+| `--text-muted`                     | Secondary text, labels, meta                                 |
+| `--line`                           | Borders and rules                                            |
+| `--accent`                         | Links, the active nav item, focus rings, the primary button  |
+| `--on-accent`                      | Text on `--accent`                                           |
+| `--accent-soft`                    | Highlighted backgrounds, accent tags, the user's chat bubble |
+| `--cody`                           | Every button that runs Cody and costs money                  |
+| `--on-cody`                        | Text on `--cody`                                             |
+| `--cody-soft`                      | The small Cody button's background                           |
+| `--good`                           | Done, points, fresh                                          |
+| `--on-good`                        | The tick on a done check                                     |
+| `--bad`                            | Errors, overlaps, the offline banner                         |
+| `--on-bad`                         | Text on `--bad`                                              |
+| `--on-person`                      | Initials on a person's own colour                            |
+| `--calendar-chores`                | The Chores calendar's colour                                 |
+| `--celebrate-1` to `--celebrate-5` | The default celebration's confetti                           |
+| `--shadow-pressed`                 | The chosen segment in a segmented control                    |
+| `--shadow-float`                   | The done notice and the surprise line                        |
+| `--shadow-fab`                     | The chat button                                              |
+| `--shadow-sheet`                   | A bottom sheet on a phone                                    |
+| `--shadow-dialog`                  | A dialog on a desktop                                        |
+| `--shadow-panel`                   | The chat panel on a desktop                                  |
+| `--scrim`                          | Behind a sheet or dialog                                     |
+
+The Cody spark icon stays the same in every theme. Only its tint changes.
+
+### Defaults in `src/styles.css`
+
+A theme overrides only the ones it changes. Every type size follows
+`--type-base`, so a bigger base grows the whole scale.
+
+| Group          | Tokens                                                                                                                                                                                                                                                                                        |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fonts          | `--font-body`, `--font-display` (h1 and h2), `--font-mono` (the Notes editor only)                                                                                                                                                                                                            |
+| Type scale     | `--type-base` (16px), `--type-2xs` (11), `--type-xs` (12), `--type-sm` (13), `--type-md` (14), `--type-compact` (15), `--type-h2` (17), `--type-lg` (18), `--type-brand` (19), `--type-xl` (20), `--type-stat` (32), `--type-h1`, `--type-hero`, `--type-timer`, `--type-input`               |
+| Leading        | `--leading-body` (1.5), `--leading-tight` (1.15)                                                                                                                                                                                                                                              |
+| Radius by size | `--radius-xs` (4px, chat bubble tails), `--radius-sm` (8, small buttons), `--radius-md` (10, inputs and buttons), `--radius-lg` (12, toasts and big buttons), `--radius-xl` (14, cards and sheets), `--radius-2xl` (16, chat bubbles), `--radius-pill`, `--radius-round` (checks and avatars) |
+| Density        | `--density` (1). It scales `--space-page`, `--space-stack`, `--space-card-y`, `--space-card-x` and `--space-row`.                                                                                                                                                                             |
+| Motion         | `--duration-short` (220ms), `--duration-medium` (400ms), `--ease-standard`, `--ease-out`, `--ease-in`, `--ease-settle`                                                                                                                                                                        |
+
+`--type-input` never drops below 16px, because iOS zooms the page when a
+smaller text box takes focus. `--gutter` and `--bar-h` are layout, and themes
+leave them alone.
+
+When the device asks for less motion, `styles.css` sets both durations to 0ms
+for every theme. A state change still shows, at once.
+
+## Add a theme
+
+A theme pull request touches only its own lines. Six of them can merge in any
+order without a conflict, apart from `package.json` (see Fonts).
+
+1. Write the design plan from the method below. Check it against the ban list.
+2. Create `src/themes/<id>.css`:
+
+   ```css
+   @import "@fontsource/<family>/400.css";
+
+   [data-theme="<id>"] {
+     /* every token in "Set by every theme", light values */
+     /* any default from styles.css the theme changes */
+   }
+
+   [data-theme="<id>"][data-mode="dark"] {
+     /* only what changes in dark */
+   }
+
+   /* Extra rules, always scoped to the theme: */
+   [data-theme="<id>"] .chore.just-done .chore-title { /* ... */ }
+   ```
+
+   `src/main.tsx` loads every file in `src/themes/` by glob, so nothing else
+   imports it.
+3. In `src/themes/registry.ts`, replace the theme's `null` with its entry. Keep
+   the blank line and comment around it. They keep the six pull requests from
+   touching the same lines.
+
+   ```ts
+   nordic: {
+     themeColor: { light: "#…", dark: "#…" },
+     touches: { Celebration: NordicCelebration },
+   },
+   ```
+
+   A non-null entry is what shows the theme in the picker.
+4. Run `npm test`. `tests/themes.test.ts` finds the new theme on its own and
+   checks it in light and dark.
+5. Screenshot Summary, Chores, a chore sheet, Perks and Settings at 390x844,
+   light and dark. Compare against the plan and references, fix, and stop
+   after three rounds.
+
+The Warm paper pull request also updates `public/manifest.webmanifest`, and
+empties `KNOWN_FAILURES` in `tests/themes.test.ts`.
+
+## Fonts
+
+Fonts ship with the app from [Fontsource](https://fontsource.org) packages.
+Never link Google Fonts. A request to Google tells it who opened Cody and when,
+and Cody must work offline.
+
+1. `npm install @fontsource/<family>`, or `@fontsource-variable/<family>` for a
+   variable font.
+2. `@import` only the weights the theme uses, at the top of the theme's CSS
+   file: `@import "@fontsource/literata/400.css";`.
+3. Set `--font-body`, and `--font-display` if headings differ, with a system
+   fallback: `--font-body: "Literata", Georgia, serif;`.
+
+Vite copies the font files into the build. A browser downloads a font only
+when text on screen uses it, so an inactive theme costs nothing. The picker's
+previews do download each theme's display font when Settings opens.
+
+If `package.json` or `package-lock.json` conflicts after another theme merged,
+take main's copy of both and run your `npm install` again.
+
+## Special touches
+
+A theme's special touch is code only when CSS can't do it. Plug it in through
+`touches` in the registry entry. The types are in `src/themes/touches.ts`. Put
+the components in `src/themes/<id>.tsx`. Each touch is optional, and the
+default is today's behaviour.
+
+| Touch         | When                                                                                                                                                                                             | Default                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| `Celebration` | A chore's surprise is a celebration. Gets `mode` and `durationMs`.                                                                                                                               | Confetti in `--celebrate-1` to `--celebrate-5` |
+| `DoneMark`    | Mounted in the chore row, and on the chore's page, for 1.6 seconds after it's marked done. Gets `mode`, `reducedMotion` and `durationMs`.                                                        | Nothing. The check fills.                      |
+| `Ambient`     | Mounted once while the theme is active. Gets `mode` and `reducedMotion`. For a touch like Nordic's time-of-day tint. Set CSS variables on `document.documentElement` and remove them on unmount. | Nothing                                        |
+
+For the same 1.6 seconds the row carries the class `just-done`, so a done
+animation can be pure CSS. `.chore` is `position: relative`, so a mark can sit
+over the row.
+
+Less motion:
+
+- A `Celebration` never mounts when the device asks for less motion.
+- A `DoneMark` still mounts, because the person needs to see the chore is
+  done. When `reducedMotion` is true, show the end state with no movement.
+- Guard any CSS animation with `@media (prefers-reduced-motion: no-preference)`
+  or turn it off under `reduce`.
+
+## Contrast
+
+`tests/themes.test.ts` checks every built theme in light and dark:
+
+- Text reaches WCAG AA 4.5:1. That covers `--text` and `--text-muted` on every
+  surface, `--accent` as link text, `--on-accent` on the primary button, `--cody`
+  on `--cody-soft`, `--on-cody` on `--cody`, `--good` and `--bad` as text, and
+  `--on-bad` on the offline banner.
+- Icons reach 3:1. That covers the tick on a done check and the spark on a card.
+- The Cody tint sits at least 0.15 from the accent in OKLab, so a button that
+  costs money never passes for a plain one. A person can see a difference of
+  about 0.02.
+- Every colour token is set, and every token the components use exists.
+
+The colours Cody had before themes fail eight of these pairs. They are listed
+in `KNOWN_FAILURES` for Warm paper only, and the test fails if a listed pair
+starts to pass. No other theme may add to that list.
+
+## How to build each theme
+
+Adjectives do not work. A token file, a ban list, references and a screenshot
+loop do.
+
+1. Write a design plan before any code. Give four to six named hex values per
+   mode, the type pair and its roles, the radius and density, the motion and
+   the special touch.
+2. Check the plan against the ban list and the other five themes. If the plan
+   matches what Claude would produce with no brief, change it and say what
+   changed.
+3. Collect three to five reference images for the subject and describe what
+   makes each one work.
+4. Build the theme as token values only. Components do not change per theme,
+   except to hook in a special touch.
+5. Screenshot the Summary, Chores, a chore sheet, Perks and Settings at
+   390x844, in light and dark. Compare against the plan and the references.
+   List the differences and fix them. Stop after three rounds.
+6. A person in the family approves the screenshots before merge.
+
+## The ban list
+
+These are the signs of a generated page. Check every theme against them.
+
+- Cream `#F4F1EA`-ish background with a terracotta or clay accent near
+  `#D97757`.
+- Near-black `#0B0B0B` or `#111` with a single acid-green or vermilion accent.
+- Broadsheet layout everywhere: hairline rules, zero radius, dense columns.
+- One radius and one soft grey shadow `rgba(0,0,0,.1)` on every card.
+- Purple, indigo or blue-to-purple gradients. Gradient text. Gradient buttons.
+- Tracked-out ALL CAPS labels above headings. Meta strings joined with middle
+  dots. A `→` on every button.
+- Monospace for small data labels.
+- Inter, Roboto, Arial, Open Sans, Lato or `system-ui` as the only face. Space
+  Grotesk too, because Anthropic names it as the font Claude falls back to once
+  Inter is banned.
+- Fade-and-slide-up on every element. Hover lift on every card. Bounce easing
+  used as decoration.
+- Emoji as icons. Sparkle icons, except the Cody spark.
+
+A theme may use one item on the list if its brief asks for it by name. Ink's
+brief, for example, asks for print rules.
+
+Today's look, which Warm paper holds until its pull request lands, breaks the
+first and fourth items and uses `system-ui` as its only face.
+
+## The six themes
+
+Each brief names a real thing to copy, so the design comes from the subject
+and not from defaults. Font names are candidates. The design pass picks the
+final pair from fonts with an open licence that Fontsource packages. Build
+order: Warm paper, Ink, Garden, Nordic, Sunny, Pastel.
+
+Every theme has its own Cody tint, which must never match or sit close to the
+theme's main accent.
+
+### Warm paper (default)
+
+A kitchen notebook with a ballpoint pen. Today's look moves away from cream and
+terracotta.
+
+- Colour: off-white paper with a faint blue rule. The accent is ballpoint blue,
+  not terracotta. Dark is a lamp-lit desk: warm brown-black, paper-coloured
+  text.
+- Type: a text serif such as Newsreader or Literata. A handwriting face such as
+  Kalam for small notes only.
+- Shape: soft radius, thin ruled lines between list rows.
+- Motion: a finished chore gets a pen stroke drawn through its title.
+- Special touch: a light paper grain from an inline SVG noise filter.
+
+Today's Cody tint is indigo. Next to a ballpoint-blue accent it will fail the
+0.15 distance check, so Warm paper needs a new tint.
+
+### Nordic
+
+A fjord town in winter. Birch, slate and long light.
+
+- Colour: cool grey-white, slate blue, birch grey. Dark is polar night: deep
+  blue-grey, never black.
+- Type: a plain grotesque with Nordic roots, such as Schibsted Grotesk.
+- Shape: square-ish radius, generous white space, low density.
+- Motion: slow and quiet. Long ease-out, no overshoot.
+- Special touch: the header tint follows the time of day in the family's
+  timezone. Morning is pale, afternoon is clear, evening is blue.
+
+### Garden
+
+A vegetable bed and a clay pot. Sage, moss, clay and linen.
+
+- Colour: linen background, moss green accent, clay for warnings. Dark is a
+  night garden: deep green-black with warm lamp light.
+- Type: an organic pair such as Alegreya and Alegreya Sans.
+- Shape: round, uneven radius. Areas look like beds.
+- Motion: a finished chore grows a small sprout. Progress bars grow like stems.
+- Special touch: the celebration drops leaves in light mode and fireflies in
+  dark mode.
+
+### Ink
+
+A family bulletin from a letterpress. This theme uses the broadsheet look on
+purpose, so it must earn it with real print details.
+
+- Colour: newsprint and black ink, with one spot colour printed slightly off
+  register. Dark is the night edition: white ink on dark grey paper, not
+  `#111`.
+- Type: a newspaper pair such as Libre Franklin and Libre Caslon. No monospace
+  labels.
+- Shape: print rules between sections only. Zero radius.
+- Motion: a finished chore gets a rubber stamp, "Done", pressed at a slight
+  angle.
+- Special touch: the accent colour sits a pixel or two off its outline, like
+  misregistered ink.
+
+### Sunny
+
+A playground and a box of crayons. Built for the kids.
+
+- Colour: warm yellow, sky blue and grass green on white. Dark is a night
+  light: navy with warm yellow.
+- Type: a round, very legible face such as Baloo 2 or Lexend. Bigger base
+  size.
+- Shape: chunky radius, thick outlines, solid offset shadows like stickers.
+- Motion: squash and stretch on the done check. This is the one place bounce is
+  allowed.
+- Special touch: points and high fives show as stickers. The confetti stays.
+
+### Pastel
+
+A stationery shop. Sticky notes and washi tape.
+
+- Colour: peach, mint and butter yellow on cream. No lavender, because it lands
+  on the AI purple and next to the Cody tint. Dark is a desk at night: muted
+  pastels on charcoal.
+- Type: an informal face such as Shantell Sans, with a calm body face.
+- Shape: chores as sticky notes with a slight random tilt. Washi tape strips on
+  section headers.
+- Motion: a sticky note peels off when its chore is done.
+- Special touch: the celebration lets loose soap bubbles.
