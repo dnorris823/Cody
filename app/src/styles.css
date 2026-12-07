@@ -1915,9 +1915,37 @@ textarea {
   justify-content: space-between;
   gap: 8px;
 }
-/* The Chores and Areas tabs at the top of the Chores page. */
-.page-tabs {
-  margin-bottom: 14px;
+/* The Chores and Areas tabs, shaped like the labels on a file folder. The
+   chosen tab shares the list's colour and border, and joins the list with no
+   line between them. The other tab sits a little lower and darker, behind. The
+   tabs start in from the corner, so the list keeps its rounded corners. */
+.folder-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding-left: var(--radius);
+}
+.folder-tabs button {
+  position: relative;
+  min-height: 36px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--sunk);
+  color: var(--muted);
+  font-weight: 600;
+}
+.folder-tabs button:hover {
+  color: var(--ink);
+}
+.folder-tabs button[aria-selected="true"] {
+  z-index: 1;
+  min-height: 42px;
+  /* Overlaps the list's top border, so the tab and the list read as one piece. */
+  margin-bottom: -1px;
+  background: var(--surface);
+  color: var(--ink);
 }
 .area-row-name {
   display: flex;
