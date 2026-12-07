@@ -25,7 +25,7 @@ import type {
   User,
   Via,
 } from "../shared/types.ts";
-import { isDue, localDate, projectDue } from "./dates.ts";
+import { isDue, localDate, localMidnight, projectDue, weekStart } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 
 export interface Actor {
@@ -451,13 +451,15 @@ export function isUndoable(entity: string, action: string): boolean {
 // ---------------------------------------------------------------- summary
 
 export function summary(db: Db, me: User, timezone: string, at = new Date()): Summary {
-  const weekAgo = new Date(at.getTime() - 7 * 86_400_000).toISOString();
+  // The calendar week, Monday to Sunday. A rolling 7 days could drop with
+  // nothing missed, and Cody's totals only go up (see DECISIONS.md).
+  const monday = localMidnight(weekStart(localDate(at, timezone)), timezone).toISOString();
   const counts = db
     .prepare(
       `SELECT user_id, COUNT(*) AS count FROM completions
        WHERE done_at >= ? AND user_id IS NOT NULL GROUP BY user_id`,
     )
-    .all(weekAgo) as Row[];
+    .all(monday) as Row[];
   const mine = listChores(db, timezone, at).filter((c) => c.effectiveAssigneeId === me.id);
   const minimum = mine.filter((c) => c.minimum);
   return {

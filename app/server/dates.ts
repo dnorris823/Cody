@@ -38,6 +38,46 @@ export function addDays(ymd: string, days: number): string {
   return new Date(Date.parse(`${ymd}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** The Monday that starts the week of `ymd`. Weeks run Monday to Sunday. */
+export function weekStart(ymd: string): string {
+  const weekday = new Date(`${ymd}T12:00:00Z`).getUTCDay(); // 0 is Sunday
+  return addDays(ymd, -((weekday + 6) % 7));
+}
+
+/** How far `timezone`'s clock is ahead of UTC at `when`, in milliseconds. */
+function offsetMs(when: Date, timezone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+  }).formatToParts(when);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((p) => p.type === type)?.value);
+  const wall = Date.UTC(
+    part("year"),
+    part("month") - 1,
+    part("day"),
+    part("hour"),
+    part("minute"),
+    part("second"),
+  );
+  return wall - Math.floor(when.getTime() / 1000) * 1000;
+}
+
+/** The instant midnight starts on `ymd` in `timezone`. */
+export function localMidnight(ymd: string, timezone: string): Date {
+  const utcMidnight = Date.parse(`${ymd}T00:00:00Z`);
+  // Guess with the offset at UTC midnight, then correct it once. The second
+  // pass matters when a daylight saving change falls between the two.
+  const guess = utcMidnight - offsetMs(new Date(utcMidnight), timezone);
+  return new Date(utcMidnight - offsetMs(new Date(guess), timezone));
+}
+
 /** What `projectDue` needs to know about a chore. */
 export interface Projectable {
   cadence: Cadence;

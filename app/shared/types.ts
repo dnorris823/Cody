@@ -93,6 +93,7 @@ export interface Summary {
   dueForMe: Chore[];
   /** My minimum-evening chores, and how many are done for now. */
   minimum: { total: number; done: number };
+  /** Chores each person has done since Monday, in the family's timezone. */
   doneThisWeek: Array<{ userId: number; count: number }>;
   recent: HistoryEntry[];
 }
