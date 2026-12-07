@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useState } from "react";
+import { pointsWord } from "../lib/points.ts";
 import { SURPRISE_EVENT, type Surprise as SurpriseShown } from "../lib/surprises.ts";
 
 // Shows the surprise that surpriseOnDone picked: confetti, a short chime, or a
@@ -88,6 +89,9 @@ export function Surprise() {
       <div className="surprise-region" role="status">
         {(surprise?.kind === "joke" || surprise?.kind === "cheer") && (
           <div className="surprise" key={shown?.key}>
+            {surprise.points !== undefined && (
+              <strong className="points-earned">+{pointsWord(surprise.points)} </strong>
+            )}
             {surprise.line}
           </div>
         )}

@@ -8,7 +8,19 @@ export type SurpriseKind = "confetti" | "sound" | "joke" | "cheer";
 export type Surprise =
   | { kind: "confetti" }
   | { kind: "sound" }
-  | { kind: "joke" | "cheer"; line: string };
+  | {
+      kind: "joke" | "cheer";
+      line: string;
+      /** Points the chore paid, shown before the line so the two never stack. */
+      points?: number;
+    };
+
+/** A surprise that shows a line of text, in the same spot as the done notice. */
+export function speaks(
+  surprise: Surprise | null,
+): surprise is Extract<Surprise, { kind: "joke" | "cheer" }> {
+  return surprise?.kind === "joke" || surprise?.kind === "cheer";
+}
 
 export interface SurpriseOptions {
   /** The person asked their device for less motion, so no confetti. */
@@ -125,11 +137,14 @@ let lastKind: SurpriseKind | null = null;
  * Called once for every chore marked done, from markDone. A welcome back is
  * its own message, so it never gets a surprise as well.
  */
-export function surpriseOnDone(welcomeBack: boolean): void {
+export function surpriseOnDone(welcomeBack: boolean, points = 0): Surprise | null {
   const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  const surprise = welcomeBack
+  const picked = welcomeBack
     ? null
     : pickSurprise(Math.random, lastKind, { reducedMotion, sound: SURPRISE_SOUND });
-  if (surprise) lastKind = surprise.kind;
+  if (picked) lastKind = picked.kind;
+  // A line takes the done notice's place, so it carries the points.
+  const surprise = speaks(picked) && points > 0 ? { ...picked, points } : picked;
   window.dispatchEvent(new CustomEvent<Surprise | null>(SURPRISE_EVENT, { detail: surprise }));
+  return surprise;
 }
