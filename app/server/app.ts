@@ -1,9 +1,19 @@
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
+import { bestTimes, newBest } from "../shared/bestTime.ts";
 import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
+import { TYPED_MAX } from "../shared/estimate.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
-import { type ChoreDone, ENERGIES, type User } from "../shared/types.ts";
+import { MAX_STEP_LENGTH, MAX_STEPS, STEP_DETAILS } from "../shared/steps.ts";
+import {
+  type ChoreDone,
+  ENERGIES,
+  EVERY_DAYS_MAX,
+  EVERY_DAYS_MIN,
+  type User,
+} from "../shared/types.ts";
+import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
 import { answer, isBusy, type QueryFn } from "./agent/chat.ts";
 import { fileChores, proposeChores, TellCodyError } from "./agent/tellCody.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
@@ -27,7 +37,8 @@ type Env = { Variables: { user: User; actor: repo.Actor } };
 
 const id = z.coerce.number().int().positive();
 const nullableId = z.number().int().positive().nullable();
-const cadence = z.enum(["daily", "weekly", "once"]);
+const cadence = z.enum(["daily", "weekly", "every", "once"]);
+const everyDays = z.number().int().min(EVERY_DAYS_MIN).max(EVERY_DAYS_MAX).nullable();
 const energy = z.enum(ENERGIES);
 const text = z.string().trim().min(1).max(200);
 
@@ -38,9 +49,14 @@ const choreCreate = z.object({
   areaId: nullableId,
   assigneeId: nullableId,
   cadence,
+  // Required with cadence "every". repo.ts checks the pair, since a PATCH
+  // can change one without the other.
+  everyDays: everyDays.optional(),
+  flexible: z.boolean().optional(),
   minimum: z.boolean().optional(),
   energy: energy.optional(),
   firstStep: z.string().trim().max(100).nullable().optional(),
+  typedEstimateMinutes: z.number().int().min(1).max(TYPED_MAX).nullable().optional(),
 });
 const choreUpdate = choreCreate.partial();
 const noteCreate = z.object({
@@ -66,6 +82,13 @@ const laterRequest = z.object({
 });
 const tellCody = z.object({ text: z.string().trim().min(1).max(4000) });
 const tellCodyConfirm = z.object({ chores: z.array(choreCreate).min(1).max(20) });
+const breakDown = z.object({ detail: z.enum(STEP_DETAILS) });
+const stepsSave = z.object({
+  steps: z.array(z.string().trim().max(MAX_STEP_LENGTH)).max(MAX_STEPS),
+  /** The person is accepting steps Cody proposed, so history records them as Cody's. */
+  fromCody: z.boolean().optional(),
+});
+const stepTick = z.object({ done: z.boolean() });
 const settingUpdate = z.object({
   scope: z.enum(["family", "mine"]),
   value: z.union([z.string().max(50), z.boolean(), z.null()]),
@@ -117,6 +140,7 @@ export function createApp(
     if (error instanceof UndoError) return c.json({ error: error.message }, 409);
     // Not 503: the frontend reads 502 to 504 as "Cody's server is down".
     if (error instanceof TellCodyError) return c.json({ error: error.message }, 424);
+    if (error instanceof BreakDownError) return c.json({ error: error.message }, 424);
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
     if (error instanceof z.ZodError || error instanceof TypeError) {
       return c.json(
@@ -198,11 +222,40 @@ export function createApp(
     later(choreAssigned(db, notifier, c.var.actor, before, after));
     return c.json(after);
   });
+  // Break it down (issue 90). Proposing saves nothing. Only the person's save writes.
+  app.post("/chores/:id/breakdown", async (c) => {
+    const { detail } = breakDown.parse(await c.req.json());
+    const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
+    const steps = await proposeSteps(deps, c.var.user, id.parse(c.req.param("id")), detail);
+    return c.json({ steps });
+  });
+  app.put("/chores/:id/steps", async (c) => {
+    const body = stepsSave.parse(await c.req.json());
+    const actor: repo.Actor = body.fromCody ? { userId: c.var.user.id, via: "cody" } : c.var.actor;
+    return c.json(repo.saveChoreSteps(db, actor, tz, id.parse(c.req.param("id")), body.steps));
+  });
+  app.patch("/chores/:id/steps/:stepId", async (c) => {
+    const { done } = stepTick.parse(await c.req.json());
+    const choreId = id.parse(c.req.param("id"));
+    const stepId = id.parse(c.req.param("stepId"));
+    return c.json(repo.tickChoreStep(db, c.var.actor, tz, choreId, stepId, done));
+  });
   app.post("/chores/:id/done", (c) => {
     // Read before the write, so the gap is the one before this chore.
     const previous = repo.lastDoneBy(db, c.var.user.id);
-    const chore = repo.completeChore(db, c.var.actor, tz, id.parse(c.req.param("id")));
-    const done: ChoreDone = { ...chore, welcomeBack: isWelcomeBack(previous, new Date(), tz) };
+    const choreId = id.parse(c.req.param("id"));
+    // Done closes the person's open session on this chore. A new best is
+    // announced here and nowhere else, so it shows once.
+    const open = repo.openSessionFor(db, c.var.user.id);
+    const chore = repo.completeChore(db, c.var.actor, tz, choreId);
+    const finished = open?.choreId === choreId ? repo.getSession(db, open.id) : null;
+    const done: ChoreDone = {
+      ...chore,
+      welcomeBack: isWelcomeBack(previous, new Date(), tz),
+      newBestMs: finished
+        ? newBest(repo.listDoneSessions(db, { userId: c.var.user.id, choreId }), finished)
+        : null,
+    };
     return c.json(done);
   });
   app.post("/chores/:id/start", async (c) => {
@@ -300,6 +353,10 @@ export function createApp(
   });
 
   app.get("/sessions", (c) => c.json(repo.listOpenSessions(db)));
+  // The signed-in person's bests only. There is no leaderboard between people.
+  app.get("/sessions/bests", (c) =>
+    c.json(bestTimes(repo.listDoneSessions(db, { userId: c.var.user.id }), c.var.user.id)),
+  );
   app.post("/sessions/:id/stop", (c) =>
     c.json(repo.stopSession(db, c.var.actor, id.parse(c.req.param("id")))),
   );
