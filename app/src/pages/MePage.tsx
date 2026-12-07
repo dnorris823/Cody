@@ -1,4 +1,4 @@
-import type { Area, Chore } from "../../shared/types.ts";
+import type { Area, Chore, DoneTotals } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { Card, Empty, ErrorNote, Page, Person } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
@@ -8,8 +8,12 @@ import { useLoad } from "../lib/useLoad.ts";
 export function MePage() {
   const { me } = useSession();
   const { data, error } = useLoad(async () => {
-    const [areas, chores] = await Promise.all([api<Area[]>("/areas"), api<Chore[]>("/chores")]);
-    return { areas, chores };
+    const [areas, chores, totals] = await Promise.all([
+      api<Area[]>("/areas"),
+      api<Chore[]>("/chores"),
+      api<DoneTotals>("/me/done"),
+    ]);
+    return { areas, chores, totals };
   });
   const myAreas = data?.areas.filter((a) => a.ownerId === me.id) ?? [];
   const myChores = data?.chores.filter((c) => c.effectiveAssigneeId === me.id) ?? [];
@@ -33,6 +37,19 @@ export function MePage() {
             <div>
               <dt>Areas</dt>
               <dd>{myAreas.length ? myAreas.map((a) => a.name).join(", ") : "None"}</dd>
+            </div>
+          </dl>
+        </Card>
+        <Card title="Chores done">
+          {/* Totals that only go up. Never a streak or a missed count (see DECISIONS.md). */}
+          <dl className="totals">
+            <div>
+              <dt>This month</dt>
+              <dd>{data?.totals.thisMonth ?? "–"}</dd>
+            </div>
+            <div>
+              <dt>All time</dt>
+              <dd>{data?.totals.allTime ?? "–"}</dd>
             </div>
           </dl>
         </Card>

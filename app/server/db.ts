@@ -137,6 +137,15 @@ const MIGRATIONS: string[] = [
     error TEXT
   );
   `,
+  // Energy tags (issue 94). Existing chores become medium.
+  `
+  ALTER TABLE chores ADD COLUMN energy TEXT NOT NULL DEFAULT 'medium'
+    CHECK (energy IN ('low', 'medium', 'high'));
+  `,
+  // A tiny first step on each chore (issue 87): the first physical move.
+  `
+  ALTER TABLE chores ADD COLUMN first_step TEXT;
+  `,
   // Chore sessions (issue 85). One row each time a person starts a chore.
   // A joined session points at the first session of its group. Outcome stays
   // null while the session is open. A person has at most one open session.

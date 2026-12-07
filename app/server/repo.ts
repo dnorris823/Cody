@@ -15,10 +15,13 @@ import {
 } from "../shared/settings.ts";
 import type {
   Area,
+  AreaWithHealth,
   Cadence,
   CalendarChores,
   Chore,
   ChoreSession,
+  DoneTotals,
+  Energy,
   HistoryEntry,
   SessionOutcome,
   Summary,
@@ -26,7 +29,7 @@ import type {
   User,
   Via,
 } from "../shared/types.ts";
-import { isDue, localDate, projectDue } from "./dates.ts";
+import { freshness, isDue, localDate, localMidnight, projectDue, weekStart } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 
 export interface Actor {
@@ -138,6 +141,21 @@ export function listAreas(db: Db): Area[] {
   return (db.prepare("SELECT * FROM areas ORDER BY name").all() as Row[]).map(toArea);
 }
 
+/** Every area with its health, worked out now from its chores. */
+export function listAreasWithHealth(db: Db, timezone: string, at = new Date()): AreaWithHealth[] {
+  const byArea = new Map<number, number[]>();
+  for (const chore of listChores(db, timezone, at)) {
+    const fresh = freshness(chore, at, timezone);
+    if (chore.areaId === null || fresh === null) continue;
+    byArea.set(chore.areaId, [...(byArea.get(chore.areaId) ?? []), fresh]);
+  }
+  return listAreas(db).map((area) => {
+    const values = byArea.get(area.id);
+    const health = values ? values.reduce((sum, v) => sum + v, 0) / values.length : null;
+    return { ...area, health };
+  });
+}
+
 function getArea(db: Db, id: number): Area {
   const row = db.prepare("SELECT * FROM areas WHERE id = ?").get(id) as Row | undefined;
   if (!row) throw new NotFoundError(`No area ${id}`);
@@ -222,6 +240,8 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
     effectiveAssigneeId: assigneeId ?? (row.area_owner_id as number | null) ?? null,
     cadence,
     minimum: row.minimum === 1,
+    energy: row.energy as Energy,
+    firstStep: (row.first_step as string | null) ?? null,
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due: isDue(cadence, lastDoneAt, at, timezone),
@@ -270,15 +290,24 @@ export interface ChoreInput {
   assigneeId: number | null;
   cadence: Cadence;
   minimum?: boolean;
+  energy?: Energy;
+  /** Up to 100 characters. Blank or null clears it. */
+  firstStep?: string | null;
+}
+
+/** A blank first step means none. */
+function cleanStep(step: string | null | undefined): string | null {
+  const trimmed = step?.trim() ?? "";
+  return trimmed === "" ? null : trimmed;
 }
 
 export function createChore(db: Db, actor: Actor, timezone: string, input: ChoreInput): Chore {
-  guardWrite(input.title);
+  guardWrite(input.title, input.firstStep);
   return transaction(db, () => {
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, minimum, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, minimum, energy, first_step, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           input.title,
@@ -286,6 +315,8 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           input.assigneeId,
           input.cadence,
           input.minimum ? 1 : 0,
+          input.energy ?? "medium",
+          cleanStep(input.firstStep),
           now(),
         ),
     );
@@ -313,7 +344,7 @@ export function updateChore(
   id: number,
   input: Partial<ChoreInput>,
 ): Chore {
-  guardWrite(input.title);
+  guardWrite(input.title, input.firstStep);
   return transaction(db, () => {
     const before = getChore(db, id, timezone);
     const next = {
@@ -322,10 +353,21 @@ export function updateChore(
       assigneeId: input.assigneeId === undefined ? before.assigneeId : input.assigneeId,
       cadence: input.cadence ?? before.cadence,
       minimum: input.minimum ?? before.minimum,
+      energy: input.energy ?? before.energy,
+      firstStep: input.firstStep === undefined ? before.firstStep : cleanStep(input.firstStep),
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, minimum = ? WHERE id = ?",
-    ).run(next.title, next.areaId, next.assigneeId, next.cadence, next.minimum ? 1 : 0, id);
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, minimum = ?, energy = ?, first_step = ? WHERE id = ?",
+    ).run(
+      next.title,
+      next.areaId,
+      next.assigneeId,
+      next.cadence,
+      next.minimum ? 1 : 0,
+      next.energy,
+      next.firstStep,
+      id,
+    );
     const after = getChore(db, id, timezone);
     let summary = `Changed "${after.title}"`;
     if (before.effectiveAssigneeId !== after.effectiveAssigneeId) {
@@ -334,6 +376,12 @@ export function updateChore(
       summary = after.minimum
         ? `"${after.title}" is now part of the minimum evening`
         : `"${after.title}" is no longer part of the minimum evening`;
+    } else if (before.energy !== after.energy) {
+      summary = `"${after.title}" is now ${after.energy} energy`;
+    } else if (before.firstStep !== after.firstStep) {
+      summary = after.firstStep
+        ? `"${after.title}" starts with: ${after.firstStep}`
+        : `"${after.title}" has no first step now`;
     }
     recordChange(
       db,
@@ -458,13 +506,15 @@ export function isUndoable(entity: string, action: string): boolean {
 // ---------------------------------------------------------------- summary
 
 export function summary(db: Db, me: User, timezone: string, at = new Date()): Summary {
-  const weekAgo = new Date(at.getTime() - 7 * 86_400_000).toISOString();
+  // The calendar week, Monday to Sunday. A rolling 7 days could drop with
+  // nothing missed, and Cody's totals only go up (see DECISIONS.md).
+  const monday = localMidnight(weekStart(localDate(at, timezone)), timezone).toISOString();
   const counts = db
     .prepare(
       `SELECT user_id, COUNT(*) AS count FROM completions
        WHERE done_at >= ? AND user_id IS NOT NULL GROUP BY user_id`,
     )
-    .all(weekAgo) as Row[];
+    .all(monday) as Row[];
   const mine = listChores(db, timezone, at).filter((c) => c.effectiveAssigneeId === me.id);
   const minimum = mine.filter((c) => c.minimum);
   return {
@@ -476,6 +526,37 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
     recent: listHistory(db, 8),
   };
+}
+
+// ---------------------------------------------------------------- done totals
+
+/** When this person last finished any chore, or null if never. */
+export function lastDoneBy(db: Db, userId: number): string | null {
+  const row = db
+    .prepare("SELECT MAX(done_at) AS at FROM completions WHERE user_id = ?")
+    .get(userId) as Row | undefined;
+  return (row?.at as string | null | undefined) ?? null;
+}
+
+/**
+ * How many chores this person has done this month and in all. Months are
+ * calendar months in the family's timezone. These are totals that only go up
+ * within their period. Cody never counts what was missed (see DECISIONS.md).
+ */
+export function doneTotals(db: Db, userId: number, timezone: string, at = new Date()): DoneTotals {
+  const allTime = db
+    .prepare("SELECT COUNT(*) AS count FROM completions WHERE user_id = ?")
+    .get(userId) as Row;
+  const month = localDate(at, timezone).slice(0, 7);
+  // A day of slack covers any timezone, then the local month decides.
+  const from = new Date(Date.parse(`${month}-01T00:00:00Z`) - 86_400_000).toISOString();
+  const recent = db
+    .prepare("SELECT done_at FROM completions WHERE user_id = ? AND done_at >= ?")
+    .all(userId, from) as Row[];
+  const thisMonth = recent.filter(
+    (r) => localDate(new Date(r.done_at as string), timezone).slice(0, 7) === month,
+  ).length;
+  return { thisMonth, allTime: allTime.count as number };
 }
 
 // ---------------------------------------------------------------- timer
