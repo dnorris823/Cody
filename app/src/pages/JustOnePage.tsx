@@ -1,0 +1,220 @@
+// One chore on a screen of its own, so nobody has to choose from a list
+// before they start. Opened by the "Just one" buttons on the Chores and
+// Summary pages.
+
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { type ChorePicker, pickNext } from "../../shared/pickChore.ts";
+import type { Chore } from "../../shared/types.ts";
+import { Icon } from "../components/Icon.tsx";
+import { ErrorNote } from "../components/ui.tsx";
+import { api, notifyChanged, send } from "../lib/api.ts";
+import { useSession } from "../lib/session.tsx";
+import { useLoad } from "../lib/useLoad.ts";
+
+/** How long "Done" shows before "One more?". */
+const PAUSE_MS = 1200;
+/** How long the kind line shows before the view closes. */
+const GOODBYE_MS = 2500;
+
+type Phase = "chore" | "pause" | "more" | "enough";
+
+const OPENED = { openedJustOne: true };
+
+/** A link that opens the view. Closing it then steps back to where it opened. */
+export function JustOneLink() {
+  return (
+    <Link className="primary just-one" to="/one" state={OPENED}>
+      Just one
+    </Link>
+  );
+}
+
+export function JustOnePage() {
+  return <JustOne pick={pickNext} />;
+}
+
+function kindLine(count: number): string {
+  if (count === 1) return "One chore done. That counts.";
+  return `${count} chores done. That's plenty for now.`;
+}
+
+/**
+ * The view itself. `pick` chooses which chore comes next, so another way of
+ * choosing can reuse the view.
+ */
+export function JustOne({ pick }: { pick: ChorePicker }) {
+  const { me } = useSession();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { data, error: loadError } = useLoad(() => api<Chore[]>("/chores"));
+
+  const [phase, setPhase] = useState<Phase>("chore");
+  const [currentId, setCurrentId] = useState<number | null>(null);
+  const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set());
+  const [doneIds, setDoneIds] = useState<ReadonlySet<number>>(new Set());
+  const [lastDone, setLastDone] = useState<Chore | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // My due chores. A chore just marked done stays out even before the reload lands.
+  const left = (data ?? []).filter(
+    (c) => c.due && c.effectiveAssigneeId === me.id && !doneIds.has(c.id),
+  );
+  // Keep showing the same chore while it is still due. Once every chore has
+  // been skipped, start again from the top.
+  const current =
+    left.find((c) => c.id === currentId) ?? pick(left, skipped) ?? pick(left, new Set());
+
+  useEffect(() => {
+    if (current && current.id !== currentId) setCurrentId(current.id);
+  }, [current, currentId]);
+
+  const close = () => {
+    // Opened from a button: step back, so the back button and close agree.
+    // Opened from a link or a reload: there is nothing to step back to.
+    if ((location.state as typeof OPENED | null)?.openedJustOne) navigate(-1);
+    else navigate("/", { replace: true });
+  };
+  const closeRef = useRef(close);
+  closeRef.current = close;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (phase === "pause") {
+      const timer = setTimeout(() => setPhase("more"), PAUSE_MS);
+      return () => clearTimeout(timer);
+    }
+    if (phase === "enough") {
+      const timer = setTimeout(() => closeRef.current(), GOODBYE_MS);
+      return () => clearTimeout(timer);
+    }
+  }, [phase]);
+
+  async function done(chore: Chore) {
+    setBusy(true);
+    setError(null);
+    try {
+      await send("POST", `/chores/${chore.id}/done`);
+      setDoneIds((ids) => new Set(ids).add(chore.id));
+      setLastDone(chore);
+      setCurrentId(null);
+      setPhase("pause");
+      notifyChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function notThisOne(chore: Chore) {
+    let next = new Set(skipped).add(chore.id);
+    // Every chore skipped: go round again, starting with any but this one.
+    if (pick(left, next) === null) next = new Set([chore.id]);
+    setSkipped(next);
+    setError(null);
+    setCurrentId(pick(left, next)?.id ?? null);
+  }
+
+  let body: ReactNode;
+  let actions: ReactNode = null;
+  const closeButton = (
+    <button type="button" className="quiet" onClick={close}>
+      Close
+    </button>
+  );
+
+  if (data === undefined) {
+    body = loadError ? null : <p className="muted">Finding one…</p>;
+  } else if (phase === "pause" && lastDone) {
+    body = (
+      <div className="one-card" key="pause">
+        <p className="one-done">
+          <Icon name="chores" size={28} /> Done
+        </p>
+        <h1 className="one-title">{lastDone.title}</h1>
+      </div>
+    );
+  } else if (phase === "enough") {
+    body = (
+      <div className="one-card" key="enough">
+        <h1 className="one-title">{kindLine(doneIds.size)}</h1>
+      </div>
+    );
+  } else if (current === null) {
+    body = (
+      <div className="one-card" key="empty">
+        <h1 className="one-title">
+          {doneIds.size > 0 ? "That was the last one on your list." : "Nothing on your list."}
+        </h1>
+        <p className="muted">{doneIds.size > 0 ? kindLine(doneIds.size) : "Enjoy the couch."}</p>
+      </div>
+    );
+    actions = closeButton;
+  } else if (phase === "more") {
+    body = (
+      <div className="one-card" key="more">
+        <h1 className="one-title">One more?</h1>
+      </div>
+    );
+    actions = (
+      <>
+        <button type="button" className="primary" onClick={() => setPhase("chore")}>
+          Yes
+        </button>
+        <button type="button" className="quiet" onClick={() => setPhase("enough")}>
+          That's enough
+        </button>
+      </>
+    );
+  } else {
+    body = (
+      <div className="one-card" key={current.id}>
+        {current.minimum && <span className="tag minimum">Minimum</span>}
+        <h1 className="one-title">{current.title}</h1>
+        {/* First step goes here, as <p className="one-step">, once chores have one.
+            See "A tiny first step on each chore". */}
+        {/* Estimate goes here, as <p className="one-estimate">usually N min</p>, once
+            chores have one. See "Learn how long each chore takes". */}
+      </div>
+    );
+    actions = (
+      <>
+        <button type="button" className="primary" onClick={() => done(current)} disabled={busy}>
+          Done
+        </button>
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => notThisOne(current)}
+          disabled={busy || left.length < 2}
+        >
+          Not this one
+        </button>
+      </>
+    );
+  }
+
+  return (
+    <section className="one" aria-label="Just one chore">
+      <div className="one-top">
+        <button type="button" className="ghost" onClick={close} aria-label="Close">
+          <Icon name="close" />
+        </button>
+      </div>
+      <div className="one-body" aria-live="polite">
+        <ErrorNote error={loadError ?? error} />
+        {body}
+      </div>
+      <div className="one-actions">{actions}</div>
+    </section>
+  );
+}

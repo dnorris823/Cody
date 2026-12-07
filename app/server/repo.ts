@@ -15,16 +15,25 @@ import {
 } from "../shared/settings.ts";
 import type {
   Area,
+  AreaWithHealth,
   Cadence,
   CalendarChores,
   Chore,
+  ChoreSession,
+  DoneTotals,
+  Energy,
   HistoryEntry,
+  PointBalance,
+  PointEntry,
+  Points,
+  SessionOutcome,
   Summary,
   Timer,
   User,
   Via,
 } from "../shared/types.ts";
-import { isDue, localDate, projectDue } from "./dates.ts";
+import { bounty } from "./bounty.ts";
+import { freshness, isDue, localDate, localMidnight, projectDue, weekStart } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 
 export interface Actor {
@@ -136,6 +145,21 @@ export function listAreas(db: Db): Area[] {
   return (db.prepare("SELECT * FROM areas ORDER BY name").all() as Row[]).map(toArea);
 }
 
+/** Every area with its health, worked out now from its chores. */
+export function listAreasWithHealth(db: Db, timezone: string, at = new Date()): AreaWithHealth[] {
+  const byArea = new Map<number, number[]>();
+  for (const chore of listChores(db, timezone, at)) {
+    const fresh = freshness(chore, at, timezone);
+    if (chore.areaId === null || fresh === null) continue;
+    byArea.set(chore.areaId, [...(byArea.get(chore.areaId) ?? []), fresh]);
+  }
+  return listAreas(db).map((area) => {
+    const values = byArea.get(area.id);
+    const health = values ? values.reduce((sum, v) => sum + v, 0) / values.length : null;
+    return { ...area, health };
+  });
+}
+
 function getArea(db: Db, id: number): Area {
   const row = db.prepare("SELECT * FROM areas WHERE id = ?").get(id) as Row | undefined;
   if (!row) throw new NotFoundError(`No area ${id}`);
@@ -204,7 +228,9 @@ export function updateArea(
 const CHORE_SELECT = `
   SELECT c.*, a.owner_id AS area_owner_id,
          (SELECT done_at FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_at,
-         (SELECT user_id FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_by
+         (SELECT user_id FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_by,
+         (SELECT MAX(p.created_at) FROM points p JOIN completions k ON k.id = p.completion_id
+          WHERE k.chore_id = c.id) AS last_paid_at
   FROM chores c LEFT JOIN areas a ON a.id = c.area_id
 `;
 
@@ -212,6 +238,7 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
   const assigneeId = (row.assignee_id as number | null) ?? null;
   const cadence = row.cadence as Cadence;
   const lastDoneAt = (row.last_done_at as string | null) ?? null;
+  const createdAt = row.created_at as string;
   return {
     id: row.id as number,
     title: row.title as string,
@@ -220,10 +247,17 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
     effectiveAssigneeId: assigneeId ?? (row.area_owner_id as number | null) ?? null,
     cadence,
     minimum: row.minimum === 1,
+    energy: row.energy as Energy,
+    firstStep: (row.first_step as string | null) ?? null,
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due: isDue(cadence, lastDoneAt, at, timezone),
-    createdAt: row.created_at as string,
+    createdAt,
+    bounty: bounty(
+      { cadence, lastDoneAt, createdAt, paidAt: (row.last_paid_at as string | null) ?? null },
+      at,
+      timezone,
+    ),
   };
 }
 
@@ -268,15 +302,24 @@ export interface ChoreInput {
   assigneeId: number | null;
   cadence: Cadence;
   minimum?: boolean;
+  energy?: Energy;
+  /** Up to 100 characters. Blank or null clears it. */
+  firstStep?: string | null;
+}
+
+/** A blank first step means none. */
+function cleanStep(step: string | null | undefined): string | null {
+  const trimmed = step?.trim() ?? "";
+  return trimmed === "" ? null : trimmed;
 }
 
 export function createChore(db: Db, actor: Actor, timezone: string, input: ChoreInput): Chore {
-  guardWrite(input.title);
+  guardWrite(input.title, input.firstStep);
   return transaction(db, () => {
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, minimum, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, minimum, energy, first_step, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           input.title,
@@ -284,6 +327,8 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           input.assigneeId,
           input.cadence,
           input.minimum ? 1 : 0,
+          input.energy ?? "medium",
+          cleanStep(input.firstStep),
           now(),
         ),
     );
@@ -311,7 +356,7 @@ export function updateChore(
   id: number,
   input: Partial<ChoreInput>,
 ): Chore {
-  guardWrite(input.title);
+  guardWrite(input.title, input.firstStep);
   return transaction(db, () => {
     const before = getChore(db, id, timezone);
     const next = {
@@ -320,10 +365,21 @@ export function updateChore(
       assigneeId: input.assigneeId === undefined ? before.assigneeId : input.assigneeId,
       cadence: input.cadence ?? before.cadence,
       minimum: input.minimum ?? before.minimum,
+      energy: input.energy ?? before.energy,
+      firstStep: input.firstStep === undefined ? before.firstStep : cleanStep(input.firstStep),
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, minimum = ? WHERE id = ?",
-    ).run(next.title, next.areaId, next.assigneeId, next.cadence, next.minimum ? 1 : 0, id);
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, minimum = ?, energy = ?, first_step = ? WHERE id = ?",
+    ).run(
+      next.title,
+      next.areaId,
+      next.assigneeId,
+      next.cadence,
+      next.minimum ? 1 : 0,
+      next.energy,
+      next.firstStep,
+      id,
+    );
     const after = getChore(db, id, timezone);
     let summary = `Changed "${after.title}"`;
     if (before.effectiveAssigneeId !== after.effectiveAssigneeId) {
@@ -332,6 +388,12 @@ export function updateChore(
       summary = after.minimum
         ? `"${after.title}" is now part of the minimum evening`
         : `"${after.title}" is no longer part of the minimum evening`;
+    } else if (before.energy !== after.energy) {
+      summary = `"${after.title}" is now ${after.energy} energy`;
+    } else if (before.firstStep !== after.firstStep) {
+      summary = after.firstStep
+        ? `"${after.title}" starts with: ${after.firstStep}`
+        : `"${after.title}" has no first step now`;
     }
     recordChange(
       db,
@@ -347,11 +409,26 @@ export function updateChore(
 export function completeChore(db: Db, actor: Actor, timezone: string, id: number): Chore {
   return transaction(db, () => {
     const before = getChore(db, id, timezone);
+    // Done closes the person's open session on this chore. The completion's
+    // history entry records it, so undo can take the session back out of timing.
+    const when = new Date();
+    const at = when.toISOString();
+    expireSessions(db, when);
+    const open = actor.userId === null ? null : openSessionFor(db, actor.userId, when);
+    const session = open?.choreId === id ? endSession(db, open.id, "done", at) : null;
     const completion = insertId(
       db
         .prepare("INSERT INTO completions (chore_id, user_id, done_at) VALUES (?, ?, ?)")
-        .run(id, actor.userId, now()),
+        .run(id, actor.userId, at),
     );
+    // The bounty goes to whoever marks it done, even on someone else's chore.
+    const points = actor.userId === null ? 0 : before.bounty;
+    if (points > 0) {
+      db.prepare(
+        "INSERT INTO points (user_id, amount, reason, completion_id, created_at) VALUES (?, ?, 'bounty', ?, ?)",
+      ).run(actor.userId, points, completion, at);
+    }
+    const name = userName(db, actor.userId);
     recordChange(
       db,
       actor,
@@ -359,10 +436,13 @@ export function completeChore(db: Db, actor: Actor, timezone: string, id: number
         entity: "chore",
         entityId: id,
         action: "complete",
-        summary: `${userName(db, actor.userId)} did "${before.title}"`,
+        summary:
+          points > 1
+            ? `${name} did "${before.title}" for ${points} points`
+            : `${name} did "${before.title}"`,
       },
       null,
-      { completionId: completion },
+      { completionId: completion, points, sessionId: session?.id ?? null },
     );
     return getChore(db, id, timezone);
   });
@@ -447,16 +527,48 @@ export function isUndoable(entity: string, action: string): boolean {
   return UNDOABLE.has(`${entity}:${action}`);
 }
 
+// ---------------------------------------------------------------- points
+
+/** Each person's balance: the sum of their rows. People with no rows are left out. */
+export function pointBalances(db: Db): PointBalance[] {
+  const rows = db
+    .prepare("SELECT user_id, SUM(amount) AS points FROM points GROUP BY user_id ORDER BY user_id")
+    .all() as Row[];
+  return rows.map((r) => ({ userId: r.user_id as number, points: r.points as number }));
+}
+
+/** Every balance, and the newest rows for one person. */
+export function points(db: Db, userId: number, limit = 10): Points {
+  const rows = db
+    .prepare(
+      `SELECT p.*, c.title AS chore_title FROM points p
+       LEFT JOIN completions k ON k.id = p.completion_id
+       LEFT JOIN chores c ON c.id = k.chore_id
+       WHERE p.user_id = ? ORDER BY p.id DESC LIMIT ?`,
+    )
+    .all(userId, limit) as Row[];
+  const recent: PointEntry[] = rows.map((r) => ({
+    id: r.id as number,
+    amount: r.amount as number,
+    reason: r.reason as string,
+    choreTitle: (r.chore_title as string | null) ?? null,
+    createdAt: r.created_at as string,
+  }));
+  return { balances: pointBalances(db), recent };
+}
+
 // ---------------------------------------------------------------- summary
 
 export function summary(db: Db, me: User, timezone: string, at = new Date()): Summary {
-  const weekAgo = new Date(at.getTime() - 7 * 86_400_000).toISOString();
+  // The calendar week, Monday to Sunday. A rolling 7 days could drop with
+  // nothing missed, and Cody's totals only go up (see DECISIONS.md).
+  const monday = localMidnight(weekStart(localDate(at, timezone)), timezone).toISOString();
   const counts = db
     .prepare(
       `SELECT user_id, COUNT(*) AS count FROM completions
        WHERE done_at >= ? AND user_id IS NOT NULL GROUP BY user_id`,
     )
-    .all(weekAgo) as Row[];
+    .all(monday) as Row[];
   const mine = listChores(db, timezone, at).filter((c) => c.effectiveAssigneeId === me.id);
   const minimum = mine.filter((c) => c.minimum);
   return {
@@ -466,8 +578,40 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
       .sort((a, b) => Number(b.minimum) - Number(a.minimum) || a.title.localeCompare(b.title)),
     minimum: { total: minimum.length, done: minimum.filter((c) => !c.due).length },
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
+    points: pointBalances(db),
     recent: listHistory(db, 8),
   };
+}
+
+// ---------------------------------------------------------------- done totals
+
+/** When this person last finished any chore, or null if never. */
+export function lastDoneBy(db: Db, userId: number): string | null {
+  const row = db
+    .prepare("SELECT MAX(done_at) AS at FROM completions WHERE user_id = ?")
+    .get(userId) as Row | undefined;
+  return (row?.at as string | null | undefined) ?? null;
+}
+
+/**
+ * How many chores this person has done this month and in all. Months are
+ * calendar months in the family's timezone. These are totals that only go up
+ * within their period. Cody never counts what was missed (see DECISIONS.md).
+ */
+export function doneTotals(db: Db, userId: number, timezone: string, at = new Date()): DoneTotals {
+  const allTime = db
+    .prepare("SELECT COUNT(*) AS count FROM completions WHERE user_id = ?")
+    .get(userId) as Row;
+  const month = localDate(at, timezone).slice(0, 7);
+  // A day of slack covers any timezone, then the local month decides.
+  const from = new Date(Date.parse(`${month}-01T00:00:00Z`) - 86_400_000).toISOString();
+  const recent = db
+    .prepare("SELECT done_at FROM completions WHERE user_id = ? AND done_at >= ?")
+    .all(userId, from) as Row[];
+  const thisMonth = recent.filter(
+    (r) => localDate(new Date(r.done_at as string), timezone).slice(0, 7) === month,
+  ).length;
+  return { thisMonth, allTime: allTime.count as number };
 }
 
 // ---------------------------------------------------------------- timer
@@ -578,5 +722,234 @@ export function setSetting(
       action: "update",
       summary: `${def.label} for ${who}: ${value === null ? "back to the family default" : String(value)}`,
     });
+  });
+}
+
+// ---------------------------------------------------------------- chore sessions
+//
+// A session is one person working on one chore, from Start until done, stop
+// or expiry. Later features read them: learned estimates and best times use
+// `listDoneSessions`, and the "who's tidying now" view uses `listOpenSessions`.
+
+/** A session open this long closes as expired. Expired sessions never count for timing. */
+export const SESSION_LIMIT_MS = 2 * 3_600_000;
+
+/** A session change that can't happen, such as joining one that already finished. */
+export class SessionError extends Error {
+  override name = "SessionError";
+}
+
+const SESSION_SELECT = `
+  SELECT s.*, c.title AS chore_title, c.area_id AS chore_area_id
+  FROM chore_sessions s JOIN chores c ON c.id = s.chore_id
+`;
+
+function toSession(row: Row): ChoreSession {
+  const startedAt = row.started_at as string;
+  const endedAt = (row.ended_at as string | null) ?? null;
+  return {
+    id: row.id as number,
+    choreId: row.chore_id as number,
+    choreTitle: row.chore_title as string,
+    areaId: (row.chore_area_id as number | null) ?? null,
+    userId: row.user_id as number,
+    joinedSessionId: (row.joined_session_id as number | null) ?? null,
+    startedAt,
+    endedAt,
+    outcome: (row.outcome as SessionOutcome | null) ?? null,
+    durationMs: endedAt === null ? null : Date.parse(endedAt) - Date.parse(startedAt),
+  };
+}
+
+export function getSession(db: Db, id: number): ChoreSession {
+  const row = db.prepare(`${SESSION_SELECT} WHERE s.id = ?`).get(id) as Row | undefined;
+  if (!row) throw new NotFoundError(`No session ${id}`);
+  return toSession(row);
+}
+
+/** Sessions started at or before this instant are past the limit. */
+const limitCutoff = (at: Date) => new Date(at.getTime() - SESSION_LIMIT_MS).toISOString();
+
+/**
+ * Every open session, oldest first. A session past the limit is left out even
+ * before `expireSessions` closes it, so it never shows as running.
+ */
+export function listOpenSessions(db: Db, at = new Date()): ChoreSession[] {
+  return (
+    db
+      .prepare(
+        `${SESSION_SELECT} WHERE s.ended_at IS NULL AND s.started_at > ? ORDER BY s.started_at`,
+      )
+      .all(limitCutoff(at)) as Row[]
+  ).map(toSession);
+}
+
+/** The person's open session, if they have one. */
+export function openSessionFor(db: Db, userId: number, at = new Date()): ChoreSession | null {
+  return listOpenSessions(db, at).find((s) => s.userId === userId) ?? null;
+}
+
+/**
+ * Sessions that ended with the chore done, newest first. These are the only
+ * sessions that count for timing. Stopped and expired ones never do.
+ */
+export function listDoneSessions(
+  db: Db,
+  filter: { choreId?: number; userId?: number; limit?: number } = {},
+): ChoreSession[] {
+  const where = ["s.outcome = 'done'"];
+  const params: number[] = [];
+  if (filter.choreId !== undefined) {
+    where.push("s.chore_id = ?");
+    params.push(filter.choreId);
+  }
+  if (filter.userId !== undefined) {
+    where.push("s.user_id = ?");
+    params.push(filter.userId);
+  }
+  params.push(filter.limit ?? -1);
+  return (
+    db
+      .prepare(`${SESSION_SELECT} WHERE ${where.join(" AND ")} ORDER BY s.ended_at DESC LIMIT ?`)
+      .all(...params) as Row[]
+  ).map(toSession);
+}
+
+function sessionLength(ms: number | null): string {
+  const minutes = Math.round((ms ?? 0) / 60_000);
+  return minutes < 1 ? "under a minute" : `${minutes} min`;
+}
+
+/** Close a session's row. The caller records the history entry. */
+function endSession(db: Db, id: number, outcome: SessionOutcome, endedAt: string): ChoreSession {
+  db.prepare("UPDATE chore_sessions SET ended_at = ?, outcome = ? WHERE id = ?").run(
+    endedAt,
+    outcome,
+    id,
+  );
+  return getSession(db, id);
+}
+
+/**
+ * Close every session open longer than the limit, as expired. The end time is
+ * the moment it reached the limit. Returns how many it closed.
+ */
+export function expireSessions(db: Db, at = new Date()): number {
+  const system: Actor = { userId: null, via: "system" };
+  return transaction(db, () => {
+    const stale = (
+      db
+        .prepare(`${SESSION_SELECT} WHERE s.ended_at IS NULL AND s.started_at <= ?`)
+        .all(limitCutoff(at)) as Row[]
+    ).map(toSession);
+    for (const before of stale) {
+      const endedAt = new Date(Date.parse(before.startedAt) + SESSION_LIMIT_MS).toISOString();
+      const after = endSession(db, before.id, "expired", endedAt);
+      recordChange(
+        db,
+        system,
+        {
+          entity: "session",
+          entityId: before.id,
+          action: "expire",
+          summary: `${userName(db, before.userId)}'s "${before.choreTitle}" ran past 2 hours and closed`,
+        },
+        before,
+        after,
+      );
+    }
+    return stale.length;
+  });
+}
+
+function stopOpenSession(db: Db, actor: Actor, before: ChoreSession, at: Date): ChoreSession {
+  const after = endSession(db, before.id, "stopped", at.toISOString());
+  recordChange(
+    db,
+    actor,
+    {
+      entity: "session",
+      entityId: before.id,
+      action: "stop",
+      summary: `${userName(db, before.userId)} stopped "${before.choreTitle}" after ${sessionLength(after.durationMs)}`,
+    },
+    before,
+    after,
+  );
+  return after;
+}
+
+/**
+ * Start a chore. Starting the chore you are already on returns that session.
+ * Starting a different one stops the session you had open, so each person has
+ * one at a time. `joinSessionId` links the new session to a running one, and
+ * the link always points at the first session of the group.
+ */
+export function startSession(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  choreId: number,
+  options: { joinSessionId?: number | null } = {},
+  at = new Date(),
+): ChoreSession {
+  const userId = actor.userId;
+  if (userId === null) throw new SessionError("Only a person can start a chore.");
+  return transaction(db, () => {
+    expireSessions(db, at);
+    const chore = getChore(db, choreId, timezone);
+    const current = openSessionFor(db, userId, at);
+    if (current?.choreId === choreId) return current;
+
+    let joined: ChoreSession | null = null;
+    if (options.joinSessionId) {
+      const target = getSession(db, options.joinSessionId);
+      if (target.userId === userId) throw new SessionError("That's your own session.");
+      if (target.endedAt !== null) {
+        throw new SessionError(
+          `${userName(db, target.userId)} already finished "${target.choreTitle}".`,
+        );
+      }
+      joined = target.joinedSessionId === null ? target : getSession(db, target.joinedSessionId);
+    }
+
+    if (current) stopOpenSession(db, actor, current, at);
+    const id = insertId(
+      db
+        .prepare(
+          "INSERT INTO chore_sessions (chore_id, user_id, joined_session_id, started_at) VALUES (?, ?, ?, ?)",
+        )
+        .run(choreId, userId, joined?.id ?? null, at.toISOString()),
+    );
+    const session = getSession(db, id);
+    const name = userName(db, userId);
+    recordChange(
+      db,
+      actor,
+      {
+        entity: "session",
+        entityId: id,
+        action: "start",
+        summary: joined
+          ? `${name} joined ${userName(db, joined.userId)} and started "${chore.title}"`
+          : `${name} started "${chore.title}"`,
+      },
+      null,
+      session,
+    );
+    return session;
+  });
+}
+
+/** Stop a session without finishing the chore. Only the person doing it can stop it. */
+export function stopSession(db: Db, actor: Actor, id: number, at = new Date()): ChoreSession {
+  return transaction(db, () => {
+    expireSessions(db, at);
+    const session = getSession(db, id);
+    if (session.userId !== actor.userId) {
+      throw new SessionError(`Only ${userName(db, session.userId)} can stop that.`);
+    }
+    if (session.endedAt !== null) return session;
+    return stopOpenSession(db, actor, session, at);
   });
 }

@@ -1,11 +1,13 @@
 import { Link } from "react-router";
 import type { Summary } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
+import { HouseHealth } from "../components/HealthMeter.tsx";
 import { TimerCard } from "../components/TimerCard.tsx";
 import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
+import { JustOneLink } from "./JustOnePage.tsx";
 
 function greeting(hour: number): string {
   if (hour < 12) return "Good morning";
@@ -18,6 +20,8 @@ export function SummaryPage() {
   const { data, error } = useLoad(() => api<Summary>("/summary"));
   const wins = new Map(data?.doneThisWeek.map((w) => [w.userId, w.count]));
   const most = Math.max(1, ...wins.values());
+  const points = new Map(data?.points.map((p) => [p.userId, p.points]));
+  const richest = Math.max(1, ...points.values());
 
   return (
     <Page title={`${greeting(new Date().getHours())}, ${me.name}`}>
@@ -45,6 +49,7 @@ export function SummaryPage() {
               <ChoreRow key={chore.id} chore={chore} compact />
             ))}
           </ul>
+          {data && data.dueForMe.length > 0 && <JustOneLink />}
         </Card>
 
         <Card title="Done this week">
@@ -63,7 +68,31 @@ export function SummaryPage() {
             })}
           </ul>
         </Card>
+
+        <Card title="Points">
+          <ul className="wins points">
+            {users.map((user) => {
+              const balance = points.get(user.id) ?? 0;
+              return (
+                <li key={user.id}>
+                  <Person user={user} />
+                  <span className="bar">
+                    <span
+                      style={{
+                        width: `${(Math.max(0, balance) / richest) * 100}%`,
+                        background: user.color,
+                      }}
+                    />
+                  </span>
+                  <strong>{balance}</strong>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
       </div>
+
+      <HouseHealth />
 
       <Card title="Recently" aside={<Link to="/history">All history</Link>}>
         {data && data.recent.length === 0 && <Empty>Nothing has happened yet.</Empty>}

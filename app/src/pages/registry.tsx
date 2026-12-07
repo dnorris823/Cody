@@ -14,6 +14,7 @@ import { CalendarPage } from "./CalendarPage.tsx";
 import { ChoresPage } from "./ChoresPage.tsx";
 import { FamilyPage } from "./FamilyPage.tsx";
 import { HistoryPage } from "./HistoryPage.tsx";
+import { JustOnePage } from "./JustOnePage.tsx";
 import { MePage } from "./MePage.tsx";
 import { MorePage } from "./MorePage.tsx";
 import { NotesPage } from "./NotesPage.tsx";
@@ -101,5 +102,13 @@ export const pages: PageDef[] = [
     icon: "more",
     nav: "hidden",
     component: MorePage,
+  },
+  {
+    path: "/one",
+    title: "Just one",
+    description: "One chore at a time, so there is nothing to choose",
+    icon: "chores",
+    nav: "hidden",
+    component: JustOnePage,
   },
 ];
