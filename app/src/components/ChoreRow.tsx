@@ -1,13 +1,22 @@
 import { type FormEvent, useState } from "react";
+import { formatDuration } from "../../shared/bestTime.ts";
+import { estimateLabel, TYPED_MAX } from "../../shared/estimate.ts";
 import { type Chore, ENERGIES, type Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
-import { useOpenSessions } from "../lib/sessions.ts";
+import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
+import { StepList, StepsEditor } from "./ChoreSteps.tsx";
+import {
+  FRESHNESS_LABEL,
+  freshnessTag,
+  HowOftenSelect,
+  type HowOftenValue,
+  howOftenLabel,
+} from "./HowOften.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
+import { Stopwatch } from "./Stopwatch.tsx";
 import { timeAgo } from "./ui.tsx";
 import { markDone } from "./WelcomeBack.tsx";
-
-const CADENCE_LABEL = { daily: "Daily", weekly: "Weekly", once: "Once" } as const;
 
 export const ENERGY_LABEL: Record<Energy, string> = {
   low: "Low energy",
@@ -22,10 +31,14 @@ export const ENERGY_LABEL: Record<Energy, string> = {
 export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: boolean }) {
   const { me, users, userById } = useSession();
   const { data: sessions } = useOpenSessions();
+  const { data: bests } = useMyBests();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The first-step editor's draft. Null while the editor is closed.
   const [stepDraft, setStepDraft] = useState<string | null>(null);
+  const [breakingDown, setBreakingDown] = useState(false);
+  // The typed estimate editor's draft, in minutes. Null while the editor is closed.
+  const [estimateDraft, setEstimateDraft] = useState<string | null>(null);
 
   async function run(action: () => Promise<unknown>): Promise<boolean> {
     setBusy(true);
@@ -45,6 +58,7 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
   const onChore = (sessions ?? []).filter((s) => s.choreId === chore.id);
   const mine = onChore.find((s) => s.userId === me.id);
   const others = onChore.filter((s) => s.userId !== me.id);
+  const best = bests?.find((b) => b.choreId === chore.id);
 
   const done = () => run(() => markDone(chore.id));
   const start = () => run(() => send("POST", `/chores/${chore.id}/start`));
@@ -54,6 +68,11 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
     run(() => send("PATCH", `/chores/${chore.id}`, { assigneeId }));
   const toggleMinimum = () =>
     run(() => send("PATCH", `/chores/${chore.id}`, { minimum: !chore.minimum }));
+  const setHowOften = (value: HowOftenValue) =>
+    run(() => send("PATCH", `/chores/${chore.id}`, value));
+  const toggleFlexible = () =>
+    run(() => send("PATCH", `/chores/${chore.id}`, { flexible: !chore.flexible }));
+  const fresh = freshnessTag(chore);
   const setEnergy = (energy: Energy) => run(() => send("PATCH", `/chores/${chore.id}`, { energy }));
   const saveStep = async (event: FormEvent) => {
     event.preventDefault();
@@ -61,6 +80,15 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
     // Keep the editor open on an error, such as the never-store guard, so the text isn't lost.
     if (await run(() => send("PATCH", `/chores/${chore.id}`, { firstStep }))) setStepDraft(null);
   };
+  const saveEstimate = async (event: FormEvent) => {
+    event.preventDefault();
+    const typed = Number.parseInt(estimateDraft ?? "", 10);
+    const typedEstimateMinutes = Number.isNaN(typed) ? null : typed;
+    if (await run(() => send("PATCH", `/chores/${chore.id}`, { typedEstimateMinutes }))) {
+      setEstimateDraft(null);
+    }
+  };
+  const estimate = estimateLabel(chore);
   const remove = () => {
     if (window.confirm(`Remove "${chore.title}"?`)) {
       void run(() => send("DELETE", `/chores/${chore.id}`));
@@ -108,19 +136,76 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
             </button>
           </form>
         )}
+        {breakingDown ? (
+          <StepsEditor
+            choreId={chore.id}
+            choreTitle={chore.title}
+            initial={chore.steps.map((s) => s.text)}
+            onClose={() => setBreakingDown(false)}
+          />
+        ) : (
+          <StepList chore={chore} disabled={busy} />
+        )}
+        {estimateDraft !== null && (
+          <form className="step-edit" onSubmit={saveEstimate}>
+            <input
+              id={`estimate-${chore.id}`}
+              className="estimate-input"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={TYPED_MAX}
+              aria-label={`Minutes "${chore.title}" takes`}
+              value={estimateDraft}
+              onChange={(e) => setEstimateDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setEstimateDraft(null)}
+              placeholder="Minutes"
+              // biome-ignore lint/a11y/noAutofocus: the person just tapped to edit this field
+              autoFocus
+            />
+            <span className="muted small">min. Leave it empty to clear.</span>
+            <button type="submit" className="primary" disabled={busy}>
+              Save
+            </button>
+            <button type="button" className="ghost small" onClick={() => setEstimateDraft(null)}>
+              Cancel
+            </button>
+          </form>
+        )}
         <span className="chore-meta">
-          <span className="tag">{CADENCE_LABEL[chore.cadence]}</span>
+          <span className="tag">
+            {howOftenLabel(chore)}
+            {chore.flexible && " or so"}
+          </span>
+          {fresh && <span className={`tag ${fresh}`}>{FRESHNESS_LABEL[fresh]}</span>}
+          {estimate && (
+            <span
+              className="tag"
+              title={
+                chore.estimateSource === "learned"
+                  ? "The middle of the last 5 times someone started it and finished"
+                  : "A guess. Cody learns the real time after 3 finished starts."
+              }
+            >
+              {estimate}
+            </span>
+          )}
           {chore.minimum && compact && <span className="tag minimum">Minimum</span>}
           {/* The bounty is 0 once the chore paid in this window, so no tag shows. */}
           {chore.bounty > 1 && (
             <span
               className="tag bounty"
-              title="Points for doing it now. It grows each day it waits, and pays once per day or week."
+              title="Points for doing it now. It grows each day it waits, and pays once each time the chore comes round."
             >
               {chore.bounty} pts
             </span>
           )}
-          {mine && <span className="tag minimum">Started {timeAgo(mine.startedAt)}</span>}
+          {mine && (
+            <span className="tag minimum" title={`Started ${timeAgo(mine.startedAt)}`}>
+              <Stopwatch since={mine.startedAt} />
+            </span>
+          )}
+          {best && <span className="tag">Best: {formatDuration(best.durationMs)}</span>}
           {others.length > 0 && (
             <span>
               {others.map((s) => userById(s.userId)?.name ?? "Someone").join(" and ")} on it now
@@ -170,6 +255,26 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
           >
             Minimum
           </button>
+          <HowOftenSelect
+            id={`how-often-${chore.id}`}
+            className="energy-picker"
+            label={`How often "${chore.title}" repeats`}
+            value={chore}
+            onChange={setHowOften}
+            disabled={busy}
+          />
+          {chore.cadence !== "once" && (
+            <button
+              type="button"
+              className={`pill${chore.flexible ? " on" : ""}`}
+              aria-pressed={chore.flexible}
+              onClick={toggleFlexible}
+              disabled={busy}
+              title="Fine a little late. Shows fresh, soon or due, never overdue."
+            >
+              Flexible
+            </button>
+          )}
           <select
             className="energy-picker"
             aria-label={`Energy for "${chore.title}"`}
@@ -192,6 +297,27 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
           >
             {chore.firstStep ? "Edit first step" : "Add first step"}
           </button>
+          <button
+            type="button"
+            className="ghost small"
+            onClick={() => setBreakingDown(true)}
+            disabled={busy || breakingDown}
+            title="A short checklist for a big chore. Cody can propose one."
+          >
+            {chore.steps.length > 0 ? "Edit steps" : "Break it down"}
+          </button>
+          {/* Once Cody has learned the time, a guess no longer shows, so there is nothing to edit. */}
+          {chore.estimateSource !== "learned" && (
+            <button
+              type="button"
+              className="ghost small"
+              onClick={() => setEstimateDraft(String(chore.typedEstimateMinutes ?? ""))}
+              disabled={busy || estimateDraft !== null}
+              title="Your guess at how long it takes, until Cody learns the real time"
+            >
+              {chore.typedEstimateMinutes === null ? "Add estimate" : "Edit estimate"}
+            </button>
+          )}
           <button type="button" className="ghost small" onClick={remove} disabled={busy}>
             Remove
           </button>

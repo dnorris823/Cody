@@ -207,6 +207,24 @@ You fix anything wrong, then confirm. Nothing saves before that.
 - The box needs the same `CODY_ANTHROPIC_API_KEY` as chat, and says so when
   it's missing.
 
+## Break a chore into steps
+
+"Break it down" on a chore opens a step editor. Pick a detail level, and Cody
+proposes a few, some or many small steps. You edit, reorder and delete them,
+then save. In chat, "Break down the garage" shows the same editor under
+Cody's answer.
+
+- The button's run in `server/agent/breakDown.ts` uses the chat's lock-down
+  with no tools at all. It gets 1 turn and $0.05.
+- The chat's `break_down_chore` tool only proposes. It writes nothing.
+- Saving goes through `repo.saveChoreSteps`, with the never-store guard and a
+  history entry. The first step becomes the chore's first step unless one is
+  set. The save can be undone from History.
+- Ticking every step does not complete the chore. You mark it done.
+- A tick counts until the chore comes due again. Ticks from before the last
+  completion stop counting then, so nothing needs a scheduled job to reset
+  them.
+
 ## Add a page
 
 1. Write a component in `src/pages/`. Wrap it in `<Page title="...">`.

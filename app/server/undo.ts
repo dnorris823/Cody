@@ -14,6 +14,7 @@ import {
   isUndoable,
   NotFoundError,
   restoreChore,
+  saveChoreSteps,
   updateArea,
   updateChore,
 } from "./repo.ts";
@@ -70,14 +71,24 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
           areaId: before.areaId,
           assigneeId: before.assigneeId,
           cadence: before.cadence,
+          // Entries from before issue 95 carry neither. Leave them alone.
+          ...(before.everyDays === undefined ? {} : { everyDays: before.everyDays }),
+          ...(before.flexible === undefined ? {} : { flexible: before.flexible }),
           minimum: before.minimum,
           // Entries from before energy tags have none. Leave the tag alone.
           ...(before.energy ? { energy: before.energy } : {}),
           // Entries from before issue 87 carry no first step. Leave it alone.
           firstStep: before.firstStep,
+          // Entries from before issue 86 carry no typed estimate. Leave it alone.
+          typedEstimateMinutes: before.typedEstimateMinutes,
         });
         break;
       }
+      case "chore:steps":
+        saveChoreSteps(db, actor, timezone, id, parse<string[]>(row.before), {
+          setFirstStep: false,
+        });
+        break;
       case "chore:complete": {
         const { completionId, sessionId } = parse<{
           completionId: number;
