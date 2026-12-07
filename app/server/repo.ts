@@ -778,10 +778,17 @@ const UNDOABLE = new Set([
   "note:create",
   "note:update",
   "note:archive",
+  "perk:create",
+  "perk:update",
+  "perk:archive",
+  "purchase:buy",
 ]);
 
 function hasDetail(row: Row): boolean {
-  return row.action === "complete" ? row.after !== null : row.before !== null;
+  // A completion and a purchase name what to take back in `after`.
+  return row.action === "complete" || row.action === "buy"
+    ? row.after !== null
+    : row.before !== null;
 }
 
 export function isUndoable(entity: string, action: string): boolean {
@@ -802,9 +809,10 @@ export function pointBalances(db: Db): PointBalance[] {
 export function points(db: Db, userId: number, limit = 10): Points {
   const rows = db
     .prepare(
-      `SELECT p.*, c.title AS chore_title FROM points p
+      `SELECT p.*, c.title AS chore_title, k2.title AS perk_title FROM points p
        LEFT JOIN completions k ON k.id = p.completion_id
        LEFT JOIN chores c ON c.id = k.chore_id
+       LEFT JOIN perks k2 ON k2.id = p.perk_id
        WHERE p.user_id = ? ORDER BY p.id DESC LIMIT ?`,
     )
     .all(userId, limit) as Row[];
@@ -813,6 +821,7 @@ export function points(db: Db, userId: number, limit = 10): Points {
     amount: r.amount as number,
     reason: r.reason as string,
     choreTitle: (r.chore_title as string | null) ?? null,
+    perkTitle: (r.perk_title as string | null) ?? null,
     createdAt: r.created_at as string,
   }));
   return { balances: pointBalances(db), recent };

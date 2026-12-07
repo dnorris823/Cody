@@ -18,6 +18,7 @@ import { JustOnePage } from "./JustOnePage.tsx";
 import { MePage } from "./MePage.tsx";
 import { MorePage } from "./MorePage.tsx";
 import { NotesPage } from "./NotesPage.tsx";
+import { PerksPage } from "./PerksPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 import { SummaryPage } from "./SummaryPage.tsx";
 
@@ -70,6 +71,14 @@ export const pages: PageDef[] = [
     icon: "notes",
     nav: "secondary",
     component: NotesPage,
+  },
+  {
+    path: "/perks",
+    title: "Perks",
+    description: "Spend points on what the family agreed on",
+    icon: "perks",
+    nav: "secondary",
+    component: PerksPage,
   },
   {
     path: "/history",

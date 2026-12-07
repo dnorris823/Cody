@@ -26,6 +26,15 @@ import { timerStarted } from "./evening.ts";
 import { googleFor, tokenPath } from "./google.ts";
 import { remindLater } from "./later.ts";
 import { archiveNote, createNote, listNotes, updateNote } from "./notes.ts";
+import {
+  archivePerk,
+  buyPerk,
+  createPerk,
+  listPerks,
+  PerkError,
+  perkBought,
+  updatePerk,
+} from "./perks.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
 import * as repo from "./repo.ts";
 import { jobStatuses } from "./scheduler.ts";
@@ -65,6 +74,7 @@ const noteCreate = z.object({
   aboutUserId: nullableId,
   sensitive: z.boolean(),
 });
+const perkCreate = z.object({ title: text, price: z.number().int().min(1).max(10_000) });
 const pushSubscription = z.object({
   endpoint: z.url().max(2000),
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
@@ -142,6 +152,7 @@ export function createApp(
     if (error instanceof TellCodyError) return c.json({ error: error.message }, 424);
     if (error instanceof BreakDownError) return c.json({ error: error.message }, 424);
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
+    if (error instanceof PerkError) return c.json({ error: error.message }, 409);
     if (error instanceof z.ZodError || error instanceof TypeError) {
       return c.json(
         { error: "That request didn't make sense to Cody.", detail: error.message },
@@ -350,6 +361,25 @@ export function createApp(
   app.delete("/notes/:id", (c) => {
     archiveNote(db, c.var.actor, id.parse(c.req.param("id")));
     return c.body(null, 204);
+  });
+
+  app.get("/perks", (c) => c.json(listPerks(db)));
+  app.post("/perks", async (c) => {
+    const body = perkCreate.parse(await c.req.json());
+    return c.json(createPerk(db, c.var.actor, body), 201);
+  });
+  app.patch("/perks/:id", async (c) => {
+    const body = perkCreate.partial().parse(await c.req.json());
+    return c.json(updatePerk(db, c.var.actor, id.parse(c.req.param("id")), body));
+  });
+  app.delete("/perks/:id", (c) => {
+    archivePerk(db, c.var.actor, id.parse(c.req.param("id")));
+    return c.body(null, 204);
+  });
+  app.post("/perks/:id/buy", (c) => {
+    const purchase = buyPerk(db, c.var.actor, id.parse(c.req.param("id")));
+    later(perkBought(db, notifier, purchase));
+    return c.json(purchase, 201);
   });
 
   app.get("/sessions", (c) => c.json(repo.listOpenSessions(db)));

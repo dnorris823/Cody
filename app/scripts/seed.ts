@@ -3,6 +3,7 @@
 
 import { loadConfig } from "../server/config.ts";
 import { openDb } from "../server/db.ts";
+import { createPerk } from "../server/perks.ts";
 import * as repo from "../server/repo.ts";
 
 const config = loadConfig();
@@ -75,6 +76,10 @@ repo.createChore(db, system, tz, {
   flexible: true,
 });
 
+createPerk(db, system, { title: "Pick the movie", price: 20 });
+createPerk(db, system, { title: "Skip dishes for a night", price: 30 });
+createPerk(db, system, { title: "Choose takeout", price: 50 });
+
 console.log(
-  `Seeded ${repo.listUsers(db).length} people, 3 areas and 7 chores into ${config.dbPath}.`,
+  `Seeded ${repo.listUsers(db).length} people, 3 areas, 7 chores and 3 perks into ${config.dbPath}.`,
 );
