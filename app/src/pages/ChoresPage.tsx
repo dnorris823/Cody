@@ -117,21 +117,6 @@ export function ChoresPage() {
         </div>
       }
     >
-      <div className="segmented page-tabs" role="tablist" aria-label="Chores or areas">
-        {(["chores", "areas"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            id={`tab-${t}`}
-            aria-selected={tab === t}
-            aria-controls="tab-panel"
-            onClick={() => goTo(t)}
-          >
-            {t === "chores" ? "Chores" : "Areas"}
-          </button>
-        ))}
-      </div>
       <ErrorNote error={error} />
       {joinId !== null && data && (
         <JoinCard
@@ -140,18 +125,36 @@ export function ChoresPage() {
           onClose={() => withParams((q) => q.delete("join"))}
         />
       )}
-      <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {tab === "chores" ? (
-          <ChoresTab
-            areas={areas}
-            chores={chores}
-            loaded={loaded}
-            view={choreView}
-            setView={setChoreView}
-          />
-        ) : (
-          <AreasTab areas={areas} chores={chores} loaded={loaded} onShowChores={showAreaChores} />
-        )}
+      {/* A file folder: the tabs are its labels, and the list is its body. */}
+      <div className="folder">
+        <div className="folder-tabs" role="tablist" aria-label="Chores or areas">
+          {(["chores", "areas"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              id={`tab-${t}`}
+              aria-selected={tab === t}
+              aria-controls="tab-panel"
+              onClick={() => goTo(t)}
+            >
+              {t === "chores" ? "Chores" : "Areas"}
+            </button>
+          ))}
+        </div>
+        <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+          {tab === "chores" ? (
+            <ChoresTab
+              areas={areas}
+              chores={chores}
+              loaded={loaded}
+              view={choreView}
+              setView={setChoreView}
+            />
+          ) : (
+            <AreasTab areas={areas} chores={chores} loaded={loaded} onShowChores={showAreaChores} />
+          )}
+        </div>
       </div>
 
       {open === "tell" && (
