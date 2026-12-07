@@ -1,5 +1,7 @@
 import { type FormEvent, useState } from "react";
 import type { Note } from "../../shared/types.ts";
+import { Questionnaire } from "../components/Questionnaire.tsx";
+import { Sheet } from "../components/Sheet.tsx";
 import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -28,6 +30,7 @@ export function NotesPage() {
   // elsewhere never will be. Tell the two apart.
   const [justSaved, setJustSaved] = useState<number | null>(null);
   const missing = typeof selected === "number" && !current;
+  const [asking, setAsking] = useState(false);
 
   const groups = [
     { label: "Household", aboutUserId: null as number | null },
@@ -45,6 +48,18 @@ export function NotesPage() {
       }
     >
       <ErrorNote error={error} />
+      <QuestionnaireCard onAnswer={() => setAsking(true)} />
+      {asking && (
+        <Sheet title="Cody's questions" onClose={() => setAsking(false)}>
+          <Questionnaire
+            onSaved={(note) => {
+              setAsking(false);
+              setJustSaved(note.id);
+              setSelected(note.id);
+            }}
+          />
+        </Sheet>
+      )}
       <div className="notes">
         <Card>
           {notes && notes.length === 0 && <Empty>No notes yet.</Empty>}
@@ -102,6 +117,50 @@ export function NotesPage() {
         )}
       </div>
     </Page>
+  );
+}
+
+/**
+ * Asks a new person a few questions, once. It shows until they answer or
+ * skip, on any device, because the server keeps track.
+ */
+function QuestionnaireCard({ onAnswer }: { onAnswer: () => void }) {
+  const { data: status } = useLoad(() => api<{ done: boolean }>("/questionnaire"));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!status || status.done) return null;
+
+  async function skip() {
+    setBusy(true);
+    setError(null);
+    try {
+      await send("POST", "/questionnaire/skip");
+      notifyChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="questionnaire-card">
+      <Card title="Help Cody get to know you">
+        <p className="questionnaire-pitch">
+          A few quick questions about your days, the chores you like and dread, and how you want
+          reminders. Answer as many as you like. It takes about two minutes.
+        </p>
+        <ErrorNote error={error} />
+        <div className="button-row">
+          <button type="button" className="primary" onClick={onAnswer} disabled={busy}>
+            Answer Cody's questions
+          </button>
+          <button type="button" className="ghost" onClick={skip} disabled={busy}>
+            Don't ask again
+          </button>
+        </div>
+      </Card>
+    </div>
   );
 }
 

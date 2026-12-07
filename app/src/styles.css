@@ -2124,3 +2124,39 @@ textarea {
   display: block;
   margin: 12px auto 0;
 }
+
+/* Cody's questions for a new person, on the Notes page. */
+.questionnaire-card {
+  margin-bottom: 18px;
+}
+.questionnaire-pitch {
+  margin: 0 0 8px;
+}
+.questionnaire .question {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.questionnaire .question .muted {
+  font-weight: 400;
+}
+.questionnaire legend {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.question-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+/* Short answers, so plain text and a small box. Notes keep the tall one. */
+.question-answer {
+  min-height: 64px;
+  font: inherit;
+  font-weight: 400;
+}

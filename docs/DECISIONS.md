@@ -22,6 +22,19 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-07 A new person's answers to Cody's questions become a note
+
+Decision: the Notes page asks each person a short questionnaire once. The
+answers become one ordinary note about that person, written through
+`createNote`. Answering or skipping sets `users.questionnaire_done_at`, so the
+questionnaire never shows twice. The questions live in
+`app/shared/questionnaire.ts` and avoid health and money.
+
+Reason: a note is already what Cody reads about a person, and the family can
+already read, fix and delete it. The answers get the never-store guard and the
+history entry with no new write path. Keeping the done flag on the server
+means a person sees the questions once across every phone they use.
+
 ## 2026-12-07 Price perks from measured pace, and undo offers one at a time
 
 Decision: Cody prices perks from each person's points earned per day over the
