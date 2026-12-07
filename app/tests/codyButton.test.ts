@@ -39,8 +39,11 @@ describe("CodyButton", () => {
 
 describe("the actions that run Cody", () => {
   // Each component that calls the agent from a button uses CodyButton.
-  it.each(["ChatWidget.tsx", "TellCody.tsx", "ChoreSteps.tsx"])("%s uses CodyButton", (file) => {
-    const source = readFileSync(new URL(`../src/components/${file}`, import.meta.url), "utf8");
-    expect(source).toContain("<CodyButton");
-  });
+  it.each(["ChatWidget.tsx", "TellCody.tsx", "ChoreSteps.tsx", "AskCodyForPerks.tsx"])(
+    "%s uses CodyButton",
+    (file) => {
+      const source = readFileSync(new URL(`../src/components/${file}`, import.meta.url), "utf8");
+      expect(source).toContain("<CodyButton");
+    },
+  );
 });

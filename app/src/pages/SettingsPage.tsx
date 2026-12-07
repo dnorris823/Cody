@@ -30,8 +30,47 @@ function Control({
       />
     );
   }
+  if (def.kind === "number") {
+    return <NumberControl id={id} value={Number(value)} onChange={onChange} />;
+  }
   return (
     <input id={id} type="time" value={String(value)} onChange={(e) => onChange(e.target.value)} />
+  );
+}
+
+/** Saves when the person leaves the box, not on every keystroke. */
+function NumberControl({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: number;
+  onChange: (value: SettingValue) => void;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  const [shown, setShown] = useState(value);
+  // A save elsewhere changed the value. Show the new one.
+  if (shown !== value) {
+    setShown(value);
+    setDraft(String(value));
+  }
+  return (
+    <input
+      id={id}
+      className="setting-number"
+      type="number"
+      inputMode="numeric"
+      min={0}
+      step={1}
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        const n = Number(draft);
+        if (draft !== "" && Number.isInteger(n) && n !== value) onChange(n);
+        else setDraft(String(value));
+      }}
+    />
   );
 }
 
@@ -179,6 +218,7 @@ const KIND_LABEL: Record<string, string> = {
   chat: "Chat",
   tell: "Tell Cody",
   breakdown: "Break down",
+  perks: "Perks",
 };
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });

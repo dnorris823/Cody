@@ -210,6 +210,37 @@ then confirm. Nothing saves before that.
 - The box needs the same `CODY_ANTHROPIC_API_KEY` as chat, and says so when
   it's missing.
 
+## Stock the perks store
+
+Perks come in two kinds. A standing perk is on sale until someone retires it.
+An offer is on sale only for its window: today, this Monday-to-Sunday week, or
+this calendar month, in the family's timezone. The store checks the window on
+every request, so an offer drops out when it ends. No job runs and no row is
+deleted, so past offers stay as history.
+
+- "Add a perk" adds a standing perk.
+- "Ask Cody for perks" proposes 3 perks for a day, 4 for a week or 5 for a
+  month. An idea such as "something outdoors" is optional. Cody mixes perks
+  from the library with new ones. You untick, rename or reprice, then confirm.
+  Nothing saves before that.
+- "Past perks" lists every perk not retired, with how often it was bought.
+  "Offer again" puts one on sale for today, this week or this month, without
+  Cody.
+
+How the proposal run works:
+
+- `server/agent/stockPerks.ts` uses the chat's lock-down. Its only tools are
+  `list_perk_library` and `points_pace`, so it can't write. It gets 2 turns
+  and $0.10.
+- Prices come from each person's points per day over the last 4 weeks, so
+  they follow any change to how points are earned.
+- The family setting "Most a perk may cost in money" caps what Cody suggests.
+- Confirming saves through `perks.offerPerks` in one transaction. Each offer
+  gets a history entry and can be undone. One title the never-store guard
+  refuses saves none of them.
+- The rest of the family gets one push per new set, unless they turned off
+  "Tell me about new perks".
+
 ## Break a chore into steps
 
 "Break it down" on a chore opens a step editor. Pick a detail level, and Cody

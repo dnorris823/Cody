@@ -16,6 +16,7 @@
 import { createSdkMcpServer, query } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { guardWrite, NeverStoreError } from "../../shared/neverStore.ts";
+import { sameTask } from "../../shared/sameTitle.ts";
 import type {
   Area,
   AreaProposal,
@@ -103,15 +104,7 @@ function parseAnswer(text: string): Answer | null {
   }
 }
 
-/** Case, punctuation and a leading "the" don't make two chores different. */
-export function sameTask(a: string): string {
-  return a
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^the /, "");
-}
+export { sameTask };
 
 /**
  * Check the model's proposals against the database. Unknown areas and people

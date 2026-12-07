@@ -134,14 +134,14 @@ describe("buying a perk", () => {
     t.db.exec(
       "CREATE TRIGGER no_history BEFORE INSERT ON history BEGIN SELECT RAISE(ABORT, 'no'); END",
     );
-    expect(() => buyPerk(t.db, actor, movie.id)).toThrow();
+    expect(() => buyPerk(t.db, actor, movie.id, tz)).toThrow();
     t.db.exec("DROP TRIGGER no_history");
     expect(balanceOf(t.db, t.alex.id)).toBe(30);
   });
 
   it("won't let Cody or the system buy for nobody", () => {
     const movie = createPerk(t.db, { userId: t.alex.id, via: "app" }, { title: "Nap", price: 1 });
-    expect(() => buyPerk(t.db, { userId: null, via: "system" }, movie.id)).toThrow(
+    expect(() => buyPerk(t.db, { userId: null, via: "system" }, movie.id, tz)).toThrow(
       "Only a person can buy a perk.",
     );
   });

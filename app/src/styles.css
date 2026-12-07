@@ -1884,6 +1884,40 @@ textarea {
 .perk .error {
   flex: 1 1 100%;
 }
+.tag.offer {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.tag.new {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.perk.proposal {
+  flex-wrap: nowrap;
+}
+.perk.proposal .proposal-keep {
+  margin-top: 0;
+}
+.perk.proposal .perk-edit {
+  flex: 1 1 auto;
+  align-items: center;
+}
+.offer-again {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.form .field {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.setting-number {
+  width: 6em;
+}
 .bought {
   margin: 0;
   color: var(--good);

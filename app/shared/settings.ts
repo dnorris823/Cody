@@ -5,7 +5,9 @@ export interface SettingDef<T> {
   label: string;
   help: string;
   default: T;
-  kind: "time" | "boolean";
+  kind: "time" | "boolean" | "number";
+  /** The smallest and largest value a number setting takes. */
+  range?: { min: number; max: number };
 }
 
 export const SETTINGS = {
@@ -45,6 +47,19 @@ export const SETTINGS = {
     default: true,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
+  notifyOnNewPerks: {
+    label: "Tell me about new perks",
+    help: "One notification when a new set of perks goes on sale.",
+    default: true,
+    kind: "boolean",
+  } satisfies SettingDef<boolean>,
+  perkSpendLimit: {
+    label: "Most a perk may cost in money",
+    help: "Cody never suggests a perk that needs buying something over this many dollars. 0 means nothing that costs money.",
+    default: 20,
+    kind: "number",
+    range: { min: 0, max: 1000 },
+  } satisfies SettingDef<number>,
   briefByEmail: {
     label: "Morning brief by email",
     help: "The brief always shows on the summary page. This also emails it.",
@@ -54,7 +69,7 @@ export const SETTINGS = {
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;
-export type SettingValue = string | boolean;
+export type SettingValue = string | boolean | number;
 
 export interface ResolvedSetting {
   key: SettingKey;
