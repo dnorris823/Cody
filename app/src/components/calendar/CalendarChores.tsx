@@ -1,6 +1,6 @@
 // Chores on the Calendar page, under each day's events.
 //
-// Weekly and one-time chores show on the days they fall due. Daily chores
+// Weekly, every-N-days and one-time chores show on the days they fall due. Daily chores
 // would fill every day, so only today shows them, as one line.
 
 import { createContext, useEffect, useRef, useState } from "react";
@@ -109,7 +109,7 @@ function CalendarChoreRow({ item }: { item: CalendarChore }) {
         <span className="chore-main">
           <span className="chore-title">
             {chore.title}
-            {overdue && <span className="tag overdue">Overdue</span>}
+            {overdue && <span className="tag">Carried over</span>}
           </span>
           <span className="chore-meta">
             <Person user={userById(chore.effectiveAssigneeId)} size="sm" />
