@@ -28,7 +28,16 @@ export const ENERGY_LABEL: Record<Energy, string> = {
  * One chore. `compact` drops the controls for lists like the summary page,
  * where the only action that matters is "done".
  */
-export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: boolean }) {
+export function ChoreRow({
+  chore,
+  compact = false,
+  areaName,
+}: {
+  chore: Chore;
+  compact?: boolean;
+  /** Shown as a tag when the list mixes areas. */
+  areaName?: string | undefined;
+}) {
   const { me, users, userById } = useSession();
   const { data: sessions } = useOpenSessions();
   const { data: bests } = useMyBests();
@@ -173,6 +182,7 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
           </form>
         )}
         <span className="chore-meta">
+          {areaName && <span className="tag area">{areaName}</span>}
           <span className="tag">
             {howOftenLabel(chore)}
             {chore.flexible && " or so"}

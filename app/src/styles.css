@@ -711,6 +711,18 @@ button:disabled {
   color: var(--accent-ink);
   justify-self: start;
 }
+/* A plain action button, for when the page already has a primary one. */
+.secondary {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-weight: 600;
+}
+.secondary:hover {
+  background: var(--sunk);
+}
 .ghost {
   padding: 6px 10px;
   border-radius: 8px;
@@ -1850,4 +1862,55 @@ textarea {
 }
 .card .feed.tidying .just-one {
   margin-top: 0;
+}
+
+/* ------------------------------------------------------------ chores list */
+
+/* Filters and sorting above the one list of chores. */
+.chore-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  margin-bottom: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.chore-toolbar label {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 8rem;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.chore-toolbar select {
+  min-height: 38px;
+  color: var(--ink);
+}
+.chore-toolbar .pill {
+  min-height: 38px;
+}
+.tag.area {
+  color: var(--ink);
+}
+.sheet-subhead {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+.area-row {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.area-list .area-row:first-child {
+  border-top: 0;
+}
+.area-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
