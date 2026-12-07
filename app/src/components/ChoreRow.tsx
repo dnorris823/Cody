@@ -1,9 +1,11 @@
 import { type FormEvent, useState } from "react";
+import { formatDuration } from "../../shared/bestTime.ts";
 import { type Chore, ENERGIES, type Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
-import { useOpenSessions } from "../lib/sessions.ts";
+import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
 import { PersonPicker } from "./PersonPicker.tsx";
+import { Stopwatch } from "./Stopwatch.tsx";
 import { timeAgo } from "./ui.tsx";
 import { markDone } from "./WelcomeBack.tsx";
 
@@ -22,6 +24,7 @@ export const ENERGY_LABEL: Record<Energy, string> = {
 export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: boolean }) {
   const { me, users, userById } = useSession();
   const { data: sessions } = useOpenSessions();
+  const { data: bests } = useMyBests();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The first-step editor's draft. Null while the editor is closed.
@@ -45,6 +48,7 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
   const onChore = (sessions ?? []).filter((s) => s.choreId === chore.id);
   const mine = onChore.find((s) => s.userId === me.id);
   const others = onChore.filter((s) => s.userId !== me.id);
+  const best = bests?.find((b) => b.choreId === chore.id);
 
   const done = () => run(() => markDone(chore.id));
   const start = () => run(() => send("POST", `/chores/${chore.id}/start`));
@@ -120,7 +124,12 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
               {chore.bounty} pts
             </span>
           )}
-          {mine && <span className="tag minimum">Started {timeAgo(mine.startedAt)}</span>}
+          {mine && (
+            <span className="tag minimum" title={`Started ${timeAgo(mine.startedAt)}`}>
+              <Stopwatch since={mine.startedAt} />
+            </span>
+          )}
+          {best && <span className="tag">Best: {formatDuration(best.durationMs)}</span>}
           {others.length > 0 && (
             <span>
               {others.map((s) => userById(s.userId)?.name ?? "Someone").join(" and ")} on it now
