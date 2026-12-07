@@ -89,7 +89,6 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
   const best = bests?.find((b) => b.choreId === chore.id);
   const fresh = freshnessTag(chore);
   const estimate = estimateLabel(chore);
-  const area = areas.find((a) => a.id === chore.areaId);
 
   function remove() {
     if (!window.confirm(`Remove "${chore.title}"?`)) return;
@@ -99,10 +98,7 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
   }
 
   return (
-    <Page
-      title={chore.title}
-      back={area ? { to: `/chores/areas/${area.id}`, label: area.name } : BACK}
-    >
+    <Page title={chore.title} back={BACK}>
       <div className="stack">
         <Card>
           <div className={`chore chore-hero ${chore.due ? "due" : "done"}`}>
