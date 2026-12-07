@@ -33,6 +33,12 @@ export const SETTINGS = {
     default: true,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
+  notifyOnHighFive: {
+    label: "Tell me when someone high-fives me",
+    help: "A notification when someone high-fives a chore you did.",
+    default: true,
+    kind: "boolean",
+  } satisfies SettingDef<boolean>,
   briefByEmail: {
     label: "Morning brief by email",
     help: "The brief always shows on the summary page. This also emails it.",

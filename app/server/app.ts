@@ -14,6 +14,7 @@ import { localDate } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { timerStarted } from "./evening.ts";
 import { googleFor, tokenPath } from "./google.ts";
+import { highFived } from "./highFives.ts";
 import { remindLater } from "./later.ts";
 import { archiveNote, createNote, listNotes, updateNote } from "./notes.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
@@ -118,6 +119,7 @@ export function createApp(
     // Not 503: the frontend reads 502 to 504 as "Cody's server is down".
     if (error instanceof TellCodyError) return c.json({ error: error.message }, 424);
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
+    if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
     if (error instanceof z.ZodError || error instanceof TypeError) {
       return c.json(
         { error: "That request didn't make sense to Cody.", detail: error.message },
@@ -146,13 +148,23 @@ export function createApp(
 
   app.get("/me", (c) => c.json(c.var.user));
   app.get("/me/done", (c) => c.json(repo.doneTotals(db, c.var.user.id, tz)));
+  app.get("/me/high-fives", (c) =>
+    c.json({ thisWeek: repo.highFivesThisWeek(db, c.var.user.id, tz) }),
+  );
   app.get("/users", (c) => c.json(repo.listUsers(db)));
   app.get("/summary", (c) => c.json(repo.summary(db, c.var.user, tz)));
   app.get("/points", (c) => c.json(repo.points(db, c.var.user.id)));
-  app.get("/history", (c) => c.json(repo.listHistory(db, 200)));
+  app.get("/history", (c) => c.json(repo.listHistory(db, 200, c.var.user.id)));
   app.post("/history/:id/undo", (c) => {
     undo(db, c.var.actor, tz, id.parse(c.req.param("id")));
-    return c.json(repo.listHistory(db, 200));
+    return c.json(repo.listHistory(db, 200, c.var.user.id));
+  });
+  // One high five per person per completion. A second one changes nothing.
+  app.post("/completions/:id/high-five", (c) => {
+    const result = repo.highFive(db, c.var.actor, id.parse(c.req.param("id")));
+    if (!result.created) return c.json(result.highFive, 200);
+    later(highFived(db, notifier, result.highFive, result.doerId, result.choreTitle));
+    return c.json(result.highFive, 201);
   });
 
   app.get("/areas", (c) => c.json(repo.listAreasWithHealth(db, tz)));
