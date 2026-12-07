@@ -8,7 +8,7 @@
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { NeverStoreError } from "../../shared/neverStore.ts";
-import type { User } from "../../shared/types.ts";
+import { ENERGIES, type User } from "../../shared/types.ts";
 import { choreAssigned } from "../assignments.ts";
 import type { Calendar } from "../calendar.ts";
 import type { Db } from "../db.ts";
@@ -55,6 +55,7 @@ async function guarded(run: () => unknown | Promise<unknown>): Promise<Result> {
 
 const id = z.number().int().positive();
 const cadence = z.enum(["daily", "weekly", "once"]);
+const energy = z.enum(ENERGIES);
 const title = z.string().trim().min(1).max(200);
 
 export function codyTools(ctx: ToolContext) {
@@ -68,7 +69,7 @@ export function codyTools(ctx: ToolContext) {
   return [
     tool(
       "list_chores",
-      "Every active chore, with its area, who does it, how often, and whether it is due now.",
+      "Every active chore, with its area, who does it, how often, its energy (low, medium or high), and whether it is due now. On a tired evening, suggest due chores with low energy.",
       {},
       async () => {
         named("list_chores");
@@ -82,6 +83,7 @@ export function codyTools(ctx: ToolContext) {
             pinned: c.assigneeId !== null,
             cadence: c.cadence,
             minimum: c.minimum,
+            energy: c.energy,
             firstStep: c.firstStep,
             due: c.due,
             lastDoneAt: c.lastDoneAt,
@@ -96,6 +98,7 @@ export function codyTools(ctx: ToolContext) {
     tool(
       "add_chore",
       "Add a chore. It goes to the area's owner unless assignee_id pins it to someone else. " +
+        "Energy is how much the chore takes out of you, medium if left out. " +
         "first_step is the first physical move, such as 'Open the dishwasher'.",
       {
         title,
@@ -103,6 +106,7 @@ export function codyTools(ctx: ToolContext) {
         area_id: id.nullable().optional(),
         assignee_id: id.nullable().optional(),
         minimum: z.boolean().optional(),
+        energy: energy.optional(),
         first_step: z.string().trim().max(100).nullable().optional(),
       },
       async (args) => {
@@ -114,6 +118,7 @@ export function codyTools(ctx: ToolContext) {
             areaId: args.area_id ?? null,
             assigneeId: args.assignee_id ?? null,
             minimum: args.minimum ?? false,
+            energy: args.energy ?? "medium",
             firstStep: args.first_step ?? null,
           });
           notify(choreAssigned(db, notifier, actor, null, chore));

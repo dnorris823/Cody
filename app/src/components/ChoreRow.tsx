@@ -1,11 +1,18 @@
 import { type FormEvent, useState } from "react";
-import type { Chore } from "../../shared/types.ts";
+import { type Chore, ENERGIES, type Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { timeAgo } from "./ui.tsx";
+import { markDone } from "./WelcomeBack.tsx";
 
 const CADENCE_LABEL = { daily: "Daily", weekly: "Weekly", once: "Once" } as const;
+
+export const ENERGY_LABEL: Record<Energy, string> = {
+  low: "Low energy",
+  medium: "Medium energy",
+  high: "High energy",
+};
 
 /**
  * One chore. `compact` drops the controls for lists like the summary page,
@@ -33,11 +40,12 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
     }
   }
 
-  const done = () => run(() => send("POST", `/chores/${chore.id}/done`));
+  const done = () => run(() => markDone(chore.id));
   const reassign = (assigneeId: number | null) =>
     run(() => send("PATCH", `/chores/${chore.id}`, { assigneeId }));
   const toggleMinimum = () =>
     run(() => send("PATCH", `/chores/${chore.id}`, { minimum: !chore.minimum }));
+  const setEnergy = (energy: Energy) => run(() => send("PATCH", `/chores/${chore.id}`, { energy }));
   const saveStep = async (event: FormEvent) => {
     event.preventDefault();
     const firstStep = stepDraft?.trim() || null;
@@ -94,6 +102,7 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
         <span className="chore-meta">
           <span className="tag">{CADENCE_LABEL[chore.cadence]}</span>
           {chore.minimum && compact && <span className="tag minimum">Minimum</span>}
+          {chore.energy === "low" && compact && <span className="tag">Low energy</span>}
           {chore.lastDoneAt ? (
             <span>
               Done {timeAgo(chore.lastDoneAt)}
@@ -127,6 +136,19 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
           >
             Minimum
           </button>
+          <select
+            className="energy-picker"
+            aria-label={`Energy for "${chore.title}"`}
+            value={chore.energy}
+            onChange={(e) => setEnergy(e.target.value as Energy)}
+            disabled={busy}
+          >
+            {ENERGIES.map((level) => (
+              <option key={level} value={level}>
+                {ENERGY_LABEL[level]}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             className="ghost small"

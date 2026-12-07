@@ -137,6 +137,11 @@ const MIGRATIONS: string[] = [
     error TEXT
   );
   `,
+  // Energy tags (issue 94). Existing chores become medium.
+  `
+  ALTER TABLE chores ADD COLUMN energy TEXT NOT NULL DEFAULT 'medium'
+    CHECK (energy IN ('low', 'medium', 'high'));
+  `,
   // A tiny first step on each chore (issue 87): the first physical move.
   `
   ALTER TABLE chores ADD COLUMN first_step TEXT;

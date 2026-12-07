@@ -2,6 +2,10 @@
 
 export type Cadence = "daily" | "weekly" | "once";
 
+/** How much a chore takes out of you. Low-energy chores still happen on a flat evening. */
+export const ENERGIES = ["low", "medium", "high"] as const;
+export type Energy = (typeof ENERGIES)[number];
+
 export interface User {
   id: number;
   name: string;
@@ -36,6 +40,8 @@ export interface Chore {
   cadence: Cadence;
   /** Part of the minimum evening: what counts as done on a hard day. */
   minimum: boolean;
+  /** Medium unless someone tagged it. The low-battery filter shows only low ones. */
+  energy: Energy;
   /** The first physical move, such as "Open the dishwasher". Null when unset. */
   firstStep: string | null;
   lastDoneAt: string | null;
@@ -43,6 +49,18 @@ export interface Chore {
   due: boolean;
   /** When it was added. A chore never done has been due since then. */
   createdAt: string;
+}
+
+/** What the done endpoint returns: the chore, and whether to welcome the person back. */
+export interface ChoreDone extends Chore {
+  /** The person's first chore after 3 or more days with none. */
+  welcomeBack: boolean;
+}
+
+/** Chores one person has done. Never a streak, never a missed count. */
+export interface DoneTotals {
+  thisMonth: number;
+  allTime: number;
 }
 
 export type Via = "app" | "cody" | "system";
@@ -93,6 +111,7 @@ export interface Summary {
   dueForMe: Chore[];
   /** My minimum-evening chores, and how many are done for now. */
   minimum: { total: number; done: number };
+  /** Chores each person has done since Monday, in the family's timezone. */
   doneThisWeek: Array<{ userId: number; count: number }>;
   recent: HistoryEntry[];
 }
