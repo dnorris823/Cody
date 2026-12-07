@@ -163,6 +163,21 @@ const MIGRATIONS: string[] = [
   CREATE UNIQUE INDEX chore_sessions_open ON chore_sessions(user_id) WHERE ended_at IS NULL;
   CREATE INDEX chore_sessions_chore ON chore_sessions(chore_id, outcome, ended_at);
   `,
+  // Points (issue 101). A balance is the sum of a person's rows. Earning adds
+  // a positive row tied to the completion that earned it. Spending adds a
+  // negative row with no completion. `reason` is a kind, such as 'bounty'.
+  `
+  CREATE TABLE points (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    amount INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    completion_id INTEGER REFERENCES completions(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX points_user ON points(user_id);
+  CREATE INDEX points_completion ON points(completion_id);
+  `,
 ];
 
 export function openDb(path: string): Db {

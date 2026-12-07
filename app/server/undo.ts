@@ -82,6 +82,8 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
           completionId: number;
           sessionId?: number | null;
         }>(row.after);
+        // Take back the bounty it earned, then the completion itself.
+        db.prepare("DELETE FROM points WHERE completion_id = ?").run(completionId);
         db.prepare("DELETE FROM completions WHERE id = ?").run(completionId);
         // The chore wasn't done after all, so its session must not count for timing.
         if (sessionId) {

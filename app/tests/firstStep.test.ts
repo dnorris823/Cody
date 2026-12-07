@@ -36,6 +36,7 @@ const due = (title: string, firstStep: string | null, minimum = false): Chore =>
   cadence: "daily",
   minimum,
   energy: "medium",
+  bounty: 1,
   firstStep,
   lastDoneAt: null,
   lastDoneBy: null,

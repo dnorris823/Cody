@@ -23,12 +23,16 @@ import type {
   DoneTotals,
   Energy,
   HistoryEntry,
+  PointBalance,
+  PointEntry,
+  Points,
   SessionOutcome,
   Summary,
   Timer,
   User,
   Via,
 } from "../shared/types.ts";
+import { bounty } from "./bounty.ts";
 import { freshness, isDue, localDate, localMidnight, projectDue, weekStart } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 
@@ -224,7 +228,9 @@ export function updateArea(
 const CHORE_SELECT = `
   SELECT c.*, a.owner_id AS area_owner_id,
          (SELECT done_at FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_at,
-         (SELECT user_id FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_by
+         (SELECT user_id FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_by,
+         (SELECT MAX(p.created_at) FROM points p JOIN completions k ON k.id = p.completion_id
+          WHERE k.chore_id = c.id) AS last_paid_at
   FROM chores c LEFT JOIN areas a ON a.id = c.area_id
 `;
 
@@ -232,6 +238,7 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
   const assigneeId = (row.assignee_id as number | null) ?? null;
   const cadence = row.cadence as Cadence;
   const lastDoneAt = (row.last_done_at as string | null) ?? null;
+  const createdAt = row.created_at as string;
   return {
     id: row.id as number,
     title: row.title as string,
@@ -245,7 +252,12 @@ function toChore(row: Row, at: Date, timezone: string): Chore {
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due: isDue(cadence, lastDoneAt, at, timezone),
-    createdAt: row.created_at as string,
+    createdAt,
+    bounty: bounty(
+      { cadence, lastDoneAt, createdAt, paidAt: (row.last_paid_at as string | null) ?? null },
+      at,
+      timezone,
+    ),
   };
 }
 
@@ -399,15 +411,24 @@ export function completeChore(db: Db, actor: Actor, timezone: string, id: number
     const before = getChore(db, id, timezone);
     // Done closes the person's open session on this chore. The completion's
     // history entry records it, so undo can take the session back out of timing.
-    const at = new Date();
-    expireSessions(db, at);
-    const open = actor.userId === null ? null : openSessionFor(db, actor.userId, at);
-    const session = open?.choreId === id ? endSession(db, open.id, "done", at.toISOString()) : null;
+    const when = new Date();
+    const at = when.toISOString();
+    expireSessions(db, when);
+    const open = actor.userId === null ? null : openSessionFor(db, actor.userId, when);
+    const session = open?.choreId === id ? endSession(db, open.id, "done", at) : null;
     const completion = insertId(
       db
         .prepare("INSERT INTO completions (chore_id, user_id, done_at) VALUES (?, ?, ?)")
-        .run(id, actor.userId, now()),
+        .run(id, actor.userId, at),
     );
+    // The bounty goes to whoever marks it done, even on someone else's chore.
+    const points = actor.userId === null ? 0 : before.bounty;
+    if (points > 0) {
+      db.prepare(
+        "INSERT INTO points (user_id, amount, reason, completion_id, created_at) VALUES (?, ?, 'bounty', ?, ?)",
+      ).run(actor.userId, points, completion, at);
+    }
+    const name = userName(db, actor.userId);
     recordChange(
       db,
       actor,
@@ -415,10 +436,13 @@ export function completeChore(db: Db, actor: Actor, timezone: string, id: number
         entity: "chore",
         entityId: id,
         action: "complete",
-        summary: `${userName(db, actor.userId)} did "${before.title}"`,
+        summary:
+          points > 1
+            ? `${name} did "${before.title}" for ${points} points`
+            : `${name} did "${before.title}"`,
       },
       null,
-      { completionId: completion, sessionId: session?.id ?? null },
+      { completionId: completion, points, sessionId: session?.id ?? null },
     );
     return getChore(db, id, timezone);
   });
@@ -503,6 +527,36 @@ export function isUndoable(entity: string, action: string): boolean {
   return UNDOABLE.has(`${entity}:${action}`);
 }
 
+// ---------------------------------------------------------------- points
+
+/** Each person's balance: the sum of their rows. People with no rows are left out. */
+export function pointBalances(db: Db): PointBalance[] {
+  const rows = db
+    .prepare("SELECT user_id, SUM(amount) AS points FROM points GROUP BY user_id ORDER BY user_id")
+    .all() as Row[];
+  return rows.map((r) => ({ userId: r.user_id as number, points: r.points as number }));
+}
+
+/** Every balance, and the newest rows for one person. */
+export function points(db: Db, userId: number, limit = 10): Points {
+  const rows = db
+    .prepare(
+      `SELECT p.*, c.title AS chore_title FROM points p
+       LEFT JOIN completions k ON k.id = p.completion_id
+       LEFT JOIN chores c ON c.id = k.chore_id
+       WHERE p.user_id = ? ORDER BY p.id DESC LIMIT ?`,
+    )
+    .all(userId, limit) as Row[];
+  const recent: PointEntry[] = rows.map((r) => ({
+    id: r.id as number,
+    amount: r.amount as number,
+    reason: r.reason as string,
+    choreTitle: (r.chore_title as string | null) ?? null,
+    createdAt: r.created_at as string,
+  }));
+  return { balances: pointBalances(db), recent };
+}
+
 // ---------------------------------------------------------------- summary
 
 export function summary(db: Db, me: User, timezone: string, at = new Date()): Summary {
@@ -524,6 +578,7 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
       .sort((a, b) => Number(b.minimum) - Number(a.minimum) || a.title.localeCompare(b.title)),
     minimum: { total: minimum.length, done: minimum.filter((c) => !c.due).length },
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
+    points: pointBalances(db),
     recent: listHistory(db, 8),
   };
 }

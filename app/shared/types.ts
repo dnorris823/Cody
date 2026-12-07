@@ -49,6 +49,13 @@ export interface Chore {
   due: boolean;
   /** When it was added. A chore never done has been due since then. */
   createdAt: string;
+  /**
+   * Points for doing it now. The first completion in each window pays 1,
+   * plus 1 for each day overdue, up to 10. The window is the day for a daily
+   * chore, the Monday-to-Sunday week for a weekly one, and once ever for a
+   * one-time chore. 0 once it has paid in this window.
+   */
+  bounty: number;
 }
 
 /** What the done endpoint returns: the chore, and whether to welcome the person back. */
@@ -134,7 +141,31 @@ export interface Summary {
   minimum: { total: number; done: number };
   /** Chores each person has done since Monday, in the family's timezone. */
   doneThisWeek: Array<{ userId: number; count: number }>;
+  /** Each person's point balance. People with no points are left out. */
+  points: PointBalance[];
   recent: HistoryEntry[];
+}
+
+export interface PointBalance {
+  userId: number;
+  points: number;
+}
+
+/** One row of a person's points: earned for a chore, or spent. */
+export interface PointEntry {
+  id: number;
+  amount: number;
+  /** What kind of row it is, such as "bounty". */
+  reason: string;
+  /** The chore that earned it. Null for rows that are not a completion. */
+  choreTitle: string | null;
+  createdAt: string;
+}
+
+export interface Points {
+  balances: PointBalance[];
+  /** The asking person's newest rows, newest first. */
+  recent: PointEntry[];
 }
 
 /** A calendar shared with Cody's Google account. */

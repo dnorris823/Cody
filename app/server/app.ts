@@ -136,6 +136,7 @@ export function createApp(
   app.get("/me/done", (c) => c.json(repo.doneTotals(db, c.var.user.id, tz)));
   app.get("/users", (c) => c.json(repo.listUsers(db)));
   app.get("/summary", (c) => c.json(repo.summary(db, c.var.user, tz)));
+  app.get("/points", (c) => c.json(repo.points(db, c.var.user.id)));
   app.get("/history", (c) => c.json(repo.listHistory(db, 200)));
   app.post("/history/:id/undo", (c) => {
     undo(db, c.var.actor, tz, id.parse(c.req.param("id")));
