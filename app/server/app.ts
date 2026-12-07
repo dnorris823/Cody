@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
+import { bestTimes, newBest } from "../shared/bestTime.ts";
 import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
 import { type ChoreDone, ENERGIES, type User } from "../shared/types.ts";
@@ -201,8 +202,19 @@ export function createApp(
   app.post("/chores/:id/done", (c) => {
     // Read before the write, so the gap is the one before this chore.
     const previous = repo.lastDoneBy(db, c.var.user.id);
-    const chore = repo.completeChore(db, c.var.actor, tz, id.parse(c.req.param("id")));
-    const done: ChoreDone = { ...chore, welcomeBack: isWelcomeBack(previous, new Date(), tz) };
+    const choreId = id.parse(c.req.param("id"));
+    // Done closes the person's open session on this chore. A new best is
+    // announced here and nowhere else, so it shows once.
+    const open = repo.openSessionFor(db, c.var.user.id);
+    const chore = repo.completeChore(db, c.var.actor, tz, choreId);
+    const finished = open?.choreId === choreId ? repo.getSession(db, open.id) : null;
+    const done: ChoreDone = {
+      ...chore,
+      welcomeBack: isWelcomeBack(previous, new Date(), tz),
+      newBestMs: finished
+        ? newBest(repo.listDoneSessions(db, { userId: c.var.user.id, choreId }), finished)
+        : null,
+    };
     return c.json(done);
   });
   app.post("/chores/:id/start", async (c) => {
@@ -300,6 +312,10 @@ export function createApp(
   });
 
   app.get("/sessions", (c) => c.json(repo.listOpenSessions(db)));
+  // The signed-in person's bests only. There is no leaderboard between people.
+  app.get("/sessions/bests", (c) =>
+    c.json(bestTimes(repo.listDoneSessions(db, { userId: c.var.user.id }), c.var.user.id)),
+  );
   app.post("/sessions/:id/stop", (c) =>
     c.json(repo.stopSession(db, c.var.actor, id.parse(c.req.param("id")))),
   );
