@@ -1550,8 +1550,36 @@ textarea {
     transform: translateY(8px);
   }
 }
+.one-actions .one-dice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+/* The die tumbles once, inside the 600 ms the view waits before it shows the chore. */
+.one-rolling {
+  justify-items: center;
+  text-align: center;
+}
+.one-die {
+  display: inline-flex;
+  color: var(--accent);
+  animation: one-roll 600ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes one-roll {
+  0% {
+    transform: translateY(-24px) rotate(-200deg) scale(0.7);
+  }
+  60% {
+    transform: translateY(4px) rotate(10deg) scale(1.05);
+  }
+  100% {
+    transform: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .one-card {
+  .one-card,
+  .one-die {
     animation: none;
   }
 }

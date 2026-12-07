@@ -4,6 +4,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { diceButton, rollDice, rollsAfter } from "../../shared/choreDice.ts";
 import { type ChorePicker, pickNext } from "../../shared/pickChore.ts";
 import type { Chore } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
@@ -17,6 +18,8 @@ import { useLoad } from "../lib/useLoad.ts";
 const PAUSE_MS = 1200;
 /** How long the kind line shows before the view closes. */
 const GOODBYE_MS = 2500;
+/** How long the dice roll before they show the chore. */
+const ROLL_MS = 600;
 
 type Phase = "chore" | "pause" | "more" | "enough";
 
@@ -33,6 +36,10 @@ export function JustOneLink() {
 
 export function JustOnePage() {
   return <JustOne pick={pickNext} />;
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
 function kindLine(count: number): string {
@@ -60,6 +67,9 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
   const [doneIds, setDoneIds] = useState<ReadonlySet<number>>(new Set());
   const [lastDone, setLastDone] = useState<Chore | null>(null);
   const [busy, setBusy] = useState(false);
+  // Dice rolls for the chore on screen. Back to 0 once a chore is done.
+  const [rolls, setRolls] = useState(0);
+  const [rolling, setRolling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // My due chores, only the low-energy ones with low battery on. A chore just
@@ -104,6 +114,12 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
     }
   }, [phase]);
 
+  useEffect(() => {
+    if (!rolling) return;
+    const timer = setTimeout(() => setRolling(false), ROLL_MS);
+    return () => clearTimeout(timer);
+  }, [rolling]);
+
   async function done(chore: Chore) {
     setBusy(true);
     setError(null);
@@ -112,6 +128,7 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
       setDoneIds((ids) => new Set(ids).add(chore.id));
       setLastDone(chore);
       setCurrentId(null);
+      setRolls((r) => rollsAfter(r, "done"));
       setPhase("pause");
       notifyChanged();
     } catch (e) {
@@ -128,6 +145,17 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
     setSkipped(next);
     setError(null);
     setCurrentId(pick(left, next)?.id ?? null);
+  }
+
+  function roll(chore: Chore) {
+    // The first roll may land on the chore already showing. A reroll never does.
+    const skip = new Set(rolls === 0 ? [] : [chore.id]);
+    const picked = rollDice(Math.random, Date.now())(left, skip);
+    if (picked === null) return;
+    setRolls((r) => rollsAfter(r, "roll"));
+    setError(null);
+    setCurrentId(picked.id);
+    if (!prefersReducedMotion()) setRolling(true);
   }
 
   let body: ReactNode;
@@ -196,18 +224,45 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
             chores have one. See "Learn how long each chore takes". */}
       </div>
     );
+    if (rolling) {
+      body = (
+        <div className="one-card one-rolling" key="rolling">
+          <span className="one-die">
+            <Icon name="dice" size={72} />
+          </span>
+          <p className="muted">Rolling…</p>
+        </div>
+      );
+    }
+    const dice = diceButton(rolls);
     actions = (
       <>
-        <button type="button" className="primary" onClick={() => done(current)} disabled={busy}>
-          Done
-        </button>
         <button
           type="button"
-          className="quiet"
-          onClick={() => notThisOne(current)}
-          disabled={busy || left.length < 2}
+          className="primary"
+          onClick={() => done(current)}
+          disabled={busy || rolling}
         >
-          Not this one
+          Done
+        </button>
+        {/* Once the dice have rolled, they choose. Close is the way out. */}
+        {rolls === 0 && (
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => notThisOne(current)}
+            disabled={busy || left.length < 2}
+          >
+            Not this one
+          </button>
+        )}
+        <button
+          type="button"
+          className="quiet one-dice"
+          onClick={() => roll(current)}
+          disabled={busy || rolling || !dice.canRoll || left.length < 2}
+        >
+          <Icon name="dice" /> {dice.label}
         </button>
       </>
     );
