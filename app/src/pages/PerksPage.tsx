@@ -3,9 +3,15 @@
 // The store works on trust. Cody records the purchase and tells the family.
 // People handle the perk. Anyone can add, edit or retire a perk, and every
 // change, a purchase included, can be undone from the History page.
+//
+// Offers (issue 138) are on sale only for a day, a week or a month. Cody can
+// propose a set, and Past perks puts an old one on sale again by hand.
 
 import { type FormEvent, useState } from "react";
 import type { Perk, Points, Purchase } from "../../shared/types.ts";
+import { AskCodyForPerks } from "../components/AskCodyForPerks.tsx";
+import { PastPerks } from "../components/PastPerks.tsx";
+import { Sheet } from "../components/Sheet.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -33,6 +39,8 @@ function useRun() {
   return { error, busy, run };
 }
 
+type Open = "ask" | "add" | "past" | null;
+
 export function PerksPage() {
   const { me } = useSession();
   const { data, error } = useLoad(async () => {
@@ -40,42 +48,68 @@ export function PerksPage() {
     return { perks, mine };
   });
   const [bought, setBought] = useState<Purchase | null>(null);
+  const [open, setOpen] = useState<Open>(null);
   const balance = data?.mine.balances.find((b) => b.userId === me.id)?.points ?? 0;
+  const close = () => setOpen(null);
 
   return (
     <Page
       title="Perks"
       intro="Spend points on something the family agreed on. Cody records it and tells everyone. You handle the perk."
+      actions={
+        <div className="chores-actions">
+          <button type="button" className="secondary" onClick={() => setOpen("past")}>
+            Past perks
+          </button>
+          <button type="button" className="secondary" onClick={() => setOpen("ask")}>
+            Ask Cody for perks
+          </button>
+          <button type="button" className="secondary" onClick={() => setOpen("add")}>
+            Add a perk
+          </button>
+        </div>
+      }
     >
       <ErrorNote error={error} />
-      <div className="grid two">
-        <div className="stack">
-          <Card title="Your points">
-            <p className="balance">
-              {data ? balance : "–"} <small>points</small>
+      <div className="stack">
+        <Card title="Your points">
+          <p className="balance">
+            {data ? balance : "–"} <small>points</small>
+          </p>
+          {bought && (
+            <p className="bought" role="status">
+              You bought "{bought.perkTitle}" for {points(bought.price)}. A mistake? Undo it on the
+              History page.
             </p>
-            {bought && (
-              <p className="bought" role="status">
-                You bought "{bought.perkTitle}" for {points(bought.price)}. A mistake? Undo it on
-                the History page.
-              </p>
-            )}
-          </Card>
-          <Card title="Perks">
-            {data && data.perks.length === 0 && (
-              <Empty>No perks yet. Add one the family agrees is worth earning.</Empty>
-            )}
-            <ul className="rows">
-              {data?.perks.map((perk) => (
-                <PerkRow key={perk.id} perk={perk} balance={balance} onBought={setBought} />
-              ))}
-            </ul>
-          </Card>
-        </div>
-        <Card title="Add a perk">
-          <AddPerk />
+          )}
+        </Card>
+        <Card title="Perks">
+          {data && data.perks.length === 0 && (
+            <Empty>No perks on sale. Add one, or ask Cody for a few.</Empty>
+          )}
+          <ul className="rows">
+            {data?.perks.map((perk) => (
+              <PerkRow key={perk.id} perk={perk} balance={balance} onBought={setBought} />
+            ))}
+          </ul>
         </Card>
       </div>
+
+      {open === "ask" && (
+        <Sheet title="Ask Cody for perks" onClose={close}>
+          <AskCodyForPerks />
+        </Sheet>
+      )}
+      {open === "add" && (
+        <Sheet title="Add a perk" onClose={close}>
+          <AddPerk onAdded={close} />
+        </Sheet>
+      )}
+      {open === "past" && (
+        <Sheet title="Past perks" onClose={close}>
+          <PastPerks />
+        </Sheet>
+      )}
     </Page>
   );
 }
@@ -151,7 +185,10 @@ function PerkRow({
       ) : (
         <>
           <div className="perk-main">
-            <span className="perk-title">{perk.title}</span>
+            <span className="perk-title">
+              {perk.title}
+              {perk.ends && <span className="tag offer">{perk.ends}</span>}
+            </span>
             <span className="perk-price">{points(perk.price)}</span>
           </div>
           <div className="perk-side">
@@ -184,7 +221,8 @@ function PerkRow({
   );
 }
 
-function AddPerk() {
+/** A standing perk, on sale until someone retires it. */
+function AddPerk({ onAdded }: { onAdded: () => void }) {
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
   const { error, busy, run } = useRun();
@@ -192,10 +230,7 @@ function AddPerk() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     const ok = await run(() => send("POST", "/perks", { title, price: Number(price) }));
-    if (ok) {
-      setTitle("");
-      setPrice("");
-    }
+    if (ok) onAdded();
   }
 
   return (

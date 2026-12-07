@@ -22,6 +22,21 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-07 Price perks from measured pace, and undo offers one at a time
+
+Decision: Cody prices perks from each person's points earned per day over the
+last 4 weeks, read from the `points` table. A day perk is about one day of an
+average earner's points, a week perk 3 to 5 days, a month perk 1 to 2 weeks.
+Each confirmed offer gets its own history entry and undoes on its own. Undo
+removes the offer row, and the perk too if the offer made it and nobody
+bought it. A new title that matches a library perk reuses that perk and keeps
+its library title.
+
+Reason: a measured pace follows any change to how points are earned, so the
+store needs no change when issue 135 lands. One entry per offer matches Tell
+Cody, where each confirmed chore undoes on its own. Keeping the library title
+stops a loose match from renaming a perk the family already knows.
+
 ## 2026-12-06 Count what got done, never what got missed
 
 Decision: Cody shows totals that only go up, such as chores done this month and
