@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import type { Area, Chore, DoneTotals, Points } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
@@ -42,7 +43,7 @@ export function MePage() {
             </div>
           </dl>
         </Card>
-        <Card title="My points">
+        <Card title="My points" aside={<Link to="/perks">Spend points</Link>}>
           <p className="balance">
             {balance} <small>points</small>
           </p>
@@ -53,7 +54,7 @@ export function MePage() {
             {data?.points.recent.map((entry) => (
               <li key={entry.id}>
                 <strong>{entry.amount > 0 ? `+${entry.amount}` : entry.amount}</strong>
-                <span>{entry.choreTitle ?? entry.reason}</span>
+                <span>{entry.choreTitle ?? entry.perkTitle ?? entry.reason}</span>
                 <time dateTime={entry.createdAt}>{timeAgo(entry.createdAt)}</time>
               </li>
             ))}

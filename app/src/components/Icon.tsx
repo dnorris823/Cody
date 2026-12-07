@@ -12,6 +12,8 @@ const PATHS = {
   notes: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7",
   me: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-8 8-8s8 3.6 8 8",
   more: "M5 12h.01M12 12h.01M19 12h.01",
+  perks:
+    "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C11 4 7 3 7 5.5S10 7 12 7zM12 7c1-3 5-4 5-1.5S14 7 12 7z",
   plus: "M12 5v14M5 12h14",
   chat: "M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5",
   close: "M6 6l12 12M18 6 6 18",

@@ -1615,3 +1615,57 @@ textarea {
 .proposal-keep {
   margin-top: 12px;
 }
+
+/* ------------------------------------------------------------ perks */
+
+.perk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.rows .perk:first-child {
+  border-top: 0;
+}
+.perk-main {
+  flex: 1 1 10em;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.perk-title {
+  font-weight: 600;
+}
+.perk-price {
+  color: var(--muted);
+  font-size: 13px;
+}
+.perk-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.perk-edit {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.perk-edit input:first-child {
+  flex: 1 1 10em;
+  min-width: 0;
+}
+.perk-edit input[type="number"] {
+  width: 6em;
+}
+.perk .error {
+  flex: 1 1 100%;
+}
+.bought {
+  margin: 0;
+  color: var(--good);
+  font-weight: 500;
+}
