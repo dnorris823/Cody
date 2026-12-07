@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { estimateLabel, TYPED_MAX } from "../../shared/estimate.ts";
 import { type Chore, ENERGIES, type Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -31,6 +32,8 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
   const [error, setError] = useState<string | null>(null);
   // The first-step editor's draft. Null while the editor is closed.
   const [stepDraft, setStepDraft] = useState<string | null>(null);
+  // The typed estimate editor's draft, in minutes. Null while the editor is closed.
+  const [estimateDraft, setEstimateDraft] = useState<string | null>(null);
 
   async function run(action: () => Promise<unknown>): Promise<boolean> {
     setBusy(true);
@@ -71,6 +74,15 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
     // Keep the editor open on an error, such as the never-store guard, so the text isn't lost.
     if (await run(() => send("PATCH", `/chores/${chore.id}`, { firstStep }))) setStepDraft(null);
   };
+  const saveEstimate = async (event: FormEvent) => {
+    event.preventDefault();
+    const typed = Number.parseInt(estimateDraft ?? "", 10);
+    const typedEstimateMinutes = Number.isNaN(typed) ? null : typed;
+    if (await run(() => send("PATCH", `/chores/${chore.id}`, { typedEstimateMinutes }))) {
+      setEstimateDraft(null);
+    }
+  };
+  const estimate = estimateLabel(chore);
   const remove = () => {
     if (window.confirm(`Remove "${chore.title}"?`)) {
       void run(() => send("DELETE", `/chores/${chore.id}`));
@@ -118,12 +130,50 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
             </button>
           </form>
         )}
+        {estimateDraft !== null && (
+          <form className="step-edit" onSubmit={saveEstimate}>
+            <input
+              id={`estimate-${chore.id}`}
+              className="estimate-input"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={TYPED_MAX}
+              aria-label={`Minutes "${chore.title}" takes`}
+              value={estimateDraft}
+              onChange={(e) => setEstimateDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setEstimateDraft(null)}
+              placeholder="Minutes"
+              // biome-ignore lint/a11y/noAutofocus: the person just tapped to edit this field
+              autoFocus
+            />
+            <span className="muted small">min. Leave it empty to clear.</span>
+            <button type="submit" className="primary" disabled={busy}>
+              Save
+            </button>
+            <button type="button" className="ghost small" onClick={() => setEstimateDraft(null)}>
+              Cancel
+            </button>
+          </form>
+        )}
         <span className="chore-meta">
           <span className="tag">
             {howOftenLabel(chore)}
             {chore.flexible && " or so"}
           </span>
           {fresh && <span className={`tag ${fresh}`}>{FRESHNESS_LABEL[fresh]}</span>}
+          {estimate && (
+            <span
+              className="tag"
+              title={
+                chore.estimateSource === "learned"
+                  ? "The middle of the last 5 times someone started it and finished"
+                  : "A guess. Cody learns the real time after 3 finished starts."
+              }
+            >
+              {estimate}
+            </span>
+          )}
           {chore.minimum && compact && <span className="tag minimum">Minimum</span>}
           {/* The bounty is 0 once the chore paid in this window, so no tag shows. */}
           {chore.bounty > 1 && (
@@ -226,6 +276,18 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
           >
             {chore.firstStep ? "Edit first step" : "Add first step"}
           </button>
+          {/* Once Cody has learned the time, a guess no longer shows, so there is nothing to edit. */}
+          {chore.estimateSource !== "learned" && (
+            <button
+              type="button"
+              className="ghost small"
+              onClick={() => setEstimateDraft(String(chore.typedEstimateMinutes ?? ""))}
+              disabled={busy || estimateDraft !== null}
+              title="Your guess at how long it takes, until Cody learns the real time"
+            >
+              {chore.typedEstimateMinutes === null ? "Add estimate" : "Edit estimate"}
+            </button>
+          )}
           <button type="button" className="ghost small" onClick={remove} disabled={busy}>
             Remove
           </button>

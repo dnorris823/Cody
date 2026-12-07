@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
+import { TYPED_MAX } from "../shared/estimate.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
 import {
   type ChoreDone,
@@ -52,6 +53,7 @@ const choreCreate = z.object({
   minimum: z.boolean().optional(),
   energy: energy.optional(),
   firstStep: z.string().trim().max(100).nullable().optional(),
+  typedEstimateMinutes: z.number().int().min(1).max(TYPED_MAX).nullable().optional(),
 });
 const choreUpdate = choreCreate.partial();
 const noteCreate = z.object({

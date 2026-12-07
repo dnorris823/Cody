@@ -233,6 +233,12 @@ export const MIGRATIONS: Array<string | Rebuild> = [
     ALTER TABLE chores_new RENAME TO chores;
     `,
   },
+  // A typed estimate on each chore (issue 86), in whole minutes. Null means no
+  // guess. The learned estimate comes from chore_sessions on read, not from here.
+  `
+  ALTER TABLE chores ADD COLUMN estimate_minutes INTEGER
+    CHECK (estimate_minutes IS NULL OR estimate_minutes > 0);
+  `,
 ];
 
 export function openDb(path: string): Db {

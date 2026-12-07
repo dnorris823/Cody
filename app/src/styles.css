@@ -367,6 +367,9 @@ main {
   flex: 1 1 180px;
   min-width: 0;
 }
+.estimate-input {
+  width: 6em;
+}
 .chore-meta {
   display: flex;
   flex-wrap: wrap;
@@ -1518,6 +1521,11 @@ textarea {
 .one-title {
   font-size: clamp(28px, 8vw, 42px);
   overflow-wrap: anywhere;
+}
+.one-estimate {
+  margin: 0;
+  color: var(--muted);
+  font-size: 18px;
 }
 .one-done {
   display: flex;

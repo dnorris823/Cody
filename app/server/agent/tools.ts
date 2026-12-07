@@ -71,6 +71,8 @@ export function codyTools(ctx: ToolContext) {
     tool(
       "list_chores",
       "Every active chore, with its area, who does it, how often, its energy (low, medium or high), and whether it is due now. " +
+        "estimateMinutes is how long it usually takes, in whole minutes, where 0 means under a minute. " +
+        "estimateSource says whether that comes from timed sessions (learned) or a person's guess (typed). Both are null with neither. " +
         "everyDays is set when cadence is 'every'. A flexible chore is fine a little late: never call it overdue. " +
         "freshness is fresh, soon or due. On a tired evening, suggest due chores with low energy.",
       {},
@@ -90,6 +92,8 @@ export function codyTools(ctx: ToolContext) {
             minimum: c.minimum,
             energy: c.energy,
             firstStep: c.firstStep,
+            estimateMinutes: c.estimateMinutes,
+            estimateSource: c.estimateSource,
             due: c.due,
             freshness: c.freshness,
             lastDoneAt: c.lastDoneAt,

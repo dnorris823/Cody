@@ -77,6 +77,8 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
           ...(before.energy ? { energy: before.energy } : {}),
           // Entries from before issue 87 carry no first step. Leave it alone.
           firstStep: before.firstStep,
+          // Entries from before issue 86 carry no typed estimate. Leave it alone.
+          typedEstimateMinutes: before.typedEstimateMinutes,
         });
         break;
       }
