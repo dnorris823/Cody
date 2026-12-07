@@ -20,6 +20,7 @@ import { choreAssigned } from "../assignments.ts";
 import type { Calendar } from "../calendar.ts";
 import type { Db } from "../db.ts";
 import { createNote, notesForAgent, updateNote } from "../notes.ts";
+import { perkLibrary, pointsPace } from "../perks.ts";
 import type { Notifier } from "../push.ts";
 import * as repo from "../repo.ts";
 
@@ -277,6 +278,39 @@ export function codyTools(ctx: ToolContext) {
             summary: h.summary,
           })),
         );
+      },
+    ),
+  ];
+}
+
+/**
+ * Read-only tools for stocking the perks store (issue 138). Only that run gets
+ * them. Neither writes, so the run can't change anything before the person
+ * confirms.
+ */
+export function perkTools(ctx: Pick<ToolContext, "db" | "timezone" | "onTool">) {
+  const { db, timezone: tz } = ctx;
+  return [
+    tool(
+      "list_perk_library",
+      "Every perk the family hasn't retired, most bought first. " +
+        "standing perks are always on sale. The rest are offers, on sale only for a window. " +
+        "timesBought counts purchases. lastOfferedOn is the last day it was on offer, YYYY-MM-DD, or null. " +
+        "onSale says whether it can be bought today.",
+      {},
+      async () => {
+        ctx.onTool?.("list_perk_library");
+        return ok(perkLibrary(db, tz));
+      },
+    ),
+    tool(
+      "points_pace",
+      "Each person's average points earned per day over the last 4 weeks, and their balance now. " +
+        "priceGuide gives a low and high price for a day, a week and a month perk, for an average earner.",
+      {},
+      async () => {
+        ctx.onTool?.("points_pace");
+        return ok(pointsPace(db, tz));
       },
     ),
   ];

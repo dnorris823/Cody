@@ -277,6 +277,24 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   );
   CREATE INDEX high_fives_created ON high_fives(created_at);
   `,
+  // Perks on offer for a day, a week or a month (issue 138). Existing perks
+  // stay standing. An offer row is never deleted when it ends, so past offers
+  // stay as history for Cody to learn from. Undo of an offer deletes its row.
+  // `span` because `window` is an SQL keyword.
+  `
+  ALTER TABLE perks ADD COLUMN standing INTEGER NOT NULL DEFAULT 1 CHECK (standing IN (0, 1));
+  CREATE TABLE perk_offers (
+    id INTEGER PRIMARY KEY,
+    perk_id INTEGER NOT NULL REFERENCES perks(id) ON DELETE CASCADE,
+    span TEXT NOT NULL CHECK (span IN ('day', 'week', 'month')),
+    starts_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    CHECK (starts_on <= ends_on)
+  );
+  CREATE INDEX perk_offers_perk ON perk_offers(perk_id, ends_on);
+  CREATE INDEX perk_offers_ends ON perk_offers(ends_on);
+  `,
 ];
 
 export function openDb(path: string): Db {

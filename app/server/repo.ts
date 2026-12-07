@@ -812,6 +812,7 @@ const UNDOABLE = new Set([
   "perk:update",
   "perk:archive",
   "purchase:buy",
+  "offer:create",
 ]);
 
 function hasDetail(row: Row): boolean {
@@ -1125,6 +1126,16 @@ export function setSetting(
     throw new TypeError(`${key} takes a ${typeof def.default}`);
   }
   if (typeof value === "string") guardWrite(value);
+  if (typeof value === "number") {
+    const range = "range" in def ? def.range : undefined;
+    if (!Number.isInteger(value) || (range && (value < range.min || value > range.max))) {
+      throw new TypeError(
+        range
+          ? `${key} takes a whole number from ${range.min} to ${range.max}`
+          : `${key} takes a whole number`,
+      );
+    }
+  }
   const scope = target.userId === null ? "family" : `user:${target.userId}`;
   transaction(db, () => {
     if (value === null) {

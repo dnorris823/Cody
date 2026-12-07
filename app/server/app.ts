@@ -11,10 +11,12 @@ import {
   ENERGIES,
   EVERY_DAYS_MAX,
   EVERY_DAYS_MIN,
+  PERK_SPANS,
   type User,
 } from "../shared/types.ts";
 import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
 import { answer, isBusy, type QueryFn } from "./agent/chat.ts";
+import { proposePerks, StockPerksError } from "./agent/stockPerks.ts";
 import { fileProposals, proposeChores, TellCodyError } from "./agent/tellCody.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
@@ -32,8 +34,11 @@ import {
   buyPerk,
   createPerk,
   listPerks,
+  offerPerks,
   PerkError,
   perkBought,
+  perkLibrary,
+  perksOffered,
   updatePerk,
 } from "./perks.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
@@ -76,6 +81,17 @@ const noteCreate = z.object({
   sensitive: z.boolean(),
 });
 const perkCreate = z.object({ title: text, price: z.number().int().min(1).max(10_000) });
+const perkSpan = z.enum(PERK_SPANS);
+const perkSuggest = z.object({ span: perkSpan, ideas: z.string().trim().max(1000).default("") });
+const perkOffers = z.object({
+  span: perkSpan,
+  items: z
+    .array(perkCreate.extend({ perkId: z.number().int().positive().nullable() }))
+    .min(1, "Nothing to put on sale.")
+    .max(10),
+  /** The person is confirming perks Cody proposed, so history records them as Cody's. */
+  fromCody: z.boolean().optional(),
+});
 const pushSubscription = z.object({
   endpoint: z.url().max(2000),
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
@@ -111,7 +127,7 @@ const stepsSave = z.object({
 const stepTick = z.object({ done: z.boolean() });
 const settingUpdate = z.object({
   scope: z.enum(["family", "mine"]),
-  value: z.union([z.string().max(50), z.boolean(), z.null()]),
+  value: z.union([z.string().max(50), z.boolean(), z.number(), z.null()]),
 });
 
 /**
@@ -160,6 +176,7 @@ export function createApp(
     if (error instanceof UndoError) return c.json({ error: error.message }, 409);
     // Not 503: the frontend reads 502 to 504 as "Cody's server is down".
     if (error instanceof TellCodyError) return c.json({ error: error.message }, 424);
+    if (error instanceof StockPerksError) return c.json({ error: error.message }, 424);
     if (error instanceof BreakDownError) return c.json({ error: error.message }, 424);
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
@@ -386,7 +403,35 @@ export function createApp(
     return c.body(null, 204);
   });
 
-  app.get("/perks", (c) => c.json(listPerks(db)));
+  app.get("/perks", (c) => c.json(listPerks(db, tz)));
+  app.get("/perks/library", (c) => c.json(perkLibrary(db, tz)));
+  // Ask Cody for perks (issue 138). Proposing saves nothing. Confirming saves the offers.
+  app.get("/perks/suggest", (c) => c.json({ enabled: config.anthropicApiKey !== null }));
+  app.post("/perks/suggest", async (c) => {
+    const body = perkSuggest.parse(await c.req.json());
+    const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
+    return c.json(await proposePerks(deps, c.var.user, body.span, body.ideas));
+  });
+  app.post("/perks/offers", async (c) => {
+    const body = perkOffers.parse(await c.req.json());
+    const actor: repo.Actor = body.fromCody ? { userId: c.var.user.id, via: "cody" } : c.var.actor;
+    const offer = offerPerks(db, actor, tz, { span: body.span, items: body.items });
+    later(perksOffered(db, notifier, c.var.user.id, offer));
+    return c.json(offer, 201);
+  });
+  // Offer a past perk again by hand, at its own title and price.
+  app.post("/perks/:id/offer", async (c) => {
+    const { span } = z.object({ span: perkSpan }).parse(await c.req.json());
+    const perkId = id.parse(c.req.param("id"));
+    const perk = perkLibrary(db, tz).find((p) => p.id === perkId);
+    if (!perk) throw new repo.NotFoundError(`No perk ${perkId}`);
+    const offer = offerPerks(db, c.var.actor, tz, {
+      span,
+      items: [{ perkId, title: perk.title, price: perk.price }],
+    });
+    later(perksOffered(db, notifier, c.var.user.id, offer));
+    return c.json(offer, 201);
+  });
   app.post("/perks", async (c) => {
     const body = perkCreate.parse(await c.req.json());
     return c.json(createPerk(db, c.var.actor, body), 201);
@@ -400,7 +445,7 @@ export function createApp(
     return c.body(null, 204);
   });
   app.post("/perks/:id/buy", (c) => {
-    const purchase = buyPerk(db, c.var.actor, id.parse(c.req.param("id")));
+    const purchase = buyPerk(db, c.var.actor, id.parse(c.req.param("id")), tz);
     later(perkBought(db, notifier, purchase));
     return c.json(purchase, 201);
   });

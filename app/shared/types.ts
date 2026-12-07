@@ -273,6 +273,45 @@ export interface Perk {
   id: number;
   title: string;
   price: number;
+  /** On sale until someone retires it. False for an offer, which is on sale only in its window. */
+  standing: boolean;
+  /** The last day of the offer now on sale, YYYY-MM-DD in the family's timezone. Null for a standing perk. */
+  endsOn: string | null;
+  /** "Today only", "Until Sunday" or "Until Dec 31". Null for a standing perk. */
+  ends: string | null;
+}
+
+/** How long an offer is on sale: today, this Monday-to-Sunday week, or this calendar month. */
+export const PERK_SPANS = ["day", "week", "month"] as const;
+export type PerkSpan = (typeof PERK_SPANS)[number];
+
+/** A perk in the library: every perk not retired, on sale now or not. */
+export interface LibraryPerk {
+  id: number;
+  title: string;
+  price: number;
+  standing: boolean;
+  timesBought: number;
+  /** The last day it was on offer, YYYY-MM-DD. Null if it never was. */
+  lastOfferedOn: string | null;
+  onSale: boolean;
+}
+
+/** One perk Cody proposes for the store. Nothing is saved until the person confirms. */
+export interface PerkProposal {
+  title: string;
+  price: number;
+  /** The library perk this reuses, or null for a new one. */
+  reuseOf: { id: number; title: string } | null;
+}
+
+/** What `POST /perks/suggest` returns. */
+export interface PerkProposals {
+  span: PerkSpan;
+  /** The last day the offers would be on sale. */
+  endsOn: string;
+  ends: string;
+  perks: PerkProposal[];
 }
 
 /** One person buying one perk. `id` is the negative points row. */

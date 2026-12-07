@@ -7,7 +7,14 @@
 import type { Area, Chore, Note, Perk } from "../shared/types.ts";
 import { type Db, transaction } from "./db.ts";
 import { archiveNote, restoreNote, updateNote } from "./notes.ts";
-import { archivePerk, refundPurchase, restorePerk, updatePerk } from "./perks.ts";
+import {
+  archivePerk,
+  offerDetail,
+  refundPurchase,
+  restorePerk,
+  updatePerk,
+  withdrawOffer,
+} from "./perks.ts";
 import {
   type Actor,
   archiveChore,
@@ -129,6 +136,12 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
       case "perk:update": {
         const before = parse<Perk>(row.before);
         updatePerk(db, actor, id, { title: before.title, price: before.price });
+        break;
+      }
+      case "offer:create": {
+        if (row.after === null)
+          throw new UndoError("This change didn't keep enough detail to undo.");
+        withdrawOffer(db, actor, id, offerDetail(row.after));
         break;
       }
       case "purchase:buy":
