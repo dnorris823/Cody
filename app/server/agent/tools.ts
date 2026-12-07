@@ -8,7 +8,8 @@
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { NeverStoreError } from "../../shared/neverStore.ts";
-import { ENERGIES, type User } from "../../shared/types.ts";
+import { cleanSteps, DETAIL_STEPS, MAX_STEPS } from "../../shared/steps.ts";
+import { ENERGIES, type StepProposal, type User } from "../../shared/types.ts";
 import { choreAssigned } from "../assignments.ts";
 import type { Calendar } from "../calendar.ts";
 import type { Db } from "../db.ts";
@@ -28,6 +29,8 @@ export interface ToolContext {
   user: User;
   /** Called with each tool's name as it runs, so the chat can show progress. */
   onTool?: (name: string) => void;
+  /** Called with steps Cody proposed, so the chat can show them for the person to save. */
+  onSteps?: (proposal: StepProposal) => void;
 }
 
 type Result = { content: Array<{ type: "text"; text: string }>; isError?: boolean };
@@ -123,6 +126,32 @@ export function codyTools(ctx: ToolContext) {
           });
           notify(choreAssigned(db, notifier, actor, null, chore));
           return chore;
+        });
+      },
+    ),
+    tool(
+      "break_down_chore",
+      "Propose a short checklist for a big chore, such as 'Sort the garage'. This saves nothing. " +
+        "The person sees the steps in the chat, edits them and saves them. Never say they are saved. " +
+        `Write ${DETAIL_STEPS.few} steps for a few, ${DETAIL_STEPS.some} for some, ` +
+        `and ${DETAIL_STEPS.many} for many small steps. Use some unless the person says. ` +
+        "Each step is one physical action that starts with a verb. The first step is tiny.",
+      {
+        chore_id: id,
+        steps: z.array(z.string().max(200)).min(1).max(MAX_STEPS),
+      },
+      async (args) => {
+        named("break_down_chore");
+        const chore = repo.listChores(db, tz).find((c) => c.id === args.chore_id);
+        if (!chore) return fail(`No chore ${args.chore_id}`);
+        const steps = cleanSteps(args.steps);
+        if (steps.length === 0) return fail("Every step was blank.");
+        ctx.onSteps?.({ choreId: chore.id, choreTitle: chore.title, steps });
+        return ok({
+          chore: chore.title,
+          proposed: steps,
+          saved: false,
+          note: "Shown to the person to edit and save. Nothing is saved until they do.",
         });
       },
     ),
