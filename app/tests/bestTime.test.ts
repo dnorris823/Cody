@@ -98,9 +98,7 @@ describe("newBest", () => {
     const samFaster = session(SAM, DISHES, 2 * MIN);
     const otherChore = session(ALEX, LAUNDRY, 1 * MIN);
     const earlier = session(ALEX, DISHES, 5 * MIN);
-    expect(newBest([samFaster, otherChore, earlier], session(ALEX, DISHES, 4 * MIN))).toBe(
-      4 * MIN,
-    );
+    expect(newBest([samFaster, otherChore, earlier], session(ALEX, DISHES, 4 * MIN))).toBe(4 * MIN);
     expect(newBest([samFaster, otherChore], session(ALEX, DISHES, 4 * MIN))).toBeNull();
   });
 });
