@@ -4,11 +4,16 @@ import { type Chore, ENERGIES, type Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useOpenSessions } from "../lib/sessions.ts";
+import {
+  FRESHNESS_LABEL,
+  freshnessTag,
+  HowOftenSelect,
+  type HowOftenValue,
+  howOftenLabel,
+} from "./HowOften.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { timeAgo } from "./ui.tsx";
 import { markDone } from "./WelcomeBack.tsx";
-
-const CADENCE_LABEL = { daily: "Daily", weekly: "Weekly", once: "Once" } as const;
 
 export const ENERGY_LABEL: Record<Energy, string> = {
   low: "Low energy",
@@ -57,6 +62,11 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
     run(() => send("PATCH", `/chores/${chore.id}`, { assigneeId }));
   const toggleMinimum = () =>
     run(() => send("PATCH", `/chores/${chore.id}`, { minimum: !chore.minimum }));
+  const setHowOften = (value: HowOftenValue) =>
+    run(() => send("PATCH", `/chores/${chore.id}`, value));
+  const toggleFlexible = () =>
+    run(() => send("PATCH", `/chores/${chore.id}`, { flexible: !chore.flexible }));
+  const fresh = freshnessTag(chore);
   const setEnergy = (energy: Energy) => run(() => send("PATCH", `/chores/${chore.id}`, { energy }));
   const saveStep = async (event: FormEvent) => {
     event.preventDefault();
@@ -147,7 +157,11 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
           </form>
         )}
         <span className="chore-meta">
-          <span className="tag">{CADENCE_LABEL[chore.cadence]}</span>
+          <span className="tag">
+            {howOftenLabel(chore)}
+            {chore.flexible && " or so"}
+          </span>
+          {fresh && <span className={`tag ${fresh}`}>{FRESHNESS_LABEL[fresh]}</span>}
           {estimate && (
             <span
               className="tag"
@@ -165,7 +179,7 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
           {chore.bounty > 1 && (
             <span
               className="tag bounty"
-              title="Points for doing it now. It grows each day it waits, and pays once per day or week."
+              title="Points for doing it now. It grows each day it waits, and pays once each time the chore comes round."
             >
               {chore.bounty} pts
             </span>
@@ -220,6 +234,26 @@ export function ChoreRow({ chore, compact = false }: { chore: Chore; compact?: b
           >
             Minimum
           </button>
+          <HowOftenSelect
+            id={`how-often-${chore.id}`}
+            className="energy-picker"
+            label={`How often "${chore.title}" repeats`}
+            value={chore}
+            onChange={setHowOften}
+            disabled={busy}
+          />
+          {chore.cadence !== "once" && (
+            <button
+              type="button"
+              className={`pill${chore.flexible ? " on" : ""}`}
+              aria-pressed={chore.flexible}
+              onClick={toggleFlexible}
+              disabled={busy}
+              title="Fine a little late. Shows fresh, soon or due, never overdue."
+            >
+              Flexible
+            </button>
+          )}
           <select
             className="energy-picker"
             aria-label={`Energy for "${chore.title}"`}

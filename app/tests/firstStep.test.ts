@@ -34,6 +34,8 @@ const due = (title: string, firstStep: string | null, minimum = false): Chore =>
   assigneeId: null,
   effectiveAssigneeId: 1,
   cadence: "daily",
+  everyDays: null,
+  flexible: false,
   minimum,
   energy: "medium",
   bounty: 1,
@@ -44,6 +46,7 @@ const due = (title: string, firstStep: string | null, minimum = false): Chore =>
   lastDoneAt: null,
   lastDoneBy: null,
   due: true,
+  freshness: "due",
   createdAt: "2026-03-01T18:00:00Z",
 });
 

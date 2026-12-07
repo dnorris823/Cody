@@ -69,6 +69,9 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
           areaId: before.areaId,
           assigneeId: before.assigneeId,
           cadence: before.cadence,
+          // Entries from before issue 95 carry neither. Leave them alone.
+          ...(before.everyDays === undefined ? {} : { everyDays: before.everyDays }),
+          ...(before.flexible === undefined ? {} : { flexible: before.flexible }),
           minimum: before.minimum,
           // Entries from before energy tags have none. Leave the tag alone.
           ...(before.energy ? { energy: before.energy } : {}),
