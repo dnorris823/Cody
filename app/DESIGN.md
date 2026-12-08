@@ -196,6 +196,15 @@ Less motion:
 - Guard any CSS animation with `@media (prefers-reduced-motion: no-preference)`
   or turn it off under `reduce`.
 
+## Shared hooks
+
+Small, optional handles that components give every theme. A theme that ignores
+one looks and behaves exactly as it would without it.
+
+| Hook | Where | What it gives |
+| ---- | ----- | ------------- |
+| `--timer-left` | `.timer-clock`, while a tidy runs | The share of the tidy still to run, from `1` down to `0`. Draw a bar with it, such as `width: calc(var(--timer-left) * 100%)`. Unset when no tidy runs, so give it a fallback: `var(--timer-left, 1)`. |
+
 ## Contrast
 
 `tests/themes.test.ts` checks every built theme in light and dark:
