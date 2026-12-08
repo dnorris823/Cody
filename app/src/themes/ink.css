@@ -1,0 +1,452 @@
+/* Ink. A family bulletin pulled off a small letterpress.
+
+   Black ink on grey newsprint, one spot blue from a second pass through the
+   press, and a rubber stamp with a red pad for marking chores done. The dark
+   mode is the night edition: white ink on grey paper. The plan, with its
+   references and contrast ratios, is docs/themes/ink.md.
+
+   Two print details carry the theme:
+   - Every blue fill prints 2px right and 1.5px down from its ink outline, like
+     a second plate that crept on the press bed.
+   - A done chore carries a "Done" stamp pressed over its tick box. */
+
+@import "@fontsource/league-gothic/400.css";
+@import "@fontsource/libre-caslon-text/400.css";
+@import "@fontsource/libre-caslon-text/400-italic.css";
+@import "@fontsource/libre-caslon-text/700.css";
+
+[data-theme="ink"] {
+  /* Newsprint */
+  --canvas: #e6e4dc;
+  /* Fresh sheet: sheets, inputs and the tick box sit on better paper. */
+  --surface: #f0efe9;
+  --surface-sunk: #dcd9d0;
+  /* Press black */
+  --text: #22211f;
+  /* Faded ink */
+  --text-muted: #5e5b54;
+  --line: #b9b5aa;
+  /* Bulletin blue at text strength. Links, the active tab, checkboxes. The
+     lighter fill the buttons use is --ink-spot below. */
+  --accent: #2b5c7e;
+  --on-accent: #f0efe9;
+  --accent-soft: #d5dfe6;
+  /* Foil gold: the finish a printer charges extra for, on every button that
+     costs money. Never off register. */
+  --cody: #7a5a12;
+  --on-cody: #f0efe9;
+  --cody-soft: #e9dfc4;
+  --good: #2d6b45;
+  --on-good: #f0efe9;
+  --bad: #a3241c;
+  --on-bad: #f0efe9;
+  /* Initials on a person's own colour. The colours come from the family's data. */
+  --on-person: #ffffff;
+  --calendar-chores: var(--accent);
+  /* The celebration throws scraps of the shop's inks. */
+  --celebrate-1: var(--text);
+  --celebrate-2: #6592b0;
+  --celebrate-3: #953a45;
+  --celebrate-4: var(--cody);
+  --celebrate-5: var(--line);
+
+  /* No soft shadows. Paper on paper has none at this distance, so a raised
+     thing gets an ink rule instead. */
+  --shadow-pressed: inset 0 0 0 1.5px var(--text);
+  --shadow-float: 0 0 0 1.5px var(--text);
+  --shadow-fab: var(--ink-misreg-x) var(--ink-misreg-y) 0 0 var(--ink-spot);
+  --shadow-sheet: 0 -5px 0 0 var(--surface), 0 -6px 0 0 var(--text);
+  --shadow-dialog: 0 0 0 1.5px var(--text);
+  --shadow-panel: -1.5px 0 0 0 var(--text);
+  --scrim: rgb(34 33 31 / 0.45);
+
+  /* Ink's own values. */
+  /* The spot blue as a fill, with Press black on it (4.82:1). */
+  --ink-spot: #6592b0;
+  --ink-on-spot: #22211f;
+  /* The stamp pad. Used inside the Done stamp and nowhere else. */
+  --ink-stamp: #953a45;
+  --ink-stamp-blend: multiply;
+  /* Input and select borders, 3:1 or better against the sheet. */
+  --ink-control: #5e5b54;
+  /* How far the blue plate crept. One offset for every blue fill. */
+  --ink-misreg-x: 2px;
+  --ink-misreg-y: 1.5px;
+  /* Newsprint: cloudy formation, short fibres and recycled-fibre flecks. The
+     darkest patch is #dbd9d1, and every text colour still passes AA on it. */
+  --ink-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='2' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.29 0 0 0 0 0.26 0.9 0 0 0 -0.38'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)' opacity='0.25'/%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.03 0.25' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.15 0 0 0 0 0.14 0 0 0 0 0.13 2.2 0 0 0 -1.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.12'/%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='1' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.15 0 0 0 0 0.14 0 0 0 0 0.13 15 0 0 0 -10.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)' opacity='0.6'/%3E%3C/svg%3E");
+
+  /* League Gothic is Alternate Gothic, a 1903 newspaper headline face. Caslon
+     sets everything else. */
+  --font-display: "League Gothic", "Arial Narrow", sans-serif;
+  --font-body: "Libre Caslon Text", Georgia, serif;
+  --type-h1: calc(var(--type-base) * 2.875);
+  --type-h2: calc(var(--type-base) * 1.75);
+
+  /* Zero radius on everything printed. Person dots stay round. */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-pill: 0;
+
+  /* Tighter rows than the default. Sections get more air, because a rule
+     separates them instead of a box. */
+  --space-row: 8px;
+  --space-stack: 22px;
+}
+
+[data-theme="ink"][data-mode="dark"] {
+  /* Night paper */
+  --canvas: #2c2d2f;
+  --surface: #36373a;
+  --surface-sunk: #232426;
+  /* White ink */
+  --text: #ece9e1;
+  --text-muted: #aeaba2;
+  --line: #55565a;
+  --accent: #9dbbd0;
+  --on-accent: #2c2d2f;
+  --accent-soft: #2e3d48;
+  --cody: #d8b25a;
+  --on-cody: #2c2d2f;
+  --cody-soft: #45391f;
+  --good: #7fc796;
+  --on-good: #2c2d2f;
+  --bad: #f08a80;
+  --on-bad: #2c2d2f;
+  --celebrate-2: #7fa3bd;
+  --celebrate-3: #d88c90;
+  --scrim: rgb(10 10 12 / 0.6);
+
+  --ink-spot: #7fa3bd;
+  --ink-on-spot: #2c2d2f;
+  --ink-stamp: #d88c90;
+  --ink-stamp-blend: screen;
+  --ink-control: #8e8b83;
+  /* Night paper keeps the formation and flecks but drops the fibres, because
+     light streaks on grey read as rain. */
+  --ink-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='2' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.05 0 0 0 0 0.06 0.9 0 0 0 -0.38'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)' opacity='0.6'/%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='1' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.84 0 0 0 0 0.8 15 0 0 0 -10.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)' opacity='0.35'/%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------ paper and type */
+
+[data-theme="ink"],
+[data-theme="ink"] body {
+  background: var(--ink-paper), var(--canvas);
+  font-variant-numeric: lining-nums;
+}
+[data-theme="ink"] h1,
+[data-theme="ink"] h2 {
+  /* League Gothic has one weight. A browser-made bold would smear it. */
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.02;
+}
+[data-theme="ink"] .event-sheet-head h2 {
+  font-size: calc(var(--type-base) * 2);
+}
+[data-theme="ink"] .chore-title {
+  font-weight: 700;
+}
+[data-theme="ink"] .chore-step {
+  font-style: italic;
+}
+[data-theme="ink"] .tag,
+[data-theme="ink"] .points-chip,
+[data-theme="ink"] .timer-clock,
+[data-theme="ink"] .balance {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Form labels are set in italic, sentence case. The fields inside stay roman. */
+[data-theme="ink"] .form label,
+[data-theme="ink"] .chore-toolbar label {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+[data-theme="ink"] .form label.inline {
+  font-style: normal;
+  color: var(--text);
+}
+[data-theme="ink"] input,
+[data-theme="ink"] select,
+[data-theme="ink"] textarea {
+  font-style: normal;
+  caret-color: var(--text);
+}
+[data-theme="ink"] input[type="text"],
+[data-theme="ink"] input:not([type]),
+[data-theme="ink"] input[type="time"],
+[data-theme="ink"] input[type="number"],
+[data-theme="ink"] select,
+[data-theme="ink"] textarea {
+  border-color: var(--ink-control);
+}
+
+/* Focus is a ruled box in ink, never the spot blue. */
+[data-theme="ink"] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ sections */
+
+/* No card boxes. A section opens with a newspaper cutoff rule: 3px of ink, a
+   2px gap, then 1px of ink. */
+[data-theme="ink"] .card {
+  border: 0;
+  padding: 14px 0 0;
+  background:
+    linear-gradient(var(--text), var(--text)) 0 0 / 100% 3px no-repeat,
+    linear-gradient(var(--text), var(--text)) 0 5px / 100% 1px no-repeat;
+}
+
+/* The Chores and Areas tabs sit on the cutoff rule. */
+[data-theme="ink"] .folder-tabs {
+  padding-left: 0;
+}
+[data-theme="ink"] .folder-tabs button[aria-selected="true"] {
+  border: 1.5px solid var(--text);
+  border-bottom: 0;
+  background: transparent;
+}
+
+/* A tag is a small classified box: a rule round it, no fill. */
+[data-theme="ink"] .tag,
+[data-theme="ink"] .points-chip,
+[data-theme="ink"] .points-chip.muted {
+  border: 1px solid var(--line);
+  background: transparent;
+  padding: 0 6px;
+  font-weight: 400;
+}
+[data-theme="ink"] .points-chip {
+  color: var(--text);
+  font-weight: 700;
+}
+[data-theme="ink"] .points-chip.muted {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+[data-theme="ink"] .tag.fresh {
+  border-color: currentColor;
+  background: transparent;
+}
+[data-theme="ink"] .tag.minimum {
+  border-color: currentColor;
+}
+
+/* ------------------------------------------------------------ buttons */
+
+/* Off register. The blue plate lands 2px right and 1.5px down from the black.
+   The fill starts inside the outline, leaving a sliver of paper at the top and
+   left, and the box shadow carries it past the outline at the bottom and
+   right. The ink outline prints on top, as a trapped black would. */
+[data-theme="ink"] .primary:not(.cody-button),
+[data-theme="ink"] .pill.on,
+[data-theme="ink"] .chat-fab {
+  border: 1.5px solid var(--text);
+  background:
+    linear-gradient(var(--ink-spot), var(--ink-spot)) var(--ink-misreg-x) var(--ink-misreg-y) / 100%
+    100% no-repeat;
+  background-origin: border-box;
+  box-shadow: var(--ink-misreg-x) var(--ink-misreg-y) 0 0 var(--ink-spot);
+  color: var(--ink-on-spot);
+  /* The chat button is round by default. Ink squares it like everything printed. */
+  border-radius: 0;
+}
+[data-theme="ink"] .primary:not(.cody-button) {
+  font-weight: 700;
+  /* A link styled as a button, such as Just one, needs its text centred. */
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+/* Pressed, the plate meets the paper: the blue slides into register. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="ink"] .primary:not(.cody-button),
+  [data-theme="ink"] .pill.on,
+  [data-theme="ink"] .chat-fab {
+    transition:
+      background-position 80ms linear,
+      box-shadow 80ms linear;
+  }
+}
+[data-theme="ink"] .primary:not(.cody-button):active:not(:disabled),
+[data-theme="ink"] .pill.on:active:not(:disabled),
+[data-theme="ink"] .chat-fab:active {
+  background-position: 0 0;
+  box-shadow: none;
+}
+
+/* Foil, not ink: a Cody button is a clean gold block, never off register. */
+[data-theme="ink"] .cody-button.primary {
+  border: 0;
+  font-weight: 700;
+}
+
+[data-theme="ink"] .secondary {
+  border: 1.5px solid var(--text);
+  background: transparent;
+  font-weight: 700;
+}
+[data-theme="ink"] .secondary:hover {
+  background: var(--surface-sunk);
+}
+[data-theme="ink"] .ghost:not(.icon-button) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+[data-theme="ink"] .pill {
+  border-color: var(--ink-control);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ the tick box */
+
+/* A square box, like a printed form. Only person dots stay round. */
+[data-theme="ink"] .check {
+  border-radius: 0;
+  position: relative;
+  border-color: var(--text);
+}
+[data-theme="ink"] .check:hover {
+  border-color: var(--text);
+}
+[data-theme="ink"] .check:hover svg {
+  stroke: var(--text-muted);
+}
+/* Done: the box fades to a rule and the stamp is the mark. */
+[data-theme="ink"] .chore.done .check {
+  border-color: var(--line);
+  background: transparent;
+}
+[data-theme="ink"] .chore.done .check svg {
+  stroke: transparent;
+}
+
+/* The Done stamp, pressed over the tick box. The row already says when and by
+   whom, and the button's label names the action, so a screen reader gets
+   nothing from the stamp. A noise mask leaves specks where the rubber missed
+   the pad. */
+[data-theme="ink"] .chore.done .check::after {
+  /* The first line is for a browser without alternative text in content, such
+     as Safari before 17.4. The second keeps the stamp out of the accessibility
+     tree everywhere else. */
+  content: "Done";
+  /* biome-ignore lint/suspicious/noDuplicateProperties: a fallback for older browsers */
+  content: "Done" / "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  rotate: -8deg;
+  padding: 3px 6px 1px;
+  border: 2px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  color: var(--ink-stamp);
+  font: 400 24px / 1 var(--font-display);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  opacity: 0.88;
+  mix-blend-mode: var(--ink-stamp-blend);
+  pointer-events: none;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='50'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5 0 0 0 3.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Pressed by hand: the stamp falls from above, speeding up as it drops, then
+   the ink settles into the paper. No bounce. With less motion it is simply
+   there, because the person still needs to see the chore is done. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="ink"] .chore.done.just-done .check::after {
+    animation: ink-stamp 240ms both;
+  }
+}
+@keyframes ink-stamp {
+  0% {
+    scale: 1.5;
+    opacity: 0;
+    filter: blur(0.6px);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.4);
+  }
+  62% {
+    scale: 1;
+    opacity: 0.88;
+    filter: blur(0.6px);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    scale: 1;
+    opacity: 0.88;
+    filter: blur(0);
+  }
+}
+
+/* ------------------------------------------------------------ bars and sheets */
+
+[data-theme="ink"] .bottombar {
+  background: var(--ink-paper), var(--canvas);
+  backdrop-filter: none;
+  border-top: 1px solid var(--text);
+  box-shadow:
+    0 -3px 0 0 var(--canvas),
+    0 -4px 0 0 var(--text);
+}
+[data-theme="ink"] .bottombar a {
+  position: relative;
+  font-weight: 700;
+}
+[data-theme="ink"] .bottombar a.active {
+  color: var(--text);
+}
+/* The chosen item: a short ink rule with the blue printed off register under it. */
+[data-theme="ink"] .bottombar a.active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 24%;
+  right: 24%;
+  height: 4px;
+  background: var(--text);
+  box-shadow: var(--ink-misreg-x) var(--ink-misreg-y) 0 0 var(--ink-spot);
+}
+
+[data-theme="ink"] .sidebar {
+  background: var(--ink-paper), var(--canvas);
+  border-right: 1px solid var(--text);
+}
+[data-theme="ink"] .sidebar a.active {
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  box-shadow: inset 4px 0 0 var(--text);
+}
+
+/* A sheet is a fresh sheet laid on the newsprint. It opens with a cutoff rule. */
+[data-theme="ink"] .event-sheet {
+  border-top: 3px solid var(--text);
+}
+@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
+  [data-theme="ink"] .event-sheet[open] {
+    animation: ink-feed 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-theme="ink"] .event-sheet[open]::backdrop {
+    animation: ink-fade 160ms ease-out;
+  }
+}
+@keyframes ink-feed {
+  from {
+    translate: 0 100%;
+  }
+}
+@keyframes ink-fade {
+  from {
+    opacity: 0;
+  }
+}
