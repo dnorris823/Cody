@@ -93,7 +93,6 @@ Theme-private values:
 | Route | `#8E8775` | The transit line through a list |
 | Spray | `#D9661A` | The lambda |
 | Field | `#F5F2EA`, edge `#8C8574` | Inputs and selects |
-| Wall letter | `#C7C0AE` | The stencilled sector letter behind each page |
 
 Light mode is not a cream page. The canvas is a grey putty, darker and greyer than `#F4F1EA`, and the accent is near-black glass with amber, not clay.
 
@@ -102,7 +101,7 @@ Light mode is not a cream page. The canvas is a grey putty, darker and greyer th
 | Name | Hex | Role |
 |---|---|---|
 | Visor dark | `#162022` | `--canvas`, a blue-green slate |
-| HUD glass | `#1E2A2D` | `--surface`, drawn at 88% so the wall letter shows through |
+| HUD glass | `#1E2A2D` | `--surface`, drawn at 88% so the visor rim shows through |
 | Deep glass | `#283538` | `--surface-sunk` |
 | Readout white | `#EEE7D6` | `--text` |
 | Readout grey | `#A6B2AD` | `--text-muted` |
@@ -191,7 +190,7 @@ Packages: `@fontsource-variable/overpass` and `@fontsource-variable/big-shoulder
 
 One family carries the whole app, at different weights. Page titles are 32px at 800. Card titles are 15px at 700 on a door plate. Chore titles are 17px at 700. Body is 16px at 400. Numerals in meters use tabular figures at 800.
 
-The stencil face appears in three places: the sector letter behind each page, the room-code area tag, and the small sector letters in the bottom bar. A label a person reads to act on is never in the stencil.
+The stencil face appears in three places: the sector plate on each page's band, the room-code area tag, and the small sector letters in the bottom bar. A label a person reads to act on is never in the stencil.
 
 ### No monospace
 
@@ -249,7 +248,7 @@ With `prefers-reduced-motion`:
 5. **The boot.** On the first open of each day, the suit boots. A status list comes up line by line: chore monitoring, points ledger, area sensors, calendar link, Cody. Then two HUD boxes for tonight's chores and the points balance. It ends with "Have a very safe day." A tap anywhere skips it. It never shows twice in a day, and never with less motion.
 6. **Door plates.** Card titles in light mode sit on a dark plate in light text, like a sign beside a lab door. In dark mode the same titles are amber HUD labels with no plate.
 7. **The corridor band.** A painted band runs under each page title: orange, a gap, then a thin charcoal line. In dark mode it becomes a short amber HUD line.
-8. **Sector letters.** A large stencilled letter is painted on the wall behind each page, chosen by the active tab with `:has()`. Summary is D, for Administration. Chores is C, for Anomalous Materials, where everything started. Calendar is B and Family is A. The bottom bar shows the same letters small, next to each icon. The letter is decoration, written as `content: "C" / ""` so screen readers skip it.
+8. **Sector plates.** A small plate is fixed to the right end of the corridor band, with a stencilled sector letter chosen by the active tab with `:has()`. Summary is D, for Administration. Chores is C, for Anomalous Materials, where everything started. Calendar is B and Family is A. The bottom bar shows the same letters small, next to each icon. In dark mode the plate is an amber outline. The letter is decoration, written as `content: "C" / ""` so screen readers skip it.
 9. **HEV meters.** "Done this week", "Points" and "Around the house" draw segmented bars in dark glass. A person's own colour stays as the fill, because it is data. Area freshness fades from amber to grey and never turns red.
 10. **Charge cells.** The points chip is a small battery: amber fill, a darker edge and a terminal nub.
 11. **Room codes.** The area tag is a stencilled room code in hazard yellow on a dark plate.
@@ -267,7 +266,7 @@ Each one is hidden and none changes how to use the app.
 | "Rise and shine, Alex" | The Summary greeting before 9am. After that it is "Good morning". | Anyone who heard the opening monologue of the second game |
 | The crowbar | The done check | Every fan |
 | "Have a very safe day." | The last line of the boot | Anyone who sat through the suit's first boot |
-| Chores is Sector C | The wall letter and the bottom bar | Fans who know where the cascade happened |
+| Chores is Sector C | The sector plate and the bottom bar | Fans who know where the cascade happened |
 | The lambda | Sprayed beside "Minimum done. The rest can wait." | Fans of the second game: a lambda marks a safe place to rest |
 | Overwatch blue | The Cody tint | Fans who notice the AI wears the occupiers' colour |
 | 105% | Nowhere | I rejected an area meter that could read 105%. A meter that lies is not a joke worth a wrong number. |
@@ -280,7 +279,7 @@ The contract today is one CSS file, a registry entry, fonts, and three touches. 
 |---|---|---|
 | "Rise and shine" greeting | A new optional touch, `greeting(hour, name)`, that returns a string or nothing. `SummaryPage` asks the theme before its own `greeting()`. | CSS can't change the title's text without hiding it, which breaks screen readers. |
 | The boot | The `Ambient` touch renders an overlay. `LookProvider` already mounts `Ambient` inside the React tree, so no code changes. `app/DESIGN.md` describes `Ambient` as setting CSS variables only, so the doc needs one line. The boot also needs tonight's count and the points balance, from the summary endpoint. | The overlay must read data, and Ambient has no data today. |
-| Sector letters by page | Nothing new. `:has(.bottombar a.active[href="/chores"])` on the shell. It needs `:has()`, which iOS Safari has had since 15.4. On the desktop the bottom bar is hidden, so the selector would also look at `.sidebar a.active`. | |
+| Sector plates by page | Nothing new. `:has(.bottombar a.active[href="/chores"])` on the shell. It needs `:has()`, which iOS Safari has had since 15.4. On the desktop the bottom bar is hidden, so the selector would also look at `.sidebar a.active`. | |
 | The transit line | Nothing new. It needs `:has()` for one rule that stops a lit stretch where a due chore starts. | |
 | The crowbar | The existing `DoneMark` touch. | |
 | The portal storm | The existing `Celebration` touch. | |
@@ -325,3 +324,4 @@ Each round: render every screen at 390 by 844 in light and dark with headless Ch
 |---|---|---|
 | 1 | The details arrow wrapped to its own line, so every row was twice as tall. The stencil sector letter painted over the first card, because the page head's stacking context drew after the card. The crowbar read as a candy cane: short, thick, round hook. The boot was so see-through that the Summary page muddied it. | Row gap 8px and a 30px details link. The letter moved to `main::before`, behind the page. The crowbar got a longer thin shaft, bare steel ends and a dark outline. The boot went near-opaque. |
 | 2 | The crowbar's hook covered the first letter of the chore title. The boot had a dead empty middle. The Tell Cody sheet carried two buttons and a note that are not in the app. | The crowbar dropped to 64px so the hook ends over the check column. The boot blurs the app behind it and has a small amber reticle at the centre, where the suit's crosshair would be. The extra buttons went. |
+| 3 | The crowbar now clears the title and reads as a crowbar across the lamp. The boot reads well over the blurred app. The big stencil "D" on Summary was cut off by the band and the first card, and looked like a rendering bug. A short page head can't hold a 150px letter. | The big wall letter went. A 30px sector plate now sits on the right end of the corridor band, in hazard yellow on glass, or as an amber outline in dark. It fits every page. The page head got 22px of bottom padding so the plate clears the Chores buttons. |
