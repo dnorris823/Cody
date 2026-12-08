@@ -14,6 +14,9 @@ explains why.
 - A component never changes per theme. A theme changes token values, adds CSS
   that targets existing classes, and plugs in the special touches below.
 - Themes do not move things around. Layout belongs to the components.
+- Nothing floats over the page on a phone. The chat button has its own column
+  at the right end of the bottom bar. It floats only on a desktop, and the
+  page's bottom padding lets the last row scroll clear of it.
 - A person's own colour, and a Google calendar's colour, are data. They come
   from the database and stay as they are.
 
