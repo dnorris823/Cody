@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunny mock</title>
+<style>
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/baloo-2@5.3.1/index.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/andika@5.3.1/400.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource/andika@5.3.1/700.css");
+
+.sunny {
+  --page: #E6F2FC; --surface: #FFFFFF; --sunk: #EEF4FA;
+  --text: #1A2B4C; --muted: #4C5D7D; --line: #D9E6F2;
+  --outline: #1A2B4C; --card-edge: #1A2B4C;
+  --card-shadow: #BFD9F0; --btn-edge: #1A2B4C; --btn-shadow: #1A2B4C;
+  --accent: #FFC82E; --accent-ink: #1A2B4C; --accent-soft: #FFF1BF; --accent-text: #1567B0;
+  --good: #17733A; --done: #2FA85A; --bad: #C62828; --sky: #4BA8E8;
+  --cody: #C2185B; --cody-ink: #FFFFFF; --cody-soft: #FCE3EE; --cody-text: #C2185B;
+  --die-cut: #FFFFFF; --sticker-ring: #1A2B4C;
+  --display: "Baloo 2 Variable", "Baloo 2", sans-serif;
+  --body: "Andika", sans-serif;
+  --r-lg: 22px; --r-md: 16px; --r-sm: 10px;
+  color-scheme: light;
+}
+.sunny.dark {
+  --page: #121D38; --surface: #1C2A4D; --sunk: #16223F;
+  --text: #FFF3D1; --muted: #B3BFDA; --line: #2C3C66;
+  --outline: #7F93C4; --card-edge: #33457A;
+  --card-shadow: #0A1124; --btn-edge: #0A1124; --btn-shadow: #0A1124;
+  --accent: #FFD447; --accent-ink: #121D38; --accent-soft: #3A3420; --accent-text: #8CCBFF;
+  --good: #6BDB8C; --done: #3FBF69; --bad: #FF8A80; --sky: #8CCBFF;
+  --cody: #D23A7E; --cody-ink: #FFFFFF; --cody-soft: #3A1E3A; --cody-text: #FF8FC0;
+  --die-cut: #FFF3D1; --sticker-ring: #0A1124;
+  color-scheme: dark;
+}
+
+/* The mock's own frame, not part of the theme. */
+.board { display: grid; grid-template-columns: repeat(2, 390px); gap: 24px 20px; justify-content: center; zoom: 0.86; }
+.board h3 { margin: 0; font: 600 20px/1.2 var(--font-sans, sans-serif); color: var(--foreground, #333); }
+.phone { position: relative; width: 390px; height: 844px; overflow: hidden; border-radius: 32px; border: 1px solid var(--border, #ccc); }
+.phone.short { height: 300px; }
+
+.sunny { background: var(--page); color: var(--text); font: 18px/1.45 var(--body); letter-spacing: 0.01em; -webkit-font-smoothing: antialiased; }
+.sunny * { box-sizing: border-box; min-width: 0; }
+.sunny a { color: var(--accent-text); }
+.sunny h1, .sunny h2 { margin: 0; font-family: var(--display); letter-spacing: -0.01em; line-height: 1.1; }
+.sunny h1 { font-size: 34px; font-weight: 800; }
+.sunny h2 { font-size: 24px; font-weight: 800; }
+.sunny p { margin: 0 0 8px; }
+:where(.sunny) :is(button, input, select) { font: inherit; color: inherit; letter-spacing: inherit; }
+:where(.sunny) button { cursor: pointer; border: 0; background: none; }
+.scrolled main { margin-top: -840px; }
+.sunny main { padding: 20px 16px 100px; }
+.page { display: grid; gap: 18px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; }
+.intro { color: var(--muted); margin-top: 8px; max-width: 60ch; }
+.chores-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* Buttons: a thick edge and a solid shadow. A press pushes the button in. */
+.primary, .secondary, .pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 0 20px; border-radius: var(--r-md);
+  border: 2.5px solid var(--btn-edge); box-shadow: 0 4px 0 var(--btn-shadow);
+  font-family: var(--display); font-size: 18px; font-weight: 700; letter-spacing: 0; text-decoration: none;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+.primary:active, .secondary:active, .pill:active { transform: translateY(4px); box-shadow: 0 0 0 var(--btn-shadow); transition-duration: 70ms; }
+.sunny .primary { background: var(--accent); color: var(--accent-ink); justify-self: start; }
+.secondary, .pill { background: var(--surface); color: var(--text); }
+.dark .secondary, .dark .pill { border-color: var(--outline); }
+.pill { border-radius: 999px; padding: 0 18px; font-size: 17px; }
+.sunny .cody-button.primary { background: var(--cody); color: var(--cody-ink); }
+.ghost { color: var(--muted); border-radius: var(--r-sm); }
+.icon-button { display: inline-grid; place-items: center; width: 52px; height: 52px; }
+
+/* Folder and card */
+.folder-tabs { display: flex; align-items: flex-end; gap: 6px; padding-left: var(--r-lg); }
+.folder-tabs button {
+  min-height: 44px; padding: 0 22px; border: 2px solid var(--card-edge); border-bottom: 0;
+  border-radius: 16px 16px 0 0; background: var(--sunk); color: var(--muted);
+  font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: 0;
+}
+.folder-tabs button[aria-selected="true"] { position: relative; z-index: 1; min-height: 52px; margin-bottom: -2px; background: var(--surface); color: var(--text); }
+.card { background: var(--surface); border: 2px solid var(--card-edge); border-radius: var(--r-lg); padding: 16px; box-shadow: 0 6px 0 var(--card-shadow); }
+
+/* Toolbar and form fields */
+.chore-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 6px; padding-bottom: 16px; border-bottom: 2px solid var(--line); }
+.chore-toolbar label { display: grid; gap: 4px; flex: 1 1 8rem; font-size: 15px; font-weight: 700; color: var(--muted); }
+.sunny select, .sunny input:not([type]) {
+  min-height: 52px; width: 100%; padding: 8px 14px; border: 2.5px solid var(--outline); border-radius: var(--r-md);
+  background: var(--surface); color: var(--text); font-size: 18px;
+}
+.sunny input::placeholder { color: var(--muted); }
+.sunny input[type="checkbox"] { width: 26px; height: 26px; margin: 0; accent-color: var(--accent); flex: none; }
+
+/* Rows */
+.rows { list-style: none; margin: 0; padding: 0; }
+.chore { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 0; border-top: 2px solid var(--line); }
+.rows .chore:first-child { border-top: 0; }
+.chore-main { flex: 1 1 9rem; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.sunny .chore-title { font-family: var(--display); font-size: 20px; font-weight: 650; line-height: 1.2; color: var(--text); text-decoration: none; letter-spacing: 0; }
+.chore.done .chore-title { color: var(--muted); }
+.chore-step { color: var(--muted); font-size: 16px; }
+.chore-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; }
+.tag { display: inline-block; padding: 2px 10px; border-radius: var(--r-sm); background: var(--sunk); color: var(--muted); font-size: 15px; font-weight: 700; line-height: 1.4; }
+.tag.area { color: var(--text); }
+.tag.fresh { background: color-mix(in srgb, var(--done) 18%, transparent); color: var(--good); }
+.chore .pill { min-height: 48px; }
+.row-more { width: 44px; height: 48px; }
+
+/* The done check: squash on press, stretch on release. */
+.check {
+  flex: none; width: 56px; height: 56px; padding: 0; border-radius: 50%;
+  border: 2.5px solid var(--outline); background: var(--surface); box-shadow: 0 3px 0 var(--btn-shadow);
+  display: grid; place-items: center;
+  transition: transform 380ms cubic-bezier(0.3, 2.2, 0.5, 1), background-color 160ms ease-out;
+}
+.check:active { transform: scale(1.14, 0.84); transition: transform 90ms cubic-bezier(0.2, 0.8, 0.4, 1); }
+.check svg { width: 28px; height: 28px; fill: none; stroke: transparent; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.check path { stroke-dasharray: 22; stroke-dashoffset: 22; transition: stroke-dashoffset 240ms ease-out 80ms; }
+.chore.done .check { background: var(--done); }
+.chore.done .check svg { stroke: #FFFFFF; }
+.dark .chore.done .check svg { stroke: #121D38; }
+.chore.done .check path { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .check, .check:active { transform: none; transition: background-color 120ms linear; }
+  .check path { transition: none; }
+}
+
+/* Stickers */
+.points-chip, .tag.high-five {
+  font-family: var(--display); font-size: 16px; font-weight: 700; letter-spacing: 0; line-height: 1.3;
+  padding: 2px 10px; border-radius: var(--r-sm);
+  background: var(--accent); color: var(--accent-ink);
+  border: 3px solid var(--die-cut);
+  box-shadow: 0 0 0 1.5px var(--sticker-ring), 2px 3px 0 1.5px color-mix(in srgb, var(--sticker-ring) 35%, transparent);
+  transform: rotate(-3deg); margin: 3px 2px;
+}
+.points-chip.muted {
+  background: transparent; color: var(--muted); border: 2px dashed var(--muted); box-shadow: none; transform: none;
+  font-family: var(--body); font-size: 15px; padding: 1px 10px;
+}
+.tag.high-five { background: var(--sky); border-radius: 999px; transform: rotate(4deg); }
+.surprise {
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--r-md);
+  background: var(--surface); border: 2.5px solid var(--outline); box-shadow: 0 4px 0 var(--btn-shadow);
+  font-weight: 700;
+}
+.points-earned {
+  flex: none; font-family: var(--display); font-size: 21px; font-weight: 800; padding: 4px 12px;
+  background: var(--accent); color: var(--accent-ink); border-radius: 12px; border: 4px solid var(--die-cut);
+  box-shadow: 0 0 0 1.5px var(--sticker-ring), 3px 4px 0 1.5px color-mix(in srgb, var(--sticker-ring) 35%, transparent);
+  transform: rotate(-4deg);
+}
+
+/* Bottom bar */
+.bottombar {
+  position: absolute; inset: auto 0 0 0; height: 76px; display: grid; grid-template-columns: repeat(5, 1fr);
+  background: var(--surface); border-top: 2.5px solid var(--card-edge); padding-bottom: 6px;
+}
+.bottombar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); text-decoration: none; font: 700 13px/1.1 var(--display); letter-spacing: 0; }
+.bottombar a.active { color: var(--text); }
+.nav-icon { display: inline-grid; place-items: center; width: 52px; height: 32px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); border: 2px solid var(--btn-edge); }
+
+/* Sheet */
+.backdrop { position: absolute; inset: 0; z-index: 5; background: rgb(10 17 36 / 0.5); }
+.event-sheet {
+  position: absolute; z-index: 6; inset: auto 0 0 0; max-height: 85%; overflow: hidden;
+  background: var(--surface); color: var(--text); border-top: 2.5px solid var(--card-edge);
+  border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: 0 -6px 0 var(--card-shadow);
+}
+.dark .event-sheet { box-shadow: 0 -6px 0 #0A1124; }
+.event-sheet-body { display: grid; gap: 14px; padding: 18px 16px 28px; }
+.event-sheet-head { display: flex; align-items: flex-start; gap: 8px; }
+.event-sheet-head > div { flex: 1; }
+.sheet-close { margin: -10px -10px 0 0; }
+.form { display: grid; gap: 14px; }
+.form label { display: grid; gap: 6px; font-size: 16px; font-weight: 700; }
+.form .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr)); gap: 12px; }
+.form label.inline { display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 400; min-height: 32px; }
+
+.parts { display: grid; gap: 18px; justify-items: start; padding: 22px 16px; }
+.parts .tag.high-five { margin-left: 4px; }
+</style></head>
+<body>
+<div class="board">
+  <h3>Light</h3><h3>Dark</h3>
+  <div class="phone sunny light scrolled">
+<main>
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <h1>Chores</h1>
+        <p class="intro">Each area has an owner. Its chores go to the owner unless you pin one to someone else.</p>
+      </div>
+      <div class="chores-actions">
+        <a class="primary just-one" href="#">Just one</a>
+        <button type="button" class="secondary">Tell Cody</button>
+        <button type="button" class="secondary">Add a chore</button>
+      </div>
+    </header>
+    <div class="folder">
+      <div class="folder-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="true">Chores</button>
+        <button type="button" role="tab" aria-selected="false">Areas</button>
+      </div>
+      <section class="card">
+        <div class="chore-toolbar">
+          <label>Who<select id="w"><option>Everyone</option></select></label>
+          <label>Area<select id="a"><option>All areas</option></select></label>
+          <label>Show<select id="s"><option>All chores</option></select></label>
+          <label>Sort<select id="o"><option>Due first</option></select></label>
+          <button type="button" class="pill">Low battery</button>
+        </div>
+        <ul class="rows">
+<li class="chore due">
+  <button type="button" class="check" aria-label="Mark &quot;Feed the cat&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Feed the cat</a>
+    
+    <span class="chore-meta">
+      <span class="tag area">Kitchen</span>
+      <span class="tag">Ada</span>
+      <span class="tag">Daily</span>
+      
+      <span class="tag">about 5 min</span>
+      <button type="button" class="tag points-chip">5 pts</button>
+      <span>Done yesterday by Theo</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li>
+<li class="chore due">
+  <button type="button" class="check" aria-label="Mark &quot;Make your bed&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Make your bed</a>
+    <span class="chore-step">Start with: Pull the duvet up</span>
+    <span class="chore-meta">
+      <span class="tag area">Bedrooms</span>
+      <span class="tag">Theo</span>
+      <span class="tag">Daily</span>
+      
+      
+      <button type="button" class="tag points-chip">3 pts to you ↑</button>
+      <span>Done 2 days ago by Theo</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li>
+<li class="chore done">
+  <button type="button" class="check" aria-label="Mark &quot;Water the tomatoes&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Water the tomatoes</a>
+    
+    <span class="chore-meta">
+      <span class="tag area">Garden</span>
+      <span class="tag">Rosa</span>
+      <span class="tag">Every 2 days or so</span>
+      <span class="tag fresh">Fresh</span>
+      
+      <button type="button" class="tag points-chip muted">Paid · again tomorrow</button>
+      <span>Done 2 hours ago by Rosa</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li>
+<li class="chore due">
+  <button type="button" class="check" aria-label="Mark &quot;Unload the dishwasher&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Unload the dishwasher</a>
+    
+    <span class="chore-meta">
+      <span class="tag area">Kitchen</span>
+      <span class="tag">Theo</span>
+      <span class="tag">Daily</span>
+      
+      <span class="tag">usually 10 min</span><span class="tag">2/4 steps</span>
+      <button type="button" class="tag points-chip">6 pts</button>
+      <span>Not done yet</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li>
+<li class="chore done">
+  <button type="button" class="check" aria-label="Mark &quot;Tidy the toy box&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Tidy the toy box</a>
+    
+    <span class="chore-meta">
+      <span class="tag area">Playroom</span>
+      <span class="tag">Ada</span>
+      <span class="tag">Weekly</span>
+      
+      
+      <button type="button" class="tag points-chip muted">5 pts from Thursday</button>
+      <span>Done 3 days ago by Ada</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li></ul>
+      </section>
+    </div>
+  </div>
+</main>
+<nav class="bottombar">
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Summary</span></a>
+  <a href="#" class="active"><span class="nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span><span>Chores</span></a>
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg><span>Calendar</span></a>
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17 14c2.4.4 4 2.6 4 5"/></svg><span>Family</span></a>
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></a>
+</nav></div>
+  <div class="phone sunny dark scrolled">
+<main>
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <h1>Chores</h1>
+        <p class="intro">Each area has an owner. Its chores go to the owner unless you pin one to someone else.</p>
+      </div>
+      <div class="chores-actions">
+        <a class="primary just-one" href="#">Just one</a>
+        <button type="button" class="secondary">Tell Cody</button>
+        <button type="button" class="secondary">Add a chore</button>
+      </div>
+    </header>
+    <div class="folder">
+      <div class="folder-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="true">Chores</button>
+        <button type="button" role="tab" aria-selected="false">Areas</button>
+      </div>
+      <section class="card">
+        <div class="chore-toolbar">
+          <label>Who<select id="w"><option>Everyone</option></select></label>
+          <label>Area<select id="a"><option>All areas</option></select></label>
+          <label>Show<select id="s"><option>All chores</option></select></label>
+          <label>Sort<select id="o"><option>Due first</option></select></label>
+          <button type="button" class="pill">Low battery</button>
+        </div>
+        <ul class="rows">
+<li class="chore due">
+  <button type="button" class="check" aria-label="Mark &quot;Feed the cat&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Feed the cat</a>
+    
+    <span class="chore-meta">
+      <span class="tag area">Kitchen</span>
+      <span class="tag">Ada</span>
+      <span class="tag">Daily</span>
+      
+      <span class="tag">about 5 min</span>
+      <button type="button" class="tag points-chip">5 pts</button>
+      <span>Done yesterday by Theo</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li>
+<li class="chore due">
+  <button type="button" class="check" aria-label="Mark &quot;Make your bed&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Make your bed</a>
+    <span class="chore-step">Start with: Pull the duvet up</span>
+    <span class="chore-meta">
+      <span class="tag area">Bedrooms</span>
+      <span class="tag">Theo</span>
+      <span class="tag">Daily</span>
+      
+      
+      <button type="button" class="tag points-chip">3 pts to you ↑</button>
+      <span>Done 2 days ago by Theo</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li>
+<li class="chore done">
+  <button type="button" class="check" aria-label="Mark &quot;Water the tomatoes&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Water the tomatoes</a>
+    
+    <span class="chore-meta">
+      <span class="tag area">Garden</span>
+      <span class="tag">Rosa</span>
+      <span class="tag">Every 2 days or so</span>
+      <span class="tag fresh">Fresh</span>
+      
+      <button type="button" class="tag points-chip muted">Paid · again tomorrow</button>
+      <span>Done 2 hours ago by Rosa</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li>
+<li class="chore due">
+  <button type="button" class="check" aria-label="Mark &quot;Unload the dishwasher&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Unload the dishwasher</a>
+    
+    <span class="chore-meta">
+      <span class="tag area">Kitchen</span>
+      <span class="tag">Theo</span>
+      <span class="tag">Daily</span>
+      
+      <span class="tag">usually 10 min</span><span class="tag">2/4 steps</span>
+      <button type="button" class="tag points-chip">6 pts</button>
+      <span>Not done yet</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li>
+<li class="chore done">
+  <button type="button" class="check" aria-label="Mark &quot;Tidy the toy box&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Tidy the toy box</a>
+    
+    <span class="chore-meta">
+      <span class="tag area">Playroom</span>
+      <span class="tag">Ada</span>
+      <span class="tag">Weekly</span>
+      
+      
+      <button type="button" class="tag points-chip muted">5 pts from Thursday</button>
+      <span>Done 3 days ago by Ada</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li></ul>
+      </section>
+    </div>
+  </div>
+</main>
+<nav class="bottombar">
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Summary</span></a>
+  <a href="#" class="active"><span class="nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span><span>Chores</span></a>
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg><span>Calendar</span></a>
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17 14c2.4.4 4 2.6 4 5"/></svg><span>Family</span></a>
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></a>
+</nav></div>
+  <div class="phone sunny light">
+<main>
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <h1>Chores</h1>
+        <p class="intro">Each area has an owner. Its chores go to the owner unless you pin one to someone else.</p>
+      </div>
+      <div class="chores-actions">
+        <a class="primary just-one" href="#">Just one</a>
+        <button type="button" class="secondary">Tell Cody</button>
+        <button type="button" class="secondary">Add a chore</button>
+      </div>
+    </header>
+    <div class="folder">
+      <div class="folder-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="true">Chores</button>
+        <button type="button" role="tab" aria-selected="false">Areas</button>
+      </div>
+      <section class="card">
+        <div class="chore-toolbar">
+          <label>Who<select id="w"><option>Everyone</option></select></label>
+          <label>Area<select id="a"><option>All areas</option></select></label>
+          <label>Show<select id="s"><option>All chores</option></select></label>
+          <label>Sort<select id="o"><option>Due first</option></select></label>
+          <button type="button" class="pill">Low battery</button>
+        </div>
+        <ul class="rows">
+<li class="chore due">
+  <button type="button" class="check" aria-label="Mark &quot;Feed the cat&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Feed the cat</a>
+    
+    <span class="chore-meta">
+      <span class="tag area">Kitchen</span>
+      <span class="tag">Ada</span>
+      <span class="tag">Daily</span>
+      
+      <span class="tag">about 5 min</span>
+      <button type="button" class="tag points-chip">5 pts</button>
+      <span>Done yesterday by Theo</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li>
+<li class="chore due">
+  <button type="button" class="check" aria-label="Mark &quot;Make your bed&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Make your bed</a>
+    <span class="chore-step">Start with: Pull the duvet up</span>
+    <span class="chore-meta">
+      <span class="tag area">Bedrooms</span>
+      <span class="tag">Theo</span>
+      <span class="tag">Daily</span>
+      
+      
+      <button type="button" class="tag points-chip">3 pts to you ↑</button>
+      <span>Done 2 days ago by Theo</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li>
+<li class="chore done">
+  <button type="button" class="check" aria-label="Mark &quot;Water the tomatoes&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Water the tomatoes</a>
+    
+    <span class="chore-meta">
+      <span class="tag area">Garden</span>
+      <span class="tag">Rosa</span>
+      <span class="tag">Every 2 days or so</span>
+      <span class="tag fresh">Fresh</span>
+      
+      <button type="button" class="tag points-chip muted">Paid · again tomorrow</button>
+      <span>Done 2 hours ago by Rosa</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li></ul>
+      </section>
+    </div>
+  </div>
+</main>
+<nav class="bottombar">
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Summary</span></a>
+  <a href="#" class="active"><span class="nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span><span>Chores</span></a>
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg><span>Calendar</span></a>
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17 14c2.4.4 4 2.6 4 5"/></svg><span>Family</span></a>
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></a>
+</nav>
+<div class="backdrop"></div>
+<div class="event-sheet" role="dialog" aria-label="Add a chore">
+  <div class="event-sheet-body">
+    <header class="event-sheet-head">
+      <div><h2>Add a chore</h2></div>
+      <button type="button" class="ghost icon-button sheet-close" aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </header>
+    <form class="form" onsubmit="return false">
+      <label>What<input value="Feed the fish" /></label>
+      <label>First step (optional)<input placeholder="Open the dishwasher" /></label>
+      <div class="row">
+        <label>Area<select id="ca"><option>Playroom</option></select></label>
+        <label>How often<select id="ch"><option>Daily</option></select></label>
+        <label>Who<select id="cw"><option>Area owner</option></select></label>
+        <label>Energy<select id="ce"><option>Low energy</option></select></label>
+      </div>
+      <label class="inline"><input type="checkbox" checked />Part of the minimum evening</label>
+      <label class="inline"><input type="checkbox" />Flexible: fine a little late, never overdue</label>
+      <button type="submit" class="primary">Add chore</button>
+    </form>
+  </div>
+</div></div>
+  <div class="phone sunny dark">
+<main>
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <h1>Chores</h1>
+        <p class="intro">Each area has an owner. Its chores go to the owner unless you pin one to someone else.</p>
+      </div>
+      <div class="chores-actions">
+        <a class="primary just-one" href="#">Just one</a>
+        <button type="button" class="secondary">Tell Cody</button>
+        <button type="button" class="secondary">Add a chore</button>
+      </div>
+    </header>
+    <div class="folder">
+      <div class="folder-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="true">Chores</button>
+        <button type="button" role="tab" aria-selected="false">Areas</button>
+      </div>
+      <section class="card">
+        <div class="chore-toolbar">
+          <label>Who<select id="w"><option>Everyone</option></select></label>
+          <label>Area<select id="a"><option>All areas</option></select></label>
+          <label>Show<select id="s"><option>All chores</option></select></label>
+          <label>Sort<select id="o"><option>Due first</option></select></label>
+          <button type="button" class="pill">Low battery</button>
+        </div>
+        <ul class="rows">
+<li class="chore due">
+  <button type="button" class="check" aria-label="Mark &quot;Feed the cat&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Feed the cat</a>
+    
+    <span class="chore-meta">
+      <span class="tag area">Kitchen</span>
+      <span class="tag">Ada</span>
+      <span class="tag">Daily</span>
+      
+      <span class="tag">about 5 min</span>
+      <button type="button" class="tag points-chip">5 pts</button>
+      <span>Done yesterday by Theo</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li>
+<li class="chore due">
+  <button type="button" class="check" aria-label="Mark &quot;Make your bed&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Make your bed</a>
+    <span class="chore-step">Start with: Pull the duvet up</span>
+    <span class="chore-meta">
+      <span class="tag area">Bedrooms</span>
+      <span class="tag">Theo</span>
+      <span class="tag">Daily</span>
+      
+      
+      <button type="button" class="tag points-chip">3 pts to you ↑</button>
+      <span>Done 2 days ago by Theo</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li>
+<li class="chore done">
+  <button type="button" class="check" aria-label="Mark &quot;Water the tomatoes&quot; done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+  <div class="chore-main">
+    <a class="chore-title" href="#">Water the tomatoes</a>
+    
+    <span class="chore-meta">
+      <span class="tag area">Garden</span>
+      <span class="tag">Rosa</span>
+      <span class="tag">Every 2 days or so</span>
+      <span class="tag fresh">Fresh</span>
+      
+      <button type="button" class="tag points-chip muted">Paid · again tomorrow</button>
+      <span>Done 2 hours ago by Rosa</span>
+    </span>
+  </div>
+  <button type="button" class="pill">Start</button>
+  <a class="ghost icon-button row-more" href="#" aria-label="Details"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+</li></ul>
+      </section>
+    </div>
+  </div>
+</main>
+<nav class="bottombar">
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Summary</span></a>
+  <a href="#" class="active"><span class="nav-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></span><span>Chores</span></a>
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg><span>Calendar</span></a>
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17 14c2.4.4 4 2.6 4 5"/></svg><span>Family</span></a>
+  <a href="#"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></a>
+</nav>
+<div class="backdrop"></div>
+<div class="event-sheet" role="dialog" aria-label="Add a chore">
+  <div class="event-sheet-body">
+    <header class="event-sheet-head">
+      <div><h2>Add a chore</h2></div>
+      <button type="button" class="ghost icon-button sheet-close" aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </header>
+    <form class="form" onsubmit="return false">
+      <label>What<input value="Feed the fish" /></label>
+      <label>First step (optional)<input placeholder="Open the dishwasher" /></label>
+      <div class="row">
+        <label>Area<select id="ca"><option>Playroom</option></select></label>
+        <label>How often<select id="ch"><option>Daily</option></select></label>
+        <label>Who<select id="cw"><option>Area owner</option></select></label>
+        <label>Energy<select id="ce"><option>Low energy</option></select></label>
+      </div>
+      <label class="inline"><input type="checkbox" checked />Part of the minimum evening</label>
+      <label class="inline"><input type="checkbox" />Flexible: fine a little late, never overdue</label>
+      <button type="submit" class="primary">Add chore</button>
+    </form>
+  </div>
+</div></div>
+  <div class="phone sunny light short">
+<div class="parts">
+  <button type="button" class="primary">Add chore</button>
+  <button type="button" class="cody-button primary"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8zM19 2.5v3M17.5 4h3"/></svg>Break it down</button>
+  <span class="tag high-five">2 high fives</span>
+  <div class="surprise"><strong class="points-earned">+5 points</strong> Nice one. The cat noticed.</div>
+</div></div>
+  <div class="phone sunny dark short">
+<div class="parts">
+  <button type="button" class="primary">Add chore</button>
+  <button type="button" class="cody-button primary"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8zM19 2.5v3M17.5 4h3"/></svg>Break it down</button>
+  <span class="tag high-five">2 high fives</span>
+  <div class="surprise"><strong class="points-earned">+5 points</strong> Nice one. The cat noticed.</div>
+</div></div>
+</div>
+<script>
+  // Tap a check to feel the squash and stretch. The mock toggles the row.
+  for (const b of document.querySelectorAll(".check")) {
+    b.addEventListener("click", () => {
+      const li = b.closest(".chore");
+      li.classList.toggle("done"); li.classList.toggle("due");
+    });
+  }
+</script>
+</body></html>
