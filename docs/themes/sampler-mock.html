@@ -788,7 +788,6 @@ class Stitched {
     this.cells = g.cells; this.w = g.w; this.h = g.h;
     el.style.height = this.h * this.s + "px";
     const s = this.s;
-    // The chart's squared paper reaches one square past the letters.
     // The chart's squared paper reaches past the letters to the next heavy line,
     // which point paper prints every ten squares.
     const gw = Math.min(Math.ceil((this.w + 2) / 10) * 10, Math.floor(avail / s) + 2);
