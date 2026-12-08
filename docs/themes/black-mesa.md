@@ -115,7 +115,7 @@ Light mode is not a cream page. The canvas is a grey putty, darker and greyer th
 
 Supporting values: `--on-cody` `#071622`, `--cody-soft` `#1B3340`, `--on-good` `#142006`, `--on-bad` `#2A0905`. The bottom bar is `#101719` in dark and `#262D31` in light, so the HUD strip is dark in both modes.
 
-The canvas carries a soft dark rim at the edges, as if seen through a visor, and a faint amber haze at the top. Both are background images on the shell, not tokens. The corridor band stays at full strength at night, in `#C9671A`, and door plates become beige signs, `#D8CCB0` with graphite text.
+The canvas carries a soft dark rim at the edges, as if seen through a visor, a faint amber haze at the top, and a 9% concrete grain from an SVG noise filter: City 17. All three are background images on the shell, not tokens. The corridor band stays at full strength at night, in `#C9671A`, and door plates become beige signs, `#D8CCB0` with graphite text.
 
 ### Why dark is not the near-black tell
 
@@ -217,7 +217,7 @@ The two modes have different radii on purpose. Light mode is pressed steel and p
 | `--radius-md` | 4px | 8px | Buttons, folder tabs |
 | `--radius-lg` | 5px | 10px | The done notice |
 | `--radius-xl` | 3px | 12px | Cards, the top of sheets |
-| Instrument panel | 6px | 6px | A dark glass window in the wall |
+| Instrument panel | 3px, in a 3px bezel | 3px, in a 3px bezel | A recessed glass window in the wall |
 | Plates | 2px | none | Card titles, tags |
 | Checks | round | round | The station lamp |
 
@@ -255,17 +255,18 @@ With `prefers-reduced-motion`:
 
 1. **The station lamp.** The done check is a lamp in a bezel, with fresnel rings in its lens. Unlit, it is dim green-grey glass. Done, it lights green-yellow with a glow. The tick stays inside, dark on the lamp, so the meaning never depends on colour.
 2. **The transit line.** Every chore list has a 4px line running through the checks, like stations on a route map. When a chore is done, its stretch of line lights green. When every chore in "Yours tonight" is done, the whole line is lit. It is pure CSS on `.rows .chore::before`.
-3. **The crowbar.** The DoneMark touch. A red painted crowbar with bare steel ends swings down onto the lamp, sparks, and leaves. This is the brief's example joke, and it plays only after a person marks something done.
-4. **The cascade.** The Celebration touch, in three phases on one canvas over 1800ms. First the spectrometer beam: a vertical shaft of green-yellow light with rings riding along it, pulsing wider as it passes its limit. At 470ms the beam fails and blows out into a portal sphere: a white-green core, short arcs crawling over its surface, three long bolts reaching for the walls, and two tilted rings turning opposite ways. A shockwave ring and green and pale blue motes spread out. At 1440ms the sphere collapses with a short flash. In light mode the green wash over the room is 16%, so the list stays readable. In dark it is 46%.
-5. **The boot.** On the first open of each day, the suit boots over the blurred app. It opens like the tram's announcer: "Good morning, Alex. The time is 7:02 a.m. Four chores are waiting in Sector C, and the minimum tonight is two." Then a status list comes up line by line: chore monitoring, points ledger, area sensors, calendar link, Cody. Two HUD boxes show tonight's chores and the points balance in the bottom corners, where the suit keeps health and charge. It ends with "Have a very safe day." A tap anywhere skips it. It never shows twice in a day, and never with less motion. It makes no sound.
-6. **Door plates.** Card titles sit on a plate, like a sign beside a lab door: a dark plate with off-white text by day, a beige plate with graphite text at night. Inside an instrument panel the title is an amber label instead, with no plate.
+3. **The crowbar.** The DoneMark touch. A forged red wrecking bar, with a tight gooseneck, a split claw and bare steel at both ends, swings down and comes to rest across the lamp at -35 degrees, sparks, and leaves. It overhangs the card edge so it never covers the title. This is the brief's example joke, and it plays only after a person marks something done.
+4. **The cascade.** The Celebration touch, in three phases on one canvas over 1800ms. First the spectrometer beam: a vertical shaft of green-yellow light with rings riding along it, pulsing wider as it passes its limit. At 470ms the beam fails and blows out into a portal sphere: a white-green core, short arcs crawling over its surface, three long bolts reaching for the walls, and two tilted rings turning opposite ways. A shockwave ring and green and pale blue motes spread out. At 1440ms the sphere collapses with a short flash. In light mode the room behind it darkens to 58% and the bolts get dark edges, so the cascade plays against dark in both modes. It lasts 1.8 seconds and takes no taps.
+5. **The boot.** On the first open of each day, the suit boots over the blurred app. It opens like the tram's announcer: "Good morning, Alex. The time is 7:02 a.m. Three chores are waiting in Sector C, and the minimum tonight is two." Then a status list comes up line by line: chore monitoring, points ledger, area sensors, calendar link, Cody. Then tonight's line: a tram route with one station per chore on tonight's list, lit for each one done. Two HUD boxes show tonight's chores and the points balance in the bottom corners, where the suit keeps health and charge. It ends with "Have a very safe day." A tap anywhere skips it. It never shows twice in a day, and never with less motion. It makes no sound.
+6. **Door plates.** Card and sheet titles sit on a plate, like a sign beside a lab door: a dark plate with off-white text by day, a beige plate with graphite text at night. Inside an instrument panel the title is off-white with no plate.
 7. **The corridor band.** A painted band runs under each page title, full bleed: orange, a gap, then a thin charcoal line. It stays at full strength at night.
-8. **Sector plates.** A small plate is fixed to the right end of the corridor band, with a stencilled sector letter chosen by the active tab with `:has()`. Summary is D, for Administration. Chores is C, for Anomalous Materials, where everything started. Calendar is B and Family is A. In dark mode the plate is an amber outline. The letter is decoration, written as `content: "C" / ""` so screen readers skip it.
-9. **Instrument panels and HEV meters.** Any card that holds a meter or the running timer is a dark glass window set into the wall, in both modes: "Done this week", "Points", "Around the house" and the tidy timer. The CSS finds them with `.card:has(.wins)` and its kind, and redefines `--text`, `--text-muted`, `--accent` and `--line` inside them, so every component in them follows without a change. Bars are segmented. Counts are 28px amber numerals. A person's own colour stays as their bar fill, because it is data. Area freshness fades from amber to grey and never turns red. The running timer is 56px amber numerals over a segmented time bar.
+8. **Sector plates.** A small plate is fixed to the right end of the corridor band, with a stencilled sector letter chosen by the active tab with `:has()`. It matches the door plates: hazard yellow on glass by day, graphite on beige at night. Summary is D, for Administration. Chores is C, for Anomalous Materials, where everything started. Calendar is B and Family is A. The letter is decoration, written as `content: "C" / ""` so screen readers skip it.
+9. **Instrument panels and HEV meters.** Any card that holds a meter or the running timer is a recessed dark glass window in a 3px metal bezel, set into the wall, in both modes: "Done this week", "Points", "Around the house" and the tidy timer. The CSS finds them with `.card:has(.wins)` and its kind, and redefines `--text`, `--text-muted`, `--accent` and `--line` inside them, so every component in them follows without a change. Bars are segmented. Panel titles are off-white. Counts are 28px amber numerals. A person's own colour stays as their bar fill, because it is data. Area freshness fades from amber to grey and never turns red. The running timer is 56px amber numerals over a segmented time bar.
 10. **Charge cells.** The points chip is a small battery: amber fill, a darker edge and a terminal nub.
 11. **Room codes.** The area tag is a stencilled room code in hazard yellow on a dark plate.
 12. **Hazard tape, used sparingly.** Yellow and black tape marks only what needs care: the left edge of a Due tag and the offline banner. A sheet is not dangerous, so its leading edge is a blast-door lip instead: a 9px steel edge with a small amber lock lamp at the centre.
-13. **The done notice.** It is a HUD pickup readout: dark glass in both modes, with the points in large amber numerals.
+13. **The control strip.** The chore filters sit on a dark glass strip across the top of the list card, with their settings in amber. Anything you set is an instrument.
+14. **The done notice.** It is a HUD pickup readout: dark glass in both modes, with the points in large amber numerals.
 
 The chime surprise still plays when sound is on. The theme adds no sound, as the brief asks.
 
@@ -343,6 +344,7 @@ Each round: render every screen at 390 by 844 in light and dark with headless Ch
 | 4 | The first outside critique (below). The celebration was stock forked lightning, and in light mode its green wash buried the list. Dark mode had lost the facility: no band, no plates. Hazard tape on every sheet meant nothing. The boot reticle was generic shooter decoration. The lambda looked like a clean vector. Small amber numerals blurred under their glow. | The celebration became the cascade: beam with coaxial rings, then the sphere. The light wash went from 42% to 16%. Dark mode got the band back, dimmed, and the door plates with amber text. Sheets got a blast-door lip and lost the tape. The reticle went, and the boot now opens with the tram welcome. The lambda's overspray doubled. Meter glow dropped from 10px to 5px. Light cards went to 3px corners. |
 | 5 | Unlit lamps were grey discs and read as radio buttons. The running tidy timer, the most HUD-like number in the app, had no treatment. | Unlit lamps are dim green-grey glass, `#B4BBA0` in light and `#26352C` in dark, so lit and unlit are one lamp. The timer clock is 56px amber numerals over a segmented time bar. The dark Summary shows it mid-tidy. |
 | 6 | The second outside critique (below), score 6 of 10. The screens people see 50 times a day had no suit on them in light mode. Dark mode still read as near-black plus amber. Light and dark used different component language. The crowbar still read as a question mark. The light cascade's bolts vanished on beige. Dark Cody looked disabled. The chat button's icon was invisible in light, from a mock CSS bug. Lamps looked like stock checkboxes. Overpass titles had no character. | Meter and timer cards became instrument panels in both modes, with 28px amber counts. The dark canvas lifted to concrete, the band runs at full strength at night, and plates are beige signs. The crowbar is mirrored, 84px, and overhangs the card edge so it never covers the title. The light cascade darkens the room around the rift and edges each bolt. Dark Cody went to `#5CB8FF`. The FAB bug is fixed. Lamps got fresnel rings. Page titles are 38px stencil. The bottom bar's sector letters went: the plate already says it. |
+| 7 | The third outside critique (below), also 6 of 10. The crowbar still read as a walking cane. The light cascade turned the wall olive. The boot had a dead middle. Dark mode had amber on almost everything. Panels looked like cards. City 17 was invisible. The Chores list and sheets read as a tidy beige productivity app. | The crowbar was redrawn as a forged bar with a tight gooseneck and split claw, resting at -35 degrees. The light cascade darkens the room. The boot gained tonight's line, a tram route of the evening's chores. Panel titles, the boot heading and the sector plate left amber, and the chat button became glass with an amber icon in both modes. Panels became recessed windows in a metal bezel. Dark mode gained a concrete grain. The chore filters became a dark control strip. Sheet titles became door plates. |
 
 ## Outside critiques
 
@@ -387,3 +389,19 @@ A second fresh agent saw only the round 5 screenshots and the brief. It scored "
 | Small grey text under 4.5 | Measured. Every pair passes: muted on sunk is 6.48 in light, 5.23 in dark. Sizes are the app's own. |
 | Text links and chevrons are small tap targets. The FAB covers a row. | App layout, the same in every theme. Worth a separate issue. |
 | The cascade hides the rows and the toast | It runs 1800ms, set by the app, with pointer events off, so Close always works. |
+
+### Critique 3, after round 6
+
+A third fresh agent saw the round 6 screenshots. It also scored 6 of 10 and said the moments land but the space between them is plain.
+
+| Finding | Response |
+|---|---|
+| The crowbar reads as a red walking cane | Redrawn: straight forged shaft, tight gooseneck, split claw, bare steel ends, resting at -35 degrees. |
+| The light cascade turns the screen olive. Scrim it dark. | Taken. A 58% dark scrim in light mode. |
+| The stencil breaks up headings at phone size | Partly. Page titles keep the stencil at 38px, where it reads. Sheet titles moved to door plates in Overpass. |
+| Dimmed titles and "Tap to skip" look under 4.5 | Measured at 6.13 and 6.35. No change. |
+| The boot has 260px of empty glass | Filled with tonight's line, which carries information. |
+| Dark mode has amber on everything | Taken. Amber is now for readouts, primary actions and the active tab only. |
+| Panels are the same rounded card with a 1px border | Taken. Recessed glass in a 3px bezel, 3px corners. |
+| City 17 concrete is invisible | Taken. A faint grain on the dark canvas. |
+| The Chores list and sheets are plain | The filters became a control strip and sheet titles became plates. The rows stay calm on purpose: they are the 7am working surface. |
