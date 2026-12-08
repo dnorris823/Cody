@@ -392,6 +392,7 @@ side, each with a Replay button. All data is invented.
 | `?screen=fonts` | The type study from rounds 1 to 3 |
 | `&mode=dark` | Dark, on any screen |
 | `&motion=reduce` | The calm version, on any screen |
+| `<html data-strip="summary:light,summary:dark">` | Several live phones on one page, without iframes, for viewers that cannot load a query string |
 
 Tap any hoop on Summary or Chores to stitch that chore. On Summary the vine then
 advances by that chore's share.

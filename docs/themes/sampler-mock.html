@@ -280,6 +280,12 @@ svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: rou
 .celebrate .work .st { width: 100%; }
 .celebrate .register { width: 100%; display: grid; gap: 6px; }
 
+/* ---------- Strip mode: phones side by side without iframes ---------- */
+.strip { display: grid; grid-template-columns: repeat(2, max-content); gap: 14px 16px; justify-content: center; }
+.strip-phone { margin: 0; }
+.strip-phone figcaption { font: 13px "Besley", Georgia, serif; opacity: 0.75; margin: 0 0 6px 4px; }
+.strip-phone .frame { border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15); }
+
 /* ---------- The gallery around the phones ---------- */
 .gallery { min-height: 100vh; color: var(--text); padding: 36px 28px 60px; }
 .gallery header { max-width: 820px; margin: 0 auto 28px; }
@@ -343,7 +349,13 @@ const THREADS = {
     paint: "#d8ccb8", gridMinor: "rgba(239,230,212,0.05)", gridMajor: "rgba(239,230,212,0.12)",
   },
 };
-const T = THREADS[MODE];
+let T = THREADS[MODE];
+/* Each phone can have its own appearance, so drawing code points T at the
+   phone it is drawing on before it draws. */
+const threadsOf = (el) => THREADS[el.closest("[data-mode]")?.dataset.mode === "dark" ? "dark" : "light"];
+const useMode = (el) => { T = threadsOf(el); return T; };
+/* A phone may be drawn scaled down. Overlay coordinates are unscaled. */
+const scaleOf = (el) => { const r = el.getBoundingClientRect().width; return r && el.offsetWidth ? r / el.offsetWidth : 1; };
 
 const ICON = {
   close: "M6 6l12 12M18 6 6 18",
@@ -767,6 +779,7 @@ class Stitched {
   }
   build() {
     const el = this.el, m = el.dataset.motif;
+    useMode(el);
     const avail = el.clientWidth || el.parentElement.clientWidth;
     const raw = m === "house" ? houseMotif() : m === "band" ? bandMotif(Math.floor(avail / this.s)) : m ? bitmap(MOTIFS[m])
       : rasterize(el.dataset.text, Math.floor(avail / (this.s * this.scale)), el.dataset.font || "jacquard");
@@ -788,6 +801,7 @@ class Stitched {
     this.render(this.state);
   }
   render(state) {
+    useMode(this.el);
     const ctx = this.ink.ctx;
     ctx.clearRect(0, 0, this.w * this.s + this.pad, this.h * this.s + this.pad);
     this.state = state;
@@ -808,8 +822,8 @@ class Stitched {
     if (state === "stitched") this.cells.forEach((c) => { drawLeg(ctx, c, 0, this.s); drawLeg(ctx, c, 1, this.s); });
   }
   origin(page) {
-    const r = this.ink.c.getBoundingClientRect(), p = page.getBoundingClientRect();
-    return { x: r.left - p.left, y: r.top - p.top + page.scrollTop };
+    const r = this.ink.c.getBoundingClientRect(), p = page.getBoundingClientRect(), k = scaleOf(page);
+    return { x: (r.left - p.left) / k, y: (r.top - p.top) / k + page.scrollTop };
   }
   /* Where the needle goes in for the first stitch. */
   start(page) { const o = this.origin(page), c = this.cells[0]; return { x: o.x + c.x * this.s, y: o.y + (c.y + 1) * this.s }; }
@@ -824,6 +838,7 @@ class Stitched {
     this.el.classList.remove("chart");
     let drawn = 0;
     const step = (k) => {
+      useMode(this.el);
       for (; drawn < k; drawn++) {
         const [c, dir] = ev[drawn];
         if (dir === 0 && from === "chart") ctx.clearRect(c.x * s, c.y * s, s, s);
@@ -866,6 +881,7 @@ class VineFrame {
     this.paint();
   }
   paint() {
+    useMode(this.card);
     this.ctx.clearRect(0, 0, this.wPx, this.hPx);
     this.cells.forEach((c, i) => {
       if (i < this.done) { drawLeg(this.ctx, c, 0, this.s); drawLeg(this.ctx, c, 1, this.s); }
@@ -875,15 +891,16 @@ class VineFrame {
   /* Where the stitching stopped, and which way the band runs there. */
   lead(page) {
     const c = this.cells[Math.max(0, this.done - 1)];
-    const r = this.card.getBoundingClientRect(), p = page.getBoundingClientRect();
+    const r = this.card.getBoundingClientRect(), p = page.getBoundingClientRect(), k = scaleOf(page);
     const W = this.wPx / this.s, H = this.hPx / this.s;
     const a = c.x > W - 12 ? -92 : c.y > H - 12 ? 178 : c.x < 12 ? -88 : -4;
-    return { x: r.left - p.left + (c.x + 1) * this.s, y: r.top - p.top + page.scrollTop + (c.y + 1) * this.s, a };
+    return { x: (r.left - p.left) / k + (c.x + 1) * this.s, y: (r.top - p.top) / k + page.scrollTop + (c.y + 1) * this.s, a };
   }
   advance(fraction, ms = 700) {
     const to = Math.floor(this.cells.length * fraction), from = this.done;
     if (REDUCE) { this.done = to; this.paint(); return Promise.resolve(); }
     return frames((t) => {
+      useMode(this.card);
       const p = Math.min(1, t / ms), k = from + Math.floor((to - from) * p);
       for (let i = this.done; i < k; i++) {
         const c = this.cells[i];
@@ -976,72 +993,79 @@ class Needle {
 }
 
 /* ===================== Behaviour ===================== */
-let needle, titles = [], vine = null;
+/* Every phone keeps its own needle and vine, so several can run on one page. */
+let titles = [];
 const byEl = (el) => titles.find((t) => t.el === el);
+const phoneOf = (el) => el.closest(".app")._phone;
+const pageTitle = (P) => titles.find((t) => t.el.classList.contains("page-title") && P.app.contains(t.el));
 
 async function markDone(li, { freezeAt = null } = {}) {
   if (!li.classList.contains("due")) return;
+  const P = phoneOf(li), th = threadsOf(li), needle = REDUCE ? null : P.needle;
   const st = byEl(li.querySelector(".chore-title"));
   li.classList.add("just-done");
   li.querySelector(".last").textContent = "Done just now by Alex";
   // The needle works the tick in the hoop first.
   const tick = byEl(li.querySelector(".hoop-tick"));
-  if (freezeAt === null) await tick.stitch({ duration: 360, needle: REDUCE ? null : needle });
+  if (freezeAt === null) await tick.stitch({ duration: 360, needle });
   else tick.render("stitched");
   li.classList.replace("due", "done");
-  await st.stitch({ duration: 1100, needle: REDUCE ? null : needle, freezeAt });
+  await st.stitch({ duration: 1100, needle, freezeAt });
   if (freezeAt !== null) return;
-  const e = st.end(needle.page);
-  await needle.exit(e.x, e.y - 8, T.green.base);
+  const e = st.end(P.page);
+  await P.needle.exit(e.x, e.y - 8, th.green.base);
   li.classList.remove("just-done");
   const card = li.closest(".card");
   const min = card?.querySelector(".card-head .tag.minimum");
   if (min && li.querySelector(".tag.minimum")) min.textContent = "Minimum 1 of 1";
-  if (vine && card === vine.card) await vine.advance(tonightFraction());
-  parkOnTitle();
+  if (P.vine && card === P.vine.card) await P.vine.advance(tonightFraction(P.app));
+  parkOnTitle(P);
 }
 
-function tonightFraction() {
-  const rows = [...document.querySelectorAll(".tonight .chore")];
+function tonightFraction(app) {
+  const rows = [...app.querySelectorAll(".tonight .chore")];
   return rows.filter((r) => r.classList.contains("done")).length / rows.length;
 }
 
 /* The needle rests where the work stopped: at the vine's leading end on
    Summary, past the page title everywhere else. */
-function restPoint() {
-  if (vine) return { ...vine.lead(needle.page), thread: T.green.base };
-  const pt = titles.find((t) => t.el.classList.contains("page-title"));
-  return pt ? { ...pt.end(needle.page), thread: T[pt.thread].base } : null;
+function restPoint(P) {
+  const th = threadsOf(P.app);
+  if (P.vine) return { ...P.vine.lead(P.page), thread: th.green.base };
+  const pt = pageTitle(P);
+  return pt ? { ...pt.end(P.page), thread: th[pt.thread].base } : null;
 }
-function parkOnTitle() {
-  const r = restPoint();
+function parkOnTitle(P) {
+  const r = restPoint(P);
   if (!r || REDUCE) return;
-  needle.park(r, r.thread);
+  P.needle.park(r, r.thread);
 }
 
 /* On open: the needle stitches the page title, carries its thread down to
    each card title in view and stitches those, then comes back to rest. */
-async function openingJourney(app) {
-  const pt = titles.find((t) => t.el.classList.contains("page-title"));
-  const inView = titles.filter((t) => t.el.classList.contains("card-title") && t.el.getBoundingClientRect().top < app.clientHeight - 120);
+async function openingJourney(P) {
+  const { app, needle } = P, th = threadsOf(app), k = scaleOf(app), top = app.getBoundingClientRect().top;
+  const pt = pageTitle(P);
+  const inView = titles.filter((t) => t.el.classList.contains("card-title") && app.contains(t.el)
+    && (t.el.getBoundingClientRect().top - top) / k < app.clientHeight - 120);
   if (REDUCE) return;
   inView.forEach((t) => t.render("blank"));
   pt.render("blank");
   await pt.stitch({ duration: 900, needle });
-  let from = pt.end(needle.page);
+  let from = pt.end(P.page);
   for (const t of inView) {
-    await needle.travel(from, t.start(needle.page), T[t.thread].base);
+    await needle.travel(from, t.start(P.page), th[t.thread].base);
     await t.stitch({ duration: 420, needle });
-    from = t.end(needle.page);
+    from = t.end(P.page);
   }
-  const r = restPoint();
+  const r = restPoint(P);
   if (inView.length) await needle.travel(from, r, r.thread, 420);
 }
 
 /* The celebration: fresh linen over the screen, a strawberry vine stitched
    round it, an alphabet, the signature and the house, like an 1806 sampler. */
 async function celebrate(root) {
-  const box = root.querySelector(".celebrate");
+  const box = root.querySelector(".celebrate"), th = threadsOf(root);
   if (REDUCE) return; // The contract never mounts a celebration under reduced motion.
   box.classList.add("on");
   const W = Math.floor(root.clientWidth / ST), H = Math.floor(root.clientHeight / ST);
@@ -1052,6 +1076,7 @@ async function celebrate(root) {
   parts.forEach((p) => p.render("blank"));
   let drawn = 0;
   frames((t) => {
+    useMode(root);
     const p = Math.min(1, t / 1700), k = Math.floor(cells.length * p);
     for (; drawn < k; drawn++) { drawLeg(ctx, cells[drawn], 0, ST); drawLeg(ctx, cells[drawn], 1, ST); }
     if (p >= 1) return false;
@@ -1064,45 +1089,69 @@ async function celebrate(root) {
   await Promise.all(parts.map((part, i) => new Promise((ok) =>
     setTimeout(() => part.stitch({ duration: 520, needle: i === sig ? nd : null }).then(ok), i * 110))));
   const e = parts[sig].end(box);
-  await nd.exit(e.x, e.y, T.madder.base);
+  await nd.exit(e.x, e.y, th.madder.base);
 }
 
 /* ===================== Boot ===================== */
 const loadFonts = () => Promise.all(Object.values(FONTS).map((f) => document.fonts.load(`52px ${f.family}`))).then(() => document.fonts.ready);
 
-async function bootPhone() {
-  document.title = `Sampler mock: ${SCREEN}, ${MODE}`;
-  const app = document.createElement("div");
-  app.className = REDUCE ? "app reduce" : "app"; app.dataset.mode = MODE;
-  app.innerHTML = { summary: summaryHtml, stitching: summaryHtml, chores: choresHtml, sheet: sheetHtml, celebration: celebrationHtml, fonts: fontsHtml }[SCREEN]();
-  document.body.append(app);
-  document.body.style.background = getComputedStyle(app).getPropertyValue("--canvas");
-  await loadFonts();
+const SCREENS = { summary: summaryHtml, stitching: summaryHtml, chores: choresHtml, sheet: sheetHtml, celebration: celebrationHtml, fonts: fontsHtml };
+
+/* One phone: build it, then run its opening moment. */
+async function buildPhone(app, screen, mode, t = 0.56) {
+  app.className = REDUCE ? "app reduce" : "app"; app.dataset.mode = mode;
+  T = THREADS[mode];
+  app.innerHTML = SCREENS[screen]();
   const page = app.querySelector(".page");
-  titles = [...app.querySelectorAll(".st")].map((el) => new Stitched(el));
-  needle = new Needle(page);
+  titles.push(...[...app.querySelectorAll(".st")].map((el) => new Stitched(el)));
+  const P = { app, page, needle: new Needle(page), vine: null };
+  app._phone = P;
   const tonight = app.querySelector(".tonight");
-  if (tonight) vine = new VineFrame(tonight, tonightFraction());
+  if (tonight) P.vine = new VineFrame(tonight, tonightFraction(app));
   page.addEventListener("scroll", () => {
-    const v = page.scrollTop - (page._last ?? page.scrollTop); page._last = page.scrollTop; needle.kick(v * 2.2);
+    const v = page.scrollTop - (page._last ?? page.scrollTop); page._last = page.scrollTop; P.needle.kick(v * 2.2);
   });
   app.addEventListener("click", (e) => {
     const hoop = e.target.closest(".check");
     if (hoop) markDone(hoop.closest(".chore"));
     if (e.target.closest("a")) e.preventDefault();
   });
-
-  const pt = titles.find((t) => t.el.classList.contains("page-title"));
+  const pt = pageTitle(P);
   if (!pt) return;
-  const sheetTitle = titles.find((t) => t.el.classList.contains("sheet-title"));
-  if (SCREEN === "stitching") {
-    await markDone(app.querySelector('.chore.due[data-id="2"]'), { freezeAt: +(Q.get("t") || 0.56) });
-    return;
+  const sheetTitle = titles.find((x) => x.el.classList.contains("sheet-title") && app.contains(x.el));
+  if (screen === "stitching") return markDone(app.querySelector('.chore.due[data-id="2"]'), { freezeAt: t });
+  if (screen === "celebration") { parkOnTitle(P); return celebrate(app); }
+  if (sheetTitle) { sheetTitle.render("blank"); await sheetTitle.stitch({ duration: 700, needle: REDUCE ? null : P.needle }); P.needle.hide(); return; }
+  await openingJourney(P);
+  parkOnTitle(P);
+}
+
+async function bootPhone() {
+  document.title = `Sampler mock: ${SCREEN}, ${MODE}`;
+  const app = document.createElement("div");
+  app.dataset.mode = MODE;
+  document.body.append(app);
+  document.body.style.background = MODE === "dark" ? "#1c1815" : "#ded5c1";
+  await loadFonts();
+  buildPhone(app, SCREEN, MODE, +(Q.get("t") || 0.56));
+}
+
+/* Strip mode: several phones on one page with no iframes, scaled to fit.
+   Set it with <html data-strip="summary:light,summary:dark">. */
+async function bootStrip(spec) {
+  const scale = +(document.documentElement.dataset.scale || 0.9);
+  const strip = document.createElement("div");
+  strip.className = "strip";
+  document.body.append(strip);
+  await loadFonts();
+  for (const item of spec.split(",")) {
+    const [screen, mode] = item.trim().split(":");
+    const fig = document.createElement("figure");
+    fig.className = "strip-phone";
+    fig.innerHTML = `<figcaption>${screen[0].toUpperCase() + screen.slice(1)}, ${mode}</figcaption><div class="frame" style="width:${390 * scale}px;height:${844 * scale}px"><div class="app" style="width:390px;height:844px;transform:scale(${scale});transform-origin:0 0"></div></div>`;
+    strip.append(fig);
+    buildPhone(fig.querySelector(".app"), screen, mode);
   }
-  if (SCREEN === "celebration") { parkOnTitle(); celebrate(app); return; }
-  if (sheetTitle) { sheetTitle.render("blank"); await sheetTitle.stitch({ duration: 700, needle: REDUCE ? null : needle }); needle.hide(); return; }
-  await openingJourney(app);
-  parkOnTitle();
 }
 
 async function bootGallery() {
@@ -1133,7 +1182,8 @@ async function bootGallery() {
   g.querySelectorAll(".st").forEach((el) => new Stitched(el));
 }
 
-(SCREEN ? bootPhone : bootGallery)();
+const STRIP = document.documentElement.dataset.strip;
+(STRIP ? () => bootStrip(STRIP) : SCREEN ? bootPhone : bootGallery)();
 </script>
 </body>
 </html>
