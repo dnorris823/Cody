@@ -489,6 +489,7 @@ as data URIs in `--bm-*` properties. Nothing comes from the game.
 | Areas | A floor plan: three rooms to a row, wings of six, a corridor between wings | `.area-list` |
 | Just one | A test chamber: an emitter, a beam and a platform | `.one-body` |
 | History | Windows on a facility terminal of about 1998 | Cards on the page that holds `.history-search` |
+| Notes | Personnel files. The list is a steel filing cabinet: a drawer for the household and each person, with a typed label and a pull. Each note is a manila folder, and the open one is pulled up. A sensitive note gets hazard tape on its tab and a red stamp. The open note is a "Household file" or "Personnel file" page, stamped "Restricted" when sensitive. Cody's questions are a staff intake form. | `.notes`, `.note-group`, the card holding `#note-body`, and `.questionnaire` |
 | Settings | A breaker panel. Every on-off setting is a breaker handle. | `.card:has(> .settings)` |
 | Me | A personnel badge, then the suit's readout: amber striped numerals with drawn icons | The facts card holding a person, `.totals`, and the balance card with a feed |
 | Offline | A red beacon turns on the alarm strip. It stops with less motion. | `.offline` |
