@@ -8,14 +8,15 @@
      Preview only: the fonts come from the Fontsource packages on jsDelivr here.
      The app would bundle them. Every name and chore is invented.
 
-     ?screen=summary|stitching|chores|sheet|celebration  one phone screen
-     &mode=light|dark                                    the appearance
-     &motion=reduce                                      the calm version
+     ?screen=summary|stitching|chores|sheet|celebration|fonts  one phone screen
+     &mode=light|dark                                          the appearance
+     &motion=reduce                                            the calm version
      No query string shows every screen, light and dark side by side. -->
 <style>
+@font-face { font-family: "Jacquard 12"; src: url(https://cdn.jsdelivr.net/npm/@fontsource/jacquard-12@5.3.1/files/jacquard-12-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "DotGothic16"; src: url(https://cdn.jsdelivr.net/npm/@fontsource/dotgothic16@5.3.2/files/dotgothic16-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "Jacquarda Bastarda 9"; src: url(https://cdn.jsdelivr.net/npm/@fontsource/jacquarda-bastarda-9@5.3.1/files/jacquarda-bastarda-9-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "Jersey 10"; src: url(https://cdn.jsdelivr.net/npm/@fontsource/jersey-10@5.3.1/files/jersey-10-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: "Jacquard 12"; src: url(https://cdn.jsdelivr.net/npm/@fontsource/jacquard-12@5.3.1/files/jacquard-12-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "Besley"; font-weight: 400; src: url(https://cdn.jsdelivr.net/npm/@fontsource/besley@5.3.1/files/besley-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "Besley"; font-weight: 600; src: url(https://cdn.jsdelivr.net/npm/@fontsource/besley@5.3.1/files/besley-latin-600-normal.woff2) format("woff2"); }
 
@@ -27,9 +28,9 @@
   --text: #2a231d;
   --text-muted: #5c5144;
   --line: #cfc4ae;
-  --accent: #26467a;
+  --accent: #22476b;
   --on-accent: #f7f4ec;
-  --accent-soft: #dce3ee;
+  --accent-soft: #dae4ec;
   --cody: #735300;
   --on-cody: #fff8e6;
   --cody-soft: #f3e7c6;
@@ -45,17 +46,13 @@
   --scrim: rgb(42 35 29 / 0.38);
 
   /* Sampler's own. */
-  --stitch-line: #b9ad94;          /* hemstitch and running stitch */
   --hoop: #b98d5b;                 /* the wooden hoop */
   --hoop-dark: #8a6640;
-  --weave: rgb(80 60 30 / 0.07);   /* linen slubs on the canvas */
+  --weave: rgb(80 60 30 / 0.07);
   --weave-card: rgb(80 60 30 / 0.035);
-
-  --font-body: "Besley", Georgia, serif;
   --radius-sm: 3px;
   --radius-md: 4px;
   --radius-lg: 6px;
-  --st: 2px;                       /* one stitch. One cloth, one thread count. */
 }
 
 /* ---------- Dark is Berlin wool on a dark ground ---------- */
@@ -66,9 +63,9 @@
   --text: #efe6d4;
   --text-muted: #b8aa95;
   --line: #463d35;
-  --accent: #8eb4ee;
-  --on-accent: #121a28;
-  --accent-soft: #23324a;
+  --accent: #97b9d2;
+  --on-accent: #14202a;
+  --accent-soft: #243440;
   --cody: #e8bd4a;
   --on-cody: #231a05;
   --cody-soft: #3a3018;
@@ -80,7 +77,6 @@
   --shadow-fab: 0 4px 14px rgb(0 0 0 / 0.55);
   --shadow-sheet: 0 -8px 30px rgb(0 0 0 / 0.55);
   --scrim: rgb(8 6 5 / 0.6);
-  --stitch-line: #5a4e44;
   --hoop: #8c6b45;
   --hoop-dark: #5e4730;
   --weave: rgb(255 240 210 / 0.045);
@@ -93,19 +89,18 @@ body { font-family: "Besley", Georgia, serif; }
 button, input, select { font: inherit; color: inherit; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Linen: slubs run both ways, from an SVG noise stretched along one axis. */
+/* Linen: slubs run both ways, from SVG noise stretched along one axis. */
 .weave {
   background-color: var(--canvas);
   background-image:
     linear-gradient(var(--weave), var(--weave)),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.012 0.75' stitchTiles='stitch' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.22  0 0 0 0 0.1  0 0 0 0.9 -0.42'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.75 0.012' stitchTiles='stitch' numOctaves='2' seed='9'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.22  0 0 0 0 0.1  0 0 0 0.9 -0.42'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
-  background-blend-mode: normal;
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f' x='0' y='0' width='100%' height='100%' filterUnits='userSpaceOnUse'><feTurbulence type='fractalNoise' baseFrequency='0.012 0.75' stitchTiles='stitch' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.22  0 0 0 0 0.1  0 0 0 0.9 -0.42'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f' x='0' y='0' width='100%' height='100%' filterUnits='userSpaceOnUse'><feTurbulence type='fractalNoise' baseFrequency='0.75 0.012' stitchTiles='stitch' numOctaves='2' seed='9'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.22  0 0 0 0 0.1  0 0 0 0.9 -0.42'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
 }
 [data-mode="dark"] .weave, .weave[data-mode="dark"] {
   background-image:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.012 0.75' stitchTiles='stitch' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.94  0 0 0 0 0.82  0 0 0 0.5 -0.26'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.75 0.012' stitchTiles='stitch' numOctaves='2' seed='9'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.94  0 0 0 0 0.82  0 0 0 0.5 -0.26'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f' x='0' y='0' width='100%' height='100%' filterUnits='userSpaceOnUse'><feTurbulence type='fractalNoise' baseFrequency='0.012 0.75' stitchTiles='stitch' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.94  0 0 0 0 0.82  0 0 0 0.5 -0.26'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='f' x='0' y='0' width='100%' height='100%' filterUnits='userSpaceOnUse'><feTurbulence type='fractalNoise' baseFrequency='0.75 0.012' stitchTiles='stitch' numOctaves='2' seed='9'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.94  0 0 0 0 0.82  0 0 0 0.5 -0.26'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
 }
 
 /* ---------- The phone ---------- */
@@ -120,14 +115,14 @@ button, input, select { font: inherit; color: inherit; }
 h1 { margin: 0 0 18px; font-weight: 400; }
 .intro { margin: -6px 0 14px; color: var(--text-muted); font-size: 15px; }
 
-/* A stitched title: a grid canvas under a stitch canvas. */
+/* A stitched title: a chart grid canvas under a stitch canvas. */
 .st { position: relative; display: block; }
 .st canvas { position: absolute; left: 0; top: 0; display: block; }
-.st.narrow { width: 170px; }
 .st .grid { transition: opacity 900ms linear; }
 .st:not(.chart) .grid { opacity: 0; }
+.st.narrow { width: 170px; }
 
-/* A card is a panel of aida with a hemstitch inset from its edge. */
+/* A card is a plain panel of aida. Only tonight's card wears the vine. */
 .card {
   position: relative; background-color: var(--surface);
   background-image: linear-gradient(var(--weave-card), var(--weave-card));
@@ -135,30 +130,24 @@ h1 { margin: 0 0 18px; font-weight: 400; }
   box-shadow: 0 1px 0 rgb(70 50 30 / 0.08);
 }
 [data-mode="dark"] .card { box-shadow: 0 1px 0 rgb(0 0 0 / 0.4); }
-.card::after {
-  content: ""; position: absolute; inset: 6px; border: 1.5px dashed var(--stitch-line);
-  border-radius: 3px; pointer-events: none;
-}
-.card-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.card.vine { padding: 26px 24px 20px; }
+.card canvas.frame { position: absolute; left: 0; top: 0; pointer-events: none; }
+.card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .card-head .st { flex: 1; min-width: 0; }
-.card-head .aside { flex: none; margin-top: 2px; }
+.card-head .aside { flex: none; }
 .card h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
 .card p { margin: 0 0 12px; }
 .muted { color: var(--text-muted); }
-.small { font-size: 13px; }
 
-/* Buttons are woven labels sewn on: solid, with a running stitch inside. */
+/* Buttons stay plain cloth tape. The needlework lives in the titles. */
 .btn {
   position: relative; display: inline-flex; align-items: center; gap: 8px; border: 0;
   border-radius: var(--radius-md); padding: 10px 16px; font-weight: 600; font-size: 15px;
   text-decoration: none; cursor: pointer; line-height: 1.2;
 }
-.btn::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed currentColor; opacity: 0.42; border-radius: 2px; pointer-events: none; }
-.btn.primary { background: var(--accent); color: var(--on-accent); }
-.btn.cody { background: var(--cody); color: var(--on-cody); }
+.btn.primary { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18); }
 .btn.secondary { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line); }
-.btn.secondary::after { display: none; }
-.btn.secondary .spark { color: var(--cody); }
+.btn.secondary .spark { color: var(--cody); display: inline-flex; }
 .btn svg { width: 18px; height: 18px; }
 
 .tag {
@@ -173,29 +162,27 @@ h1 { margin: 0 0 18px; font-weight: 400; }
   padding: 5px 13px; font-size: 14px; font-weight: 600; cursor: pointer; flex: none;
 }
 
-/* ---------- Chore rows, joined by a running stitch ---------- */
+/* ---------- Chore rows ---------- */
 .rows { list-style: none; margin: 0; padding: 0; }
 .chore { position: relative; display: flex; align-items: center; gap: 10px; padding: 12px 0; }
-.chore + .chore { border-top: 1.5px dashed var(--stitch-line); }
+.chore + .chore { border-top: 1px solid var(--line); }
 .chore-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .chore-meta { display: flex; flex-wrap: wrap; gap: 5px 6px; align-items: center; font-size: 13px; color: var(--text-muted); }
 .row-more { width: 22px; height: 22px; color: var(--text-muted); flex: none; }
-.chore.done .chore-meta { opacity: 0.85; }
 
-/* The check is a hoop: a wooden ring with its brass screw at the top. */
-.check {
+/* The check is a hoop: a wooden ring with aida stretched inside. */
+.check, .box {
   position: relative; flex: none; width: 34px; height: 34px; border-radius: 50%; padding: 0;
   background-color: var(--surface); border: 3px solid var(--hoop); cursor: pointer;
-  /* Aida inside the hoop: a faint grid of holes. */
+  box-shadow: inset 0 0 0 1.5px var(--hoop-dark), 0 1px 0 var(--hoop-dark);
   background-image: radial-gradient(circle at 1px 1px, var(--line) 0.6px, transparent 0.9px);
   background-size: 3px 3px;
-  box-shadow: inset 0 0 0 1.5px var(--hoop-dark), 0 1px 0 var(--hoop-dark);
 }
-.check svg { position: absolute; inset: -3px; width: 34px; height: 34px; overflow: visible; }
-.check .tick { fill: none; stroke: var(--good); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 3.4 1.3; }
-.check .tick-draw { fill: none; stroke: #fff; stroke-width: 5; stroke-dasharray: 26; stroke-dashoffset: 26; }
-.chore.done .check .tick-draw { stroke-dashoffset: 0; }
-.chore.just-done .check .tick-draw { transition: stroke-dashoffset 360ms cubic-bezier(.3,.7,.2,1); stroke-dashoffset: 0; }
+.check svg, .box svg { position: absolute; inset: -3px; width: 34px; height: 34px; overflow: visible; }
+.tick { fill: none; stroke: var(--good); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 3.4 1.3; }
+.tick-draw { fill: none; stroke: #fff; stroke-width: 5; stroke-dasharray: 26; stroke-dashoffset: 26; }
+.chore.done .tick-draw, .box.on .tick-draw { stroke-dashoffset: 0; }
+.chore.just-done .tick-draw { transition: stroke-dashoffset 360ms cubic-bezier(.3,.7,.2,1); stroke-dashoffset: 0; }
 
 /* ---------- Summary: stitched bars ---------- */
 .wins { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -230,25 +217,22 @@ select, input[type="text"] {
 select { background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%), linear-gradient(-45deg, transparent 50%, var(--text-muted) 50%);
   background-position: calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size: 5px 5px; background-repeat: no-repeat; }
 input.focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-.toolbar-end { grid-column: 1 / -1; padding: 4px 0 10px; border-bottom: 1.5px dashed var(--stitch-line); }
+.toolbar-end { grid-column: 1 / -1; padding: 4px 0 10px; border-bottom: 1px solid var(--line); }
 
-/* ---------- Bottom bar and chat button ---------- */
+/* ---------- Bottom bar: stitched icons ---------- */
 .bottombar {
   position: absolute; left: 0; right: 0; bottom: 0; height: 66px; z-index: 4;
   background: var(--surface); display: grid; grid-template-columns: repeat(5, 1fr);
 }
-.bottombar::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; border-top: 1.5px dashed var(--stitch-line); }
-.bottombar a { display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 12px; color: var(--text-muted); text-decoration: none; position: relative; }
-.bottombar svg { width: 22px; height: 22px; }
+.bottombar { border-top: 1px solid var(--line); }
+.bottombar a { display: grid; justify-items: center; align-content: center; gap: 4px; font-size: 12px; color: var(--text-muted); text-decoration: none; position: relative; }
+.bottombar .st { width: 22px; height: 22px; }
 .bottombar a.active { color: var(--accent); font-weight: 600; }
-/* The active tab gets a running stitch under its label. */
-.bottombar a.active::after { content: ""; position: absolute; bottom: 9px; left: 50%; width: 40px; margin-left: -20px; border-top: 2px dashed var(--accent); }
 .fab {
   position: absolute; right: 16px; bottom: 82px; z-index: 5; width: 56px; height: 56px; border-radius: 50%;
-  border: 0; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-fab); display: grid; place-items: center;
+  border: 0; background: var(--accent); box-shadow: var(--shadow-fab); display: grid; place-items: center;
 }
-.fab::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 1.5px dashed currentColor; opacity: 0.45; }
-.fab svg { width: 24px; height: 24px; }
+.fab .st { width: 22px; height: 22px; }
 svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Sheet ---------- */
@@ -256,35 +240,28 @@ svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: rou
 .sheet {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 8; max-height: 88%; overflow: auto;
   background-color: var(--surface); background-image: linear-gradient(var(--weave-card), var(--weave-card));
-  border-radius: 8px 8px 0 0; box-shadow: var(--shadow-sheet); padding: 22px 20px 26px;
+  border-radius: 8px 8px 0 0; box-shadow: var(--shadow-sheet); padding: 24px 22px 26px;
 }
-.sheet::after { content: ""; position: absolute; inset: 6px 6px 0; border: 1.5px dashed var(--stitch-line); border-bottom: 0; border-radius: 4px 4px 0 0; pointer-events: none; }
 .sheet-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
 .sheet-head .st { flex: 1; }
 .icon-button { border: 0; background: transparent; width: 36px; height: 36px; display: grid; place-items: center; color: var(--text-muted); }
+.icon-button svg { width: 22px; height: 22px; }
 .form { display: grid; gap: 12px; }
 .form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
 .form .inline { display: flex; gap: 10px; align-items: center; font-weight: 400; color: var(--text); font-size: 15px; }
-.box { flex: none; width: 22px; height: 22px; border: 1.5px solid var(--line); background: var(--surface-sunk); border-radius: 3px; display: grid; place-items: center; }
-.box.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.box svg { width: 16px; height: 16px; }
+.box { width: 28px; height: 28px; border-width: 2.5px; }
+.box svg { inset: -2.5px; width: 28px; height: 28px; }
 .form .btn { justify-self: start; margin-top: 4px; }
 
-/* ---------- The celebration ---------- */
-.celebrate { position: absolute; inset: 0; z-index: 9; pointer-events: none; }
-.celebrate .dim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity 300ms linear; }
-.celebrate.on .dim { opacity: 0.7; }
+/* ---------- The celebration: a finished sampler laid over the screen ---------- */
+.celebrate { position: absolute; inset: 0; z-index: 9; pointer-events: none; opacity: 0; transition: opacity 160ms linear; }
+.celebrate.on { opacity: 1; }
 .celebrate canvas.border { position: absolute; left: 0; top: 0; }
-.cartouche {
-  position: absolute; left: 50%; top: 50%; width: 296px; transform: translate(-50%, -54%);
-  background-color: var(--surface); background-image: linear-gradient(var(--weave-card), var(--weave-card));
-  border-radius: 6px; padding: 22px 18px 20px; box-shadow: var(--shadow-float);
-  display: grid; justify-items: center; gap: 12px; opacity: 0; transition: opacity 200ms linear;
+.celebrate .work {
+  position: absolute; inset: 52px 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
 }
-.cartouche::after { content: ""; position: absolute; inset: 6px; border: 1.5px dashed var(--stitch-line); border-radius: 3px; }
-.celebrate.on .cartouche { opacity: 1; }
-.cartouche .st { width: 100%; }
-.cartouche .st canvas { left: 50%; transform: translateX(-50%); }
+.celebrate .work .st canvas { left: 50%; transform: translateX(-50%); }
+.celebrate .work .st { width: 100%; }
 
 /* ---------- The gallery around the phones ---------- */
 .gallery { min-height: 100vh; color: var(--text); padding: 36px 28px 60px; }
@@ -312,57 +289,78 @@ const MODE = Q.get("mode") === "dark" ? "dark" : "light";
 const REDUCE = Q.get("motion") === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ST = 2;                                  // one stitch, in CSS pixels
 const DPR = Math.max(3, Math.ceil(window.devicePixelRatio || 1));
-/* Pixel faces, by their grid: how many font pixels make one em, and how many
-   rows a line needs above and below the baseline. */
-const FONTS = {
-  berlin:  { family: '"Jacquarda Bastarda 9"', em: 1040 / 80, asc: 11, desc: 4 },
-  jersey:  { family: '"Jersey 10"', em: 1400 / 75, asc: 11, desc: 3 },
-  jacquard:{ family: '"Jacquard 12"', em: 1260 / 60, asc: 13, desc: 4 },
-};
-const FONT = FONTS.berlin.family;
 const DATE_LINE = "8 December 2026";
+
+/* Pixel faces, by their grid: font pixels per em, and rows above and below
+   the baseline. Jacquard 12 for headings, DotGothic16 as the marking alphabet. */
+const FONTS = {
+  jacquard: { family: '"Jacquard 12"', em: 1260 / 60, asc: 13, desc: 4 },
+  dot:      { family: '"DotGothic16"', em: 16, asc: 13, desc: 3, tighten: true },
+  berlin:   { family: '"Jacquarda Bastarda 9"', em: 1040 / 80, asc: 11, desc: 4 },
+  jersey:   { family: '"Jersey 10"', em: 1400 / 75, asc: 11, desc: 3 },
+};
 
 /* Thread colours. Silk in light has a sheen. Wool in dark is thicker and matte. */
 const THREADS = {
   light: {
     text:   { base: "#2a231d", hi: "#7d6d5c" },
-    indigo: { base: "#26467a", hi: "#86a4d6" },
+    muted:  { base: "#5c5144", hi: "#9a8b78" },
+    indigo: { base: "#22476b", hi: "#7d9fc0" },
     green:  { base: "#2f5e2b", hi: "#8cb67e" },
     madder: { base: "#9e2a2b", hi: "#dc7d72" },
     cream:  { base: "#f4ecdb", hi: "#ffffff" },
-    shadow: "rgba(70,45,20,0.32)", width: 0.44, sheen: 1,
-    paint: "#2a231d", gridMinor: "rgba(38,70,122,0.07)", gridMajor: "rgba(38,70,122,0.18)",
+    paper:  { base: "#f7f4ec", hi: "#ffffff" },
+    shadow: "rgba(60,38,15,0.42)", width: 0.48, sheen: 1,
+    paint: "#5c5144", gridMinor: "rgba(34,71,107,0.08)", gridMajor: "rgba(34,71,107,0.2)",
   },
   dark: {
     text:   { base: "#efe6d4", hi: "#ffffff" },
-    indigo: { base: "#8eb4ee", hi: "#d3e2fa" },
+    muted:  { base: "#b8aa95", hi: "#e3d8c6" },
+    indigo: { base: "#97b9d2", hi: "#d6e5f0" },
     green:  { base: "#93c98a", hi: "#d4ecce" },
     madder: { base: "#f08c80", hi: "#fbcdc6" },
     cream:  { base: "#efe6d4", hi: "#ffffff" },
-    shadow: "rgba(0,0,0,0.55)", width: 0.54, sheen: 0.45,
-    paint: "#efe6d4", gridMinor: "rgba(239,230,212,0.07)", gridMajor: "rgba(239,230,212,0.17)",
+    paper:  { base: "#14202a", hi: "#3a4a58" },
+    shadow: "rgba(0,0,0,0.62)", width: 0.6, sheen: 0.45,
+    paint: "#b8aa95", gridMinor: "rgba(239,230,212,0.06)", gridMajor: "rgba(239,230,212,0.15)",
   },
 };
 const T = THREADS[MODE];
 
 const ICON = {
-  home: "M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z",
-  chores: "M5 12.5 9.5 17 19 7.5",
-  calendar: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4",
-  family: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17 14c2.4.4 4 2.6 4 5",
-  more: "M5 12h.01M12 12h.01M19 12h.01",
-  chat: "M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5",
   close: "M6 6l12 12M18 6 6 18",
   forward: "M9 5l7 7-7 7",
   spark: "M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8zM19 2.5v3M17.5 4h3",
 };
-const icon = (n, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"${n === "spark" ? ' fill="currentColor"' : ""}/></svg>`;
+const icon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"${n === "spark" ? ' fill="currentColor"' : ""}/></svg>`;
+
+/* Stitched icons, 11 by 11, one character per stitch. */
+const MOTIFS = {
+  home: [
+    ".....X.....", "....XXX....", "...XX.XX...", "..XX...XX..", ".XX.....XX.", "XXXXXXXXXXX",
+    ".X.......X.", ".X..XXX..X.", ".X..X.X..X.", ".X..X.X..X.", ".XXXXXXXXX."],
+  chores: [
+    "...........", "..........X", ".........XX", "........XX.", ".......XX..", "X.....XX...",
+    "XX...XX....", ".XX.XX.....", "..XXX......", "...X.......", "..........."],
+  calendar: [
+    "..X.....X..", "XXXXXXXXXXX", "X.........X", "XXXXXXXXXXX", "X.........X", "X.X.X.X.X.X",
+    "X.........X", "X.X.X.X.X.X", "X.........X", "X.X.X.....X", "XXXXXXXXXXX"],
+  family: [
+    ".XXX.......", "X...X..XX..", "X...X.X..X.", "X...X.X..X.", ".XXX...XX..", "...........",
+    ".XXXXX.XXX.", "X.....X...X", "X.....X...X", "X.....X...X", "..........."],
+  more: [
+    "...........", "...........", "...........", "...........", "XX..XX..XX.", "XX..XX..XX.",
+    "...........", "...........", "...........", "...........", "..........."],
+  chat: [
+    "XXXXXXXXXXX", "X.........X", "X.XXXXXXX.X", "X.........X", "X.XXXXX...X", "X.........X",
+    "XXXXXXXXXXX", ".XX........", ".X.........", "X..........", "..........."],
+};
 
 /* ===================== Invented data ===================== */
 const PEOPLE = { alex: { name: "Alex", color: "#e4572e" }, sam: { name: "Sam", color: "#2e86ab" } };
 const TONIGHT = [
   { id: 1, title: "Run the dishwasher", tags: ["Daily", "3 pts"], last: "Not done yet" },
-  { id: 2, title: "Wash bottles", tags: ["Daily", "Minimum", "2 pts"], last: "Not done yet", minimum: true },
+  { id: 2, title: "Wash bottles", tags: ["Daily", "Minimum", "2 pts"], last: "Not done yet" },
   { id: 3, title: "Water the plants", tags: ["Every 3 days or so", "Due", "3 pts"], last: "Done 3 days ago by Sam" },
   { id: 4, title: "Wipe the counters", tags: ["Daily", "Paid · again Wed"], last: "Done 20 minutes ago by Alex", done: true },
 ];
@@ -376,33 +374,34 @@ const ALL = [
 ];
 
 /* ===================== Markup ===================== */
-const stitched = (text, { scale = 1, st = ST, thread = "text", state = "stitched", cls = "", tag = "span", font = "jacquard" } = {}) =>
-  `<${tag} class="st ${state === "chart" ? "chart" : ""} ${cls}" data-text="${text}" data-scale="${scale}" data-st="${st}" data-thread="${thread}" data-state="${state}" data-font="${font}"><span class="sr">${text}</span></${tag}>`;
+const stitched = (text, { scale = 1, st = ST, thread = "text", state = "stitched", cls = "", font = "jacquard", motif = "" } = {}) =>
+  `<span class="st ${state === "chart" ? "chart" : ""} ${cls}" data-text="${text}" data-scale="${scale}" data-st="${st}" data-thread="${thread}" data-state="${state}" data-font="${font}" data-motif="${motif}"><span class="sr">${text}</span></span>`;
 
 const tagHtml = (t) => {
   const cls = t === "Minimum" ? "tag minimum" : /pts$/.test(t) ? "tag pts" : /^Paid/.test(t) ? "tag paid" : "tag";
   return `<span class="${cls}">${t}</span>`;
 };
 
+const tickSvg = (id) => `
+  <svg viewBox="0 0 34 34" aria-hidden="true">
+    <mask id="m${id}"><path class="tick-draw" d="M9.5 17.5 14.5 22.5 25 11.5"/></mask>
+    <path class="tick" mask="url(#m${id})" d="M9.5 17.5 14.5 22.5 25 11.5"/>
+  </svg>`;
+
 const choreRow = (c) => `
   <li class="chore ${c.done ? "done" : "due"}" data-id="${c.id}">
-    <button class="check" type="button" aria-label="Mark &quot;${c.title}&quot; done">
-      <svg viewBox="0 0 34 34" aria-hidden="true">
-        <mask id="m${c.id}"><path class="tick-draw" d="M9.5 17.5 14.5 22.5 25 11.5"/></mask>
-        <path class="tick" mask="url(#m${c.id})" d="M9.5 17.5 14.5 22.5 25 11.5"/>
-      </svg>
-    </button>
+    <button class="check" type="button" aria-label="Mark &quot;${c.title}&quot; done">${tickSvg(c.id)}</button>
     <div class="chore-main">
-      ${stitched(c.title, { thread: "green", state: c.done ? "stitched" : "chart", cls: "chore-title" })}
+      ${stitched(c.title, { thread: "green", state: c.done ? "stitched" : "chart", cls: "chore-title", font: "dot" })}
       <span class="chore-meta">${c.tags.map(tagHtml).join("")}<span class="last">${c.last}</span></span>
     </div>
     <button class="pill" type="button">Start</button>
     <svg class="i row-more" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON.forward}"/></svg>
   </li>`;
 
-const card = (title, body, aside = "") => `
-  <section class="card">
-    <div class="card-head">${stitched(title, { thread: "indigo", st: 1.5 })}${aside ? `<span class="aside">${aside}</span>` : ""}</div>
+const card = (title, body, { aside = "", cls = "" } = {}) => `
+  <section class="card ${cls}">
+    <div class="card-head">${stitched(title, { thread: "indigo", st: 1.5, cls: "card-title" })}${aside ? `<span class="aside">${aside}</span>` : ""}</div>
     ${body}
   </section>`;
 
@@ -413,9 +412,9 @@ const bars = (rows, max) => `<ul class="wins">${rows.map(([p, n]) => `
 const bottombar = (active) => `
   <nav class="bottombar" aria-label="Pages">
     ${[["home", "Summary"], ["chores", "Chores"], ["calendar", "Calendar"], ["family", "Family"], ["more", "More"]]
-      .map(([i, l]) => `<a href="#" class="${l === active ? "active" : ""}">${icon(i)}<span>${l}</span></a>`).join("")}
+      .map(([m, l]) => `<a href="#" class="${l === active ? "active" : ""}">${stitched(l, { motif: m, thread: l === active ? "indigo" : "muted" })}<span>${l}</span></a>`).join("")}
   </nav>
-  <button class="fab" type="button" aria-label="Chat with Cody">${icon("chat")}</button>`;
+  <button class="fab" type="button" aria-label="Chat with Cody">${stitched("Chat", { motif: "chat", thread: "paper" })}</button>`;
 
 function summaryHtml() {
   return `
@@ -429,7 +428,7 @@ function summaryHtml() {
     ${card("Yours tonight", `
       <ul class="rows">${TONIGHT.map(choreRow).join("")}</ul>
       <div style="margin-top:10px"><a class="btn primary" href="#">Just one</a></div>`,
-      `<span class="tag minimum">Minimum 0 of 1</span>`)}
+      { aside: `<span class="tag minimum">Minimum 0 of 1</span>`, cls: "vine tonight" })}
     ${card("Done this week", bars([["alex", 6], ["sam", 8]], 8))}
     ${card("Points", bars([["alex", 42], ["sam", 57]], 57))}
   </main>
@@ -462,7 +461,6 @@ function choresHtml() {
 }
 
 function sheetHtml() {
-  const tick = `<svg viewBox="0 0 24 24" class="i" style="stroke-width:2.6"><path d="${ICON.chores}"/></svg>`;
   return choresHtml() + `
   <div class="scrim"></div>
   <div class="sheet" role="dialog" aria-label="Add a chore">
@@ -477,45 +475,44 @@ function sheetHtml() {
         <label>Who<select><option>Area owner</option></select></label>
         <label>Energy<select><option>Low energy</option></select></label>
       </div>
-      <label class="inline"><span class="box on">${tick}</span>Part of the minimum evening</label>
-      <label class="inline"><span class="box"></span>Flexible: fine a little late, never overdue</label>
+      <label class="inline"><span class="box on">${tickSvg("b1")}</span>Part of the minimum evening</label>
+      <label class="inline"><span class="box">${tickSvg("b2")}</span>Flexible: fine a little late, never overdue</label>
       <button class="btn primary" type="submit">Add chore</button>
     </form>
   </div>`;
 }
 
-function fontsHtml() {
-  const rows = [["berlin", "Jacquarda Bastarda 9"], ["jacquard", "Jacquard 12"], ["jersey", "Jersey 10"]];
-  return `<main class="page weave">${rows.map(([f, n]) => `
-    <section class="card"><h3>${n}</h3>
-      ${stitched("Good evening, Alex", { scale: 2, font: f })}
-      <div style="height:12px"></div>
-      ${stitched("Wash bottles", { thread: "indigo", font: f })}
-      <div style="height:8px"></div>
-      ${stitched("Run the dishwasher", { state: "chart", font: f, cls: "narrow" })}
-      <div style="height:8px"></div>
-      ${stitched("Restock diapers", { thread: "green", font: f, cls: "narrow" })}
-    </section>`).join("")}</main>`;
-}
-
 function celebrationHtml() {
   return summaryHtml() + `
-  <div class="celebrate" aria-live="polite">
-    <div class="dim"></div>
-    <div class="cartouche">
-      <span class="st motif" data-motif="house" data-scale="2"><span class="sr">A stitched house</span></span>
-      ${stitched("Wrought by Alex", { thread: "madder", state: "blank", cls: "inscription" })}
-      ${stitched(DATE_LINE, { thread: "green", state: "blank", cls: "date" })}
+  <div class="celebrate weave" aria-live="polite">
+    <div class="work">
+      ${stitched("abcdefghijklm", { thread: "indigo", state: "blank", font: "dot" })}
+      ${stitched("nopqrstuvwxyz", { thread: "indigo", state: "blank", font: "dot" })}
+      ${stitched("band", { motif: "band", thread: "madder", state: "blank" })}
+      ${stitched("Wrought by", { thread: "madder", state: "blank", st: 3 })}
+      ${stitched("Alex", { thread: "madder", state: "blank", st: 3 })}
+      ${stitched(DATE_LINE, { thread: "green", state: "blank", font: "dot" })}
+      ${stitched("A stitched house", { motif: "house", scale: 3, state: "blank" })}
     </div>
+    <span class="sr">Wrought by Alex, ${DATE_LINE}</span>
   </div>`;
 }
 
+function fontsHtml() {
+  const rows = [["jacquard", "Jacquard 12"], ["dot", "DotGothic16"], ["berlin", "Jacquarda Bastarda 9"], ["jersey", "Jersey 10"]];
+  return `<main class="page weave">${rows.map(([f, n]) => `
+    <section class="card"><h3>${n}</h3>
+      ${["Fold and put away", "Wash bottles", "Run the dishwasher", "Change the sheets"].map((t, i) =>
+        stitched(t, { font: f, cls: "narrow", thread: ["text", "indigo", "text", "green"][i], state: i === 2 ? "chart" : "stitched" })).join('<div style="height:8px"></div>')}
+    </section>`).join("")}</main>`;
+}
+
 /* ===================== Font pixels to stitches ===================== */
-const SAMPLE = 4;                       // canvas pixels per font pixel while sampling
+const SAMPLE = 4;
 const RAS = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-let F = FONTS.berlin;
+let F = FONTS.jacquard;
 const fontCss = () => `${F.em * SAMPLE}px ${F.family}`;
-function cellsWide(str) { RAS.font = fontCss(); return Math.round(RAS.measureText(str).width / SAMPLE); }
+function cellsWide(str) { RAS.font = fontCss(); return Math.round(RAS.measureText(str).width / SAMPLE * (F.tighten ? 0.8 : 1)); }
 
 function wrap(text, maxCells) {
   const lines = []; let cur = "";
@@ -527,23 +524,30 @@ function wrap(text, maxCells) {
   return lines;
 }
 
-/* Every font pixel that is ink, as [x, y] in font pixels. */
-function rasterize(text, maxCells, font = "berlin") {
+/* Every font pixel that is ink, as [x, y]. */
+function rasterize(text, maxCells, font) {
   F = FONTS[font];
-  const ASC = F.asc, DESC = F.desc, PITCH = ASC + DESC;
+  const PITCH = F.asc + F.desc;
   const lines = wrap(text, maxCells);
   const cells = [];
   lines.forEach((line, li) => {
-    const w = cellsWide(line) + 4, h = ASC + DESC;
+    RAS.font = fontCss();
+    const w = Math.round(RAS.measureText(line).width / SAMPLE) + 4, h = PITCH;
     const c = RAS.canvas; c.width = w * SAMPLE; c.height = h * SAMPLE;
     RAS.font = fontCss(); RAS.fillStyle = "#000"; RAS.textBaseline = "alphabetic";
     RAS.clearRect(0, 0, c.width, c.height);
-    RAS.fillText(line, SAMPLE, ASC * SAMPLE);
+    RAS.fillText(line, SAMPLE, F.asc * SAMPLE);
     const d = RAS.getImageData(0, 0, c.width, c.height).data;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = ((y * SAMPLE + SAMPLE / 2) * c.width + (x * SAMPLE + SAMPLE / 2)) * 4 + 3;
-      if (d[i] > 127) cells.push([x, y + li * PITCH]);
+    const on = (x, y) => d[((y * SAMPLE + SAMPLE / 2) * c.width + (x * SAMPLE + SAMPLE / 2)) * 4 + 3] > 127;
+    // A marking alphabet set in fixed cells leaves wide gaps round i, l and t.
+    // Close every gap inside a word to one stitch, and every word space to four.
+    const map = []; let nx = 0, run = 0;
+    for (let x = 0; x < w; x++) {
+      let ink = false;
+      for (let y = 0; y < h; y++) if (on(x, y)) { ink = true; break; }
+      if (ink || !F.tighten) { if (run) nx += run >= 7 ? 4 : 1; run = 0; map[x] = nx++; } else run++;
     }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y)) cells.push([map[x], y + li * PITCH]);
   });
   const out = trim(cells);
   out.lines = lines.length;
@@ -557,7 +561,6 @@ function trim(cells) {
   return { cells: out, w: Math.max(...out.map((c) => c[0])) + 1, h: Math.max(...out.map((c) => c[1])) + 1 };
 }
 
-/* A font pixel becomes scale x scale stitches. */
 function expand({ cells, w, h }, scale, thread) {
   const out = [];
   for (const [x, y, t] of cells) for (let j = 0; j < scale; j++) for (let i = 0; i < scale; i++)
@@ -565,7 +568,13 @@ function expand({ cells, w, h }, scale, thread) {
   return { cells: out, w: w * scale, h: h * scale };
 }
 
-/* ===================== Motifs: the house and the border ===================== */
+/* ===================== Motifs ===================== */
+function bitmap(rows) {
+  const cells = [];
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "X") cells.push([x, y]); }));
+  return { cells, w: rows[0].length, h: rows.length };
+}
+
 function houseMotif() {
   const cells = [], set = (x, y, t) => cells.push([x, y, t]);
   for (let r = 0; r < 7; r++) for (let x = 15 - 2 * r - 1; x <= 15 + 2 * r + 1; x++) set(x, 2 + r, "text");
@@ -584,43 +593,81 @@ function houseMotif() {
     for (let y = 17; y <= 20; y++) set(cx, y, "text");
   };
   tree(1); tree(29);
+  for (let x = 0; x <= 31; x += 2) set(x, 21, "green");
   return trim(cells);
 }
 
-/* One band of strawberry vine, `len` stitches long and 13 deep. */
-function vineBand(len) {
+/* A band of strawberry vine, `len` stitches long and `deep` stitches deep. */
+function vineBand(len, deep = 13) {
   const out = [];
-  const vy = (i) => 6 - Math.round(3 * Math.sin((2 * Math.PI * i) / 24));
+  if (deep === 13) {
+    const vy = (i) => 6 - Math.round(3 * Math.sin((2 * Math.PI * i) / 24));
+    for (let i = 0; i < len; i++) {
+      const a = vy(i), b = vy(i + 1);
+      for (let y = Math.min(a, b); y <= Math.max(a, b); y++) out.push([i, y, "green"]);
+      const k = i % 24;
+      if (k >= 4 && k <= 8) {
+        const dx = k - 6;
+        if (Math.abs(dx) <= 1) out.push([i, 5, "green"]);
+        for (let y = 6; y <= 10; y++) {
+          const half = y === 10 ? 0 : y === 9 ? 1 : 2;
+          if (Math.abs(dx) <= half) out.push([i, y, (y === 7 && dx === -1) || (y === 8 && dx === 1) ? "cream" : "madder"]);
+        }
+      }
+      if (k >= 16 && k <= 20) {
+        const dx = Math.abs(k - 18);
+        for (let y = 2; y <= 6; y++) { const half = [0, 1, 2, 1, 0][y - 2]; if (dx <= half && y < vy(i)) out.push([i, y, "green"]); }
+      }
+    }
+    return out;
+  }
+  // The slim vine round a card: seven deep, a berry under each crest.
+  const vy = (i) => 3 - Math.round(2 * Math.sin((2 * Math.PI * i) / 16));
   for (let i = 0; i < len; i++) {
     const a = vy(i), b = vy(i + 1);
     for (let y = Math.min(a, b); y <= Math.max(a, b); y++) out.push([i, y, "green"]);
-    const k = i % 24;
-    // A strawberry hangs under each crest, a leaf sits over each trough.
-    if (k >= 4 && k <= 8) {
-      const dx = k - 6;
-      if (Math.abs(dx) <= 1) out.push([i, 5, "green"]);
-      for (let y = 6; y <= 10; y++) {
-        const half = y === 6 ? 2 : y === 10 ? 0 : y === 9 ? 1 : 2;
-        if (Math.abs(dx) <= half) out.push([i, y, (y === 7 && dx === -1) || (y === 8 && dx === 1) ? "cream" : "madder"]);
-      }
-    }
-    if (k >= 16 && k <= 20) {
-      const dx = Math.abs(k - 18);
-      for (let y = 2; y <= 6; y++) { const half = [0, 1, 2, 1, 0][y - 2]; if (dx <= half && y < vy(i)) out.push([i, y, "green"]); }
-    }
+    const k = i % 16;
+    if (k === 4) { out.push([i, 3, "green"]); out.push([i - 1, 4, "madder"], [i, 4, "madder"], [i + 1, 4, "madder"], [i, 5, "madder"]); }
+    if (k === 12) { out.push([i, 2, "green"], [i - 1, 1, "green"], [i + 1, 1, "green"]); }
   }
   return out;
 }
 
-function cornerMotif() {
-  const out = [];
-  for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) {
-    const d = Math.abs(x - 6) + Math.abs(y - 6);
+/* A dividing band, the way samplers split one row of work from the next. */
+function bandMotif(w) {
+  const cells = [];
+  for (let x = 0; x < w; x++) {
+    cells.push([x, 1 + Math.abs((x % 8) - 4) * 0.75 | 0]);
+    if (x % 8 === 4) cells.push([x, 5, "green"]);
+  }
+  return trim(cells);
+}
+
+function cornerMotif(n = 13) {
+  const out = [], c = (n - 1) / 2;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const d = Math.abs(x - c) + Math.abs(y - c);
     if (d <= 1) out.push([x, y, "cream"]);
-    else if (d <= 4) out.push([x, y, "madder"]);
-    else if (d === 6) out.push([x, y, "green"]);
+    else if (d <= c - 2) out.push([x, y, "madder"]);
+    else if (d === c) out.push([x, y, "green"]);
   }
   return out;
+}
+
+/* Cells for a vine frame round a W by H stitch rectangle, in clockwise order. */
+function frameCells(W, H, m, D) {
+  const cells = [], push = (x, y, t) => cells.push({ x, y, t });
+  const top = W - 2 * m - 2 * D, side = H - 2 * m - 2 * D;
+  const colOrder = (arr) => arr.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  cornerMotif(D).forEach(([x, y, t]) => push(m + x, m + y, t));
+  colOrder(vineBand(top, D)).forEach(([i, y, t]) => push(m + D + i, m + y, t));
+  cornerMotif(D).forEach(([x, y, t]) => push(W - m - D + x, m + y, t));
+  colOrder(vineBand(side, D)).forEach(([i, y, t]) => push(W - m - 1 - y, m + D + i, t));
+  cornerMotif(D).forEach(([x, y, t]) => push(W - m - D + x, H - m - D + y, t));
+  colOrder(vineBand(top, D)).forEach(([i, y, t]) => push(W - m - D - 1 - i, H - m - 1 - y, t));
+  cornerMotif(D).forEach(([x, y, t]) => push(m + x, H - m - D + y, t));
+  colOrder(vineBand(side, D)).forEach(([i, y, t]) => push(m + y, H - m - D - 1 - i, t));
+  return cells;
 }
 
 /* ===================== Drawing ===================== */
@@ -630,24 +677,25 @@ function legPath(ctx, x, y, s, dir) {
   else { ctx.moveTo(x + p, y + p); ctx.lineTo(x + s - p, y + s - p); }
 }
 
+/* One leg of a cross: a shadow under it, the thread, and a line of sheen. */
 function drawLeg(ctx, cell, dir, s) {
   const th = T[cell.t] || T.text, x = cell.x * s, y = cell.y * s;
   ctx.lineCap = "round";
-  ctx.strokeStyle = T.shadow; ctx.lineWidth = s * (T.width + 0.08);
-  ctx.beginPath(); legPath(ctx, x + s * 0.05, y + s * 0.1, s, dir); ctx.stroke();
+  ctx.strokeStyle = T.shadow; ctx.lineWidth = s * (T.width + 0.1);
+  ctx.beginPath(); legPath(ctx, x + s * 0.06, y + s * 0.14, s, dir); ctx.stroke();
   ctx.strokeStyle = th.base; ctx.lineWidth = s * T.width;
   ctx.beginPath(); legPath(ctx, x, y, s, dir); ctx.stroke();
   ctx.globalAlpha = T.sheen * 0.75; ctx.strokeStyle = th.hi; ctx.lineWidth = s * 0.13;
-  ctx.beginPath(); legPath(ctx, x - s * 0.05, y - s * 0.06 + (dir ? 0 : 0), s * 0.94, dir); ctx.stroke();
+  ctx.beginPath(); legPath(ctx, x - s * 0.05, y - s * 0.06, s * 0.94, dir); ctx.stroke();
   ctx.globalAlpha = 1;
 }
 
-/* A hand-painted chart square: flat colour, a little uneven, like a brush. */
-function drawSquare(ctx, cell, s) {
+/* A hand-painted chart square: flat, a little uneven, like a brush. */
+function drawSquare(ctx, cell, s, alpha = 1, colour = T.paint) {
   const n = Math.sin(cell.x * 12.9898 + cell.y * 78.233) * 43758.5453;
-  ctx.globalAlpha = 0.86 + 0.14 * (n - Math.floor(n));
-  ctx.fillStyle = T.paint;
-  ctx.fillRect(cell.x * s + s * 0.06, cell.y * s + s * 0.06, s * 0.88, s * 0.88);
+  ctx.globalAlpha = alpha * (0.82 + 0.18 * (n - Math.floor(n)));
+  ctx.fillStyle = colour;
+  ctx.fillRect(cell.x * s + s * 0.08, cell.y * s + s * 0.08, s * 0.84, s * 0.84);
   ctx.globalAlpha = 1;
 }
 
@@ -671,7 +719,7 @@ function makeCanvas(wPx, hPx, cls) {
   return { c, ctx };
 }
 
-/* Danish method: each row gets its "/" legs left to right, then its "\" legs back. */
+/* Danish method: each row gets its "/" legs left to right, then "\" back. */
 function danishOrder(cells) {
   const rows = new Map();
   for (const c of cells) { if (!rows.has(c.y)) rows.set(c.y, []); rows.get(c.y).push(c); }
@@ -684,7 +732,13 @@ function danishOrder(cells) {
   return ev;
 }
 
-/* ===================== Stitched text ===================== */
+const frames = (fn) => new Promise((done) => {
+  const t0 = performance.now();
+  const f = (now) => { if (fn(now - t0) === false) done(); else requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+});
+
+/* ===================== Stitched text and motifs ===================== */
 class Stitched {
   constructor(el) {
     this.el = el;
@@ -695,18 +749,21 @@ class Stitched {
     this.build();
   }
   build() {
-    const el = this.el;
-    el.querySelectorAll("canvas").forEach((c) => c.remove());
+    const el = this.el, m = el.dataset.motif;
     const avail = el.clientWidth || el.parentElement.clientWidth;
-    const raw = el.dataset.motif === "house" ? houseMotif() : rasterize(el.dataset.text, Math.floor(avail / (this.s * this.scale)), el.dataset.font || "jacquard");
+    const raw = m === "house" ? houseMotif() : m === "band" ? bandMotif(Math.floor(avail / this.s)) : m ? bitmap(MOTIFS[m])
+      : rasterize(el.dataset.text, Math.floor(avail / (this.s * this.scale)), el.dataset.font || "jacquard");
     this.lines = raw.lines || 1;
     const g = expand(raw, this.scale, this.thread);
     this.cells = g.cells; this.w = g.w; this.h = g.h;
     el.style.height = this.h * this.s + "px";
-    this.grid = makeCanvas(this.w * this.s + 1, this.h * this.s + 1, "grid");
-    this.ink = makeCanvas(this.w * this.s + 2, this.h * this.s + 2, "ink");
+    const s = this.s;
+    // The chart's squared paper reaches one square past the letters.
+    this.grid = makeCanvas((this.w + 2) * s + 1, (this.h + 2) * s + 1, "grid");
+    this.grid.c.style.left = -s + "px"; this.grid.c.style.top = -s + "px";
+    this.ink = makeCanvas(this.w * s + 2, this.h * s + 2, "ink");
     el.append(this.grid.c, this.ink.c);
-    drawGrid(this.grid.ctx, this.w, this.h, this.s);
+    drawGrid(this.grid.ctx, this.w + 2, this.h + 2, s);
     this.render(this.state);
   }
   render(state) {
@@ -717,51 +774,83 @@ class Stitched {
     if (state === "chart") this.cells.forEach((c) => drawSquare(ctx, c, this.s));
     if (state === "stitched") this.cells.forEach((c) => { drawLeg(ctx, c, 0, this.s); drawLeg(ctx, c, 1, this.s); });
   }
-  /* Where a stitch is, in the coordinates of the scrolling page. */
   origin(page) {
     const r = this.ink.c.getBoundingClientRect(), p = page.getBoundingClientRect();
-    return { x: r.left - p.left + page.scrollLeft, y: r.top - p.top + page.scrollTop };
+    return { x: r.left - p.left, y: r.top - p.top + page.scrollTop };
   }
-  /* Stitch it in. From "blank" or from the chart. Resolves when done. */
-  stitch({ duration = 900, needle = null, freezeAt = null, thread } = {}) {
-    const from = this.state;
+  /* Where the needle goes in for the first stitch. */
+  start(page) { const o = this.origin(page), c = this.cells[0]; return { x: o.x + c.x * this.s, y: o.y + (c.y + 1) * this.s }; }
+  /* Stitch it in, from blank or from the chart. Resolves when done. */
+  stitch({ duration = 900, needle = null, freezeAt = null } = {}) {
+    const from = this.state, s = this.s;
     if (REDUCE) { this.render("stitched"); return Promise.resolve(); }
     const ctx = this.ink.ctx, ev = danishOrder(this.cells), N = ev.length;
     const o = needle ? this.origin(needle.page) : null;
-    if (from === "blank") ctx.clearRect(0, 0, this.w * this.s + 2, this.h * this.s + 2);
+    if (from === "blank") ctx.clearRect(0, 0, this.w * s + 2, this.h * s + 2);
     this.el.classList.remove("chart");
     let drawn = 0;
     const step = (k) => {
       for (; drawn < k; drawn++) {
         const [c, dir] = ev[drawn];
-        if (dir === 0 && from === "chart") ctx.clearRect(c.x * this.s, c.y * this.s, this.s, this.s);
-        drawLeg(ctx, c, dir, this.s);
+        if (dir === 0 && from === "chart") ctx.clearRect(c.x * s, c.y * s, s, s);
+        drawLeg(ctx, c, dir, s);
       }
       if (needle && k > 0) {
         const [c, dir] = ev[Math.min(k, N - 1)];
-        const tx = o.x + (c.x + (dir === 0 ? 1 : 0)) * this.s, ty = o.y + c.y * this.s;
         const [pc] = ev[Math.max(0, k - 2)];
-        needle.at(tx, ty, { thread: T[thread || c.t || this.thread].base, from: [o.x + pc.x * this.s + this.s / 2, o.y + pc.y * this.s + this.s], bob: k });
+        needle.at(o.x + (c.x + (dir === 0 ? 1 : 0)) * s, o.y + c.y * s,
+          { thread: (T[c.t] || T[this.thread]).base, from: [o.x + pc.x * s + s / 2, o.y + pc.y * s + s], bob: k });
       }
     };
-    return new Promise((done) => {
-      if (freezeAt !== null) { step(Math.floor(N * freezeAt)); return done(); }
-      const t0 = performance.now();
-      const frame = (now) => {
-        const p = Math.min(1, (now - t0) / duration);
-        step(Math.floor(N * p));
-        if (p < 1) requestAnimationFrame(frame); else { this.state = "stitched"; done(); }
-      };
-      requestAnimationFrame(frame);
+    if (freezeAt !== null) { step(Math.floor(N * freezeAt)); return Promise.resolve(); }
+    return frames((t) => {
+      const p = Math.min(1, t / duration);
+      step(Math.floor(N * p));
+      if (p >= 1) { this.state = "stitched"; return false; }
     });
   }
-  /* The point where the needle rests after a title: just past its last stitch. */
+  /* Just past the last word's last stitch, where the needle rests. */
   end(page) {
     const o = this.origin(page);
-    // The last line's rightmost stitch above its baseline.
-    const band = this.h - this.h / this.lines * 0.75;
-    const last = this.cells.reduce((a, c) => (c.y > band && c.y < this.h - 3 * this.scale && c.x >= a.x ? c : a), this.cells[this.cells.length - 1]);
-    return { x: o.x + (last.x + 1) * this.s, y: o.y + (last.y + 1) * this.s, ox: o.x, oy: o.y };
+    const band = this.h - (this.h / this.lines) * 0.75;
+    const last = this.cells.reduce((a, c) => (c.y > band && c.y < this.h - 3 && c.x >= a.x ? c : a), this.cells[this.cells.length - 1]);
+    return { x: o.x + (last.x + 1) * this.s, y: o.y + (last.y + 1) * this.s };
+  }
+}
+
+/* ===================== The vine round tonight's card ===================== */
+/* The border is the evening's progress: stitched as far as the chores done,
+   charted the rest of the way round. */
+class VineFrame {
+  constructor(cardEl, fraction) {
+    this.card = cardEl; this.s = ST; this.D = 7;
+    const W = Math.floor(cardEl.clientWidth / this.s), H = Math.floor(cardEl.clientHeight / this.s);
+    this.cells = frameCells(W, H, 2, this.D);
+    const { c, ctx } = makeCanvas(W * this.s, H * this.s, "frame");
+    cardEl.prepend(c); this.ctx = ctx; this.wPx = W * this.s; this.hPx = H * this.s;
+    this.done = Math.floor(this.cells.length * fraction);
+    this.paint();
+  }
+  paint() {
+    this.ctx.clearRect(0, 0, this.wPx, this.hPx);
+    this.cells.forEach((c, i) => {
+      if (i < this.done) { drawLeg(this.ctx, c, 0, this.s); drawLeg(this.ctx, c, 1, this.s); }
+      else drawSquare(this.ctx, c, this.s, 0.28, (T[c.t] || T.text).base);
+    });
+  }
+  advance(fraction, ms = 700) {
+    const to = Math.floor(this.cells.length * fraction), from = this.done;
+    if (REDUCE) { this.done = to; this.paint(); return Promise.resolve(); }
+    return frames((t) => {
+      const p = Math.min(1, t / ms), k = from + Math.floor((to - from) * p);
+      for (let i = this.done; i < k; i++) {
+        const c = this.cells[i];
+        this.ctx.clearRect(c.x * this.s, c.y * this.s, this.s, this.s);
+        drawLeg(this.ctx, c, 0, this.s); drawLeg(this.ctx, c, 1, this.s);
+      }
+      this.done = k;
+      if (p >= 1) return false;
+    });
   }
 }
 
@@ -776,35 +865,40 @@ class Needle {
         <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#c3c8ce"/><stop offset="1" stop-color="#5f666e"/></linearGradient></defs>
       <path class="thread" fill="none" stroke-width="2" stroke-linecap="round"/>
       <g class="needle" style="display:none">
-        <g class="body">
-          <path d="M0 0 L12 -1.9 L54 -2.3 Q58 -2.3 58 0 Q58 2.3 54 2.3 L12 1.9 Z" fill="url(#steel)" stroke="rgba(30,30,35,.7)" stroke-width=".5"/>
-          <rect x="46" y="-.6" width="8" height="1.2" rx=".6" fill="var(--surface)" stroke="rgba(30,30,35,.5)" stroke-width=".3"/>
-        </g>
+        <path d="M0 0 L12 -1.9 L54 -2.3 Q58 -2.3 58 0 Q58 2.3 54 2.3 L12 1.9 Z" fill="url(#steel)" stroke="rgba(30,30,35,.7)" stroke-width=".5"/>
+        <rect x="46" y="-.6" width="8" height="1.2" rx=".6" fill="var(--surface)" stroke="rgba(30,30,35,.5)" stroke-width=".3"/>
       </g>`;
     page.append(svg);
-    this.svg = svg; this.g = svg.querySelector(".needle"); this.body = svg.querySelector(".body");
-    this.thread = svg.querySelector(".thread");
+    this.svg = svg; this.g = svg.querySelector(".needle"); this.thread = svg.querySelector(".thread");
     this.angle = -38; this.sway = 0; this.vel = 0; this.rest = null;
-    this.resize();
+    this.svg.setAttribute("height", page.scrollHeight); this.svg.style.height = page.scrollHeight + "px";
   }
-  resize() { this.svg.setAttribute("height", this.page.scrollHeight); this.svg.style.height = this.page.scrollHeight + "px"; }
   eye(x, y, a) { const r = (a * Math.PI) / 180; return [x + Math.cos(r) * 50, y + Math.sin(r) * 50]; }
-  at(x, y, { thread, from, bob = 0 }) {
-    this.rest = null;
-    const a = this.angle + (bob % 2 ? 3 : -2);
+  place(x, y, a, thread, anchor, sag = 10) {
     this.g.style.display = "";
-    this.g.setAttribute("transform", `translate(${x} ${y + (bob % 2 ? 0.8 : -0.6)}) rotate(${a})`);
+    this.g.setAttribute("transform", `translate(${x} ${y}) rotate(${a})`);
     const [ex, ey] = this.eye(x, y, a);
     this.thread.setAttribute("stroke", thread);
-    const mx = (ex + from[0]) / 2, my = Math.max(ey, from[1]) + 10;
-    this.thread.setAttribute("d", `M${ex} ${ey} Q${mx} ${my} ${from[0]} ${from[1]}`);
+    this.thread.setAttribute("d", `M${ex} ${ey} Q${(ex + anchor[0]) / 2} ${Math.max(ey, anchor[1]) + sag} ${anchor[0]} ${anchor[1]}`);
   }
-  /* Park in the cloth past a title, with the thread hanging back to it. */
+  at(x, y, { thread, from, bob = 0 }) {
+    this.rest = null;
+    this.place(x, y + (bob % 2 ? 0.8 : -0.6), this.angle + (bob % 2 ? 3 : -2), thread, from);
+  }
+  /* Carry the thread across to the next piece of work. */
+  travel(a, b, thread, ms = 320) {
+    if (REDUCE) return Promise.resolve();
+    this.rest = null;
+    return frames((t) => {
+      const p = Math.min(1, t / ms), e = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+      const x = a.x + (b.x - a.x) * e, y = a.y + (b.y - a.y) * e - Math.sin(p * Math.PI) * 30;
+      this.place(x, y, this.angle - Math.sin(p * Math.PI) * 25, thread, [a.x, a.y], 30 + Math.abs(b.y - a.y) * 0.1);
+      if (p >= 1) return false;
+    });
+  }
   park(point, thread) {
     this.rest = { ...point, thread };
-    this.g.style.display = "";
-    this.thread.setAttribute("stroke", thread);
-    if (!this.loop) { this.loop = true; this.tick(performance.now()); }
+    if (!this.loop) { this.loop = true; requestAnimationFrame((t) => this.tick(t)); }
   }
   tick(now) {
     if (this.rest) {
@@ -814,78 +908,66 @@ class Needle {
       this.sway += this.vel * dt;
       const idle = REDUCE ? 0 : Math.sin(now / 900) * 1.2;
       const { x, y, thread } = this.rest;
-      // Stuck in the cloth past the last word, lying low so it covers nothing.
-      const a = -16 + this.sway * 0.5;
-      const tx = x + 12, ty = y - 6;
+      const a = -16 + this.sway * 0.5, tx = x + 12, ty = y - 6;
+      this.g.style.display = "";
       this.g.setAttribute("transform", `translate(${tx} ${ty}) rotate(${a})`);
       const [ex, ey] = this.eye(tx, ty, a);
-      const cx = (ex + x) / 2 + this.sway + idle, cy = Math.max(ey, y) + 26 + Math.abs(this.sway) * 0.3;
       this.thread.setAttribute("stroke", thread);
-      this.thread.setAttribute("d", `M${ex} ${ey} Q${cx} ${cy} ${x} ${y - 1}`);
+      this.thread.setAttribute("d", `M${ex} ${ey} Q${(ex + x) / 2 + this.sway + idle} ${Math.max(ey, y) + 26 + Math.abs(this.sway) * 0.3} ${x} ${y - 1}`);
     }
     if (REDUCE) { this.loop = false; return; }
     requestAnimationFrame((t) => this.tick(t));
   }
   kick(v) { this.vel += v; }
   hide() { this.rest = null; this.g.style.display = "none"; this.thread.setAttribute("d", ""); }
-  /* After a chore: the needle pulls up and away, and the tail goes with it. */
   exit(x, y, thread) {
     if (REDUCE) return Promise.resolve(this.hide());
-    return new Promise((done) => {
-      const t0 = performance.now();
-      const f = (now) => {
-        const p = Math.min(1, (now - t0) / 220);
-        const nx = x + p * 40, ny = y - p * 26;
-        this.g.setAttribute("transform", `translate(${nx} ${ny}) rotate(${this.angle - p * 20})`);
-        this.g.style.opacity = String(1 - p);
-        const [ex, ey] = this.eye(nx, ny, this.angle - p * 20);
-        this.thread.setAttribute("d", `M${ex} ${ey} Q${(ex + x) / 2} ${y + 6 - p * 12} ${x} ${y}`);
-        this.thread.style.opacity = String(1 - p);
-        if (p < 1) requestAnimationFrame(f);
-        else { this.hide(); this.g.style.opacity = ""; this.thread.style.opacity = ""; done(); }
-      };
-      requestAnimationFrame(f);
+    return frames((t) => {
+      const p = Math.min(1, t / 220), nx = x + p * 40, ny = y - p * 26;
+      this.g.style.opacity = this.thread.style.opacity = String(1 - p);
+      this.place(nx, ny, this.angle - p * 20, thread, [x, y], 6 - p * 12);
+      if (p >= 1) { this.hide(); this.g.style.opacity = this.thread.style.opacity = ""; return false; }
     });
   }
 }
 
 /* ===================== Behaviour ===================== */
-let needle, titles = [];
+let needle, titles = [], vine = null;
+const byEl = (el) => titles.find((t) => t.el === el);
 
 async function markDone(li, { freezeAt = null } = {}) {
   if (!li.classList.contains("due")) return;
-  const st = titles.find((t) => t.el === li.querySelector(".chore-title"));
+  const st = byEl(li.querySelector(".chore-title"));
   li.classList.add("just-done");
-  const hoop = li.querySelector(".check");
+  li.querySelector(".last").textContent = "Done just now by Alex";
   if (!REDUCE) {
     // The needle backstitches the tick inside the hoop first.
-    const r = hoop.getBoundingClientRect(), p = needle.page.getBoundingClientRect();
-    const ox = r.left - p.left + needle.page.scrollTop * 0, oy = r.top - p.top + needle.page.scrollTop;
+    const r = li.querySelector(".check").getBoundingClientRect(), p = needle.page.getBoundingClientRect();
+    const ox = r.left - p.left, oy = r.top - p.top + needle.page.scrollTop;
     const pts = [[6.5, 14.5], [11.5, 19.5], [22, 8.5]];
-    const tickTime = freezeAt !== null ? 0 : 360;
-    if (tickTime) {
-      await new Promise((ok) => {
-        const t0 = performance.now();
-        const f = (now) => {
-          const q = Math.min(1, (now - t0) / tickTime), seg = q < 0.4 ? 0 : 1, local = seg ? (q - 0.4) / 0.6 : q / 0.4;
-          const [ax, ay] = pts[seg], [bx, by] = pts[seg + 1];
-          needle.at(ox + ax + (bx - ax) * local, oy + ay + (by - ay) * local, { thread: T.green.base, from: [ox + pts[0][0], oy + pts[0][1]], bob: Math.floor(q * 9) });
-          if (q < 1) requestAnimationFrame(f); else ok();
-        };
-        requestAnimationFrame(f);
-      });
-    }
+    if (freezeAt === null) await frames((t) => {
+      const q = Math.min(1, t / 360), seg = q < 0.4 ? 0 : 1, local = seg ? (q - 0.4) / 0.6 : q / 0.4;
+      const [ax, ay] = pts[seg], [bx, by] = pts[seg + 1];
+      needle.at(ox + ax + (bx - ax) * local, oy + ay + (by - ay) * local, { thread: T.green.base, from: [ox + pts[0][0], oy + pts[0][1]], bob: Math.floor(q * 9) });
+      if (q >= 1) return false;
+    });
   }
   li.classList.replace("due", "done");
-  await st.stitch({ duration: 1100, needle: REDUCE ? null : needle, freezeAt, thread: "green" });
+  await st.stitch({ duration: 1100, needle: REDUCE ? null : needle, freezeAt });
   if (freezeAt !== null) return;
   const e = st.end(needle.page);
   await needle.exit(e.x, e.y - 8, T.green.base);
-  li.querySelector(".last").textContent = "Done just now by Alex";
-  const min = li.closest(".card")?.querySelector(".card-head .tag.minimum");
-  if (min && li.querySelector(".tag.minimum")) min.textContent = "Minimum 1 of 1";
   li.classList.remove("just-done");
+  const card = li.closest(".card");
+  const min = card?.querySelector(".card-head .tag.minimum");
+  if (min && li.querySelector(".tag.minimum")) min.textContent = "Minimum 1 of 1";
+  if (vine && card === vine.card) await vine.advance(tonightFraction());
   parkOnTitle();
+}
+
+function tonightFraction() {
+  const rows = [...document.querySelectorAll(".tonight .chore")];
+  return rows.filter((r) => r.classList.contains("done")).length / rows.length;
 }
 
 function parkOnTitle() {
@@ -894,42 +976,52 @@ function parkOnTitle() {
   needle.park(pt.end(needle.page), T[pt.thread].base);
 }
 
-/* The celebration: a strawberry vine stitched round the screen, then signed. */
+/* On open: the needle stitches the page title, carries its thread down to
+   each card title in view and stitches those, then comes back to rest. */
+async function openingJourney(app) {
+  const pt = titles.find((t) => t.el.classList.contains("page-title"));
+  const inView = titles.filter((t) => t.el.classList.contains("card-title") && t.el.getBoundingClientRect().top < app.clientHeight - 120);
+  if (REDUCE) return;
+  inView.forEach((t) => t.render("blank"));
+  pt.render("blank");
+  await pt.stitch({ duration: 900, needle });
+  let from = pt.end(needle.page);
+  for (const t of inView) {
+    await needle.travel(from, t.start(needle.page), T[t.thread].base);
+    await t.stitch({ duration: 420, needle });
+    from = t.end(needle.page);
+  }
+  if (inView.length) await needle.travel(from, pt.end(needle.page), T[pt.thread].base, 420);
+}
+
+/* The celebration: fresh linen over the screen, a strawberry vine stitched
+   round it, an alphabet, the signature and the house, like an 1806 sampler. */
 async function celebrate(root) {
   const box = root.querySelector(".celebrate");
   if (REDUCE) return; // The contract never mounts a celebration under reduced motion.
   box.classList.add("on");
-  const W = Math.floor(root.clientWidth / ST), H = Math.floor(root.clientHeight / ST), m = 4, D = 13;
+  const W = Math.floor(root.clientWidth / ST), H = Math.floor(root.clientHeight / ST);
+  const cells = frameCells(W, H, 4, 13);
   const { c, ctx } = makeCanvas(W * ST, H * ST, "border");
-  box.insertBefore(c, box.querySelector(".cartouche"));
-  const cells = [];
-  const push = (x, y, t) => cells.push({ x, y, t });
-  const top = W - 2 * m - 2 * D, side = H - 2 * m - 2 * D;
-  cornerMotif().forEach(([x, y, t]) => push(m + x, m + y, t));
-  vineBand(top).forEach(([i, y, t]) => push(m + D + i, m + y, t));
-  cornerMotif().forEach(([x, y, t]) => push(W - m - D + x, m + y, t));
-  vineBand(side).forEach(([i, y, t]) => push(W - m - 1 - y, m + D + i, t));
-  cornerMotif().forEach(([x, y, t]) => push(W - m - D + x, H - m - D + y, t));
-  vineBand(top).forEach(([i, y, t]) => push(W - m - D - 1 - i, H - m - 1 - y, t));
-  cornerMotif().forEach(([x, y, t]) => push(m + x, H - m - D + y, t));
-  vineBand(side).forEach(([i, y, t]) => push(m + y, H - m - D - 1 - i, t));
-  const N = cells.length, dur = 1500, t0 = performance.now();
-  // The cartouche stitches in while the border runs.
-  const parts = [...box.querySelectorAll(".cartouche .st")].map((el) => titles.find((t) => t.el === el));
+  box.prepend(c);
+  const parts = [...box.querySelectorAll(".work .st")].map(byEl);
   parts.forEach((p) => p.render("blank"));
-  const layer = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   let drawn = 0;
-  const run = (now) => {
-    const p = Math.min(1, (now - t0) / dur), k = Math.floor(N * p);
+  frames((t) => {
+    const p = Math.min(1, t / 1500), k = Math.floor(cells.length * p);
     for (; drawn < k; drawn++) { drawLeg(ctx, cells[drawn], 0, ST); drawLeg(ctx, cells[drawn], 1, ST); }
-    if (p < 1) requestAnimationFrame(run);
-  };
-  requestAnimationFrame(run);
-  for (const [i, part] of parts.entries()) await part.stitch({ duration: [500, 700, 400][i] });
+    if (p >= 1) return false;
+  });
+  const nd = new Needle(box);
+  const times = [220, 220, 160, 360, 220, 260, 560];
+  for (const [i, part] of parts.entries()) await part.stitch({ duration: times[i], needle: nd });
+  const e = parts[parts.length - 1].end(box);
+  await nd.exit(e.x, e.y, T.green.base);
 }
 
 /* ===================== Boot ===================== */
 const loadFonts = () => Promise.all(Object.values(FONTS).map((f) => document.fonts.load(`52px ${f.family}`))).then(() => document.fonts.ready);
+
 async function bootPhone() {
   document.title = `Sampler mock: ${SCREEN}, ${MODE}`;
   const app = document.createElement("div");
@@ -941,6 +1033,8 @@ async function bootPhone() {
   const page = app.querySelector(".page");
   titles = [...app.querySelectorAll(".st")].map((el) => new Stitched(el));
   needle = new Needle(page);
+  const tonight = app.querySelector(".tonight");
+  if (tonight) vine = new VineFrame(tonight, tonightFraction());
   page.addEventListener("scroll", () => {
     const v = page.scrollTop - (page._last ?? page.scrollTop); page._last = page.scrollTop; needle.kick(v * 2.2);
   });
@@ -950,19 +1044,16 @@ async function bootPhone() {
     if (e.target.closest("a")) e.preventDefault();
   });
 
-  // The one orchestrated moment on open: the page title stitches itself in.
   const pt = titles.find((t) => t.el.classList.contains("page-title"));
   if (!pt) return;
   const sheetTitle = titles.find((t) => t.el.classList.contains("sheet-title"));
   if (SCREEN === "stitching") {
-    pt.render("stitched");
-    const li = app.querySelector('.chore.due[data-id="2"]');
-    await markDone(li, { freezeAt: +(Q.get("t") || 0.56) });
+    await markDone(app.querySelector('.chore.due[data-id="2"]'), { freezeAt: +(Q.get("t") || 0.56) });
     return;
   }
-  if (SCREEN === "celebration") { pt.render("stitched"); parkOnTitle(); celebrate(app); return; }
-  if (sheetTitle) { pt.render("stitched"); sheetTitle.render("blank"); await sheetTitle.stitch({ duration: 700, needle: REDUCE ? null : needle }); needle.hide(); return; }
-  if (!REDUCE) { pt.render("blank"); await pt.stitch({ duration: 900, needle }); }
+  if (SCREEN === "celebration") { parkOnTitle(); celebrate(app); return; }
+  if (sheetTitle) { sheetTitle.render("blank"); await sheetTitle.stitch({ duration: 700, needle: REDUCE ? null : needle }); needle.hide(); return; }
+  await openingJourney(app);
   parkOnTitle();
 }
 
@@ -977,14 +1068,14 @@ async function bootGallery() {
   g.innerHTML = `
     <header>
       ${stitched("Sampler", { st: 4, cls: "gtitle" })}
-      <p>A chore you have not done is drawn like a Berlin wool work chart: painted squares on squared paper. Mark it done and a needle stitches it into the cloth, row by row. Over a week the summary fills with thread.</p>
-      <p class="muted">Tap a hoop on Summary or Chores to stitch a chore. Reload a frame to watch its title stitch in. <a href="sampler.md">The plan</a> has the colours, type, motion and the rounds of critique.</p>
+      <p>A chore you have not done is drawn like a Berlin wool work chart: pale painted squares on squared paper. Mark it done and a needle stitches it into the cloth, row by row. The vine round tonight's chores grows as they get done.</p>
+      <p class="muted">Tap a hoop on Summary or Chores to stitch a chore. Reload a frame to watch the needle work. <a href="sampler.md">The plan</a> has the colours, type, motion and every round of critique.</p>
     </header>
-    ${shot("summary", "Summary", "The page title stitches itself in on open, then the needle rests in the cloth with its thread hanging. Scroll and the thread swings.")}
+    ${shot("summary", "Summary", "On open the needle stitches the greeting, carries its thread down to the card titles and stitches those, then comes back to rest. Scroll and the thread swings.")}
     ${shot("stitching", "Stitching a chore", "Frozen halfway. The hoop has its backstitched tick, and the needle is crossing the chart squares of Wash bottles.")}
-    ${shot("chores", "Chores", "Pending chores are charted. Done ones are stitched in green and sink to the end.")}
-    ${shot("sheet", "Add a chore", "The sheet's title stitches in when it lands. The form stays plain.")}
-    ${shot("celebration", "Celebration", "A strawberry vine border runs round the screen and the work is signed, after an 1806 sampler.")}`;
+    ${shot("chores", "Chores", "Pending chores are charted. Done ones are stitched in green.")}
+    ${shot("sheet", "Add a chore", "The sheet's title stitches in when it lands. The checkboxes are hoops too.")}
+    ${shot("celebration", "Celebration", "Fresh linen covers the screen. A strawberry vine runs round it, then an alphabet, the signature and the house, after an 1806 sampler.")}`;
   document.body.append(g);
   await loadFonts();
   g.querySelectorAll(".st").forEach((el) => new Stitched(el));

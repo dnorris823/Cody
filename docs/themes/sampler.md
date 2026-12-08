@@ -12,11 +12,12 @@ A needlework sampler is how a household kept its records before paper was
 cheap. Girls stitched the family's births and marriages into linen, framed it
 and hung it in the parlour. Cody is the family's record now. So the app is a
 sampler in progress. A chore you have not done yet is drawn the way a Berlin
-wool work chart drew a design: painted squares on squared paper, one square
-per stitch. When you mark it done, a needle runs across the title and stitches
-it into the cloth, row by row. Over a week the Summary page fills with thread.
-When you finish, the celebration stitches a strawberry border round the screen
-and signs the work, the way an 1806 sampler did: "Wrought by Alex".
+wool work chart drew a design: pale painted squares on squared paper, one
+square per stitch. When you mark it done, a needle runs across the title and
+stitches it into the cloth, row by row. The strawberry vine round tonight's
+chores is stitched as far as the evening has got, and charted the rest of the
+way. When you finish, fresh linen covers the screen and the work is signed, the
+way an 1806 sampler was: "Wrought by Alex".
 
 The one bold thing is the stitching. Body text, forms and buttons stay plain
 and readable.
@@ -122,13 +123,13 @@ yellow, and green from indigo over weld.
 | Flax | `#DED5C1` | Page background: raw linen |
 | Aida | `#F7F4EC` | Cards, sheets, inputs: the stitching cloth |
 | Black silk | `#2A231D` | Text |
-| Indigo silk | `#26467A` | Accent: links, primary buttons, focus, active tab |
+| Indigo silk | `#22476B` | Accent: links, primary buttons, focus, active tab |
 | Gold thread | `#735300` | Cody tint |
 | Madder silk | `#9E2A2B` | Bad, and card titles |
 | Green silk | `#2F5E2B` | Good: done stitches, points |
 
 Supporting values: sunk `#ECE5D5`, line `#CFC4AE`, muted text `#5C5144`,
-accent soft `#DCE3EE`, Cody soft `#F3E7C6`.
+accent soft `#DAE4EC`, Cody soft `#F3E7C6`.
 
 ### Dark: Berlin wool on a dark ground
 
@@ -140,13 +141,17 @@ wool colours, never one acid accent.
 | Ground | `#1C1815` | Page background: dark wool |
 | Canvas | `#27211D` | Cards, sheets, inputs |
 | Undyed wool | `#EFE6D4` | Text |
-| Cobalt wool | `#8EB4EE` | Accent |
+| Blue wool | `#97B9D2` | Accent |
 | Chrome yellow | `#E8BD4A` | Cody tint |
 | Scarlet wool | `#F08C80` | Bad, and card titles |
 | Emerald wool | `#93C98A` | Good |
 
 Supporting values: sunk `#332B26`, line `#463D35`, muted text `#B8AA95`,
-accent soft `#23324A`, Cody soft `#3A3018`.
+accent soft `#243440`, Cody soft `#3A3018`.
+
+The first accents were `#26467A` and `#8EB4EE`. The outside critique in round 3
+said they looked like Material defaults, not floss. The new pair is greyer and
+closer to indigo-dyed silk and a faded blue wool.
 
 ### Why gold is Cody
 
@@ -156,20 +161,31 @@ sit far apart:
 
 | Mode | Accent | Cody | OKLab distance |
 |---|---|---|---|
-| Light | `#26467A` | `#735300` | 0.21 |
-| Dark | `#8EB4EE` | `#E8BD4A` | 0.24 |
+| Light | `#22476B` | `#735300` | 0.185 |
+| Dark | `#97B9D2` | `#E8BD4A` | 0.192 |
 
 ## Type
 
 | Role | Face | Use |
 |---|---|---|
-| Stitched | Jacquard 12, OFL, `@fontsource/jacquard-12` | Page titles, card and sheet titles, chore titles, the celebration |
-| Printed | Besley, OFL, `@fontsource/besley` | Body, labels, tags, buttons, inputs, navigation |
+| Headings, stitched | Jacquard 12, OFL, `@fontsource/jacquard-12` | Page, card and sheet titles, and the signature in the celebration |
+| Marking alphabet, stitched | DotGothic16, OFL, `@fontsource/dotgothic16` | Chore titles, the alphabet and the date in the celebration |
+| Printed | Besley, OFL, `@fontsource/besley` | Body, labels, tags, buttons, inputs, navigation labels |
+
+A real sampler pairs a decorative alphabet with a plain one. The decorative one
+is for the inscription. The plain "marking" alphabet, single stitches in fixed
+cells, is the one girls learned first because it was used to mark linen. The
+theme does the same: blackletter for headings, which are predictable words, and
+a plain marking alphabet for chore titles, which must read at a glance.
 
 Jacquard 12 is a blackletter pixel face by Sarah Cadigan-Fried, from the Soft
-Type project of typefaces for knitting colour work. Its grid is 60 font units in
-a 1260 unit em, so one font pixel is 1/21 em, and capitals are 12 pixels tall.
-Every stitched letter comes from that grid: one font pixel is one stitch.
+Type project of typefaces for knitting. Its grid is 1/21 em, and its capitals
+are 12 pixels tall. DotGothic16 is a 16-pixel bitmap face with single-pixel
+strokes. Each font pixel becomes one stitch.
+
+DotGothic16 is monospaced, so "Water" first rendered as "Wa ter". The stitch
+renderer closes any gap inside a word to one stitch and every word space to
+four. That needs the renderer, not CSS. See the hooks table.
 
 Besley is a revival of Robert Besley's Clarendon of 1845, the same decades as
 Berlin wool work. It has thick, even strokes, so it reads on a cloth texture
@@ -181,7 +197,8 @@ where a high-contrast face would lose its hairlines.
 |---|---|
 | Jacquarda Bastarda 9 | The first choice, because it revives Heinrich Kuehn's Berlin needlepoint alphabet of about 1880. Its lowercase is lovely. Its Fraktur capitals failed: "Alex" read as "Mlex", "Good" as "Sood", "Add a chore" as "Mdd a chore" and "Wash" as "Mash". |
 | Jersey 10 | The plain sans from the same project. The easiest to read, but its two-pixel strokes turn the stitches into blocks, and it looks like a video game. |
-| Jacquard 12 | Blackletter with open, familiar capitals. Every title in the mock reads at a glance, and the crosses stay visible inside its strokes. |
+| Jacquard 12 for everything | Round 2. Headings read well. The outside critique could not read chore titles fast: "Fold" read as "Jold", the R in "Restock" as K, the W in "Wash" as M. |
+| DotGothic16 for chore titles | Round 3. Plain, single-stitch letters, like a real marking alphabet. Every title reads at a glance. Jacquard 12 stays for headings. |
 
 ### Stitch sizes
 
@@ -190,10 +207,10 @@ because one size gave no hierarchy.
 
 | Text | Stitch | Capital height |
 |---|---|---|
-| Page and sheet titles | 3px | 36px |
-| Chore titles | 2px | 24px |
+| Page and sheet titles, the signature | 3px | 36px |
+| Chore titles, the date, the alphabet | 2px | 26px |
 | Card titles | 1.5px | 18px |
-| Celebration date and inscription | 2px | 24px |
+| Tab icons | 2px | 22px square |
 
 On a phone at 3x, a 2px stitch is 6 device pixels, enough to see the cross.
 
@@ -209,10 +226,12 @@ Body line height 1.55, because Besley's slab serifs crowd at 1.5.
 | `--radius-round` | 50% | The check is an embroidery hoop |
 | `--density` | 1 | The default. The stitched titles are taller, so nothing else grows |
 
-- Cards carry a hemstitch: a line of running stitches inset 6px from the edge,
-  in the line colour. No card shadow.
-- Buttons look like woven labels sewn on: solid colour, with a running stitch
-  inset 3px in the button's own text colour at 45%.
+- Cards are plain panels of aida with a faint weave and no border. Only
+  tonight's card wears the vine. Rounds 1 and 2 had a dashed "running stitch"
+  inside every card and button. The critique called that the first idea anyone
+  has for needlework, and it was right, so it is gone.
+- Buttons are plain cloth tape: solid colour with a 2px darker bottom edge.
+- Row separators are a 1px line.
 - Shadows are warm brown in light, `rgb(70 50 30 / x)`, and black in dark.
   Only the sheet, the chat button and floating notices have one.
 
@@ -220,38 +239,55 @@ Body line height 1.55, because Besley's slab serifs crowd at 1.5.
 
 | Moment | Duration | Easing | What moves |
 |---|---|---|---|
-| Page title | 900ms | linear per row | The needle stitches the title in, Danish method: a row of `/` left to right, then `\` back |
+| Opening | about 2.4s | linear per row, `ease-in-out` between titles | The needle stitches the page title, Danish method: a row of `/` left to right, then `\` back. Then it carries its thread down to each card title in view, stitches it, and comes back to rest. |
 | Done | 1600ms | tick 360ms `cubic-bezier(.3,.7,.2,1)`, sweep linear | The needle backstitches a tick in the hoop, then crosses every chart square in the title, row by row. The thread tail flicks off. |
-| Thread at rest | continuous | spring, stiffness 120, damping 9 | After the title, the needle parks at its end. Its thread hangs in a curve and sways when the page scrolls. |
-| Sheet | 320ms | `cubic-bezier(.2,.8,.2,1)` | Rises. Its title stitches in once it lands. |
-| Celebration | 1800ms | linear | A strawberry vine border stitches clockwise round the screen. "Wrought by Alex" and the date stitch in at the centre. |
-| Bars | 600ms | linear | Done this week and Points fill stitch by stitch in each person's colour |
+| Vine | 700ms | linear | After a chore in tonight's list is done, the vine round the card stitches on by that chore's share of the border |
+| Thread at rest | continuous | spring, stiffness 120, damping 9 | The needle lies in the cloth past the page title. Its thread hangs in a curve and swings when the page scrolls. |
+| Sheet | 320ms rise, 700ms title | `cubic-bezier(.2,.8,.2,1)` | Rises. Its title stitches in once it lands. |
+| Celebration | 1800ms in the app | linear | Fresh linen covers the screen in 160ms. A strawberry vine stitches round it, and the needle works an alphabet, a dividing band, "Wrought by Alex", the date and the house. The mock runs it at 2.4s so it can be watched. |
+| Bars | 600ms | `steps(24)` | Done this week and Points fill stitch by stitch in each person's colour |
 
 The stitching moves at a constant speed, like a hand. There is no bounce and
 no fade-and-slide.
 
+The opening is long for an app. That is the experiment. Under reduced motion it
+is gone, and a family that tires of it could keep the theme with less motion
+switched on.
+
 ### Less motion
 
-- No needle and no thread. Stitched titles draw at once.
+- No needle, no thread and no opening journey. Stitched titles draw at once.
 - Done swaps chart squares for stitches at once, and the tick shows at once.
+- The vine shows tonight's progress at once.
+- The bars draw at their full length.
 - The celebration does not mount, as the contract says.
+
+`?motion=reduce` on the mock shows this version.
 
 ## Special touches
 
-1. **Charted and stitched titles.** A pending chore title is painted chart
-   squares on a faint grid. A done one is cross stitches in green silk, with a
-   highlight on each thread and a shadow under it.
-2. **The needle.** It stitches the page title, every done chore and the
-   celebration. It is a steel needle with an eye, trailing a thread in the
-   colour it is stitching.
-3. **The hoop.** The done check is a round embroidery hoop with a wooden rim.
-   Done backstitches a tick inside it. A tick, not a cross, because a cross in
-   a checkbox reads as "no".
-4. **Stitched bars.** The bars in Done this week and Points are rows of cross
+1. **Charted and stitched titles.** A pending chore title is pale, flat chart
+   squares in the muted ink on a faint grid. A done one is raised cross
+   stitches in green silk, with a shadow under each leg and a line of sheen.
+   The done state is the richer one, so finishing a chore is the reward.
+2. **The needle.** It stitches the page title and the card titles on open,
+   every done chore, the sheet title and the celebration. It is a steel needle
+   with an eye, trailing a thread in the colour it is stitching.
+3. **The vine.** The strawberry vine round "Yours tonight" is a progress bar.
+   It is stitched as far as tonight's chores are done and charted the rest of
+   the way, clockwise from the top left.
+4. **The hoop.** Every check is a round embroidery hoop with a wooden rim and
+   aida inside, including the checkboxes in forms. Done backstitches a tick
+   inside it. A tick, not a cross, because a cross in a checkbox reads as "no".
+5. **Stitched icons.** The tab bar and the chat button use 11 by 11 stitched
+   motifs: a house, a tick, a calendar, two people, three dots, a speech
+   bubble. The Cody spark stays the shared SVG.
+6. **Stitched bars.** The bars in Done this week and Points are rows of cross
    stitches in each person's own colour. This is a CSS mask on the existing bar,
    so the person's colour stays data.
-5. **The signed celebration.** A strawberry vine border and "Wrought by Alex"
-   with today's date, after the 1806 sampler.
+7. **The finished sampler.** The celebration lays fresh linen over the screen:
+   a strawberry vine border, an alphabet, a dividing band, "Wrought by Alex",
+   the date and a stitched house.
 
 ## What needs more than the current contract
 
@@ -260,13 +296,15 @@ These parts need more:
 
 | Part | Why the contract is not enough | Change needed |
 |---|---|---|
-| Stitched titles | CSS cannot turn a font pixel into a cross | A shared `StitchedText` hook: components render titles through it, and a theme may replace it. The plain text stays in the DOM for screen readers and search. |
-| Chart to stitch on done | Needs the stitched title to know the chore's state and animate | The same hook, given `done` and `justDone` |
-| The needle on page titles | Runs on every page open | A `PageTitle` touch, or the same hook on `h1` |
-| The resting thread | Reacts to scroll | `Ambient` can do it, but it needs the title's position. A ref or a data attribute on the page title. |
+| Stitched titles | CSS cannot turn a font pixel into a cross, or close a monospaced face's gaps | A shared `StitchedText` hook. Components render page, card, sheet and chore titles through it, and a theme may replace it. The plain text stays in the DOM for screen readers and search. |
+| Chart to stitch on done | The stitched title must know the chore's state and animate | The same hook, given `done` and `justDone` |
+| The opening journey | Runs across several titles on page open | A `PageOpen` touch that receives the page's title elements, or a data attribute on each so `Ambient` can find them |
+| The resting thread | Reacts to scroll | `Ambient` can do it, given the page title's position |
+| The vine | Needs tonight's progress, and to draw round one card | A `CardFrame` touch for the "Yours tonight" card, given done and total |
+| Stitched icons | `Icon` draws fixed SVG paths | Let a theme supply its own icon set to `Icon`. The Cody spark stays shared. |
+| Hoop checkboxes in forms | Native checkboxes | CSS on `input[type=checkbox]` with `appearance: none` can do most of it. Inside the contract. |
 | Stitched bars | None. A CSS mask on `.bar span` works today | Inside the contract |
-| Hemstitch card edges and sewn-on buttons | None. Pseudo-elements on existing classes | Inside the contract |
-| The hoop and the backstitched tick | `DoneMark` can draw the tick. The hoop rim is CSS on `.check`. | Inside the contract |
+| The hoop and its tick | `DoneMark` can draw the tick. The rim is CSS on `.check`. | Inside the contract |
 | The celebration | `Celebration` gets `mode` and `durationMs`, but not who finished | Pass the person's name, so it can sign the work |
 
 ## Review against the ban list and a no-brief default
@@ -294,7 +332,11 @@ HUD. Sampler is the only one made of cloth and thread.
 ## Contrast
 
 Computed with the WCAG 2.2 relative luminance formula. Every text pair passes
-AA. The round log below records any change.
+AA. Pending chore titles are painted in the muted ink, so they pass at the muted
+ratios below. Done titles are green on aida, 6.93 in light and 8.29 in dark.
+
+The first draft had gold Cody text at 4.47 on flax. It moved from `#7A5800` to
+`#735300`.
 
 ### Light
 
@@ -302,9 +344,10 @@ AA. The round log below records any change.
 |---|---|---|
 | Black silk `#2A231D` | Flax, aida, sunk | 10.61, 14.08, 12.34 |
 | Muted `#5C5144` | Flax, aida, sunk | 5.30, 7.04, 6.16 |
-| Indigo `#26467A` | Flax, aida, accent soft | 6.43, 8.53, 7.26 |
-| Aida | Indigo (primary button) | 8.53 |
-| Gold `#735300` | Flax, aida, Cody soft | see round 1 |
+| Indigo `#22476B` | Flax, aida, accent soft | 6.60, 8.76, 7.47 |
+| Aida | Indigo (primary button) | 8.76 |
+| Gold `#735300` | Flax, aida, Cody soft | 4.85, 6.44, 5.75 |
+| `#FFF8E6` | Gold (Cody button) | 6.68 |
 | Green `#2F5E2B` | Flax, aida | 5.22, 6.93 |
 | Madder `#9E2A2B` | Flax, aida | 5.10, 6.78 |
 
@@ -314,8 +357,8 @@ AA. The round log below records any change.
 |---|---|---|
 | Undyed wool `#EFE6D4` | Ground, canvas, sunk | 14.22, 12.82, 11.19 |
 | Muted `#B8AA95` | Ground, canvas, sunk | 7.74, 6.98, 6.09 |
-| Cobalt `#8EB4EE` | Ground, canvas, accent soft | 8.32, 7.50, 6.09 |
-| `#121A28` | Cobalt (primary button) | 8.23 |
+| Blue wool `#97B9D2` | Ground, canvas, accent soft | 8.55, 7.71, 6.21 |
+| `#14202A` | Blue wool (primary button) | 8.02 |
 | Chrome yellow `#E8BD4A` | Ground, canvas, Cody soft | 9.92, 8.94, 7.31 |
 | `#231A05` | Chrome yellow (Cody button) | 9.67 |
 | Emerald `#93C98A` | Ground, canvas | 9.21, 8.29 |
@@ -336,3 +379,4 @@ Each round: render, screenshot at 390x844, critique, fix.
 |---|---|---|
 | 1 | The Berlin capitals were unreadable: "Alex" read as "Mlex" and "Wash" as "Mash". The brass screw on the hoop made it look like a stopwatch. The needle parked on the comma of the first line. The chart grid behind pending titles read as a grey box. The linen noise showed seams where its tiles met. | Tested three faces as real stitches on a type study screen. Moved chore titles to Jacquard 12. Removed the hoop screw and put aida dots inside the hoop. Lightened the chart grid. Made the noise tile seamless with `stitchTiles`. |
 | 2 | "Add a chore" still read as "Mdd a chore" in the Berlin face. The house in the celebration was one dark blob, because the motif lost its thread colours. The needle was too small to notice. "Yours tonight" wrapped to two heavy lines beside its tag. The resting needle lay across "evening". | Jacquard 12 for every stitched title. Page and sheet titles at a 3px stitch, card titles at 1.5px. Fixed the motif colours. Needle 58px long with a darker outline and a 2px thread. The resting needle lies low to the right of the last word. |
+| 3 | Outside critique 1, from a fresh subagent that saw only screenshots. Chore titles in blackletter misread: "Fold" as "Jold", "Restock" with a K, "Wash" with an M. The states were backwards: the unfinished chart was solid dark ink and already looked stitched. Dashed borders on every card, button and ring were the first idea anyone has for needlework. Accents looked like Material defaults. Square checkboxes on the sheet dropped the hoop. The celebration border ran over the tab bar and greeting. My own critique: only the page title moved, so the motion was not yet heavy. | DotGothic16 for chore titles, as a marking alphabet, with the gaps between letters closed by the renderer. Pending titles are pale, flat squares in the muted ink. Done titles have a heavier shadow and sheen. Dashed borders removed. Tonight's card wears a strawberry vine that is stitched as far as the evening has got. Stitched tab and chat icons. Hoop checkboxes in the sheet. Floss-like accents. The celebration covers the screen with fresh linen and stitches an alphabet, a band, the signature, the date and the house. On open, the needle carries its thread from the page title down to each card title in view. |
