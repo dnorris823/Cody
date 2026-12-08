@@ -1,61 +1,324 @@
-/* Warm paper. A kitchen notebook with a ballpoint pen. The family default.
+/* Warm paper. A composition notebook on the kitchen counter, a blue ballpoint
+   and a yellow highlighter. The family default.
 
-   For now this holds the colours Cody had before themes, so nothing changed on
-   the day themes shipped. The Warm paper pull request replaces them with the
-   brief in app/DESIGN.md.
+   The plan, with references and contrast ratios, is docs/themes/warm-paper.md.
+   Light first, then the dark overrides. src/themes/look.ts sets data-mode on
+   <html> from the person's Light, Dark or Auto setting. */
 
-   Every theme file has the same two blocks: light, then the dark overrides.
-   src/themes/look.ts sets data-mode on <html> from the person's Light, Dark
-   or Auto setting, so the dark values are written once. */
+@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/newsreader/opsz-italic.css";
+@import "@fontsource/kalam/latin-400.css";
 
 [data-theme="warm-paper"] {
-  --canvas: #faf8f6;
-  --surface: #ffffff;
-  --surface-sunk: #f2eeea;
-  --text: #1d1a18;
-  --text-muted: #6d655f;
-  --line: #e6e0da;
-  --accent: #e4572e;
+  /* Leaf, Sheet, Rule and Print: the notebook paper and its blue rules. */
+  --canvas: #f5f6f2;
+  --surface: #fcfcfa;
+  --surface-sunk: #eceee8;
+  --text: #22232a;
+  --text-muted: #5f6168;
+  --line: #c5d3e8;
+  /* Ballpoint. */
+  --accent: #2a3fa0;
   --on-accent: #ffffff;
-  --accent-soft: #fde9e2;
-  /* The tint on every button that runs Cody and costs money. */
-  --cody: #5a4bd1;
+  --accent-soft: #e4e9f7;
+  /* Cody is a yellow highlighter. Yellow is too light to read as text or as
+     the spark on paper, so the contract's --cody is the mustard that does
+     both. The filled Cody button gets the yellow itself, --wp-highlighter,
+     from the rule further down, with Print text at 11.6:1. */
+  --cody: #735e00;
   --on-cody: #ffffff;
-  --cody-soft: #ece9fc;
-  --good: #2f8f5b;
+  --cody-soft: #faf0a8;
+  --wp-highlighter: #f5df3f;
+  --good: #256f45;
   --on-good: #ffffff;
-  --bad: #b3261e;
+  --bad: #b0301c;
   --on-bad: #ffffff;
   /* Initials on a person's own colour. The colours come from the family's data. */
   --on-person: #ffffff;
-  --calendar-chores: #b7791f;
+  --calendar-chores: var(--good);
+  /* Confetti from the pencil case: ink, highlighter, green, print, a light blue. */
   --celebrate-1: var(--accent);
-  --celebrate-2: var(--good);
-  --celebrate-3: #f2b134;
-  --celebrate-4: #4a90d9;
-  --celebrate-5: #b56cd6;
+  --celebrate-2: #f5df3f;
+  --celebrate-3: var(--good);
+  --celebrate-4: var(--text);
+  --celebrate-5: #7c93c8;
 
-  --shadow-pressed: 0 1px 2px rgb(0 0 0 / 0.08);
-  --shadow-float: 0 6px 18px rgb(0 0 0 / 0.18);
-  --shadow-fab: 0 6px 18px rgb(0 0 0 / 0.25);
-  --shadow-sheet: 0 -8px 24px rgb(0 0 0 / 0.2);
-  --shadow-dialog: 0 12px 40px rgb(0 0 0 / 0.25);
-  --shadow-panel: -8px 0 24px rgb(0 0 0 / 0.15);
-  --scrim: rgb(0 0 0 / 0.4);
+  /* Paper lies flat. Shadows are tinted toward Print, never plain grey. */
+  --shadow-pressed: 0 0 0 1px #c5d3e8;
+  --shadow-float: 0 6px 18px rgb(34 35 42 / 0.16);
+  --shadow-fab: 0 4px 14px rgb(34 35 42 / 0.22);
+  --shadow-sheet: 0 -1px 0 #c5d3e8, 0 -12px 32px rgb(34 35 42 / 0.16);
+  --shadow-dialog: 0 12px 40px rgb(34 35 42 / 0.22);
+  --shadow-panel: -8px 0 24px rgb(34 35 42 / 0.12);
+  --scrim: rgb(34 35 42 / 0.38);
+
+  /* Type: Newsreader for everything people read, Kalam for notes in the margin. */
+  --font-body: "Newsreader Variable", Georgia, "Times New Roman", serif;
+  --font-display: var(--font-body);
+  --wp-font-note: "Kalam", "Segoe Print", "Bradley Hand", cursive;
+  /* Newsreader's x-height is 0.52, a touch taller than Segoe UI's 0.50, so
+     the base stays at 16px and the rows keep the widths they were built for. */
+  --type-h1: calc(var(--type-base) * 2);
+  --type-h2: calc(var(--type-base) * 1.25);
+  --leading-body: 1.55;
+
+  /* Corners by size. Tags 4, controls 6, cards 10, the phone sheet 16. */
+  --radius-sm: 6px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-pill: 6px;
+  --wp-radius-check: 7px;
+  --wp-radius-sheet: 16px;
+  --wp-radius-cody: 3px 9px 4px 8px / 8px 4px 9px 3px;
+
+  /* Motion. Quick colour changes, a sheet with no overshoot, and the pen. */
+  --duration-short: 140ms;
+  --duration-medium: 240ms;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --wp-ease-pen: cubic-bezier(0.5, 0.05, 0.25, 1);
+
+  /* The notebook: paper grain, the marble cover, the ribbon. */
+  --wp-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .13 0 0 0 0 .14 0 0 0 0 .17 0 0 0 1.6 -.45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --wp-grain-opacity: 0.16;
+  --wp-grain-blend: multiply;
+  --wp-marble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.07' numOctaves='4' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='.08 .08 .95 .08 .08 .08 .95 .08 .08 .95 .08 .08'/%3E%3CfeFuncG type='discrete' tableValues='.08 .08 .94 .08 .08 .08 .94 .08 .08 .94 .08 .08'/%3E%3CfeFuncB type='discrete' tableValues='.09 .09 .91 .09 .09 .09 .91 .09 .09 .91 .09 .09'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  --wp-cover-h: 22px;
+  --wp-ribbon: #1b1b1f;
+  --wp-ribbon-sheen: rgb(255 255 255 / 0.14);
+  /* A wobbly ballpoint line, one per line of text, for the done stroke. */
+  --wp-stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'%3E%3Cpath d='M3 14.8C28 12.6 58 14.2 96 12.6S158 11 197 12.9' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E");
+
+  font-variant-numeric: lining-nums;
 }
 
 [data-theme="warm-paper"][data-mode="dark"] {
-  --canvas: #141110;
-  --surface: #1d1917;
-  --surface-sunk: #262120;
-  --text: #f3ede8;
-  --text-muted: #a69c95;
-  --line: #342d2a;
-  --accent: #f06a43;
-  --accent-soft: #3a1f16;
-  --cody: #a49bf7;
-  --on-cody: #16132b;
-  --cody-soft: #29243f;
-  --good: #5cc28a;
-  --bad: #f2867e;
+  /* Desk, Lamplit page, Rule and Paper: the same notebook under a lamp. */
+  --canvas: #1e1a16;
+  --surface: #27221d;
+  --surface-sunk: #322b25;
+  --text: #eee7da;
+  --text-muted: #a99f92;
+  --line: #3d4250;
+  --accent: #97abf2;
+  --on-accent: #161b36;
+  --accent-soft: #2c3150;
+  /* Yellow reads on a dark page, so the contract's tokens hold it directly. */
+  --cody: #e6d24a;
+  --on-cody: #211d0e;
+  --cody-soft: #3b3417;
+  --wp-highlighter: var(--cody);
+  --good: #74c496;
+  --on-good: #1e1a16;
+  --bad: #f2917e;
+  --on-bad: #1e1a16;
+  --celebrate-2: #e6d24a;
+  --celebrate-5: #5e6f9e;
+
+  /* A lamp casts a harder shadow. */
+  --shadow-pressed: 0 0 0 1px #3d4250;
+  --shadow-float: 0 6px 18px rgb(0 0 0 / 0.4);
+  --shadow-fab: 0 4px 14px rgb(0 0 0 / 0.45);
+  --shadow-sheet: 0 -1px 0 #3d4250, 0 -12px 32px rgb(0 0 0 / 0.45);
+  --shadow-dialog: 0 12px 40px rgb(0 0 0 / 0.5);
+  --shadow-panel: -8px 0 24px rgb(0 0 0 / 0.35);
+  --scrim: rgb(10 8 6 / 0.55);
+
+  --wp-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .9 0 0 0 0 .85 0 0 0 1.6 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --wp-grain-opacity: 0.22;
+  --wp-grain-blend: soft-light;
+  /* The white of the cover drops to a lamp-lit grey so it never glares. */
+  --wp-marble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.07' numOctaves='4' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='.05 .05 .6 .05 .05 .05 .6 .05 .05 .6 .05 .05'/%3E%3CfeFuncG type='discrete' tableValues='.045 .045 .57 .045 .045 .045 .57 .045 .045 .57 .045 .045'/%3E%3CfeFuncB type='discrete' tableValues='.04 .04 .52 .04 .04 .04 .52 .04 .04 .52 .04 .04'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  --wp-ribbon: #0c0a09;
+  --wp-ribbon-sheen: rgb(255 255 255 / 0.1);
+}
+
+/* ------------------------------------------------------------ type */
+
+[data-theme="warm-paper"] h1 {
+  font-weight: 560;
+  font-variation-settings: "opsz" 24;
+  letter-spacing: -0.005em;
+}
+[data-theme="warm-paper"] h2 {
+  font-weight: 600;
+  font-variation-settings: "opsz" 18;
+  letter-spacing: -0.005em;
+}
+
+/* Notes in the margin: things a person wrote by hand, in ballpoint. Never a
+   heading, a button, a label or a number. */
+[data-theme="warm-paper"] .chore-step,
+[data-theme="warm-paper"] .area-row-about,
+[data-theme="warm-paper"] .empty {
+  font-family: var(--wp-font-note);
+  font-size: calc(var(--type-base) * 1.0625);
+  line-height: 1.35;
+  color: var(--accent);
+}
+[data-theme="warm-paper"] .empty button {
+  font-family: var(--font-body);
+}
+
+/* ------------------------------------------------------------ shape */
+
+[data-theme="warm-paper"] .tag {
+  border-radius: var(--radius-xs);
+}
+@media (max-width: 719px) {
+  [data-theme="warm-paper"] .event-sheet {
+    border-radius: var(--wp-radius-sheet) var(--wp-radius-sheet) 0 0;
+  }
+}
+
+/* ------------------------------------------------------------ the check */
+
+/* A box drawn in the margin, ticked in the same ink as the done stroke. */
+[data-theme="warm-paper"] .check {
+  border-radius: var(--wp-radius-check);
+  transition:
+    background-color var(--duration-short) var(--ease-out),
+    border-color var(--duration-short) var(--ease-out);
+}
+[data-theme="warm-paper"] .check:hover {
+  border-color: var(--accent);
+}
+[data-theme="warm-paper"] .check:hover svg {
+  stroke: var(--accent);
+}
+[data-theme="warm-paper"] .chore.done .check,
+[data-theme="warm-paper"] .chore.just-done .check {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+[data-theme="warm-paper"] .chore.done .check svg,
+[data-theme="warm-paper"] .chore.just-done .check svg {
+  stroke: var(--on-accent);
+}
+
+/* ------------------------------------------------------------ the done stroke */
+
+/* A ballpoint line through the title of every chore that is done for now. It
+   draws from left to right in the moment after the chore is marked done. A
+   title on two lines gets a line on each, because the stroke repeats every
+   line height. */
+[data-theme="warm-paper"] .chore .chore-title {
+  position: relative;
+}
+[data-theme="warm-paper"] .chore .chore-title::after {
+  content: "";
+  position: absolute;
+  inset: 0 -5px 0 -3px;
+  pointer-events: none;
+  background: var(--accent);
+  opacity: 0.85;
+  -webkit-mask: var(--wp-stroke) 0 0 / 100% 1lh repeat-y;
+  mask: var(--wp-stroke) 0 0 / 100% 1lh repeat-y;
+  clip-path: inset(0 100% 0 0);
+}
+[data-theme="warm-paper"] .chore.done .chore-title::after {
+  clip-path: inset(0);
+}
+/* A done title hugs its text, so the stroke ends just past the last letter
+   instead of running to the edge of the column. Due rows keep the wide tap. */
+[data-theme="warm-paper"] .chore.done .chore-title,
+[data-theme="warm-paper"] .chore.just-done .chore-title {
+  justify-self: start;
+}
+/* 1.75 times the medium duration is 420ms. Less motion makes it 0, so the
+   stroke appears at once. */
+[data-theme="warm-paper"] .chore.just-done .chore-title::after {
+  animation: wp-pen calc(var(--duration-medium) * 1.75) var(--wp-ease-pen) both;
+}
+@keyframes wp-pen {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* ------------------------------------------------------------ Cody */
+
+/* A highlighter swipe: uneven corners, and a faint edge so a pale fill still
+   reads as a button. */
+[data-theme="warm-paper"] .cody-button {
+  border-radius: var(--wp-radius-cody);
+}
+[data-theme="warm-paper"] .cody-button.primary {
+  background: var(--wp-highlighter);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cody) 30%, transparent);
+}
+[data-theme="warm-paper"][data-mode="dark"] .cody-button.primary {
+  color: var(--on-cody);
+}
+.theme-preview[data-theme="warm-paper"] .theme-preview-cody {
+  background: var(--wp-highlighter);
+}
+.theme-preview[data-theme="warm-paper"] .theme-preview-check {
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+/* ------------------------------------------------------------ the notebook */
+
+/* Paper grain over everything, never in the way. */
+[data-theme="warm-paper"] .shell::after,
+[data-theme="warm-paper"] .event-sheet::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background-image: var(--wp-grain);
+  opacity: var(--wp-grain-opacity);
+  mix-blend-mode: var(--wp-grain-blend);
+}
+[data-theme="warm-paper"] .event-sheet::after {
+  position: absolute;
+}
+
+/* The edge of the marble cover above every page. It scrolls with the page. */
+[data-theme="warm-paper"] main {
+  position: relative;
+  padding-top: calc(20px + var(--wp-cover-h));
+}
+[data-theme="warm-paper"] main::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: var(--wp-cover-h);
+  background: var(--wp-marble) 0 0 / 220px 220px;
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.35),
+    0 2px 4px rgb(0 0 0 / 0.12);
+  pointer-events: none;
+}
+
+/* A ribbon bookmark tucked under the cover at the top right. It does nothing. */
+[data-theme="warm-paper"] main::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 14px;
+  z-index: 1;
+  width: 18px;
+  height: 70px;
+  background: var(--wp-ribbon);
+  box-shadow:
+    inset 4px 0 0 -2px var(--wp-ribbon-sheen),
+    inset -3px 0 0 rgb(0 0 0 / 0.25);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+  pointer-events: none;
+}
+
+@media (min-width: 900px) {
+  [data-theme="warm-paper"] main {
+    padding-top: calc(32px + var(--wp-cover-h));
+  }
 }
