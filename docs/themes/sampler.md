@@ -106,7 +106,7 @@ and Pastel.
 | [Berlin wool work pattern, Hertz and Wegener](https://www.si.edu/object/berlin-wool-work-pattern:nmah_1317181), Smithsonian | Charts were printed on point paper, then a colourist painted each square with a square-tipped brush. One square is one stitch. A pending chore is drawn this way: flat painted squares with the paper's grid showing. |
 | [Berlin Work Charts](https://trc-leiden.nl/trc-digital-exhibition/index.php/berlin-work-charts), Textile Research Centre, Leiden | Fifty hand-coloured charts. The colours are saturated and flat, with no shading inside a square. That keeps chart squares readable: solid colour, crisp edges. |
 | [Berlin wool work](https://en.wikipedia.org/wiki/Berlin_wool_work), Wikipedia | Aniline dyes after 1856 made the wool bright. Dark mode uses that: saturated wool colours on a dark wool ground, where light mode uses faded silk on linen. |
-| [Jacquarda Bastarda 9](https://github.com/scfried/soft-type-jacquarda-bastarda), Sarah Cadigan-Fried | A revival of "a Bastarda-esque Victorian needlepoint alphabet designed in Berlin by Heinrich Kuehn circa 1880". It is a real needlework alphabet on a pixel grid, so each font pixel can become one stitch. |
+| [Jacquarda Bastarda 9](https://github.com/scfried/soft-type-jacquarda-bastarda), Sarah Cadigan-Fried | A revival of "a Bastarda-esque Victorian needlepoint alphabet designed in Berlin by Heinrich Kuehn circa 1880". It is a real needlework alphabet on a pixel grid, so each font pixel can become one stitch. Its capitals were too hard to read, so the mock uses Jacquard 12 from the same project. See Type. |
 | [The Danish method](https://123stitch.com/how-to-cross-stitch), 123Stitch | Stitchers work a row of half stitches one way, then cross them on the way back. The stitching animation does exactly this, so it moves like a real hand. |
 | [Stamped cross stitch](https://herrschners.com/stamped-cross-stitch-basics), Herrschners | Kits print the pattern onto the cloth and you stitch over it. Same idea as the chart: the plan is printed, the work covers it. |
 
@@ -163,25 +163,42 @@ sit far apart:
 
 | Role | Face | Use |
 |---|---|---|
-| Stitched | Jacquarda Bastarda 9, OFL, `@fontsource/jacquarda-bastarda-9` | Page titles, card and sheet titles, chore titles, the celebration |
+| Stitched | Jacquard 12, OFL, `@fontsource/jacquard-12` | Page titles, card and sheet titles, chore titles, the celebration |
 | Printed | Besley, OFL, `@fontsource/besley` | Body, labels, tags, buttons, inputs, navigation |
 
-The stitched face is the Berlin alphabet from the references. Its grid is 80
-font units in a 1040 unit em, so one font pixel is 1/13 em. Every stitched
-letter is drawn from that grid: one font pixel is one stitch.
+Jacquard 12 is a blackletter pixel face by Sarah Cadigan-Fried, from the Soft
+Type project of typefaces for knitting colour work. Its grid is 60 font units in
+a 1260 unit em, so one font pixel is 1/21 em, and capitals are 12 pixels tall.
+Every stitched letter comes from that grid: one font pixel is one stitch.
 
 Besley is a revival of Robert Besley's Clarendon of 1845, the same decades as
 Berlin wool work. It has thick, even strokes, so it reads on a cloth texture
 where a high-contrast face would lose its hairlines.
 
-One cloth has one thread count. A sampler shows bigger letters with more
-stitches, not bigger stitches. So the stitch is 2 CSS pixels everywhere. Page
-titles draw each font pixel as 2 by 2 stitches. Card titles and chore titles
-draw one stitch per font pixel. On a phone at 3x, a stitch is 6 device pixels,
-enough to see the cross.
+### What I tried first
 
-Scale for printed text: 13 meta, 16 body, 20 sheet title fallback. Body line
-height 1.55, because Besley's slab serifs crowd at 1.5.
+| Face | Result |
+|---|---|
+| Jacquarda Bastarda 9 | The first choice, because it revives Heinrich Kuehn's Berlin needlepoint alphabet of about 1880. Its lowercase is lovely. Its Fraktur capitals failed: "Alex" read as "Mlex", "Good" as "Sood", "Add a chore" as "Mdd a chore" and "Wash" as "Mash". |
+| Jersey 10 | The plain sans from the same project. The easiest to read, but its two-pixel strokes turn the stitches into blocks, and it looks like a video game. |
+| Jacquard 12 | Blackletter with open, familiar capitals. Every title in the mock reads at a glance, and the crosses stay visible inside its strokes. |
+
+### Stitch sizes
+
+A real sampler has one thread count. The mock breaks that rule on purpose,
+because one size gave no hierarchy.
+
+| Text | Stitch | Capital height |
+|---|---|---|
+| Page and sheet titles | 3px | 36px |
+| Chore titles | 2px | 24px |
+| Card titles | 1.5px | 18px |
+| Celebration date and inscription | 2px | 24px |
+
+On a phone at 3x, a 2px stitch is 6 device pixels, enough to see the cross.
+
+Scale for printed text: 13 meta, 15 buttons, 16 body, 17 the timer card title.
+Body line height 1.55, because Besley's slab serifs crowd at 1.5.
 
 ## Shape, density and shadow
 
@@ -317,3 +334,5 @@ Each round: render, screenshot at 390x844, critique, fix.
 
 | Round | Found | Changed |
 |---|---|---|
+| 1 | The Berlin capitals were unreadable: "Alex" read as "Mlex" and "Wash" as "Mash". The brass screw on the hoop made it look like a stopwatch. The needle parked on the comma of the first line. The chart grid behind pending titles read as a grey box. The linen noise showed seams where its tiles met. | Tested three faces as real stitches on a type study screen. Moved chore titles to Jacquard 12. Removed the hoop screw and put aida dots inside the hoop. Lightened the chart grid. Made the noise tile seamless with `stitchTiles`. |
+| 2 | "Add a chore" still read as "Mdd a chore" in the Berlin face. The house in the celebration was one dark blob, because the motif lost its thread colours. The needle was too small to notice. "Yours tonight" wrapped to two heavy lines beside its tag. The resting needle lay across "evening". | Jacquard 12 for every stitched title. Page and sheet titles at a 3px stitch, card titles at 1.5px. Fixed the motif colours. Needle 58px long with a darker outline and a 2px thread. The resting needle lies low to the right of the last word. |
