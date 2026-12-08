@@ -32,6 +32,8 @@
     "@fontsource/libre-caslon-text": "^5.3.1",
     "@fontsource-variable/baloo-2": "^5.3.1",
     "@fontsource/andika": "^5.3.1",
+    "@fontsource-variable/shantell-sans": "^5.3.1",
+    "@fontsource/zen-maru-gothic": "^5.3.2",
     "@hono/node-server": "^2.1.11",
     "hono": "^4.13.23",
     "react": "^19.3.1",
