@@ -2473,3 +2473,354 @@
   -webkit-mask: var(--bm-mug) center / contain no-repeat;
   mask: var(--bm-mug) center / contain no-repeat;
 }
+
+/* ---------------------------------------------------------------- notes: personnel files */
+
+/* The list of notes is a steel filing cabinet. The household and each person
+   get a drawer with a card in a label holder and a pull, and each note is a
+   manila folder standing in it. */
+[data-theme="black-mesa"] .notes > .card:first-child {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 0;
+  border-radius: 4px;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(255 255 255 / 0.18),
+      transparent 8%,
+      transparent 92%,
+      rgb(0 0 0 / 0.12)
+    ),
+    linear-gradient(#9da39a, #868c83);
+  box-shadow:
+    inset 0 0 0 1px #4a504a,
+    inset 0 2px 0 rgb(255 255 255 / 0.35),
+    0 3px 0 var(--bm-ledge),
+    0 12px 18px rgb(29 34 37 / 0.2);
+}
+[data-theme="black-mesa"][data-mode="dark"] .notes > .card:first-child {
+  background:
+    linear-gradient(
+      90deg,
+      rgb(255 255 255 / 0.06),
+      transparent 8%,
+      transparent 92%,
+      rgb(0 0 0 / 0.2)
+    ),
+    linear-gradient(#3c4643, #2c3431);
+  box-shadow:
+    inset 0 0 0 1px #000000,
+    inset 0 2px 0 rgb(255 255 255 / 0.08),
+    0 12px 24px rgb(0 0 0 / 0.45);
+}
+[data-theme="black-mesa"] .notes > .card:first-child > .empty {
+  color: #1d2225;
+}
+[data-theme="black-mesa"][data-mode="dark"] .notes > .card:first-child > .empty {
+  color: #d8d3c4;
+}
+/* A drawer: a beveled steel front with the folders sunk inside. */
+[data-theme="black-mesa"] .note-group {
+  display: grid;
+  gap: 0;
+  padding: 10px 10px 12px;
+  border-radius: 3px;
+  background: linear-gradient(#b3b8ae, #a1a69c);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.45),
+    inset 0 -3px 0 rgb(0 0 0 / 0.25),
+    0 0 0 1px #4a504a;
+}
+[data-theme="black-mesa"][data-mode="dark"] .note-group {
+  background: linear-gradient(#4a5551, #3a4441);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.1),
+    inset 0 -3px 0 rgb(0 0 0 / 0.35),
+    0 0 0 1px #000000;
+}
+[data-theme="black-mesa"] .note-group + .note-group {
+  margin-top: 0;
+}
+/* The label: a typed card in a metal holder, with the pull under it. */
+[data-theme="black-mesa"] .note-group h2 {
+  justify-self: center;
+  min-width: 96px;
+  margin: 0 0 30px;
+  padding: 4px 12px 3px;
+  border-radius: 1px;
+  background: #f3efe2;
+  color: #1d2225;
+  text-align: center;
+  font-size: var(--type-compact);
+  font-weight: 800;
+  box-shadow:
+    0 0 0 3px #6c7169,
+    0 0 0 4px #3a3f39,
+    inset 0 1px 2px rgb(0 0 0 / 0.2);
+  position: relative;
+}
+[data-theme="black-mesa"] .note-group h2::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  width: 70px;
+  height: 10px;
+  margin-left: -35px;
+  border-radius: 2px 2px 6px 6px;
+  background: linear-gradient(#e4e7e2, #7d837b);
+  box-shadow:
+    0 2px 0 #3a3f39,
+    0 4px 4px rgb(0 0 0 / 0.3);
+}
+/* The folders, each with a tab. They stand close, the way files do. */
+[data-theme="black-mesa"] .note-group .menu {
+  display: grid;
+  gap: 0;
+  padding: 8px 6px 6px;
+  border-radius: 2px;
+  background: #3a3f39;
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.6);
+}
+[data-theme="black-mesa"] .note-group .menu li {
+  padding-top: 14px;
+}
+[data-theme="black-mesa"] .note-group .menu li + li {
+  margin-top: -6px;
+}
+[data-theme="black-mesa"] .note-group .note-link {
+  position: relative;
+  padding: 10px 12px 9px;
+  border: 0;
+  border-radius: 0 3px 2px 2px;
+  background: linear-gradient(#ead7a6, #dcc48c);
+  color: #2a2110;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    inset 0 -1px 0 rgb(90 66 20 / 0.35),
+    0 2px 3px rgb(0 0 0 / 0.35);
+  transition: transform var(--duration-short) var(--ease-out);
+}
+[data-theme="black-mesa"] .note-group .note-link::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 42%;
+  height: 12px;
+  border-radius: 4px 6px 0 0;
+  background: #ead7a6;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
+  clip-path: polygon(0 0, 88% 0, 100% 100%, 0 100%);
+}
+[data-theme="black-mesa"] .note-group li:nth-child(even) .note-link::before {
+  left: auto;
+  right: 0;
+  clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%);
+}
+[data-theme="black-mesa"][data-mode="dark"] .note-group .note-link,
+[data-theme="black-mesa"][data-mode="dark"] .note-group .note-link::before {
+  filter: brightness(0.88);
+}
+[data-theme="black-mesa"] .note-group .note-link strong {
+  color: #2a2110;
+}
+[data-theme="black-mesa"] .note-group .note-link .muted {
+  color: #5c4a22;
+}
+[data-theme="black-mesa"] .note-group .note-link:hover {
+  background: linear-gradient(#f1e0b4, #e2cb94);
+}
+/* The open file is pulled up out of the drawer. */
+[data-theme="black-mesa"] .note-group .note-link.active {
+  z-index: 1;
+  transform: translateY(-6px);
+  background: linear-gradient(#f4e4ba, #e6d09a);
+  box-shadow:
+    inset 0 0 0 2px var(--bm-amber),
+    0 6px 10px rgb(0 0 0 / 0.4);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="black-mesa"] .note-group .note-link {
+    transition: none;
+  }
+}
+
+/* A sensitive note is restricted: hazard tape across its tab, and its tag a
+   red rubber stamp. The note itself stays readable. */
+[data-theme="black-mesa"] .note-group .note-link:has(.tag.minimum)::before {
+  background:
+    repeating-linear-gradient(-45deg, var(--bm-hazard) 0 5px, var(--bm-hazard-ink) 5px 10px) 0 100%
+    / 100% 4px no-repeat,
+    #ead7a6;
+}
+[data-theme="black-mesa"] .note-group .note-link .tag.minimum {
+  flex: none;
+  padding: 2px 7px 1px;
+  border: 2px solid #b3261a;
+  border-radius: 3px;
+  background: none;
+  color: #b3261a;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  transform: rotate(-6deg);
+  box-shadow: none;
+  opacity: 0.9;
+}
+
+/* An open note is a manila file page: "Household file" or "Personnel file"
+   at the top, typed fields on rules, and a red stamp once it is sensitive. */
+[data-theme="black-mesa"] .card:has(#note-body) {
+  --text: #2a2110;
+  --text-muted: #5c4a22;
+  --line: #b9a26c;
+  --surface-sunk: #e6d5a8;
+  position: relative;
+  border: 0;
+  border-radius: 2px 10px 2px 2px;
+  color: var(--text);
+  background:
+    linear-gradient(rgb(255 255 255 / 0.25), transparent 30%), linear-gradient(#f1e2b8, #e6d09a);
+  box-shadow:
+    inset 0 0 0 1px rgb(90 66 20 / 0.35),
+    0 3px 0 var(--bm-ledge),
+    0 10px 18px rgb(29 34 37 / 0.2);
+}
+[data-theme="black-mesa"][data-mode="dark"] .card:has(#note-body) {
+  background:
+    linear-gradient(rgb(255 255 255 / 0.12), transparent 30%), linear-gradient(#d9c99f, #c8b47f);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.4),
+    0 10px 24px rgb(0 0 0 / 0.45);
+}
+[data-theme="black-mesa"] .card:has(#note-body)::before {
+  content: "Household file" / "";
+  display: block;
+  margin: -4px 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #2a2110;
+  color: #2a2110;
+  font: 800 var(--type-xl) / 1 var(--bm-stencil);
+  letter-spacing: 0.04em;
+}
+[data-theme="black-mesa"] .card:has(#note-about option:checked:not([value=""]))::before {
+  content: "Personnel file" / "";
+}
+[data-theme="black-mesa"] .card:has(#note-sensitive:checked)::after {
+  content: "Restricted" / "";
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  padding: 3px 10px 2px;
+  border: 3px solid #b3261a;
+  border-radius: 4px;
+  color: #b3261a;
+  font: 800 var(--type-lg) / 1 var(--bm-stencil);
+  letter-spacing: 0.08em;
+  transform: rotate(-7deg);
+  opacity: 0.85;
+  -webkit-mask: var(--bm-chip) 0 0 / 120px 34px;
+  mask: var(--bm-chip) 0 0 / 120px 34px;
+}
+[data-theme="black-mesa"] .card:has(#note-body) .card-head h2 {
+  background: #2a2110;
+  color: #f1e2b8;
+}
+[data-theme="black-mesa"] .card:has(#note-body) input:not([type="checkbox"]),
+[data-theme="black-mesa"] .card:has(#note-body) select {
+  border: 0;
+  border-bottom: 1.5px solid #8a7440;
+  border-radius: 0;
+  background-color: rgb(255 255 255 / 0.3);
+  color: #2a2110;
+}
+[data-theme="black-mesa"] .card:has(#note-body) textarea {
+  border: 1.5px solid #b9a26c;
+  border-radius: 0;
+  background:
+    linear-gradient(transparent calc(100% - 1px), rgb(138 116 64 / 0.3) 0) 0 9px / 100%
+    calc(var(--type-compact) * var(--leading-body)),
+    #fbf3dc;
+  background-attachment: local;
+  color: #2a2110;
+}
+
+/* Cody's questions are a staff intake form: printed paper, a form number,
+   each question in its own box, and a return line at the foot. */
+[data-theme="black-mesa"] .questionnaire-card .card,
+[data-theme="black-mesa"] .questionnaire {
+  --text: #1d2225;
+  --text-muted: #4f5552;
+  --line: #9c968a;
+  position: relative;
+  color: var(--text);
+  background:
+    linear-gradient(90deg, transparent 0 14px, rgb(179 38 26 / 0.35) 14px 15px, transparent 15px),
+    #f6f3ea;
+  border: 1px solid #b8b09c;
+  border-radius: 2px;
+  box-shadow:
+    0 3px 0 var(--bm-ledge),
+    0 10px 18px rgb(29 34 37 / 0.16);
+}
+[data-theme="black-mesa"][data-mode="dark"] .questionnaire-card .card,
+[data-theme="black-mesa"][data-mode="dark"] .questionnaire {
+  background:
+    linear-gradient(90deg, transparent 0 14px, rgb(179 38 26 / 0.35) 14px 15px, transparent 15px),
+    #e4dfd0;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
+}
+[data-theme="black-mesa"] .questionnaire-card .card::after,
+[data-theme="black-mesa"] .questionnaire::after {
+  content: "Form P-7, staff intake" / "";
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  color: #4f5552;
+  font-size: var(--type-2xs);
+  font-weight: 800;
+}
+[data-theme="black-mesa"] .questionnaire-card .card .card-head {
+  margin-top: 10px;
+}
+[data-theme="black-mesa"] .questionnaire-card .card .card-head h2 {
+  background: #1d2225;
+  color: #f6f3ea;
+}
+[data-theme="black-mesa"] .questionnaire {
+  padding: 30px 14px 16px 24px;
+}
+[data-theme="black-mesa"] .questionnaire .question {
+  padding: 8px 10px 10px;
+  border: 1.5px solid #1d2225;
+  border-radius: 0;
+  background: #ffffff;
+}
+[data-theme="black-mesa"] .questionnaire .question + .question {
+  margin-top: -1.5px;
+}
+[data-theme="black-mesa"] .questionnaire .question-answer {
+  border: 0;
+  border-bottom: 1px dashed #8c8574;
+  border-radius: 0;
+  background: transparent;
+  color: #1d2225;
+}
+[data-theme="black-mesa"] .questionnaire > .button-row::after {
+  content: "Return to Personnel" / "";
+  flex-basis: 100%;
+  margin-top: 8px;
+  padding-top: 4px;
+  border-top: 1px solid #1d2225;
+  color: #4f5552;
+  font-size: var(--type-2xs);
+  font-weight: 700;
+}
+/* A floated legend sits inside its box like every other question. */
+[data-theme="black-mesa"] .questionnaire fieldset.question > legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+}
