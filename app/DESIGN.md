@@ -1,7 +1,7 @@
 # Cody's design
 
 Read this before any UI work. It holds the token contract, how to add a theme,
-the ban list and the six theme briefs. The issue
+the ban list and the theme briefs. The issue
 [Six themes, each with light and dark](https://github.com/dnorris823/Cody/issues/150)
 explains why.
 
@@ -25,11 +25,11 @@ ids are in `shared/themes.ts`.
 
 `src/themes/look.ts` puts three attributes on `<html>`:
 
-| Attribute         | Values                                                     | Meaning                                                                                             |
-| ----------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `data-theme`      | `warm-paper`, `nordic`, `garden`, `ink`, `sunny`, `pastel` | The theme on screen. An unbuilt theme shows the default.                                            |
-| `data-appearance` | `auto`, `light`, `dark`                                    | The person's setting.                                                                               |
-| `data-mode`       | `light`, `dark`                                            | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
+| Attribute         | Values                                                                   | Meaning                                                                                             |
+| ----------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `data-theme`      | `warm-paper`, `nordic`, `garden`, `ink`, `sunny`, `pastel`, `black-mesa` | The theme on screen. An unbuilt theme shows the default.                                            |
+| `data-appearance` | `auto`, `light`, `dark`                                                  | The person's setting.                                                                               |
+| `data-mode`       | `light`, `dark`                                                          | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
 
 Theme CSS keys on `data-mode`, so each theme writes its dark values once. The
 theme picker draws previews by putting `data-theme` and `data-mode` on a small
@@ -271,12 +271,13 @@ brief, for example, asks for print rules.
 The look Cody had before themes broke the first and fourth items and used
 `system-ui` as its only face. Warm paper replaced it.
 
-## The six themes
+## The themes
 
 Each brief names a real thing to copy, so the design comes from the subject
 and not from defaults. Font names are candidates. The design pass picks the
 final pair from fonts with an open licence that Fontsource packages. Build
-order: Warm paper, Ink, Garden, Nordic, Sunny, Pastel.
+order: Warm paper, Ink, Garden, Nordic, Sunny, Pastel. Black Mesa came later,
+as a seventh.
 
 Every theme has its own Cody tint, which must never match or sit close to the
 theme's main accent.
@@ -364,3 +365,23 @@ A stationery shop. Sticky notes and washi tape.
   section headers.
 - Motion: a sticky note peels off when its chore is done.
 - Special touch: the celebration lets loose soap bubbles.
+
+### Black Mesa
+
+A government research facility in the desert, after the Half-Life games. Drawn
+from scratch: no Valve logos, fonts, textures or sounds.
+
+- Colour: putty wall panels, graphite, an orange corridor band and hazard
+  yellow by day. Dark is the same facility at night through the suit's visor:
+  cold concrete, never near-black. Amber is the readout, green-yellow is a
+  lit lamp, and the Cody tint is the occupiers' blue.
+- Type: Overpass, from Highway Gothic, for everything. Big Shoulders Stencil
+  for page titles, sector plates and room codes. No monospace.
+- Shape: door plates on card titles, recessed instrument panels in a metal
+  bezel for meters, lamps on a transit line for chores.
+- Motion: a crowbar strikes the done lamp. Sheets rise like a blast door.
+- Special touch: the celebration is the resonance cascade, and the first open
+  of each day boots the suit with the tram's welcome.
+
+Built. The plan, the mock and eight rounds of critique are in
+`docs/themes/black-mesa.md`. It added the three shared hooks above.
