@@ -157,6 +157,8 @@ main {
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--line);
+  /* The chat button's column. See .chat-fab. */
+  padding-right: calc(64px + env(safe-area-inset-right, 0px));
 }
 .bottombar a {
   display: flex;
@@ -181,8 +183,9 @@ main {
   .bottombar {
     display: none;
   }
+  /* The bottom padding clears the floating chat button: 24px, 56px and a 16px gap. */
   main {
-    padding: 32px 40px 48px;
+    padding: 32px 40px 96px;
     width: 100%;
   }
   .sidebar {
@@ -1513,15 +1516,18 @@ textarea {
 
 /* -------------------------------------------------------------- chat */
 
+/* On a phone the chat button sits in its own column at the right end of the
+   bottom bar. Floating over the page, it covered the Start button of whatever
+   row rested under it. */
 .chat-fab {
   position: fixed;
-  right: var(--gutter);
-  bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom, 0px));
+  right: calc(6px + env(safe-area-inset-right, 0px));
+  bottom: calc((var(--bar-h) - 52px) / 2 + env(safe-area-inset-bottom, 0px));
   z-index: 11;
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border-radius: var(--radius-round);
   background: var(--accent);
   color: var(--on-accent);
@@ -1635,6 +1641,8 @@ textarea {
   .chat-fab {
     bottom: 24px;
     right: 24px;
+    width: 56px;
+    height: 56px;
   }
   .chat-panel {
     inset: 0 0 0 auto;
@@ -1791,7 +1799,7 @@ textarea {
 .welcome-back-region {
   position: fixed;
   left: var(--gutter);
-  right: calc(var(--gutter) + 56px + 12px);
+  right: var(--gutter);
   bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom, 0px));
   z-index: 11;
   pointer-events: none;
@@ -1812,9 +1820,11 @@ textarea {
   pointer-events: auto;
 }
 @media (min-width: 900px) {
+  /* On a desktop the chat button floats again, so the notice stops short of it. */
   .welcome-back-region,
   .surprise-region {
     left: calc(232px + 40px);
+    right: calc(var(--gutter) + 56px + 12px);
   }
 }
 
@@ -1822,7 +1832,7 @@ textarea {
 .surprise-region {
   position: fixed;
   left: var(--gutter);
-  right: calc(var(--gutter) + 56px + 12px);
+  right: var(--gutter);
   bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom, 0px));
   z-index: 11;
   pointer-events: none;
