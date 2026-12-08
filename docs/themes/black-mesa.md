@@ -24,7 +24,7 @@ All art in the theme is drawn from scratch in SVG and CSS. None of these sources
 | [Black Mesa Transit System](https://combineoverwiki.net/wiki/Black_Mesa_Transit_System), Combine OverWiki | The facility is sectors A to G linked by colour-coded lines, and the opening is a welcome from an automated announcer. I take sector letters for pages, a transit line through every chore list, and a calm, corporate welcome voice for the boot. |
 | [Black Mesa Incident](https://combineoverwiki.net/wiki/Black_Mesa_Incident), Combine OverWiki | The cascade starts when a spectrometer runs at 105% against a safety buffer of under 90%. The beam pulses, expands, and tears a rift. I take the order of the celebration: pulse, open, lightning, collapse, flash. |
 | [Lambda logo](https://combineoverwiki.net/wiki/Lambda_logo), Combine OverWiki | In the second game the resistance sprays a lambda near caches and safe houses. It means "you are safe here". I take a sprayed lambda, drawn without the circle, on the line that says the minimum is done. |
-| [ANSI Z535.1 safety colours](https://blog.ansi.org/ansi/ansi-z535-1-2022-safety-colors-standard/), ANSI blog | Caution is safety yellow with black. I take yellow and black diagonal tape for the leading edge of a sheet, the Due tag and the offline banner, and nowhere else. |
+| [ANSI Z535.1 safety colours](https://blog.ansi.org/ansi/ansi-z535-1-2022-safety-colors-standard/), ANSI blog | Caution is safety yellow with black. I take yellow and black diagonal tape for the Due tag and the offline banner, and nowhere else. Tape that is everywhere stops meaning caution. |
 | [NIH interior signage manual](https://orf.od.nih.gov/TechnicalResources/BiomedicalandAnimalResearchFacilitiesDesignPoliciesandGuidelines/Documents/InteriorSignageManual01091508.pdf), National Institutes of Health | Real federal lab signs are plain sans serif plates, light on dark or dark on light, with room codes. I take the door plate for card titles and the stencilled room code for area tags. |
 | [Overpass](https://fontsource.org/fonts/overpass), Fontsource | Overpass is an open font based on Highway Gothic, the face on United States federal road signs. A federal facility in New Mexico would have used that lettering. It is the body and heading face. |
 | [Big Shoulders Stencil](https://fontsource.org/fonts/big-shoulders-stencil), Fontsource | A condensed stencil face drawn from Chicago's industrial signage, with an open licence. I use it only for things a painter would stencil: sector letters and room codes. |
@@ -87,7 +87,7 @@ Theme-private values:
 | Name | Hex | Use |
 |---|---|---|
 | Corridor band | `#D9711A` | The painted band under each page title, the active folder tab edge |
-| Hazard yellow | `#F2C12E` | Hazard tape and stencilled room codes |
+| Hazard yellow | `#F2C12E` | Hazard tape, stencilled room codes, the sector plate |
 | Lamp | `#A9D63A`, highlight `#E9FFA6` | A done check. Decoration on top of `--good`, which stays the text colour |
 | Lamp off | `#C9C2B0` | An undone check |
 | Route | `#8E8775` | The transit line through a list |
@@ -205,7 +205,7 @@ The two modes have different radii on purpose. Light mode is pressed steel and p
 | `--radius-sm` | 3px | 6px | Fields, tags |
 | `--radius-md` | 4px | 8px | Buttons, folder tabs |
 | `--radius-lg` | 5px | 10px | The done notice |
-| `--radius-xl` | 4px | 12px | Cards, the top of sheets |
+| `--radius-xl` | 3px | 12px | Cards, the top of sheets |
 | Plates | 2px | none | Card titles, tags |
 | Checks | round | round | The station lamp |
 
@@ -226,8 +226,8 @@ Shadow:
 | Medium | 340ms | `cubic-bezier(.45,0,.15,1)` | Meter fills, the done notice |
 | Blast door | 340ms | `cubic-bezier(.7,0,.2,1)` | A sheet rising. Slow start, hard stop, no overshoot |
 | Crowbar | 1600ms total | swing 290ms, hold, leave | The DoneMark |
-| Portal storm | 1800ms | open in 540ms, collapse from 1400ms | The celebration |
-| Boot | up to 1200ms | 110ms between lines, `steps(2)` flicker | The first open of the day |
+| Cascade | 1800ms | beam 0 to 570ms, sphere from 470ms, collapse from 1440ms | The celebration |
+| Boot | up to 1300ms | 110ms between lines, `steps(2)` flicker | The first open of the day |
 
 Nothing moves on its own except the boot, once a day. No hover lift, no fade-and-slide on entry, no bounce.
 
@@ -244,15 +244,15 @@ With `prefers-reduced-motion`:
 1. **The station lamp.** The done check is a lamp in a bezel. Off, it is a dim disc. Done, it lights green-yellow with a glow. The tick stays inside, dark on the lamp, so the meaning never depends on colour.
 2. **The transit line.** Every chore list has a 4px line running through the checks, like stations on a route map. When a chore is done, its stretch of line lights green. When every chore in "Yours tonight" is done, the whole line is lit. It is pure CSS on `.rows .chore::before`.
 3. **The crowbar.** The DoneMark touch. A red painted crowbar with bare steel ends swings down onto the lamp, sparks, and leaves. This is the brief's example joke, and it plays only after a person marks something done.
-4. **The portal storm.** The Celebration touch. A rift opens above the list: a white-green core, three broken rings turning in opposite directions, nine lightning bolts that redraw every frame, a shockwave ring, and green and pale blue motes. It collapses with a short flash. One canvas, 1800ms.
-5. **The boot.** On the first open of each day, the suit boots. A status list comes up line by line: chore monitoring, points ledger, area sensors, calendar link, Cody. Then two HUD boxes for tonight's chores and the points balance. It ends with "Have a very safe day." A tap anywhere skips it. It never shows twice in a day, and never with less motion.
-6. **Door plates.** Card titles in light mode sit on a dark plate in light text, like a sign beside a lab door. In dark mode the same titles are amber HUD labels with no plate.
-7. **The corridor band.** A painted band runs under each page title: orange, a gap, then a thin charcoal line. In dark mode it becomes a short amber HUD line.
+4. **The cascade.** The Celebration touch, in three phases on one canvas over 1800ms. First the spectrometer beam: a vertical shaft of green-yellow light with rings riding along it, pulsing wider as it passes its limit. At 470ms the beam fails and blows out into a portal sphere: a white-green core, short arcs crawling over its surface, three long bolts reaching for the walls, and two tilted rings turning opposite ways. A shockwave ring and green and pale blue motes spread out. At 1440ms the sphere collapses with a short flash. In light mode the green wash over the room is 16%, so the list stays readable. In dark it is 46%.
+5. **The boot.** On the first open of each day, the suit boots over the blurred app. It opens like the tram's announcer: "Good morning, Alex. The time is 7:02 a.m. Four chores are waiting in Sector C, and the minimum tonight is two." Then a status list comes up line by line: chore monitoring, points ledger, area sensors, calendar link, Cody. Two HUD boxes show tonight's chores and the points balance in the bottom corners, where the suit keeps health and charge. It ends with "Have a very safe day." A tap anywhere skips it. It never shows twice in a day, and never with less motion. It makes no sound.
+6. **Door plates.** Card titles sit on a dark plate, like a sign beside a lab door. In light mode the text is off-white. In dark mode the plate is a step lighter than the card and the text is amber.
+7. **The corridor band.** A painted band runs under each page title, full bleed: orange, a gap, then a thin charcoal line. In dark mode the orange dims to `#8A6420`, a corridor at night.
 8. **Sector plates.** A small plate is fixed to the right end of the corridor band, with a stencilled sector letter chosen by the active tab with `:has()`. Summary is D, for Administration. Chores is C, for Anomalous Materials, where everything started. Calendar is B and Family is A. The bottom bar shows the same letters small, next to each icon. In dark mode the plate is an amber outline. The letter is decoration, written as `content: "C" / ""` so screen readers skip it.
 9. **HEV meters.** "Done this week", "Points" and "Around the house" draw segmented bars in dark glass. A person's own colour stays as the fill, because it is data. Area freshness fades from amber to grey and never turns red.
 10. **Charge cells.** The points chip is a small battery: amber fill, a darker edge and a terminal nub.
 11. **Room codes.** The area tag is a stencilled room code in hazard yellow on a dark plate.
-12. **Hazard tape.** Yellow and black tape runs along the leading edge of every sheet, like a blast door, and along the left of a Due tag.
+12. **Hazard tape, used sparingly.** Yellow and black tape marks only what needs care: the left edge of a Due tag and the offline banner. A sheet is not dangerous, so its leading edge is a blast-door lip instead: a 9px steel edge with a small amber lock lamp at the centre.
 13. **The done notice.** It is a HUD pickup readout: dark glass in both modes, with the points in large amber numerals.
 
 The chime surprise still plays when sound is on. The theme adds no sound, as the brief asks.
@@ -265,6 +265,7 @@ Each one is hidden and none changes how to use the app.
 |---|---|---|
 | "Rise and shine, Alex" | The Summary greeting before 9am. After that it is "Good morning". | Anyone who heard the opening monologue of the second game |
 | The crowbar | The done check | Every fan |
+| The tram welcome | The first lines of the boot: the time, then where the chores are waiting | Anyone who rode the opening tram |
 | "Have a very safe day." | The last line of the boot | Anyone who sat through the suit's first boot |
 | Chores is Sector C | The sector plate and the bottom bar | Fans who know where the cascade happened |
 | The lambda | Sprayed beside "Minimum done. The rest can wait." | Fans of the second game: a lambda marks a safe place to rest |
@@ -325,3 +326,26 @@ Each round: render every screen at 390 by 844 in light and dark with headless Ch
 | 1 | The details arrow wrapped to its own line, so every row was twice as tall. The stencil sector letter painted over the first card, because the page head's stacking context drew after the card. The crowbar read as a candy cane: short, thick, round hook. The boot was so see-through that the Summary page muddied it. | Row gap 8px and a 30px details link. The letter moved to `main::before`, behind the page. The crowbar got a longer thin shaft, bare steel ends and a dark outline. The boot went near-opaque. |
 | 2 | The crowbar's hook covered the first letter of the chore title. The boot had a dead empty middle. The Tell Cody sheet carried two buttons and a note that are not in the app. | The crowbar dropped to 64px so the hook ends over the check column. The boot blurs the app behind it and has a small amber reticle at the centre, where the suit's crosshair would be. The extra buttons went. |
 | 3 | The crowbar now clears the title and reads as a crowbar across the lamp. The boot reads well over the blurred app. The big stencil "D" on Summary was cut off by the band and the first card, and looked like a rendering bug. A short page head can't hold a 150px letter. | The big wall letter went. A 30px sector plate now sits on the right end of the corridor band, in hazard yellow on glass, or as an amber outline in dark. It fits every page. The page head got 22px of bottom padding so the plate clears the Chores buttons. |
+| 4 | The first outside critique (below). The celebration was stock forked lightning, and in light mode its green wash buried the list. Dark mode had lost the facility: no band, no plates. Hazard tape on every sheet meant nothing. The boot reticle was generic shooter decoration. The lambda looked like a clean vector. Small amber numerals blurred under their glow. | The celebration became the cascade: beam with coaxial rings, then the sphere. The light wash went from 42% to 16%. Dark mode got the band back, dimmed, and the door plates with amber text. Sheets got a blast-door lip and lost the tape. The reticle went, and the boot now opens with the tram welcome. The lambda's overspray doubled. Meter glow dropped from 10px to 5px. Light cards went to 3px corners. |
+
+## Outside critiques
+
+### Critique 1, after round 3
+
+A fresh agent saw only the round 3 screenshots and the brief. It said the boot hit hardest and the celebration fell flat. Its findings, and what I did:
+
+| Finding | Response |
+|---|---|
+| The celebration is stock electricity clip art. The cascade was a beam with rings. | Agreed. Rebuilt as beam, then sphere. |
+| Dark mode loses the facility and sits near the near-black tell. Warm the surfaces to concrete. | Half agreed. The band and plates came back in dark. The canvas stays slate: Warm paper, Garden and Pastel already own warm brown-black. |
+| One radius and one soft shadow on light cards | The light cards had a hard ledge, not a blur. I still dropped them to 3px so they read as steel. I did not chamfer corners: that is a sci-fi template, and the suit's HUD is rounded. |
+| The crowbar reads as a candy cane and touches the title | Already fixed in round 3. The critic saw an older frame. |
+| The ghost sector letter is cropped | Already replaced by the sector plate in round 3. |
+| The four-point spark on "Sort it out" is the most recognisable AI glyph | Rejected. `app/DESIGN.md` fixes the Cody spark in every theme. It means "this costs money" app-wide. |
+| Hazard stripes on every sheet lose meaning | Agreed. Tape now marks Due and offline only. |
+| The lambda is a clean vector | Agreed. Heavier overspray. It already had a tilt and drips. |
+| The boot crosshair is generic decoration | Agreed. Removed. |
+| The chat button covers a row's details arrow. The done notice covers the meters. The filter panel pushes the list down. | Rejected for the theme. These are app layout, the same in every theme, and a theme may not move things. Worth a separate issue. |
+| "Cody: Standing by" on the boot is under 3:1 | It was a mid-animation frame. The still frame now shows every line lit. |
+| Glow blurs small amber numerals | Agreed. Glow halved. |
+| Make the boot the tram announcer, with the real time | Taken, without the beep, because the brief says silent. |
