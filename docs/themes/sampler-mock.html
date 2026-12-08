@@ -329,7 +329,7 @@ const THREADS = {
     cream:  { base: "#f4ecdb", hi: "#ffffff" },
     paper:  { base: "#f7f4ec", hi: "#ffffff" },
     shadow: "rgba(60,38,15,0.42)", width: 0.48, sheen: 1,
-    paint: "#5c5144", gridMinor: "rgba(34,71,107,0.08)", gridMajor: "rgba(34,71,107,0.2)",
+    paint: "#3d342b", gridMinor: "rgba(34,71,107,0.08)", gridMajor: "rgba(34,71,107,0.2)",
   },
   dark: {
     text:   { base: "#efe6d4", hi: "#ffffff" },
@@ -340,7 +340,7 @@ const THREADS = {
     cream:  { base: "#efe6d4", hi: "#ffffff" },
     paper:  { base: "#14202a", hi: "#3a4a58" },
     shadow: "rgba(0,0,0,0.62)", width: 0.6, sheen: 0.45,
-    paint: "#b8aa95", gridMinor: "rgba(239,230,212,0.06)", gridMajor: "rgba(239,230,212,0.15)",
+    paint: "#d8ccb8", gridMinor: "rgba(239,230,212,0.05)", gridMajor: "rgba(239,230,212,0.12)",
   },
 };
 const T = THREADS[MODE];
@@ -501,10 +501,10 @@ function celebrationHtml() {
   return summaryHtml() + `
   <div class="celebrate weave" aria-live="polite">
     <div class="work">
-      ${stitched("abcdefghijklm", { thread: "indigo", state: "blank", font: "dot" })}
-      ${stitched("nopqrstuvwxyz", { thread: "indigo", state: "blank", font: "dot" })}
+      ${stitched("ABCDEFGHIJKLM", { thread: "indigo", state: "blank", st: 1.5 })}
+      ${stitched("NOPQRSTUVWXYZ", { thread: "indigo", state: "blank", st: 1.5 })}
       ${stitched("band", { motif: "band", thread: "madder", state: "blank" })}
-      ${stitched("Stitched by", { thread: "madder", state: "blank", st: 3 })}
+      ${stitched("Stitched by", { thread: "madder", state: "blank", st: 3, cls: "inscription" })}
       ${stitched("Alex", { thread: "madder", state: "blank", st: 3 })}
       ${stitched(DATE_LINE, { thread: "green", state: "blank", font: "dot" })}
       ${stitched("A stitched house", { motif: "house", scale: 3, state: "blank" })}
@@ -776,8 +776,9 @@ class Stitched {
     el.style.height = this.h * this.s + "px";
     const s = this.s;
     // The chart's squared paper reaches one square past the letters.
-    // The chart's squared paper fills the title's column, one square past the letters.
-    const gw = Math.max(this.w, Math.floor(avail / s)) + 2;
+    // The chart's squared paper reaches past the letters to the next heavy line,
+    // which point paper prints every ten squares.
+    const gw = Math.min(Math.ceil((this.w + 2) / 10) * 10, Math.floor(avail / s) + 2);
     this.grid = makeCanvas(gw * s + 1, (this.h + 2) * s + 1, "grid");
     this.grid.c.style.left = -s + "px"; this.grid.c.style.top = -s + "px";
     this.pad = el.classList.contains("loose") ? 26 : 2;
@@ -797,7 +798,7 @@ class Stitched {
       if (this.pad > 2) {
         const e = this.cells.reduce((a, c) => (c.y >= a.y - 2 && c.x > a.x ? c : a), this.cells[0]);
         // A knot, then a tail that falls away from the letters.
-        const x = (e.x + 1) * this.s + 2, y = (e.y + 1) * this.s;
+        const x = (e.x + 1) * this.s + 5, y = (e.y + 1) * this.s - 2;
         ctx.fillStyle = ctx.strokeStyle = T.madder.base; ctx.lineWidth = 1.1; ctx.lineCap = "round";
         ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x + 3, y + 8, x + 10, y + 6, x + 9, y + 14);
@@ -876,7 +877,7 @@ class VineFrame {
     const c = this.cells[Math.max(0, this.done - 1)];
     const r = this.card.getBoundingClientRect(), p = page.getBoundingClientRect();
     const W = this.wPx / this.s, H = this.hPx / this.s;
-    const a = c.x > W - 12 ? -72 : c.y > H - 12 ? 160 : c.x < 12 ? -108 : -24;
+    const a = c.x > W - 12 ? -92 : c.y > H - 12 ? 178 : c.x < 12 ? -88 : -4;
     return { x: r.left - p.left + (c.x + 1) * this.s, y: r.top - p.top + page.scrollTop + (c.y + 1) * this.s, a };
   }
   advance(fraction, ms = 700) {
@@ -1051,14 +1052,19 @@ async function celebrate(root) {
   parts.forEach((p) => p.render("blank"));
   let drawn = 0;
   frames((t) => {
-    const p = Math.min(1, t / 1500), k = Math.floor(cells.length * p);
+    const p = Math.min(1, t / 1700), k = Math.floor(cells.length * p);
     for (; drawn < k; drawn++) { drawLeg(ctx, cells[drawn], 0, ST); drawLeg(ctx, cells[drawn], 1, ST); }
     if (p >= 1) return false;
   });
+  // Everything must finish inside the 1800ms the app gives a celebration, so
+  // the pieces overlap: each starts 110ms after the last. The needle works the
+  // signature, the part a person watches.
   const nd = new Needle(box);
-  for (const part of parts) await part.stitch({ duration: Math.max(140, Math.min(520, part.cells.length * 0.6)), needle: nd });
-  const e = parts[parts.length - 1].end(box);
-  await nd.exit(e.x, e.y, T.green.base);
+  const sig = parts.findIndex((p) => p.el.classList.contains("inscription"));
+  await Promise.all(parts.map((part, i) => new Promise((ok) =>
+    setTimeout(() => part.stitch({ duration: 520, needle: i === sig ? nd : null }).then(ok), i * 110))));
+  const e = parts[sig].end(box);
+  await nd.exit(e.x, e.y, T.madder.base);
 }
 
 /* ===================== Boot ===================== */

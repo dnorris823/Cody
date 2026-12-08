@@ -210,7 +210,7 @@ because one size gave no hierarchy.
 |---|---|---|
 | Page and sheet titles, the signature | 3px | 36px |
 | The date, the alphabet | 2px | 26px |
-| Chore titles, the register | 1.5px | 20px |
+| Chore titles, the register, the celebration alphabet | 1.5px | 20px |
 | Card titles | 1.5px | 18px |
 | Tab icons | 2px | 22px square |
 
@@ -246,7 +246,7 @@ Body line height 1.55, because Besley's slab serifs crowd at 1.5.
 | Vine | 700ms | linear | After a chore in tonight's list is done, the vine round the card stitches on by that chore's share of the border |
 | Thread at rest | continuous | spring, stiffness 120, damping 9 | The needle lies in the cloth past the page title. Its thread hangs in a curve and swings when the page scrolls. |
 | Sheet | 320ms rise, 700ms title | `cubic-bezier(.2,.8,.2,1)` | Rises. Its title stitches in once it lands. |
-| Celebration | 1800ms in the app | linear | Fresh linen covers the screen in 160ms. A strawberry vine stitches round it, and the needle works an alphabet, a dividing band, "Stitched by Alex", the date and the house. The mock runs it at 2.4s so it can be watched. |
+| Celebration | 1800ms | linear | Fresh linen covers the screen in 160ms. A strawberry vine stitches round it in 1700ms. Twelve pieces stitch in, each 520ms long and starting 110ms after the last: a blackletter alphabet, a band, "Stitched by Alex", the date, the house, a band and tonight's chores. The needle works the signature. |
 | Bars | 600ms | `steps(24)` | Done this week and Points fill stitch by stitch in each person's colour |
 
 The stitching moves at a constant speed, like a hand. There is no bounce and
@@ -268,8 +268,9 @@ switched on.
 
 ## Special touches
 
-1. **Charted and stitched titles.** A pending chore title is pale, flat chart
-   squares in the muted ink on a faint grid. A done one is raised cross
+1. **Charted and stitched titles.** A pending chore title is flat chart
+   squares in a dark ink, `#3D342B` in light and `#D8CCB8` in dark, on a faint
+   point-paper grid that runs to the next heavy line. A done one is raised cross
    stitches in green silk, with a shadow under each leg and a line of sheen.
    The done state is the richer one, so finishing a chore is the reward.
 2. **The needle.** It stitches the page title and the card titles on open,
@@ -290,7 +291,7 @@ switched on.
    stitches in each person's own colour. This is a CSS mask on the existing bar,
    so the person's colour stays data.
 7. **The finished sampler.** The celebration lays fresh linen over the screen:
-   a strawberry vine border, an alphabet, a dividing band, "Stitched by Alex",
+   a strawberry vine border, a blackletter alphabet, a dividing band, "Stitched by Alex",
    the date, a stitched house, and a register of tonight's chores, like the
    family register samplers in the references.
 8. **A loose thread.** An overdue chore has a knot and a loose thread hanging
@@ -324,13 +325,13 @@ on near-black, or brutalist monospace. Sampler uses none of them.
 
 | Ban list item | Sampler |
 |---|---|
-| Cream with terracotta | The canvas is flax `#DED5C1`, darker and greyer than `#F4F1EA`. The cards are white aida. The accent is indigo. Madder red appears only in titles and errors. |
+| Cream with terracotta | The canvas is flax `#DED5C1`, darker and greyer than `#F4F1EA`. The cards are white aida. The accent is indigo. Madder red appears only in errors, strawberries, the loose thread and the signature. |
 | Near-black with one acid accent | The dark ground is warm wool `#1C1815`, with five wool colours |
-| Broadsheet layout | No. Cloth panels with soft corners |
-| One radius and one grey shadow | Radius varies by size. Cards have a hemstitch, not a shadow |
+| Broadsheet layout | No. Cloth panels with pinked edges |
+| One radius and one grey shadow | Cards have pinked edges and no shadow. Radius varies by size elsewhere. Shadows are warm brown, and only floating things have one. |
 | Purple or gradients | No purple. No gradient text or buttons |
-| ALL CAPS labels, middle dots, arrows | None added |
-| Monospace labels | None. The stitched face is a needlework alphabet, used for titles only |
+| ALL CAPS labels, middle dots, arrows | None added. "Paid · again Wed" is the app's own copy, and themes do not change copy. |
+| Monospace labels | DotGothic16 is monospaced, but it is never a label face. It is drawn as stitches for chore titles only, and the renderer closes its fixed-width gaps, the way a sampler's marking alphabet sits in fixed cells. |
 | Banned faces | Neither face is on the list |
 | Fade-and-slide-up, hover lift, bounce | None. The stitching moves at a constant speed |
 | Emoji and sparkles | None |
@@ -409,3 +410,7 @@ Each round: render, screenshot at 390x844, critique, fix.
 | 3 | Outside critique 1, from a fresh subagent that saw only screenshots. Chore titles in blackletter misread: "Fold" as "Jold", "Restock" with a K, "Wash" with an M. The states were backwards: the unfinished chart was solid dark ink and already looked stitched. Dashed borders on every card, button and ring were the first idea anyone has for needlework. Accents looked like Material defaults. Square checkboxes on the sheet dropped the hoop. The celebration border ran over the tab bar and greeting. My own critique: only the page title moved, so the motion was not yet heavy. | DotGothic16 for chore titles, as a marking alphabet, with the gaps between letters closed by the renderer. Pending titles are pale, flat squares in the muted ink. Done titles have a heavier shadow and sheen. Dashed borders removed. Tonight's card wears a strawberry vine that is stitched as far as the evening has got. Stitched tab and chat icons. Hoop checkboxes in the sheet. Floss-like accents. The celebration covers the screen with fresh linen and stitches an alphabet, a band, the signature, the date and the house. On open, the needle carries its thread from the page title down to each card title in view. |
 | 4 | Outside critique 2, from a second fresh subagent. "Wrought by Alex" read as "Drought by Alex". Pending titles were too big and too pale, wrapped to two lines, and lost their word spaces: "Washbottles". The vine did not read as progress: a quarter was stitched and it looked like decoration. The hoop showed a plain vector tick. Tags, fields and the timer card looked like a stock kit. Dark Summary looked like light inverted. The bottom of the celebration was empty. | "Stitched by Alex". Chore titles at a 1.5px stitch, so most fit one line, with six-stitch word spaces and fuller chart squares. The chart grid spans the whole title column, so every chart box is the same width. The needle rests at the vine's leading end, and the unstitched vine is darker. The hoop tick is worked in cross stitches. Woven name tape tags, aida text fields, pinked card edges, aida dots on dark cards. Overdue chores hang a loose thread. The celebration ends with a register of tonight's chores. |
 | 5 | Tested the live tap: tick, title and vine all stitch in order. Enlarged a done title and a chart title: the crosses, shadow and sheen show at 1.5px, and the chart shows a heavier line every ten squares like point paper. Under `motion=reduce`, the stitched bars still animated their fill. The gallery had no way to replay a phone. | Guarded the bar animation. Added a Replay button to every phone in the gallery. Saved the final screenshots. |
+| 6 | Outside critique 3, from a third fresh subagent, on the final set. Verdict: the greeting makes "wait, what?" happen in the first second, and the half-stitched "Wash bottles" with the needle in it is the strongest moment. Found: the celebration's register was missing. That was real: the pieces ran one after another for about five seconds, past the app's 1800ms. Pending titles were still slower to read than the metadata, worst on dark Chores. Chart patches on wrapped titles ran far past the text. The vine needle poked past the card edge. The loose thread touched the last "s". The alphabet looked like a thin geometric font. It also flagged the sparkle on "Tell Cody". | The celebration's pieces overlap and finish in 1800ms. Pending titles use a darker ink. Chart patches end at the next heavy grid line. The vine needle stands upright inside the band. The thread starts clear of the letters. The alphabet is Jacquard 12 capitals: an alphabet is predictable, so blackletter capitals are safe there. The spark stays, because `app/DESIGN.md` keeps the Cody spark in every theme. |
+
+The chat button covering the last row, and the "Low battery" name, are the
+app's layout and copy. Every theme has them, so they are out of scope here.
