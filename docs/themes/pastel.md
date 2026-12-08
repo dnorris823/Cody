@@ -29,7 +29,7 @@ The one bold thing is the sticky notes. Everything around them stays quiet: flat
 | Mint note | `#C8EAD9` | Note and tape colour |
 | Blush note | `#F9D0D6` | Note and tape colour |
 | Peacock teal | `#0B675E` | Accent: primary buttons, links, focus, active tab |
-| Fountain-pen blue | `#24519F` | Cody tint |
+| Royal blue | `#2C55C8` | Cody tint |
 
 Supporting values: sunk `#F3ECD4`, line `#E4D9BE`, muted text `#5F574D`, accent soft `#D4EFE6`, good `#3B6610`, bad `#A8281A`. Tape strips are a step deeper than the notes: peach `#FFC6A6`, mint `#B3E1CA`, blush `#F4BCC6`.
 
@@ -44,7 +44,7 @@ Supporting values: sunk `#F3ECD4`, line `#E4D9BE`, muted text `#5F574D`, accent 
 | Mint note | `#A3CBB8` | Note and tape colour |
 | Blush note | `#D5A9B0` | Note and tape colour |
 | Peacock teal | `#7DD3C2` | Accent |
-| Fountain-pen blue | `#8DBAF5` | Cody tint |
+| Royal blue | `#7FA6FF` | Cody tint |
 
 Supporting values: sunk `#3A352F`, line `#48413A`, muted text `#B8AE9F`, accent soft `#1F3A34`, good `#A6D877`, bad `#F49283`. Tape: peach `#C99A80`, mint `#8FBBA6`, blush `#C4959D`.
 
@@ -67,20 +67,20 @@ I rejected two other options. Powder blue would blur the rule that blue means a 
 
 ### No lavender
 
-The palette has no purple at all. Lavender would sit on the AI purple and next to the Cody tint in other themes. Pastel's Cody tint is fountain-pen blue instead of violet, for the same reason: in dark mode a readable violet becomes lavender.
+The palette has no purple at all. Lavender would sit on the AI purple and next to the Cody tint in other themes. Pastel's Cody tint is royal blue instead of violet, for the same reason: in dark mode a readable violet becomes lavender.
 
-The small Cody button uses a 1.5px blue outline on paper, not a pale tint fill. A pale blue-violet tint would read as lavender.
+The small Cody button uses a 1.5px blue outline on paper, not a pale tint fill. A pale blue-violet tint would read as lavender. So `--cody-soft` is the paper colour, `var(--surface)`.
 
 ## The Cody tint
 
 | Mode | Accent | Cody | OKLab hue apart | OKLab distance |
 |---|---|---|---|---|
-| Light | `#0B675E` | `#24519F` | 77 degrees (184 and 261) | 0.141 |
-| Dark | `#7DD3C2` | `#8DBAF5` | 75 degrees (180 and 255) | 0.117 |
+| Light | `#0B675E` | `#2C55C8` | 81 degrees (184 and 265) | 0.192 |
+| Dark | `#7DD3C2` | `#7FA6FF` | 85 degrees (180 and 265) | 0.173 |
 
 The accent is a green-leaning teal. Cody is a clear blue. No other blue appears in the theme, so blue means "this costs money".
 
-One open point. The two have similar lightness, so the WCAG contrast ratio between them is only 1.13 in light and 1.14 in dark. If the groundwork test measures the Cody tint against the accent with a contrast ratio, this fails, and I will lighten or darken Cody. If it measures hue or colour distance, it passes.
+`app/DESIGN.md` asks for at least 0.15 between the Cody tint and the accent in OKLab. The first plan used fountain-pen blue, `#24519F` in light and `#8DBAF5` in dark. Those sat at 0.141 and 0.117, so the build moved Cody to a brighter royal blue that passes in both modes.
 
 Good `#3B6610` against the accent is 0.094 apart in OKLab, with hues 133 and 184. Good only marks done checks and earned points, so it never sits next to a primary button.
 
@@ -104,8 +104,10 @@ WCAG AA needs 4.5 for body text. Every pair below passes. A script computed the 
 | Accent | Accent soft `#D4EFE6` | 5.55 |
 | Accent | Peach, mint, blush notes | 4.98, 5.21, 4.82 |
 | Paper `#FFFDF5` | Accent (primary button) | 6.62 |
-| Cody `#24519F` | Counter, paper | 7.05, 7.49 |
-| Paper | Cody (Cody button) | 7.49 |
+| Cody `#2C55C8` | Counter, paper | 5.99, 6.36 |
+| Paper | Cody (Cody button) | 6.36 |
+| Paper | Good (done tick) | 6.66 |
+| Paper | Bad (offline banner) | 6.91 |
 | Good `#3B6610` | Counter, paper | 6.27, 6.66 |
 | Good | Tags on peach, mint, blush | 5.79, 5.94, 5.72 |
 | Bad `#A8281A` | Counter, paper | 6.50, 6.91 |
@@ -128,8 +130,10 @@ WCAG AA needs 4.5 for body text. Every pair below passes. A script computed the 
 | Accent `#7DD3C2` | Desk, paper | 9.13, 8.11 |
 | Accent | Accent soft `#1F3A34` | 6.99 |
 | `#18231F` | Accent (primary button) | 9.21 |
-| Cody `#8DBAF5` | Desk, paper | 7.99, 7.10 |
-| `#14202E` | Cody (Cody button) | 8.21 |
+| Cody `#7FA6FF` | Desk, paper | 6.71, 5.97 |
+| `#111A33` | Cody (Cody button) | 7.22 |
+| `#1C2A0E` | Good (done tick) | 9.16 |
+| `#2A0F0B` | Bad (offline banner) | 7.93 |
 | Good `#A6D877` | Desk, paper | 9.69, 8.62 |
 | Bad `#F49283` | Desk, paper | 7.08, 6.29 |
 
@@ -168,9 +172,9 @@ Shadow:
 - A note has a 1px contact shadow and a curl shadow under its bottom right corner only. The curl is warm brown `rgb(120 84 40 / .22)` in light and black at .45 in dark.
 - Sheets cast the curl colour upward, `0 -10px 28px`.
 
-Tilt is fixed per position, so a re-render never moves a note. The pattern repeats every six notes: -0.9, 0.6, -0.3, 1.1, -1.2 and 0.4 degrees. Done notes have no tilt.
+Tilt follows the last digit of the chore's id, so a note keeps its tilt when the list re-sorts. The six tilts are -0.9, 0.6, -0.3, 1.1, -1.2 and 0.4 degrees. Done notes have no tilt.
 
-Note colour follows the chore's area, so all the kitchen notes are one colour. This needs the area on the row, as a `data-` attribute or through the special-touch hook. Without it, colour cycles by position.
+Note colour also follows the last digit of the chore's id. The plan wanted colour by area, but the chore row does not carry its area, and a theme may not change the component. Colour by position failed in the build: a done chore moves to the end of the list, and every note below it changed colour. The id keeps each chore on one colour.
 
 ## Motion
 
@@ -179,7 +183,7 @@ Note colour follows the chore's area, so all the kitchen notes are one colour. T
 | Quick | 120ms, `cubic-bezier(.2,.7,.2,1)` | Button press, check fill |
 | Base | 220ms, `cubic-bezier(.2,.7,.2,1)` | Sheet open, toast in, outline settling in |
 | Peel | 560ms, `cubic-bezier(.55,0,.8,.3)` | The note coming off |
-| Bubbles | 2600 to 3800ms each, `cubic-bezier(.3,.6,.4,1)` | The celebration |
+| Bubbles | 1080 to 1700ms each, `cubic-bezier(.3,.6,.4,1)` | The celebration. Every bubble pops inside the 1800ms the app gives a celebration. |
 
 The peel is an ease-in, because pulling a note off starts slow and then lets go. The note lifts from the bottom edge first, with `rotateX`, then comes away up and to the right and fades. No bounce anywhere.
 
@@ -187,12 +191,12 @@ With `prefers-reduced-motion`, the peel and the bubbles are off. The done state 
 
 ## Special touches
 
-1. **Sticky-note chores.** Each chore row is a note in its area's colour, with the tilt and curl above.
+1. **Sticky-note chores.** Each chore row in a list is a note, with the colour, tilt and curl above. The chore page keeps its plain row.
 2. **Washi tape on section headers.** Card headers and sheet titles sit on a strip of tape in Shantell Sans. The strip has torn ends, made with a `clip-path` zigzag, and a tilt of -1.4 degrees. Its colour cycles peach, mint, blush by card position.
-3. **The peel.** When a chore is done, its note peels off. What stays is a dashed outline where the note was, with the title in muted text and the check filled green. This needs the special-touch hook to run the animation before the row re-renders as done.
+3. **The peel.** When a chore is done, its note peels off. What stays is a dashed outline where the note was, with the title in muted text and the check filled green. The colour sits on a `::before` layer behind the text. When the row gets the class `just-done`, that layer peels away and the text stays where it was. No component change is needed.
 4. **Soap bubbles.** The celebration releases 12 to 14 bubbles, 18 to 58px across. Each rises with a slow sideways sway and pops at the top with a quick grow and fade. A bubble is clear, with a thin rim from a conic gradient in gold `#F0C457`, cyan `#7FD0DB`, pink `#E99AB9` and green `#A8D89A`, and one white highlight. The rim is a picture of thin-film colour, not decoration. Bubbles replace confetti in this theme. The chime and the line surprises stay as they are.
 
-The active item in the bottom bar gets a blush highlighter swipe behind its label, a flat band that starts halfway up the text.
+The active item in the bottom bar gets a blush highlighter swipe behind its label, a flat band that starts halfway up the text. In dark the band drops below the letters, because light text on blush is hard to read.
 
 ## Theme colour
 
@@ -205,7 +209,7 @@ I asked what I would produce for "a pastel theme" with no brief. The answer was 
 | First idea | Problem | Change |
 |---|---|---|
 | A deep peach accent for links and buttons | On cream, deep peach is terracotta. That is the first cluster on the ban list. | The accent is peacock teal from the washi tape references. Peach stays a note colour only. |
-| Cody keeps a violet tint | In dark mode a readable violet is lavender, which the brief bans. | Cody is fountain-pen blue. Nothing else in the theme is blue. |
+| Cody keeps a violet tint | In dark mode a readable violet is lavender, which the brief bans. | Cody is royal blue. Nothing else in the theme is blue. |
 | Nunito or Quicksand for body | The usual pick for "soft and friendly". Not tied to the subject. | Zen Maru Gothic, from the Japanese stationery tradition the references come from. |
 | Chore cards with 16px radius and a soft grey shadow | Cluster four on the ban list. | Notes have 2px corners and a curl shadow under one corner. Cards have no shadow at all. |
 | Pastel text on dark cards in dark mode | The generic dark mode. Loses the note as an object. | The notes stay paper under a lamp. Text on them stays dark. |
@@ -230,13 +234,25 @@ Against the other five themes:
 - **Sunny** uses solid offset sticker shadows. Pastel uses a corner curl.
 - **Garden** owns green. Pastel's accent is teal, and its green appears only for done and points.
 
-## Mock
+## Mock and screenshots
 
-A static HTML mock of the chore list and the Add a chore sheet, light and dark side by side, went to the family for approval before any app code. It uses invented data and the app's real copy and layout. The phase 2 screenshots replace it.
+A static HTML mock of the chore list and the Add a chore sheet, light and dark side by side, went to the family for approval before any app code. It used invented data and the app's real copy and layout.
 
-## Needs from the groundwork
+The screenshots in `docs/themes/pastel/` replace it. They show Summary, Chores, the Add a chore sheet, Perks and Settings at 390x844, in light and dark, with the invented seed data.
 
-- Tokens for note colours and note inks, or freedom to add them in `app/src/themes/pastel.css`.
-- The chore's area on the row, so note colour can follow area.
-- A special-touch hook that runs before a done chore re-renders, for the peel.
-- A celebration hook that lets a theme replace confetti, for the bubbles.
+## Screenshot rounds
+
+| Round | Found | Fixed |
+|---|---|---|
+| 1 | The details arrow wrapped onto its own line, so every note was twice as tall. | The gap between items in a note dropped from 12px to 8px, and the side padding from 10px to 8px. |
+| 2 | A done chore moves to the end of the list, and every note below it changed colour. In dark, the active tab label was light text on the blush band. | Colour and tilt follow the chore id. The dark band sits below the letters. |
+| 3 | Nothing new. The peel, the done outline and the bubbles work in both modes. | |
+
+## Built with
+
+- `app/src/themes/pastel.css`: tokens, notes, tape, peel and bubble styles.
+- `app/src/themes/pastel.tsx`: the bubbles, as the `Celebration` touch.
+- `app/src/themes/registry.ts`: the entry, with `theme-color` and the touch.
+- `@fontsource-variable/shantell-sans` and `@fontsource/zen-maru-gothic`, Latin subset only.
+
+One gap remains. The chore row does not carry its area, so note colour cannot follow area. A `data-area` attribute on the row would let it.
