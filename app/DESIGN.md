@@ -210,9 +210,9 @@ Less motion:
   about 0.02.
 - Every colour token is set, and every token the components use exists.
 
-The colours Cody had before themes fail eight of these pairs. They are listed
-in `KNOWN_FAILURES` for Warm paper only, and the test fails if a listed pair
-starts to pass. No other theme may add to that list.
+The colours Cody had before themes failed eight of these pairs. Warm paper
+replaced them, so `KNOWN_FAILURES` is empty. No theme may add to it, and the
+test fails if a listed pair starts to pass.
 
 ## How to build each theme
 
@@ -257,8 +257,8 @@ These are the signs of a generated page. Check every theme against them.
 A theme may use one item on the list if its brief asks for it by name. Ink's
 brief, for example, asks for print rules.
 
-Today's look, which Warm paper holds until its pull request lands, breaks the
-first and fourth items and uses `system-ui` as its only face.
+The look Cody had before themes broke the first and fourth items and used
+`system-ui` as its only face. Warm paper replaced it.
 
 ## The six themes
 
@@ -284,8 +284,9 @@ terracotta.
 - Motion: a finished chore gets a pen stroke drawn through its title.
 - Special touch: a light paper grain from an inline SVG noise filter.
 
-Today's Cody tint is indigo. Next to a ballpoint-blue accent it will fail the
-0.15 distance check, so Warm paper needs a new tint.
+Built. The plan, references and contrast ratios are in
+`docs/themes/warm-paper.md`. The Cody tint is a yellow highlighter, because the
+old indigo sat too close to ballpoint blue.
 
 ### Nordic
 

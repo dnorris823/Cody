@@ -3,7 +3,8 @@
 The design plan for the family default theme. It is one of six themes in
 [Six themes, each with light and dark](https://github.com/dnorris823/Cody/issues/150).
 
-Status: phase 1, waiting for approval. No app code yet.
+Status: built in `app/src/themes/warm-paper.css`. See "As built" at the end for
+where the build differs from this plan.
 
 ## The subject
 
@@ -391,3 +392,21 @@ sheet and the Cody buttons. Each is at 390px, light and dark side by side, with
 invented data.
 It loads the two fonts from the jsDelivr copy of Fontsource for preview only.
 The app bundles them.
+
+## As built
+
+The build follows the plan except where the code or a measurement said
+otherwise. Each difference and its reason:
+
+| Plan | Built | Why |
+|---|---|---|
+| Base type 17px, because Newsreader "runs small" | Base 16px, h1 32px, h2 20px, notes 17px | Measured in the browser, Newsreader's x-height is 0.52 and Segoe UI's is 0.50, so Newsreader does not run small. At 17px the rem grows, and the chore row's `9rem` column pushed the details chevron onto its own line at 390px. |
+| Four Cody tokens, with `--cody-mark` for the spark | The contract's three tokens. In light, `--cody` is the mustard `#735E00`, `--on-cody` is white and `--cody-soft` is the yellow wash. A theme rule paints the filled Cody button with the highlighter `#F5DF3F` and Print text | The groundwork has three Cody tokens, and its contrast test reads `--cody` as small-button text and as the spark. Mustard passes both. The rendered filled button, Print on yellow, is 11.56:1. In dark the yellow passes as is, so no override is needed. |
+| Small Cody buttons with Print text | Mustard text on the yellow wash, 5.43:1 | Same reason. The shared CSS colours small-button text with `--cody`. |
+| A done stroke drawn by a transition | A keyframe animation on `.just-done`, plus a static stroke on `.done` | The groundwork marks a chore `just-done` for 1.6 seconds. A transition would be lost when the list re-sorts and moves the row. |
+| The stroke spans the title | The done title hugs its text (`justify-self: start`) | The title link stretches to the full column, so the stroke ran about 30px past the last letter. Due rows keep the full-width tap area. |
+
+Screenshots of Summary, Chores, a chore sheet, Perks, Settings and the "Ask
+Cody for perks" sheet, light beside dark at 390px, are in
+[`warm-paper-screens`](warm-paper-screens). They came from two rounds of the
+screenshot loop.
