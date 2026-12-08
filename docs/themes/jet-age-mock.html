@@ -76,8 +76,8 @@
   --ja-shell-shade: #D8DFE4;
   --ja-board: #121B27;        /* The departures board */
   --ja-board-frame: #D5DBE0;
-  --ja-flap: #1F2A38;
-  --ja-flap-low: #1A2430;
+  --ja-flap: #26323F;
+  --ja-flap-low: #19222D;
   --ja-seam: #000000;
   --ja-flap-ink: #F4F2EC;
   --ja-flap-muted: #A9B6C4;
@@ -99,10 +99,10 @@
   --text: #EAF0F6;
   --text-muted: #9FB0C4;
   --line: #2A3B55;
-  --accent: #6CCBEB;        /* Taxiway light */
-  --on-accent: #06202C;
-  --accent-soft: #173A52;
-  --cody: #F0C35A;          /* Gold braid */
+  --accent: #D8E4F0;        /* Moonlight */
+  --on-accent: #0C1524;
+  --accent-soft: #26364F;
+  --cody: #F2C14A;          /* Gold braid */
   --on-cody: #1A1604;
   --cody-soft: #2B2715;
   --good: #5FD39A;          /* Threshold green */
@@ -111,8 +111,8 @@
   --on-bad: #2A0606;
   --calendar-chores: #FF6B6F;
   --celebrate-1: #FF6B6F;
-  --celebrate-2: #6CCBEB;
-  --celebrate-3: #F0C35A;
+  --celebrate-2: #7FB2E5;
+  --celebrate-3: #F2C14A;
   --celebrate-4: #EAF0F6;
   --celebrate-5: #5FD39A;
   --shadow-pressed: inset 0 1px 0 rgb(0 0 0 / 0.3);
@@ -128,7 +128,7 @@
   --ja-shell: #17243A;
   --ja-shell-shade: #0A111D;
   --ja-board: #0E1828;
-  --ja-board-frame: #2A3B55;
+  --ja-board-frame: #3A4E6E;
   --ja-window-frame: #2F4260;
   --ja-shade: #22324D;
   --ja-shade-line: #33476A;
@@ -160,28 +160,19 @@
    stars. It scrolls away with the page. */
 
 [data-theme="jet-age"] .shell {
-  background: var(--ja-terminal) top center / 100% 124px no-repeat, var(--canvas);
+  background: var(--ja-terminal) top center / 100% 80px no-repeat, var(--canvas);
 }
 [data-theme="jet-age"] {
-  /* Under the roof, looking out: a concrete shell, slanted mullions, sky,
-     and the apron at the horizon. */
-  --ja-terminal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 124' preserveAspectRatio='xMidYMin slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23A6D3EE'/%3E%3Cstop offset='.62' stop-color='%23D9EEF8'/%3E%3Cstop offset='1' stop-color='%23EDF0F1'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFFFFF'/%3E%3Cstop offset='1' stop-color='%23E3E8EB'/%3E%3C/linearGradient%3E%3ClinearGradient id='m' gradientUnits='userSpaceOnUse' x1='0' y1='60' x2='0' y2='118'%3E%3Cstop offset='0' stop-color='%23FFFFFF' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23FFFFFF' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='390' height='124' fill='url(%23s)'/%3E%3Cpath d='M0 99H390' stroke='%23C3D3DD'/%3E%3Cpath d='M300 52l9-5 3 1-5 4 7-1 3-3h2l-1 4-11 3-7 1z' fill='%2393B7CC'/%3E%3Cg stroke='url(%23m)' stroke-width='3'%3E%3Cpath d='M40 52 33 124M122 40 118 124M206 30 205 124M290 22 293 124M372 16 378 124'/%3E%3C/g%3E%3Cpath d='M0 84C110 74 260 66 390 60' stroke='%23FFFFFF' stroke-opacity='.85' stroke-width='2' fill='none'/%3E%3Cpath d='M0 0H390V12C300 18 205 27 125 38C72 45 32 52 0 60Z' fill='url(%23c)'/%3E%3Cpath d='M390 12C300 18 205 27 125 38C72 45 32 52 0 60' stroke='%23B8C3CC' stroke-width='2.5' fill='none'/%3E%3C/svg%3E");
+  /* Under the roof, looking out: the concrete shell with its shadowed edge,
+     slanted mullions, sky, and the apron with its taxi line. */
+  --ja-terminal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 80' preserveAspectRatio='xMidYMin slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%239FD0EE'/%3E%3Cstop offset='1' stop-color='%23CFE8F6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='390' height='80' fill='url(%23s)'/%3E%3Cpath d='M296 40l9-5 3 1-5 4 7-1 3-3h2l-1 4-11 3-7 1z' fill='%237FA9C4'/%3E%3Crect y='64' width='390' height='16' fill='%23DDE4E8'/%3E%3Cpath d='M0 64.5H390' stroke='%23B4C2CC'/%3E%3Cpath d='M0 72H390' stroke='%23C9D3DA' stroke-dasharray='14 10'/%3E%3Cg stroke='%23FFFFFF' stroke-width='2.5'%3E%3Cpath d='M42 40 37 64M124 31 121 64M206 23 205 64M288 16 290 64M370 11 374 64'/%3E%3C/g%3E%3Cpath d='M0 0H390V10C300 15 205 22 125 30C72 35 32 40 0 46Z' fill='%23D3DCE3'/%3E%3Cpath d='M0 0H390V6C300 11 205 18 125 26C72 31 32 36 0 42Z' fill='%23FFFFFF'/%3E%3Cpath d='M0 79.5H390' stroke='%23C9D3DA'/%3E%3C/svg%3E");
 }
 [data-theme="jet-age"][data-mode="dark"] {
-  /* The same window at night: stars, a dark shell, and the runway lit at the
-     horizon. */
-  --ja-terminal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 124' preserveAspectRatio='xMidYMin slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23040912'/%3E%3Cstop offset='.7' stop-color='%23091324'/%3E%3Cstop offset='1' stop-color='%230C1524'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231B2A43'/%3E%3Cstop offset='1' stop-color='%23132036'/%3E%3C/linearGradient%3E%3ClinearGradient id='m' gradientUnits='userSpaceOnUse' x1='0' y1='60' x2='0' y2='118'%3E%3Cstop offset='0' stop-color='%23213252'/%3E%3Cstop offset='1' stop-color='%23213252' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpattern id='r' width='13' height='6' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='3' cy='3' r='1' fill='%23FFF4D6'/%3E%3C/pattern%3E%3Cpattern id='t' width='19' height='6' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='3' cy='3' r='1.1' fill='%236CCBEB'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='390' height='124' fill='url(%23s)'/%3E%3Cg fill='%23EAF0F6'%3E%3Ccircle cx='70' cy='72' r='.9'/%3E%3Ccircle cx='162' cy='70' r='.8'/%3E%3Ccircle cx='238' cy='58' r='1.1'/%3E%3Ccircle cx='330' cy='44' r='.8'/%3E%3Ccircle cx='350' cy='66' r='.9'/%3E%3Ccircle cx='265' cy='80' r='.7'/%3E%3Ccircle cx='24' cy='84' r='.7'/%3E%3C/g%3E%3Crect x='0' y='94' width='390' height='6' fill='url(%23r)' opacity='.9'/%3E%3Crect x='6' y='100' width='390' height='6' fill='url(%23t)' opacity='.8'/%3E%3Ccircle cx='18' cy='97' r='1.6' fill='%235FD39A'/%3E%3Ccircle cx='24' cy='97' r='1.6' fill='%235FD39A'/%3E%3Ccircle cx='372' cy='97' r='1.6' fill='%23FF6B6F'/%3E%3Ccircle cx='378' cy='97' r='1.6' fill='%23FF6B6F'/%3E%3Cg stroke='url(%23m)' stroke-width='3'%3E%3Cpath d='M40 52 33 124M122 40 118 124M206 30 205 124M290 22 293 124M372 16 378 124'/%3E%3C/g%3E%3Cpath d='M0 84C110 74 260 66 390 60' stroke='%23213252' stroke-width='2' fill='none'/%3E%3Cpath d='M0 0H390V12C300 18 205 27 125 38C72 45 32 52 0 60Z' fill='url(%23c)'/%3E%3Cpath d='M390 12C300 18 205 27 125 38C72 45 32 52 0 60' stroke='%232C3E5C' stroke-width='2.5' fill='none'/%3E%3C/svg%3E");
+  /* The same window at night: stars, a dark shell, and the runway lit along
+     the apron, green at one end and red at the other. */
+  --ja-terminal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 80' preserveAspectRatio='xMidYMin slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2303070F'/%3E%3Cstop offset='1' stop-color='%230A1730'/%3E%3C/linearGradient%3E%3Cpattern id='r' width='13' height='4' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='3' cy='2' r='1.1' fill='%23FFF1CF'/%3E%3C/pattern%3E%3Cpattern id='t' width='17' height='4' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='3' cy='2' r='1.1' fill='%237FB2E5'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='390' height='80' fill='url(%23s)'/%3E%3Cg fill='%23EAF0F6'%3E%3Ccircle cx='70' cy='52' r='.9'/%3E%3Ccircle cx='162' cy='48' r='.8'/%3E%3Ccircle cx='238' cy='40' r='1.1'/%3E%3Ccircle cx='330' cy='32' r='.8'/%3E%3Ccircle cx='352' cy='50' r='.9'/%3E%3Ccircle cx='266' cy='56' r='.7'/%3E%3Ccircle cx='22' cy='58' r='.7'/%3E%3Ccircle cx='190' cy='30' r='.7'/%3E%3C/g%3E%3Crect y='64' width='390' height='16' fill='%230E1A2C'/%3E%3Cpath d='M0 64.5H390' stroke='%2322324F'/%3E%3Crect x='0' y='65' width='390' height='4' fill='url(%23r)'/%3E%3Crect x='5' y='72' width='390' height='4' fill='url(%23t)' opacity='.85'/%3E%3Ccircle cx='14' cy='67' r='1.7' fill='%235FD39A'/%3E%3Ccircle cx='20' cy='67' r='1.7' fill='%235FD39A'/%3E%3Ccircle cx='370' cy='67' r='1.7' fill='%23FF6B6F'/%3E%3Ccircle cx='376' cy='67' r='1.7' fill='%23FF6B6F'/%3E%3Cg stroke='%231E2E4A' stroke-width='2.5'%3E%3Cpath d='M42 40 37 64M124 31 121 64M206 23 205 64M288 16 290 64M370 11 374 64'/%3E%3C/g%3E%3Cpath d='M0 0H390V10C300 15 205 22 125 30C72 35 32 40 0 46Z' fill='%23070D18'/%3E%3Cpath d='M0 0H390V6C300 11 205 18 125 26C72 31 32 36 0 42Z' fill='%231B2A43'/%3E%3Cpath d='M0 79.5H390' stroke='%231C2B44'/%3E%3C/svg%3E");
 }
-[data-theme="jet-age"] main { padding-top: 122px; }
-/* Summary gets the whole window. Every other page gets only the roof and a
-   strip of sky, so the page's own content starts sooner. */
-[data-theme="jet-age"] .shell:not(:has(.grid.two)) {
-  background:
-    linear-gradient(to bottom, transparent 30px, var(--canvas) 66px) 0 0 / 100% 66px no-repeat,
-    linear-gradient(var(--canvas), var(--canvas)) 0 66px / 100% 100% no-repeat,
-    var(--ja-terminal) top center / 100% 124px no-repeat,
-    var(--canvas);
-}
+[data-theme="jet-age"] main { padding-top: 98px; }
 
 /* The tidy timer is the gate desk: a patch of sky, and the running clock on
    a flap like the board's. */
@@ -201,7 +192,6 @@
   margin-bottom: 8px;
 }
 [data-theme="jet-age"][data-mode="dark"] .timer-clock { text-shadow: 0 0 10px rgb(246 211 91 / 0.45); }
-[data-theme="jet-age"] .shell:not(:has(.grid.two)) main { padding-top: 64px; }
 
 /* ----------------------------------------------------------- cards
    No outlines. White panels sit on grey concrete, the way the Flight
@@ -335,7 +325,7 @@
   border-radius: 3px;
   color: var(--ja-flap-ink);
   background:
-    linear-gradient(to bottom, var(--ja-flap) 0 14px, #000 14px 15px, rgb(255 255 255 / 0.05) 15px 16px, var(--ja-flap-low) 16px 28px, var(--ja-board) 28px 30px) 0 0 / 100% 30px repeat-y;
+    linear-gradient(to bottom, var(--ja-flap) 0 14.5px, rgb(0 0 0 / 0.3) 14.5px 15.5px, var(--ja-flap-low) 15.5px 28px, var(--ja-board) 28px 30px) 0 0 / 100% 30px repeat-y;
 }
 [data-theme="jet-age"][data-mode="dark"] .grid.two > .card:has(> ul.rows) .chore-title {
   text-shadow: 0 0 8px rgb(244 242 236 / 0.3);
@@ -345,7 +335,7 @@
   align-items: flex-start;
 }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-main { gap: 4px; }
-[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-step { font-size: 13px; line-height: 1.3; }
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-step { font-size: 14px; line-height: 1.3; color: #BAC6D3; }
 /* The rest of the row is one quiet line of text, not a pile of chips. */
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-meta { gap: 2px 12px; font-size: 13px; }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .tag {
@@ -356,7 +346,7 @@
   font-weight: 500;
 }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .tag.area::before { opacity: 1; }
-[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .tag.area { color: var(--ja-flap-ink); }
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .tag.area { color: var(--ja-flap-ink); box-shadow: none; }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .tag.minimum {
   color: var(--ja-flap-ink);
   font-weight: 600;
@@ -372,7 +362,8 @@
   line-height: 22px;
   border-radius: 3px;
   letter-spacing: 0.03em;
-  background: linear-gradient(to bottom, var(--ja-flap) 0 10.5px, #000 10.5px 11.5px, var(--ja-flap-low) 11.5px);
+  padding: 0;
+  background: linear-gradient(to bottom, var(--ja-flap) 0 11px, var(--ja-flap-low) 11px);
 }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.due .chore-meta::before {
   content: "Boarding" / "";
@@ -391,17 +382,7 @@
 }
 /* On the board, the seat-belt sign is lit right after the status flap. */
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-meta::before { order: -2; }
-[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.late .chore-meta::after {
-  content: "" / "Waiting since before today";
-  order: -1;
-  flex: none;
-  width: 32px;
-  height: 22px;
-  margin-left: -6px;
-  border-radius: 4px;
-  background: var(--ja-seatbelt) center / 28px no-repeat, #0A0F16;
-  box-shadow: 0 0 0 1px #4A5C77, 0 0 12px -1px rgb(251 231 166 / 0.85);
-}
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.late .chore-meta::after { margin-left: -6px; height: 22px; }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .pill {
   border-color: #3A4A60;
   color: var(--ja-flap-ink);
@@ -449,6 +430,11 @@
   color: var(--on-accent);
   border-radius: 4px;
 }
+[data-theme="jet-age"][data-mode="dark"] .tag.area {
+  background: transparent;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
 [data-theme="jet-age"] .tag.area::before {
   content: "Gate " / "";
   font-weight: 400;
@@ -470,16 +456,32 @@
 /* Fasten seat belt. A small lit sign after the title of a chore that has
    waited since before today. Needs the row class `late` (see the plan). */
 [data-theme="jet-age"] {
-  --ja-seatbelt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cg fill='none' stroke='%23FBE7A6' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 12h7M19 12h7'/%3E%3Crect x='11' y='8.5' width='8' height='7' rx='1.5'/%3E%3Cpath d='M13.5 12h3'/%3E%3C/g%3E%3Ccircle cx='15' cy='4.6' r='1.6' fill='%23FBE7A6'/%3E%3C/svg%3E");
+  --ja-seatbelt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cg fill='%23FBE7A6'%3E%3Ccircle cx='13' cy='3.6' r='2.3'/%3E%3Cpath d='M10.6 7h4.6l1.2 6.2h5.2a1.4 1.4 0 0 1 1.4 1.4V19h-2.6v-3.4h-5.6a1.6 1.6 0 0 1-1.6-1.3z'/%3E%3Cpath d='M8 6.5h1.6l1.3 9.4H19V18H9.6a1.4 1.4 0 0 1-1.4-1.2z' opacity='.55'/%3E%3C/g%3E%3Cpath d='M6.5 11.8h17' stroke='%23FBE7A6' stroke-width='1.6' stroke-linecap='round'/%3E%3Crect x='12.6' y='10.2' width='4.8' height='3.2' rx='.8' fill='%230A0F16' stroke='%23FBE7A6' stroke-width='1.2'/%3E%3C/svg%3E");
 }
-[data-theme="jet-age"] .chore.late .chore-meta::before {
-  content: "" / "Waiting since before today";
+/* Every due chore in a list carries a small Boarding flap, like the board's. */
+[data-theme="jet-age"] .rows .chore.due .chore-meta::before {
+  content: "Boarding" / "";
+  order: -2;
   flex: none;
-  width: 30px;
+  padding: 0 7px;
+  border-radius: 3px;
+  font-family: var(--ja-board-font);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 20px;
+  letter-spacing: 0.03em;
+  color: var(--ja-boarding);
+  background: linear-gradient(to bottom, var(--ja-flap) 0 10px, var(--ja-flap-low) 10px);
+}
+[data-theme="jet-age"] .rows .chore.late .chore-meta::after {
+  content: "" / "Waiting since before today";
+  order: -1;
+  flex: none;
+  width: 32px;
   height: 20px;
-  border-radius: 5px;
-  background: var(--ja-seatbelt) center / 100% no-repeat, #13233B;
-  box-shadow: 0 0 0 1px #2A3B55, 0 0 10px -2px rgb(251 231 166 / 0.9);
+  border-radius: 4px;
+  background: var(--ja-seatbelt) center / 30px 20px no-repeat, #0A0F16;
+  box-shadow: 0 0 0 1px #4A5C77, 0 0 12px -1px rgb(251 231 166 / 0.85);
 }
 
 /* ------------------------------------------------- route meters
@@ -536,8 +538,8 @@
 [data-theme="jet-age"][data-mode="dark"] .bottombar {
   border-top-color: #1C2B44;
   background:
-    radial-gradient(circle at 50% 50%, #FFF6DD 0 1.1px, rgb(255 246 221 / 0.25) 1.6px, transparent 3px) 9px -3px / 26px 6px repeat-x,
-    color-mix(in srgb, #0A1220 94%, transparent);
+    radial-gradient(circle at 50% 50%, #FFF6DD 0 1.1px, rgb(255 246 221 / 0.25) 1.6px, transparent 3px) 9px 1px / 26px 6px repeat-x,
+    #0A1220;
 }
 [data-theme="jet-age"][data-mode="dark"] .bottombar a.active::before {
   background: var(--good);
@@ -556,9 +558,8 @@
 [data-theme="jet-age"][data-mode="dark"] .cody-button.primary {
   box-shadow: inset 0 -3px 0 #B08A2E;
 }
-/* At night a solid taxiway-blue button glares. Primary buttons and the chat
-   button become lit glass: dark blue with a blue edge and blue text. */
-[data-theme="jet-age"][data-mode="dark"] :is(.primary:not(.cody-button), .chat-fab) {
+/* At night the chat button is lit glass, so it doesn't glare over the list. */
+[data-theme="jet-age"][data-mode="dark"] .chat-fab {
   background: var(--accent-soft);
   color: var(--accent);
   box-shadow: inset 0 0 0 1.5px var(--accent);
@@ -593,6 +594,9 @@
   filter: drop-shadow(0 10px 14px rgb(19 35 59 / 0.18));
   background:
     conic-gradient(from -135deg at 100% 50%, var(--surface) 90deg, transparent 0) 76px 0 / 7px 9px repeat-y,
+    repeating-linear-gradient(to right, var(--line) 0 5px, transparent 5px 9px) 0 0 / 76px 1.5px no-repeat,
+    repeating-linear-gradient(to right, var(--line) 0 5px, transparent 5px 9px) 0 100% / 76px 1.5px no-repeat,
+    repeating-linear-gradient(to bottom, var(--line) 0 5px, transparent 5px 9px) 0 0 / 1.5px 100% no-repeat,
     linear-gradient(to right, transparent 0 83px, var(--surface) 83px);
 }
 [data-theme="jet-age"] .card:has(> .chore-hero.done)::before {
@@ -608,6 +612,7 @@
   align-items: center;
   height: 46px;
   padding-left: 52px;
+  border-radius: 0 0 50% 50% / 0 0 8px 8px;
   background:
     var(--ja-mark-white) 14px 50% / 28px 28px no-repeat,
     var(--ja-band);
@@ -664,7 +669,7 @@
 }
 /* Done: "Boarded" under the window, and a round rubber stamp on the pass.
    The stamp's ink is uneven, from a noise mask. */
-[data-theme="jet-age"] .chore-hero.done::before { content: "Boarded" / ""; color: var(--good); font-weight: 600; }
+[data-theme="jet-age"] .chore-hero.done::before { content: none; }
 [data-theme="jet-age"] .chore-hero.done .chore-main { padding-right: 64px; }
 [data-theme="jet-age"] .chore-hero.done::after {
   content: "Boarded" / "";
@@ -755,7 +760,9 @@
   box-shadow: inset 0 0 0 1.5px var(--accent-soft);
   overflow: hidden;
 }
-/* The panel number sits in a blue block on the panel's edge, as on a
+[data-theme="jet-age"] { --ja-step: #13233B; }
+[data-theme="jet-age"][data-mode="dark"] { --ja-step: #26364F; }
+/* The panel number sits in a navy block on the panel's edge, as on a
    safety card. */
 [data-theme="jet-age"] .step-list li::before {
   content: counter(ja-step);
@@ -764,8 +771,8 @@
   display: grid;
   place-items: center;
   width: 34px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--ja-step);
+  color: #F4F2EC;
   font-size: 15px;
   font-weight: 600;
 }
@@ -952,7 +959,7 @@
 .ja-celebration .sky {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgb(120 190 230 / 0.88), rgb(176 220 243 / 0.7) 55%, rgb(214 236 248 / 0.45));
+  background: linear-gradient(to bottom, rgb(150 205 236 / 0.72), rgb(200 230 246 / 0.4) 55%, rgb(255 255 255 / 0.15));
   animation: ja-sky 260ms linear both;
 }
 [data-mode="dark"] .ja-celebration .sky {
@@ -1267,7 +1274,7 @@ body.gallery {
   <svg class="route" viewBox="0 0 390 844" preserveAspectRatio="none">
     <defs>
       <linearGradient id="ja-ct" gradientUnits="userSpaceOnUse" x1="-60" y1="640" x2="420" y2="250"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff"/></linearGradient>
-      <linearGradient id="ja-ce" gradientUnits="userSpaceOnUse" x1="-60" y1="640" x2="420" y2="250"><stop offset="0" stop-color="#4E7B99" stop-opacity="0"/><stop offset="1" stop-color="#4E7B99" stop-opacity=".35"/></linearGradient>
+      <linearGradient id="ja-ce" gradientUnits="userSpaceOnUse" x1="-60" y1="640" x2="420" y2="250"><stop offset="0" stop-color="#4E7B99" stop-opacity="0"/><stop offset="1" stop-color="#4E7B99" stop-opacity=".6"/></linearGradient>
       <filter id="ja-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
     </defs>
     <path class="trail" pathLength="1" stroke="url(#ja-ce)" stroke-width="26" filter="url(#ja-blur)" d="M -60 640 C 30 260 270 150 460 300"/>
@@ -1289,16 +1296,16 @@ body.gallery {
     <circle cx="31" cy="7.5" r="2.4" fill="#FF5A5F"/><circle cx="31" cy="72.5" r="2.4" fill="#5FD39A"/>
   </svg>
   <svg class="case" viewBox="0 0 200 150">
-    <path d="M72 30V20a9 9 0 0 1 9-9h38a9 9 0 0 1 9 9v10" fill="none" stroke="#5A3418" stroke-width="8" stroke-linecap="round"/>
-    <rect x="5" y="28" width="190" height="118" rx="16" fill="#C68B4E"/>
-    <path d="M6.5 44a14.5 14.5 0 0 1 14.5-14.5h158a14.5 14.5 0 0 1 14.5 14.5v20h-187z" fill="#D29C62"/>
-    <path d="M6 64h188" stroke="#5A3418" stroke-width="2.5" opacity=".6"/>
-    <path d="M52 30v115M148 30v115" stroke="#8A5528" stroke-width="11"/>
-    <path d="M52 30v115M148 30v115" stroke="#A86A36" stroke-width="1.5" stroke-dasharray="3 3"/>
-    <path d="M5 44a16 16 0 0 1 16-16h12v14H5zM195 44a16 16 0 0 0-16-16h-12v14h28zM5 130a16 16 0 0 0 16 16h12v-14H5zM195 130a16 16 0 0 1-16 16h-12v-14h28z" fill="#D9B44A" stroke="#5A3418" stroke-width="2"/>
-    <rect x="42" y="58" width="20" height="12" rx="3" fill="#D9B44A" stroke="#5A3418" stroke-width="2"/>
-    <rect x="138" y="58" width="20" height="12" rx="3" fill="#D9B44A" stroke="#5A3418" stroke-width="2"/>
-    <rect x="5" y="28" width="190" height="118" rx="16" fill="none" stroke="#5A3418" stroke-width="3"/>
+    <path d="M72 30V20a9 9 0 0 1 9-9h38a9 9 0 0 1 9 9v10" fill="none" stroke="#13233B" stroke-width="8" stroke-linecap="round"/>
+    <rect x="5" y="28" width="190" height="118" rx="16" fill="#F3EBDD"/>
+    <path d="M6.5 44a14.5 14.5 0 0 1 14.5-14.5h158a14.5 14.5 0 0 1 14.5 14.5v20h-187z" fill="#FBF7EE"/>
+    <path d="M6 64h188" stroke="#13233B" stroke-width="2.5" opacity=".5"/>
+    <path d="M52 30v115M148 30v115" stroke="#1F3354" stroke-width="11"/>
+    <path d="M52 30v115M148 30v115" stroke="#4A6488" stroke-width="1.4" stroke-dasharray="3 3"/>
+    <path d="M5 44a16 16 0 0 1 16-16h12v14H5zM195 44a16 16 0 0 0-16-16h-12v14h28zM5 130a16 16 0 0 0 16 16h12v-14H5zM195 130a16 16 0 0 1-16 16h-12v-14h28z" fill="#1F3354" stroke="#13233B" stroke-width="2"/>
+    <rect x="42" y="58" width="20" height="12" rx="3" fill="#C9D2D9" stroke="#13233B" stroke-width="2"/>
+    <rect x="138" y="58" width="20" height="12" rx="3" fill="#C9D2D9" stroke="#13233B" stroke-width="2"/>
+    <rect x="5" y="28" width="190" height="118" rx="16" fill="none" stroke="#13233B" stroke-width="3"/>
   </svg>
   <svg class="label" viewBox="0 0 150 104">
     <ellipse cx="75" cy="52" rx="72" ry="49" fill="#FFFDF7" stroke="#C8202F" stroke-width="5"/>
@@ -1330,7 +1337,7 @@ function mount(screen, root) {
   root.appendChild(tpl.content.cloneNode(true));
   if (screen === "sheet") {
     root.querySelector(".shell").appendChild(document.getElementById("sheet-add").content.cloneNode(true));
-    requestAnimationFrame(() => root.querySelector("dialog").showModal());
+    requestAnimationFrame(() => { root.querySelector("dialog").showModal(); document.activeElement?.blur(); });
   }
   // Still frames of the two done animations, for the screenshots.
   const state = params.get("state");
