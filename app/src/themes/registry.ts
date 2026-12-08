@@ -1,4 +1,10 @@
 import { DEFAULT_THEME, type Mode, type ThemeId } from "../../shared/themes.ts";
+import {
+  BlackMesaBoot,
+  BlackMesaCascade,
+  BlackMesaCrowbar,
+  blackMesaGreeting,
+} from "./black-mesa.tsx";
 import { GardenCelebration } from "./garden.tsx";
 import { NordicWindow } from "./nordic.tsx";
 import { PastelBubbles } from "./pastel.tsx";
@@ -57,6 +63,18 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
   pastel: {
     themeColor: { light: "#fbf6e4", dark: "#24211e" },
     touches: { Celebration: PastelBubbles },
+  },
+
+  // Black Mesa. The facility by day, the same facility at night through the
+  // suit's visor. The crowbar, the cascade, the morning boot and the greeting.
+  "black-mesa": {
+    themeColor: { light: "#d7d1c1", dark: "#1b2527" },
+    touches: {
+      Ambient: BlackMesaBoot,
+      Celebration: BlackMesaCascade,
+      DoneMark: BlackMesaCrowbar,
+      greeting: blackMesaGreeting,
+    },
   },
 };
 
