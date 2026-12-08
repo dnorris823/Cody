@@ -1,0 +1,1208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jet Age mock</title>
+<!-- The app's own component CSS, so the mock shows real markup under the theme. -->
+<link rel="stylesheet" href="../../app/src/styles.css">
+<style>
+/* Fonts. The app would import these from the Fontsource packages. The mock
+   loads the same files from the npm CDN so it opens on its own. */
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/jost@5.3.1/wght.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/jost@5.3.1/wght-italic.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/sofia-sans-extra-condensed@5.3.1/wght.css");
+
+/* =====================================================================
+   src/themes/jet-age.css starts here. Light first, then what changes in
+   dark. --ja-* values are theme-private.
+   ===================================================================== */
+
+[data-theme="jet-age"] {
+  --canvas: #F5F6F4;        /* Terminal concrete */
+  --surface: #FFFFFF;       /* Shell white */
+  --surface-sunk: #E8EDF0;  /* Apron */
+  --text: #13233B;          /* Timetable ink */
+  --text-muted: #4A5A6E;    /* Slate */
+  --line: #CDD5DC;          /* Seam */
+  --accent: #0B5C8E;        /* Clipper blue */
+  --on-accent: #FFFFFF;
+  --accent-soft: #D3EAF6;   /* Noon sky */
+  --cody: #182452;          /* Captain's navy */
+  --on-cody: #F2C94C;       /* Gold braid */
+  --cody-soft: #F3EBD3;
+  --good: #1E7046;          /* Runway green */
+  --on-good: #FFFFFF;
+  --bad: #A61B24;
+  --on-bad: #FFFFFF;
+  --on-person: #FFFFFF;
+  --calendar-chores: #C8202F;
+  --celebrate-1: #C8202F;
+  --celebrate-2: #0B5C8E;
+  --celebrate-3: #F2C94C;
+  --celebrate-4: #8CCBEA;
+  --celebrate-5: #13233B;
+  --shadow-pressed: inset 0 1px 0 rgb(19 35 59 / 0.12);
+  --shadow-float: 0 1px 0 rgb(19 35 59 / 0.08), 0 14px 30px -14px rgb(19 35 59 / 0.45);
+  --shadow-fab: 0 10px 22px -10px rgb(11 92 142 / 0.7);
+  --shadow-sheet: 0 -18px 40px -20px rgb(19 35 59 / 0.4);
+  --shadow-dialog: 0 30px 60px -24px rgb(19 35 59 / 0.45);
+  --shadow-panel: 0 0 0 1px #CDD5DC, 0 30px 60px -24px rgb(19 35 59 / 0.35);
+  --scrim: rgb(19 35 59 / 0.5);
+
+  --font-body: "Jost Variable", "Jost", "Futura", "Century Gothic", sans-serif;
+  --font-display: var(--font-body);
+  --ja-board-font: "Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif;
+
+  /* Saarinen's curves: big things are rounder than small things. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-2xl: 20px;
+
+  --duration-short: 200ms;
+  --duration-medium: 420ms;
+  --ease-standard: cubic-bezier(0.3, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.15, 0.8, 0.25, 1);
+  --ease-in: cubic-bezier(0.6, 0, 0.85, 0.4);
+  --ease-settle: cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  /* Theme-private */
+  --ja-red: #C8202F;          /* Signal red, the seats at the Flight Center */
+  --ja-sky: #CFE7F4;
+  --ja-sky-deep: #8CCBEA;
+  --ja-shell: #FBFBF9;        /* The roof */
+  --ja-shell-shade: #D8DFE4;
+  --ja-board: #121B27;        /* The departures board */
+  --ja-board-frame: #D5DBE0;
+  --ja-flap: #2B394C;
+  --ja-flap-low: #243143;
+  --ja-seam: #080D14;
+  --ja-flap-ink: #F4F2EC;
+  --ja-flap-muted: #A9B6C4;
+  --ja-departed: #86DDA9;
+  --ja-window-frame: #C5CFD8;
+  --ja-shade: #DDE4EA;
+  --ja-shade-line: #B9C4CE;
+  --ja-window-sky: #9ED3EF;
+  --ja-window-sky-top: #5FB2E2;
+  --ja-tick: #13233B;
+  --ja-lamp: #FBE7A6;
+}
+
+[data-theme="jet-age"][data-mode="dark"] {
+  --canvas: #0C1524;        /* Night sky */
+  --surface: #142036;       /* Cabin */
+  --surface-sunk: #1C2B44;
+  --text: #EAF0F6;
+  --text-muted: #9FB0C4;
+  --line: #2A3B55;
+  --accent: #6CCBEB;        /* Taxiway light */
+  --on-accent: #06202C;
+  --accent-soft: #173A52;
+  --cody: #F0C35A;          /* Gold braid */
+  --on-cody: #1A1604;
+  --cody-soft: #2B2715;
+  --good: #5FD39A;          /* Threshold green */
+  --on-good: #0C1524;
+  --bad: #FF8A80;
+  --on-bad: #2A0606;
+  --calendar-chores: #FF6B6F;
+  --celebrate-1: #FF6B6F;
+  --celebrate-2: #6CCBEB;
+  --celebrate-3: #F0C35A;
+  --celebrate-4: #EAF0F6;
+  --celebrate-5: #5FD39A;
+  --shadow-pressed: inset 0 1px 0 rgb(0 0 0 / 0.3);
+  --shadow-float: 0 14px 30px -12px rgb(0 0 0 / 0.7);
+  --shadow-fab: 0 0 0 1px #2A3B55, 0 10px 24px -8px rgb(0 0 0 / 0.8);
+  --shadow-sheet: 0 -18px 40px -16px rgb(0 0 0 / 0.8);
+  --shadow-dialog: 0 30px 60px -20px rgb(0 0 0 / 0.8);
+  --shadow-panel: 0 0 0 1px #2A3B55, 0 30px 60px -20px rgb(0 0 0 / 0.8);
+  --scrim: rgb(4 8 15 / 0.66);
+
+  --ja-red: #FF6B6F;
+  --ja-sky: #0C1524;
+  --ja-shell: #17243A;
+  --ja-shell-shade: #0A111D;
+  --ja-board: #0E1828;
+  --ja-board-frame: #2A3B55;
+  --ja-window-frame: #2F4260;
+  --ja-shade: #22324D;
+  --ja-shade-line: #33476A;
+  --ja-window-sky: #1E4D78;
+  --ja-window-sky-top: #0E2340;
+  --ja-tick: #8BF0BC;
+}
+
+/* ---------------------------------------------------------------- type */
+
+[data-theme="jet-age"] h1 {
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  font-size: clamp(28px, 8vw, 34px);
+  line-height: 1.08;
+}
+[data-theme="jet-age"] h2 {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+[data-theme="jet-age"] .chore-title { font-weight: 500; }
+[data-theme="jet-age"] .primary,
+[data-theme="jet-age"] .secondary,
+[data-theme="jet-age"] .pill { font-weight: 500; letter-spacing: 0.01em; }
+
+/* -------------------------------------------- the terminal, under its roof
+   The top of every page is the view out of the Flight Center's glass: sky
+   under a white concrete shell. At night the shell is dark and the sky has
+   stars. It scrolls away with the page. */
+
+[data-theme="jet-age"] .shell {
+  background: var(--ja-terminal) top center / 100% 124px no-repeat, var(--canvas);
+}
+[data-theme="jet-age"] {
+  /* Under the roof, looking out: a concrete shell, slanted mullions, sky,
+     and the apron at the horizon. */
+  --ja-terminal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 124' preserveAspectRatio='xMidYMin slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23A6D3EE'/%3E%3Cstop offset='.62' stop-color='%23D9EEF8'/%3E%3Cstop offset='1' stop-color='%23F5F6F4'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFFFFF'/%3E%3Cstop offset='1' stop-color='%23E3E8EB'/%3E%3C/linearGradient%3E%3ClinearGradient id='m' gradientUnits='userSpaceOnUse' x1='0' y1='60' x2='0' y2='118'%3E%3Cstop offset='0' stop-color='%23FFFFFF' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23FFFFFF' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='390' height='124' fill='url(%23s)'/%3E%3Cpath d='M0 99H390' stroke='%23C3D3DD'/%3E%3Cpath d='M300 52l9-5 3 1-5 4 7-1 3-3h2l-1 4-11 3-7 1z' fill='%2393B7CC'/%3E%3Cg stroke='url(%23m)' stroke-width='3'%3E%3Cpath d='M40 52 33 124M122 40 118 124M206 30 205 124M290 22 293 124M372 16 378 124'/%3E%3C/g%3E%3Cpath d='M0 84C110 74 260 66 390 60' stroke='%23FFFFFF' stroke-opacity='.85' stroke-width='2' fill='none'/%3E%3Cpath d='M0 0H390V12C300 18 205 27 125 38C72 45 32 52 0 60Z' fill='url(%23c)'/%3E%3Cpath d='M390 12C300 18 205 27 125 38C72 45 32 52 0 60' stroke='%23B8C3CC' stroke-width='2.5' fill='none'/%3E%3C/svg%3E");
+}
+[data-theme="jet-age"][data-mode="dark"] {
+  /* The same window at night: stars, a dark shell, and the runway lit at the
+     horizon. */
+  --ja-terminal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 124' preserveAspectRatio='xMidYMin slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23040912'/%3E%3Cstop offset='.7' stop-color='%23091324'/%3E%3Cstop offset='1' stop-color='%230C1524'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231B2A43'/%3E%3Cstop offset='1' stop-color='%23132036'/%3E%3C/linearGradient%3E%3ClinearGradient id='m' gradientUnits='userSpaceOnUse' x1='0' y1='60' x2='0' y2='118'%3E%3Cstop offset='0' stop-color='%23213252'/%3E%3Cstop offset='1' stop-color='%23213252' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpattern id='r' width='13' height='6' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='3' cy='3' r='1' fill='%23FFF4D6'/%3E%3C/pattern%3E%3Cpattern id='t' width='19' height='6' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='3' cy='3' r='1.1' fill='%236CCBEB'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='390' height='124' fill='url(%23s)'/%3E%3Cg fill='%23EAF0F6'%3E%3Ccircle cx='70' cy='72' r='.9'/%3E%3Ccircle cx='162' cy='70' r='.8'/%3E%3Ccircle cx='238' cy='58' r='1.1'/%3E%3Ccircle cx='330' cy='44' r='.8'/%3E%3Ccircle cx='350' cy='66' r='.9'/%3E%3Ccircle cx='265' cy='80' r='.7'/%3E%3Ccircle cx='24' cy='84' r='.7'/%3E%3C/g%3E%3Crect x='0' y='94' width='390' height='6' fill='url(%23r)' opacity='.9'/%3E%3Crect x='6' y='100' width='390' height='6' fill='url(%23t)' opacity='.8'/%3E%3Ccircle cx='18' cy='97' r='1.6' fill='%235FD39A'/%3E%3Ccircle cx='24' cy='97' r='1.6' fill='%235FD39A'/%3E%3Ccircle cx='372' cy='97' r='1.6' fill='%23FF6B6F'/%3E%3Ccircle cx='378' cy='97' r='1.6' fill='%23FF6B6F'/%3E%3Cg stroke='url(%23m)' stroke-width='3'%3E%3Cpath d='M40 52 33 124M122 40 118 124M206 30 205 124M290 22 293 124M372 16 378 124'/%3E%3C/g%3E%3Cpath d='M0 84C110 74 260 66 390 60' stroke='%23213252' stroke-width='2' fill='none'/%3E%3Cpath d='M0 0H390V12C300 18 205 27 125 38C72 45 32 52 0 60Z' fill='url(%23c)'/%3E%3Cpath d='M390 12C300 18 205 27 125 38C72 45 32 52 0 60' stroke='%232C3E5C' stroke-width='2.5' fill='none'/%3E%3C/svg%3E");
+}
+[data-theme="jet-age"] main { padding-top: 122px; }
+
+/* ----------------------------------------------------------- cards */
+
+[data-theme="jet-age"] .card {
+  border-color: var(--line);
+  box-shadow: 0 1px 0 rgb(19 35 59 / 0.04);
+}
+[data-theme="jet-age"][data-mode="dark"] .card { box-shadow: none; }
+
+/* ------------------------------------------------- the window check
+   A chore's check is a cabin window. Not done, the shade is down. Done, the
+   shade is up and there's sky. */
+
+[data-theme="jet-age"] .check {
+  --ja-shade-h: 33px;
+  width: 36px;
+  height: 44px;
+  margin: 2px 3px;
+  border: 0;
+  border-radius: 13px;
+  background:
+    linear-gradient(var(--ja-shade-line), var(--ja-shade-line)) 50% calc(var(--ja-shade-h) - 6px) / 12px 3px no-repeat,
+    linear-gradient(var(--ja-shade-line), var(--ja-shade-line)) 0 var(--ja-shade-h) / 100% 2px no-repeat,
+    linear-gradient(var(--ja-shade), var(--ja-shade)) 0 0 / 100% var(--ja-shade-h) no-repeat,
+    radial-gradient(9px 4px at 30% 80%, rgb(255 255 255 / 0.9) 60%, transparent 75%),
+    linear-gradient(to bottom, var(--ja-window-sky-top), var(--ja-window-sky));
+  box-shadow:
+    0 0 0 3px var(--ja-window-frame),
+    0 0 0 4px var(--ja-window-rim),
+    inset 0 0 0 2px var(--ja-window-bezel),
+    inset 0 3px 5px rgb(19 35 59 / 0.22);
+  transition: background-size var(--duration-medium) var(--ease-standard), background-position var(--duration-medium) var(--ease-standard);
+}
+[data-theme="jet-age"] .check:hover { --ja-window-frame: var(--accent); }
+[data-theme="jet-age"] .check:hover svg { stroke: transparent; }
+[data-theme="jet-age"] .chore.done .check {
+  --ja-shade-h: 9px;
+  background-color: transparent;
+}
+[data-theme="jet-age"] .chore.done .check svg { stroke: var(--ja-tick); stroke-width: 3; transform: translateY(3px); }
+[data-theme="jet-age"] .chore-side { padding-left: 54px; }
+[data-theme="jet-age"] {
+  --ja-window-rim: #E9EEF1;
+  --ja-window-bezel: #F4F7F9;
+}
+[data-theme="jet-age"][data-mode="dark"] {
+  --ja-window-rim: #0C1524;
+  --ja-window-bezel: #1A2840;
+}
+
+/* ------------------------------------------------- the departures board
+   Summary's "Yours tonight" is the board. Every row is a flight. The board
+   is the same object by day and by night; at night it glows. */
+
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) {
+  --text: var(--ja-flap-ink);
+  --text-muted: var(--ja-flap-muted);
+  --line: #263346;
+  --surface: var(--ja-board);
+  --surface-sunk: var(--ja-flap);
+  --accent: #9ED3EF;
+  --accent-soft: #1E3A52;
+  background: var(--ja-board);
+  border: 4px solid var(--ja-board-frame);
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px #000, 0 1px 0 #fff;
+  color: var(--text);
+  padding: 14px 12px 12px;
+}
+[data-theme="jet-age"][data-mode="dark"] .grid.two > .card:has(> ul.rows) {
+  box-shadow: inset 0 0 0 1px #000, 0 0 0 1px #2A3B55, 0 0 60px -18px rgb(158 211 239 / 0.35);
+}
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .card-head h2 {
+  font-family: var(--ja-board-font);
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .card-head h2::before {
+  content: "";
+  width: 26px;
+  height: 18px;
+  background: var(--ja-flap-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M2 16h22' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M3 10.5l3.2-.6 2.6 2.1 4-1.3-3.6-6.4 2.4-.6 6.3 5.2 4.6-1.5c1.1-.4 2.3.2 2.5 1.1.2.8-.3 1.5-1.1 1.8L6.4 14.6c-.8.3-1.6 0-2-.6z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M2 16h22' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M3 10.5l3.2-.6 2.6 2.1 4-1.3-3.6-6.4 2.4-.6 6.3 5.2 4.6-1.5c1.1-.4 2.3.2 2.5 1.1.2.8-.3 1.5-1.1 1.8L6.4 14.6c-.8.3-1.6 0-2-.6z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* A flap: two halves with a dark seam through the middle of every line. */
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-title {
+  display: block;
+  font-family: var(--ja-board-font);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 29px;
+  letter-spacing: 0.015em;
+  padding: 0 8px;
+  border-radius: 4px;
+  color: var(--ja-flap-ink);
+  background: linear-gradient(to bottom, var(--ja-flap) 0 14px, var(--ja-seam) 14px 15px, var(--ja-flap-low) 15px 28px, var(--ja-board) 28px 29px) 0 0 / 100% 29px repeat-y;
+}
+[data-theme="jet-age"][data-mode="dark"] .grid.two > .card:has(> ul.rows) .chore-title {
+  text-shadow: 0 0 10px rgb(244 242 236 / 0.25);
+}
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore {
+  border-top-color: #223043;
+  align-items: flex-start;
+}
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-main { gap: 5px; }
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-step { font-size: 13px; line-height: 1.3; }
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-meta { gap: 4px; }
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.late .chore-title::after { content: none; }
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.due.late .chore-meta::before {
+  width: auto;
+  height: auto;
+  box-shadow: none;
+  padding-left: 32px;
+  background:
+    var(--ja-seatbelt) 6px 50% / 22px 15px no-repeat,
+    linear-gradient(to bottom, #C8202F 0 10.5px, #8E1520 10.5px 11.5px, #B51C2A 11.5px);
+}
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .tag {
+  background: var(--ja-flap);
+  color: #C9D3DE;
+  border-radius: 3px;
+  font-weight: 500;
+}
+/* The status flap leads the meta line. */
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-meta::before {
+  font-family: var(--ja-board-font);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 22px;
+  padding: 0 8px;
+  border-radius: 3px;
+  letter-spacing: 0.02em;
+}
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.due .chore-meta::before {
+  content: "Boarding" / "";
+  color: #fff;
+  background: linear-gradient(to bottom, #C8202F 0 10.5px, #8E1520 10.5px 11.5px, #B51C2A 11.5px);
+}
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.done .chore-meta::before {
+  content: "Departed" / "";
+  color: var(--ja-departed);
+  background: linear-gradient(to bottom, var(--ja-flap) 0 10.5px, var(--ja-seam) 10.5px 11.5px, var(--ja-flap-low) 11.5px);
+}
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.done .chore-title {
+  color: var(--ja-flap-muted);
+}
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .tag.minimum {
+  background: transparent;
+  color: var(--ja-flap-ink);
+  border: 1px solid #3A4A60;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .pill {
+  border-color: #3A4A60;
+  color: var(--ja-flap-ink);
+}
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .row-more { color: var(--ja-flap-muted); }
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .check {
+  --ja-window-frame: #3A4A60;
+  --ja-window-rim: var(--ja-board);
+  --ja-window-bezel: #1A2433;
+  --ja-shade: #2E3C50;
+  --ja-shade-line: #4A5C77;
+}
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .win {
+  background: #15301F;
+  color: var(--ja-departed);
+  font-family: var(--ja-board-font);
+  font-size: 19px;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+/* The board flips only when a status changes. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="jet-age"] .chore.just-done .chore-meta::before {
+    animation: ja-flip 520ms var(--ease-in) both;
+    transform-origin: 50% 50%;
+    display: inline-block;
+  }
+}
+@keyframes ja-flip {
+  0% { transform: perspective(200px) rotateX(0); }
+  30% { transform: perspective(200px) rotateX(-90deg); }
+  31% { transform: perspective(200px) rotateX(90deg); }
+  60% { transform: perspective(200px) rotateX(0); }
+  70% { transform: perspective(200px) rotateX(-25deg); }
+  80%,100% { transform: perspective(200px) rotateX(0); }
+}
+
+/* ---------------------------------------------- tags across the app */
+
+[data-theme="jet-age"] .tag { border-radius: 6px; }
+/* The area is the gate. */
+[data-theme="jet-age"] .tag.area {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 4px;
+}
+[data-theme="jet-age"] .tag.area::before {
+  content: "Gate " / "";
+  font-weight: 400;
+  opacity: 0.85;
+}
+/* The points chip carries a small wing, like a mileage stamp. */
+[data-theme="jet-age"] .points-chip::before {
+  content: "";
+  display: inline-block;
+  width: 13px;
+  height: 8px;
+  margin-right: 4px;
+  vertical-align: 0;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 8'%3E%3Cpath d='M0 7.5 13 .5 9 7.5z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 8'%3E%3Cpath d='M0 7.5 13 .5 9 7.5z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Fasten seat belt. A small lit sign after the title of a chore that has
+   waited since before today. Needs the row class `late` (see the plan). */
+[data-theme="jet-age"] {
+  --ja-seatbelt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cg fill='none' stroke='%23FBE7A6' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 12h7M19 12h7'/%3E%3Crect x='11' y='8.5' width='8' height='7' rx='1.5'/%3E%3Cpath d='M13.5 12h3'/%3E%3C/g%3E%3Ccircle cx='15' cy='4.6' r='1.6' fill='%23FBE7A6'/%3E%3C/svg%3E");
+}
+[data-theme="jet-age"] .chore.late .chore-meta::before {
+  content: "" / "Waiting since before today";
+  flex: none;
+  width: 30px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--ja-seatbelt) center / 100% no-repeat, #13233B;
+  box-shadow: 0 0 0 1px #2A3B55, 0 0 10px -2px rgb(251 231 166 / 0.9);
+}
+
+/* ------------------------------------------------- route meters
+   Done this week and Points: a dashed route with a jet at the head of the
+   person's own colour. */
+
+[data-theme="jet-age"] .wins .bar {
+  height: 16px;
+  overflow: visible;
+  border-radius: 0;
+  background: linear-gradient(to right, var(--line) 0 6px, transparent 6px 11px) 0 50% / 11px 2px repeat-x;
+  position: relative;
+}
+[data-theme="jet-age"] .wins .bar span {
+  position: relative;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+}
+[data-theme="jet-age"] .wins .bar span::after {
+  content: "";
+  position: absolute;
+  right: -9px;
+  top: -6px;
+  width: 16px;
+  height: 16px;
+  background: var(--text);
+  -webkit-mask: var(--ja-jet) center / contain no-repeat;
+          mask: var(--ja-jet) center / contain no-repeat;
+}
+[data-theme="jet-age"] {
+  --ja-jet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M23 12c0-.8-1-1.3-2.3-1.3h-5.2L10.6 2.5H8.4l2.6 8.2H5.6L3.6 7.9H2l1.2 4.1L2 16.1h1.6l2-2.8H11l-2.6 8.2h2.2l4.9-8.2h5.2c1.3 0 2.3-.5 2.3-1.3z' fill='black'/%3E%3C/svg%3E");
+}
+[data-theme="jet-age"] .wins strong { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* --------------------------------------------- the bottom bar */
+
+[data-theme="jet-age"] .bottombar {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+}
+[data-theme="jet-age"] .bottombar a { font-weight: 500; letter-spacing: 0.02em; }
+[data-theme="jet-age"] .bottombar a.active { position: relative; }
+[data-theme="jet-age"] .bottombar a.active::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 30%;
+  right: 30%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--ja-red);
+}
+/* At night the top edge of the bar is a line of runway lights. */
+[data-theme="jet-age"][data-mode="dark"] .bottombar {
+  border-top-color: #1C2B44;
+  background:
+    radial-gradient(circle at 50% 50%, #FFF6DD 0 1.1px, rgb(255 246 221 / 0.25) 1.6px, transparent 3px) 9px -3px / 26px 6px repeat-x,
+    color-mix(in srgb, #0A1220 94%, transparent);
+}
+[data-theme="jet-age"][data-mode="dark"] .bottombar a.active::before {
+  background: var(--good);
+  box-shadow: 0 0 8px var(--good);
+}
+
+/* ------------------------------------------------- buttons */
+
+[data-theme="jet-age"] .primary { border-radius: 999px; padding: 0 20px; }
+[data-theme="jet-age"] .secondary { border-radius: 999px; }
+/* Cody's buttons wear the captain's sleeve: navy with a gold stripe. */
+[data-theme="jet-age"] .cody-button.primary {
+  border-radius: 999px;
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--on-cody) 70%, transparent);
+}
+[data-theme="jet-age"][data-mode="dark"] .cody-button.primary {
+  box-shadow: inset 0 -3px 0 #B08A2E;
+}
+[data-theme="jet-age"] .chat-fab { background: var(--accent); }
+
+/* ------------------------------------------------- the boarding pass
+   A chore's own page. The first card is the pass: the airline's band on top,
+   a stub on the left with the window, a perforation, and the chore. Done
+   tears the stub off and stamps the pass "Boarded". */
+
+[data-theme="jet-age"] .card:has(> .chore-hero) {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  -webkit-mask:
+    radial-gradient(circle 8px at 76px 0, #0000 97%, #000) top left / 100% 50% no-repeat,
+    radial-gradient(circle 8px at 76px 100%, #0000 97%, #000) bottom left / 100% 50% no-repeat;
+          mask:
+    radial-gradient(circle 8px at 76px 0, #0000 97%, #000) top left / 100% 50% no-repeat,
+    radial-gradient(circle 8px at 76px 100%, #0000 97%, #000) bottom left / 100% 50% no-repeat;
+}
+/* Done: the stub is torn away. The window stays where it was, outside the
+   pass, and the pass keeps a ragged edge. */
+[data-theme="jet-age"] .card:has(> .chore-hero.done) {
+  -webkit-mask: none;
+          mask: none;
+  box-shadow: none;
+  filter: drop-shadow(0 10px 14px rgb(19 35 59 / 0.18));
+  background:
+    conic-gradient(from -135deg at 100% 50%, var(--surface) 90deg, transparent 0) 76px 0 / 7px 9px repeat-y,
+    linear-gradient(to right, transparent 0 83px, var(--surface) 83px);
+}
+[data-theme="jet-age"] .card:has(> .chore-hero.done)::before {
+  padding-left: 128px;
+  background:
+    conic-gradient(from -135deg at 100% 50%, var(--ja-band) 90deg, transparent 0) 76px 0 / 7px 9px repeat-y,
+    var(--ja-mark-white) 92px 50% / 28px 28px no-repeat,
+    linear-gradient(to right, transparent 0 83px, var(--ja-band) 83px);
+}
+[data-theme="jet-age"] .card:has(> .chore-hero)::before {
+  content: "Cody Airways" / "";
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding-left: 52px;
+  background:
+    var(--ja-mark-white) 14px 50% / 28px 28px no-repeat,
+    var(--ja-band);
+  color: #fff;
+  font-weight: 600;
+  font-style: italic;
+  font-size: 17px;
+  letter-spacing: 0.01em;
+}
+[data-theme="jet-age"] .card:has(> .chore-hero)::after {
+  content: "Boarding pass" / "";
+  position: absolute;
+  top: 0;
+  right: 16px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  color: rgb(255 255 255 / 0.92);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+[data-theme="jet-age"] .chore-hero {
+  position: relative;
+  align-items: flex-start;
+  min-height: 112px;
+  padding: 18px 16px 20px 0;
+  gap: 10px 16px;
+  border-top: 0;
+  background:
+    linear-gradient(to bottom, var(--line) 0 5px, transparent 5px 10px) 75px 0 / 2px 10px repeat-y,
+    linear-gradient(to right, var(--ja-stub) 0 76px, transparent 76px);
+}
+[data-theme="jet-age"] .chore-hero.done { background: none; }
+[data-theme="jet-age"] .chore-hero .check { margin-left: 20px; }
+[data-theme="jet-age"] { --ja-band: #C8202F; --ja-stub: #EDF2F5; }
+[data-theme="jet-age"][data-mode="dark"] { --ja-band: #B41E2C; --ja-stub: #1A2842; }
+[data-theme="jet-age"] .chore-hero::before {
+  content: "Board" / "";
+  position: absolute;
+  left: 0;
+  width: 76px;
+  top: 76px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+[data-theme="jet-age"] .chore-hero .chore-main { padding-top: 2px; gap: 8px; }
+[data-theme="jet-age"] .chore-hero .chore-step {
+  font-size: 17px;
+  color: var(--text);
+}
+[data-theme="jet-age"] .chore-hero .chore-step::first-line { color: var(--text); }
+/* Done: the pass is stamped. */
+[data-theme="jet-age"] .chore-hero.done::before { content: "Boarded" / ""; color: var(--good); font-weight: 600; }
+[data-theme="jet-age"] .chore-hero.done::after {
+  content: "Boarded" / "";
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  padding: 4px 12px 2px;
+  border: 3px double var(--ja-red);
+  border-radius: 10px;
+  color: var(--ja-red);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  transform: rotate(-9deg);
+  opacity: 0.86;
+  mix-blend-mode: multiply;
+}
+[data-theme="jet-age"][data-mode="dark"] .chore-hero.done::after { mix-blend-mode: normal; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="jet-age"] .chore-hero.just-done::after {
+    animation: ja-stamp 380ms var(--ease-settle) 560ms both;
+  }
+}
+@keyframes ja-stamp {
+  0% { transform: rotate(-14deg) scale(1.6); opacity: 0; }
+  70% { transform: rotate(-9deg) scale(0.96); opacity: 0.95; }
+  100% { transform: rotate(-9deg) scale(1); opacity: 0.86; }
+}
+/* The DoneMark: a copy of the stub that tears away. */
+[data-theme="jet-age"] .ja-tear { display: none; }
+[data-theme="jet-age"] .chore-hero .ja-tear {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: -46px;
+  bottom: 0;
+  width: 80px;
+  background:
+    conic-gradient(from 45deg at 0 50%, var(--ja-stub) 90deg, transparent 0) 76px 46px / 4px 9px repeat-y,
+    linear-gradient(to bottom, var(--ja-band) 0 46px, var(--ja-stub) 46px) 0 0 / 76px 100% no-repeat;
+  transform-origin: 20% 100%;
+  animation: ja-tear 620ms var(--ease-in) both;
+  pointer-events: none;
+  z-index: 2;
+}
+@keyframes ja-tear {
+  0% { transform: none; opacity: 1; }
+  30% { transform: rotate(-5deg) translate(-3px, 2px); opacity: 1; }
+  100% { transform: rotate(-24deg) translate(-60px, 160px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="jet-age"] .chore-hero .ja-tear { display: none; }
+}
+
+/* The airline's mark, in white, for the pass band and the label. */
+[data-theme="jet-age"] {
+  --ja-mark-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='none' stroke='white' stroke-width='3'/%3E%3Cpath d='M6 41C17 33 25 25 32 15c7 10 15 18 26 26l-8-1c-7-4-13-9-18-15-5 6-11 11-18 15z' fill='white'/%3E%3Crect x='28' y='33' width='8' height='13' rx='4' fill='white'/%3E%3Cpath d='M16 50h32' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+/* Steps are a safety card: numbered panels in order. */
+[data-theme="jet-age"] .step-list {
+  counter-reset: ja-step;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 8px;
+}
+[data-theme="jet-age"] .step-list li {
+  counter-increment: ja-step;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-sunk);
+}
+[data-theme="jet-age"] .step-list li::before {
+  content: counter(ja-step);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+[data-theme="jet-age"] .step-label { display: flex; gap: 8px; align-items: center; }
+[data-theme="jet-age"] .step-done { color: var(--text-muted); text-decoration: line-through; }
+
+/* ---------------------------------------- Perks: duty free and the club card */
+
+[data-theme="jet-age"] .card:has(> .balance) {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  color: #13233B;
+  background:
+    var(--ja-mark-red) calc(100% + 34px) 50% / 150px 150px no-repeat,
+    linear-gradient(to right, var(--ja-red) 0 10px, transparent 10px),
+    repeating-linear-gradient(-28deg, transparent 0 22px, rgb(11 92 142 / 0.05) 22px 23px),
+    #FFFFFF;
+  box-shadow: 0 0 0 1px #CDD5DC, 0 18px 30px -20px rgb(19 35 59 / 0.6);
+  padding-left: 28px;
+}
+[data-theme="jet-age"][data-mode="dark"] .card:has(> .balance) {
+  background:
+    var(--ja-mark-red) calc(100% + 34px) 50% / 150px 150px no-repeat,
+    linear-gradient(to right, var(--ja-red) 0 10px, transparent 10px),
+    repeating-linear-gradient(-28deg, transparent 0 22px, rgb(11 92 142 / 0.06) 22px 23px),
+    #EEF2F6;
+  box-shadow: 0 18px 30px -16px rgb(0 0 0 / 0.8);
+}
+[data-theme="jet-age"] .card:has(> .balance) .card-head h2 { color: #4A5A6E; font-weight: 500; font-size: 15px; }
+[data-theme="jet-age"] .card:has(> .balance)::after {
+  content: "Skylark Club" / "";
+  position: absolute;
+  top: 15px;
+  right: 18px;
+  color: #A0192A;
+  font-weight: 600;
+  font-style: italic;
+  font-size: 15px;
+}
+[data-theme="jet-age"] .balance {
+  font-size: 46px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #13233B;
+  margin: 0;
+  line-height: 1;
+}
+[data-theme="jet-age"] .balance small { font-size: 16px; color: #4A5A6E; font-weight: 500; letter-spacing: 0; }
+[data-theme="jet-age"] .card:has(> .balance) p.bought { color: #13233B; }
+[data-theme="jet-age"] {
+  --ja-mark-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg opacity='.12'%3E%3Ccircle cx='32' cy='32' r='30' fill='none' stroke='%23C8202F' stroke-width='3'/%3E%3Cpath d='M6 41C17 33 25 25 32 15c7 10 15 18 26 26l-8-1c-7-4-13-9-18-15-5 6-11 11-18 15z' fill='%23C8202F'/%3E%3Crect x='28' y='33' width='8' height='13' rx='4' fill='%23C8202F'/%3E%3Cpath d='M16 50h32' stroke='%23C8202F' stroke-width='3' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+}
+/* Each perk's price hangs on a tag, like a duty-free shelf. */
+[data-theme="jet-age"] .perk-price {
+  position: relative;
+  display: inline-block;
+  width: fit-content;
+  margin-top: 4px;
+  padding: 1px 10px 1px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--accent-soft);
+  clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%);
+}
+[data-theme="jet-age"] .perk-price::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+/* ------------------------------------------------- chat */
+/* The first thing Cody says in a chat opens with the captain. */
+[data-theme="jet-age"] .chat-log .bubble.assistant:not(.bubble.assistant ~ .bubble.assistant)::before {
+  content: "This is your captain speaking." / "";
+  display: block;
+  margin-bottom: 4px;
+  font-style: italic;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+[data-theme="jet-age"] .bubble.assistant {
+  border-left: 3px solid var(--cody);
+}
+[data-theme="jet-age"] .chat-head h2::before {
+  content: "";
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  vertical-align: -4px;
+  border-radius: 50%;
+  background: var(--ja-mark-white) center / 18px no-repeat, var(--ja-red);
+}
+
+/* ------------------------------------------------- the done notice */
+[data-theme="jet-age"] .surprise {
+  background: var(--ja-board);
+  color: var(--ja-flap-ink);
+  border: 3px solid var(--ja-board-frame);
+  border-radius: 12px;
+  font-family: var(--ja-board-font);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+[data-theme="jet-age"] .surprise .points-earned { color: var(--ja-departed); }
+
+/* =====================================================================
+   src/themes/jet-age.css ends here. Celebration styles live with the
+   component in jet-age.tsx; the mock writes them below.
+   ===================================================================== */
+
+/* ------------------------------------------------- the celebration */
+.ja-celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  overflow: hidden;
+  animation: ja-cel-out 1800ms linear both;
+}
+.ja-celebration .sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(120 190 230 / 0.88), rgb(176 220 243 / 0.7) 55%, rgb(214 236 248 / 0.45));
+  animation: ja-sky 260ms linear both;
+}
+[data-mode="dark"] .ja-celebration .sky {
+  background: linear-gradient(to bottom, rgb(4 9 18 / 0.9), rgb(9 19 36 / 0.75) 60%, rgb(12 21 36 / 0.5));
+}
+@keyframes ja-sky { from { opacity: 0; } }
+.ja-celebration svg.route { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ja-celebration .trail {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ja-trail 1400ms cubic-bezier(0.45, 0.05, 0.55, 0.95) both;
+}
+.ja-celebration .jet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 58px;
+  height: 58px;
+  offset-path: path("M -40 700 C 90 470 240 300 440 120");
+  offset-rotate: auto;
+  animation: ja-fly 1400ms cubic-bezier(0.45, 0.05, 0.55, 0.95) both;
+}
+.ja-celebration .case {
+  position: absolute;
+  left: 50%;
+  bottom: 110px;
+  width: 200px;
+  margin-left: -100px;
+  animation: ja-case 360ms var(--ease-out) 300ms both;
+}
+.ja-celebration .label {
+  position: absolute;
+  left: 50%;
+  bottom: 128px;
+  width: 124px;
+  margin-left: -58px;
+  animation: ja-slap 280ms var(--ease-settle) 660ms both;
+  transform-origin: 40% 60%;
+}
+.ja-celebration .case, .ja-celebration .label { filter: drop-shadow(0 10px 14px rgb(19 35 59 / 0.35)); }
+@keyframes ja-trail { to { stroke-dashoffset: 0; } }
+@keyframes ja-fly { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@keyframes ja-case { from { transform: translateY(260px); } to { transform: none; } }
+@keyframes ja-slap {
+  0% { transform: rotate(-26deg) scale(1.7); opacity: 0; }
+  60% { transform: rotate(-8deg) scale(0.95); opacity: 1; }
+  100% { transform: rotate(-8deg) scale(1); opacity: 1; }
+}
+@keyframes ja-cel-out { 0%, 86% { opacity: 1; } 100% { opacity: 0; } }
+.freeze .ja-celebration, .freeze .ja-celebration * {
+  animation-play-state: paused !important;
+  animation-delay: calc(var(--d, 0ms) - 960ms) !important;
+}
+.freeze .ja-celebration .case { --d: 300ms; }
+.freeze .ja-celebration .label { --d: 660ms; }
+
+/* ------------------------------------------------- mock chrome only */
+html[data-only] { height: 100%; }
+body.gallery {
+  margin: 0;
+  padding: 32px 24px 64px;
+  background: #E4E2DC;
+  color: #222;
+  font: 15px/1.5 "Jost Variable", sans-serif;
+}
+.gallery h1 { font: 500 34px/1.1 "Jost Variable", sans-serif; margin: 0 0 6px; }
+.gallery .lede { max-width: 70ch; margin: 0 0 28px; color: #444; }
+.gallery section.row { margin: 0 0 40px; }
+.gallery section.row h2 { font: 500 20px/1.2 "Jost Variable", sans-serif; margin: 0 0 4px; }
+.gallery section.row p { margin: 0 0 12px; color: #555; max-width: 75ch; }
+.gallery .pair { display: flex; gap: 24px; flex-wrap: wrap; }
+.gallery figure { margin: 0; }
+.gallery iframe { width: 390px; height: 844px; border: 0; border-radius: 28px; box-shadow: 0 0 0 8px #1b1b1b, 0 20px 40px -10px rgb(0 0 0 / .4); background: #fff; }
+.gallery figcaption { margin-top: 14px; font-size: 13px; color: #555; }
+.gallery button.replay { font: inherit; margin-top: 8px; padding: 6px 14px; border-radius: 999px; border: 1px solid #999; background: #fff; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<!-- =============================================================== screens -->
+
+<template id="screen-summary">
+<div class="shell">
+<main>
+<div class="page">
+  <header class="page-head"><div><h1 data-greet>Good morning from the flight deck, Alex</h1></div></header>
+  <section class="card"><div class="timer"><div><strong>15-minute tidy</strong><p class="muted small">Start a timer together. When it ends, you're both done for the night.</p></div><button type="button" class="primary">Start 15 minutes</button></div></section>
+  <div class="grid two">
+    <section class="card">
+      <div class="card-head"><h2>Yours tonight</h2><span class="tag minimum">Minimum 1 of 2</span></div>
+      <ul class="rows">
+        <li class="chore due"><button type="button" class="check" aria-label="Mark &quot;Run the dishwasher&quot; done" data-done><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+          <div class="chore-main"><a href="#" class="chore-title row-link">Run the dishwasher</a><span class="chore-step">Start with: Open the dishwasher</span>
+          <span class="chore-meta"><span class="tag area">Kitchen</span><span class="tag">10 min</span><span class="tag minimum">Minimum</span><span class="tag points-chip">6 pts to you</span></span></div>
+          <button type="button" class="pill">Start</button><a href="#" class="ghost icon-button row-more" aria-label="Details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li class="chore due late"><button type="button" class="check" aria-label="Mark done" data-done><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+          <div class="chore-main"><a href="#" class="chore-title row-link">Change the sheets</a>
+          <span class="chore-meta"><span class="tag area">Laundry</span><span class="tag">25 min</span><span class="tag points-chip">9 pts to you ↑</span></span></div>
+          <button type="button" class="pill">Start</button><a href="#" class="ghost icon-button row-more" aria-label="Details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        <li class="chore done"><button type="button" class="check" aria-label="Done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+          <div class="chore-main"><a href="#" class="chore-title row-link">Water the plants</a>
+          <span class="chore-meta"><span class="tag area">Kitchen</span><span class="tag minimum">Minimum</span><span>Done 20 minutes ago by Alex</span></span></div>
+          <button type="button" class="pill">Start</button><a href="#" class="ghost icon-button row-more" aria-label="Details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li>
+      </ul>
+    </section>
+    <section class="card"><div class="card-head"><h2>Done this week</h2></div>
+      <ul class="wins">
+        <li><span class="person md"><span class="dot" style="background:#e4572e">A</span>Alex</span><span class="bar"><span style="width:78%;background:#e4572e"></span></span><strong>7</strong></li>
+        <li><span class="person md"><span class="dot" style="background:#2e86ab">S</span>Sam</span><span class="bar"><span style="width:100%;background:#2e86ab"></span></span><strong>9</strong></li>
+      </ul></section>
+    <section class="card"><div class="card-head"><h2>Points</h2></div>
+      <ul class="wins points">
+        <li><span class="person md"><span class="dot" style="background:#e4572e">A</span>Alex</span><span class="bar"><span style="width:79%;background:#e4572e"></span></span><strong>46</strong></li>
+        <li><span class="person md"><span class="dot" style="background:#2e86ab">S</span>Sam</span><span class="bar"><span style="width:100%;background:#2e86ab"></span></span><strong>58</strong></li>
+      </ul></section>
+  </div>
+  <section class="card"><div class="card-head"><h2>Around the house</h2><a href="#">Chores</a></div>
+    <ul class="house-health">
+      <li><span class="small">Kitchen</span><div class="health compact"><span class="health-track"><span class="health-fill" style="--health:.82"></span></span><span class="health-value">82%</span></div></li>
+      <li><span class="small">Laundry</span><div class="health compact"><span class="health-track"><span class="health-fill" style="--health:.41"></span></span><span class="health-value">41%</span></div></li>
+      <li><span class="small">Nursery</span><div class="health compact"><span class="health-track"><span class="health-fill" style="--health:.67"></span></span><span class="health-value">67%</span></div></li>
+    </ul></section>
+  <section class="card"><div class="card-head"><h2>Recently</h2><a href="#">All history</a></div>
+    <ul class="feed">
+      <li><span class="person sm"><span class="dot" style="background:#2e86ab">S</span>Sam</span><span>Marked "Restock diapers" done <button type="button" class="tag high-five">High five</button></span><time>1 hour ago</time></li>
+      <li><span class="person sm"><span class="dot" style="background:#e4572e">A</span>Alex</span><span>Marked "Water the plants" done</span><time>20 min ago</time></li>
+    </ul></section>
+</div>
+</main>
+<nav class="bottombar" aria-label="Main">
+  <a href="#" class="active"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Summary</span></a>
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.5 17 19 7.5"/></svg><span>Chores</span></a>
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg><span>Calendar</span></a>
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17 14c2.4.4 4 2.6 4 5"/></svg><span>Family</span></a>
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></a>
+</nav>
+<button type="button" class="chat-fab" aria-label="Chat with Cody"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5"/></svg></button>
+</div>
+</template>
+
+<template id="screen-chores">
+<div class="shell">
+<main>
+<div class="page">
+  <header class="page-head"><div><h1>Chores</h1></div>
+    <div class="page-actions"><div class="chores-actions">
+      <button type="button" class="cody-button primary"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8zM19 2.5v3M17.5 4h3"/></svg>Tell Cody</button>
+      <button type="button" class="secondary">Add a chore</button>
+      <button type="button" class="secondary">Add an area</button>
+    </div></div></header>
+  <div class="folder">
+    <div class="folder-tabs" role="tablist"><button type="button" role="tab" aria-selected="true">Chores</button><button type="button" role="tab" aria-selected="false">Areas</button></div>
+    <div role="tabpanel">
+      <section class="card">
+        <div class="chore-toolbar">
+          <label>Who<select><option>Everyone</option></select></label>
+          <label>Area<select><option>All areas</option></select></label>
+          <label>Show<select><option>Due first</option></select></label>
+          <button type="button" class="pill">Low battery</button>
+        </div>
+        <ul class="rows">
+          <li class="chore due"><button type="button" class="check" data-done aria-label="Mark done"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+            <div class="chore-main"><a href="#" class="chore-title row-link">Run the dishwasher</a><span class="chore-step">Start with: Open the dishwasher</span>
+            <span class="chore-meta"><span class="tag area">Kitchen</span><span class="tag">Alex</span><span class="tag">Daily</span><span class="tag">10 min</span><span class="tag points-chip">6 pts to you</span><span>Done yesterday by Sam</span></span></div>
+            <button type="button" class="pill">Start</button><a href="#" class="ghost icon-button row-more"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li>
+          <li class="chore due late"><button type="button" class="check" data-done aria-label="Mark done"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+            <div class="chore-main"><a href="#" class="chore-title row-link">Change the sheets</a>
+            <span class="chore-meta"><span class="tag area">Laundry</span><span class="tag">Alex</span><span class="tag">Weekly</span><span class="tag points-chip">9 pts to you ↑</span><span>Done 9 days ago by Alex</span></span></div>
+            <button type="button" class="pill">Start</button><a href="#" class="ghost icon-button row-more"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li>
+          <li class="chore due"><button type="button" class="check" data-done aria-label="Mark done"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+            <div class="chore-main"><a href="#" class="chore-title row-link">Wash bottles</a>
+            <span class="chore-meta"><span class="tag area">Kitchen</span><span class="tag">Sam</span><span class="tag">Daily</span><span class="tag points-chip">5 pts to you</span><span>Done yesterday by Sam</span></span></div>
+            <button type="button" class="pill">Start</button><a href="#" class="ghost icon-button row-more"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li>
+          <li class="chore done"><button type="button" class="check" aria-label="Done"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+            <div class="chore-main"><a href="#" class="chore-title row-link">Restock diapers</a>
+            <span class="chore-meta"><span class="tag area">Nursery</span><span class="tag">Sam</span><span class="tag">Weekly</span><span>Done 1 hour ago by Sam</span></span></div>
+            <button type="button" class="pill">Start</button><a href="#" class="ghost icon-button row-more"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li>
+          <li class="chore done"><button type="button" class="check" aria-label="Done"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+            <div class="chore-main"><a href="#" class="chore-title row-link">Water the plants</a>
+            <span class="chore-meta"><span class="tag area">Kitchen</span><span class="tag">Alex</span><span class="tag">Every 3 days or so</span><span class="tag fresh">Fresh</span><span>Done 20 minutes ago by Alex</span></span></div>
+            <button type="button" class="pill">Start</button><a href="#" class="ghost icon-button row-more"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+</main>
+<nav class="bottombar" aria-label="Main">
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Summary</span></a>
+  <a href="#" class="active"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.5 17 19 7.5"/></svg><span>Chores</span></a>
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg><span>Calendar</span></a>
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17 14c2.4.4 4 2.6 4 5"/></svg><span>Family</span></a>
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></a>
+</nav>
+<button type="button" class="chat-fab" aria-label="Chat with Cody"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5"/></svg></button>
+</div>
+</template>
+
+<template id="screen-pass">
+<div class="shell">
+<main>
+<div class="page">
+  <header class="page-head"><div><a href="#" class="back-link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Chores</a><h1>Run the dishwasher</h1></div></header>
+  <div class="stack">
+    <section class="card">
+      <div class="chore chore-hero due" data-hero>
+        <button type="button" class="check" data-done aria-label="Mark &quot;Run the dishwasher&quot; done"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+        <div class="chore-main"><span class="chore-step">Start with: Open the dishwasher</span>
+          <span class="chore-meta"><span class="tag points-chip">6 pts to you</span><span class="tag">Best: 8 min</span><span>Done yesterday by Sam</span></span></div>
+        <button type="button" class="pill">Start</button>
+      </div>
+    </section>
+    <section class="card"><div class="card-head"><h2>Steps</h2></div>
+      <div class="steps"><ol class="step-list">
+        <li><label class="step-label"><input type="checkbox" class="step-check" checked><span class="step-done">Open the dishwasher</span></label></li>
+        <li><label class="step-label"><input type="checkbox" class="step-check"><span>Scrape the plates into the bin</span></label></li>
+        <li><label class="step-label"><input type="checkbox" class="step-check"><span>Load the bottom rack</span></label></li>
+        <li><label class="step-label"><input type="checkbox" class="step-check"><span>Add a tablet and start it</span></label></li>
+      </ol></div>
+      <button type="button" class="secondary">Edit steps</button>
+    </section>
+    <section class="card"><div class="card-head"><h2>Details</h2></div>
+      <div class="detail-list">
+        <div class="detail-row"><div class="detail-label"><span class="detail-name">Who does it</span></div><div class="detail-control"><select><option>Area owner (Alex)</option></select></div></div>
+        <div class="detail-row"><div class="detail-label"><span class="detail-name">Area</span></div><div class="detail-control"><select><option>Kitchen</option></select></div></div>
+        <div class="detail-row"><div class="detail-label"><span class="detail-name">How often</span></div><div class="detail-control"><select><option>Daily</option></select></div></div>
+      </div>
+    </section>
+  </div>
+</div>
+</main>
+<nav class="bottombar" aria-label="Main">
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Summary</span></a>
+  <a href="#" class="active"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.5 17 19 7.5"/></svg><span>Chores</span></a>
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg><span>Calendar</span></a>
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17 14c2.4.4 4 2.6 4 5"/></svg><span>Family</span></a>
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></a>
+</nav>
+</div>
+</template>
+
+<template id="screen-perks">
+<div class="shell">
+<main>
+<div class="page">
+  <header class="page-head"><div><h1>Perks</h1><p class="intro">Spend points on something the family agreed on. Cody records it and tells everyone. You handle the perk.</p></div>
+    <div class="page-actions"><div class="chores-actions"><button type="button" class="secondary">Past perks</button><button type="button" class="secondary">Ask Cody for perks</button><button type="button" class="secondary">Add a perk</button></div></div></header>
+  <div class="stack">
+    <section class="card"><div class="card-head"><h2>Your points</h2></div><p class="balance">46 <small>points</small></p></section>
+    <section class="card"><div class="card-head"><h2>Perks</h2></div>
+      <ul class="rows">
+        <li class="perk"><div class="perk-main"><span class="perk-title">Pick the movie</span><span class="perk-price">20 points</span></div><div class="perk-side"><button type="button" class="pill on">Buy</button><button type="button" class="ghost small">Edit</button><button type="button" class="ghost small">Retire</button></div></li>
+        <li class="perk"><div class="perk-main"><span class="perk-title">Skip dishes for a night</span><span class="perk-price">30 points</span></div><div class="perk-side"><button type="button" class="pill on">Buy</button><button type="button" class="ghost small">Edit</button><button type="button" class="ghost small">Retire</button></div></li>
+        <li class="perk"><div class="perk-main"><span class="perk-title">A lie-in on Saturday<span class="tag offer">Until Sunday</span></span><span class="perk-price">50 points</span></div><div class="perk-side"><button type="button" class="pill on" disabled>4 to go</button><button type="button" class="ghost small">Edit</button><button type="button" class="ghost small">Retire</button></div></li>
+      </ul></section>
+  </div>
+</div>
+</main>
+<nav class="bottombar" aria-label="Main">
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Summary</span></a>
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.5 17 19 7.5"/></svg><span>Chores</span></a>
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg><span>Calendar</span></a>
+  <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17 14c2.4.4 4 2.6 4 5"/></svg><span>Family</span></a>
+  <a href="#" class="active"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></a>
+</nav>
+</div>
+</template>
+
+<template id="screen-chat">
+<div class="shell">
+<section class="chat-panel" aria-label="Chat with Cody">
+  <header class="chat-head"><h2>Cody</h2><button type="button" class="ghost small">New chat</button><button type="button" class="ghost icon-button" aria-label="Close chat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div class="chat-log">
+    <div class="bubble user"><p>What's left for me tonight?</p></div>
+    <div class="bubble assistant"><p>Two chores, both in the kitchen. Run the dishwasher is on the minimum, so do that one first. Change the sheets has waited since Monday.</p><p>The plants are done. Sam watered them at 6.</p></div>
+    <div class="bubble user"><p>Give the sheets to Sam.</p></div>
+    <div class="bubble assistant"><p>Done. Change the sheets is Sam's now. You can undo it from the History page.</p></div>
+  </div>
+  <form class="chat-form"><textarea rows="1" placeholder="Ask Cody" aria-label="Message to Cody"></textarea><button type="button" class="cody-button primary send" aria-label="Send (uses Cody)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8zM19 2.5v3M17.5 4h3"/></svg><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>
+</section>
+</div>
+</template>
+
+<template id="celebration">
+<div class="ja-celebration" aria-hidden="true">
+  <div class="sky"></div>
+  <svg class="route" viewBox="0 0 390 844" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="ja-ct" gradientUnits="userSpaceOnUse" x1="-40" y1="700" x2="440" y2="120"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff"/></linearGradient>
+      <linearGradient id="ja-ce" gradientUnits="userSpaceOnUse" x1="-40" y1="700" x2="440" y2="120"><stop offset="0" stop-color="#4E7B99" stop-opacity="0"/><stop offset="1" stop-color="#4E7B99" stop-opacity=".35"/></linearGradient>
+      <filter id="ja-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+    </defs>
+    <path class="trail" pathLength="1" stroke="url(#ja-ce)" stroke-width="26" filter="url(#ja-blur)" d="M -40 700 C 90 470 240 300 440 120"/>
+    <path class="trail" pathLength="1" stroke="url(#ja-ct)" stroke-width="20" filter="url(#ja-blur)" d="M -40 700 C 90 470 240 300 440 120"/>
+    <path class="trail" pathLength="1" stroke="url(#ja-ct)" stroke-width="3.5" d="M -40 706 C 90 476 240 306 440 126"/>
+    <path class="trail" pathLength="1" stroke="url(#ja-ct)" stroke-width="3.5" d="M -40 694 C 90 464 240 294 440 114"/>
+  </svg>
+  <svg class="jet" viewBox="0 0 100 100">
+    <path d="M97 50c0-3.2-3-5.2-8-5.2H62L41 9h-9.5l8 35.8H20L11 30H5l3.6 20L5 70h6l9-14.8h19.5l-8 35.8H41l21-35.8h27c5 0 8-2 8-5.2z" fill="#FFFFFF" stroke="#13233B" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M6 31h5l7 17H9z" fill="#C8202F"/>
+    <path d="M30 50h56" stroke="#C8202F" stroke-width="2.2"/>
+    <ellipse cx="47" cy="26" rx="5" ry="2.4" fill="#C5CFD8" stroke="#13233B" stroke-width="1.5"/>
+    <ellipse cx="47" cy="74" rx="5" ry="2.4" fill="#C5CFD8" stroke="#13233B" stroke-width="1.5"/>
+    <circle cx="35" cy="10.5" r="2.8" fill="#FF5A5F"/><circle cx="35" cy="89.5" r="2.8" fill="#5FD39A"/>
+  </svg>
+  <svg class="case" viewBox="0 0 200 150">
+    <path d="M72 30V20a9 9 0 0 1 9-9h38a9 9 0 0 1 9 9v10" fill="none" stroke="#13233B" stroke-width="8" stroke-linecap="round"/>
+    <rect x="5" y="28" width="190" height="118" rx="18" fill="#8CCBEA" stroke="#13233B" stroke-width="3"/>
+    <path d="M6.5 46a16.5 16.5 0 0 1 16.5-16.5h154a16.5 16.5 0 0 1 16.5 16.5v18h-187z" fill="#A9DAF2"/>
+    <path d="M6 64h188" stroke="#13233B" stroke-width="2.5" opacity=".55"/>
+    <path d="M54 30v115M146 30v115" stroke="#6FB4DA" stroke-width="10"/>
+    <path d="M5 46a18 18 0 0 1 18-18h10v16H5zM195 46a18 18 0 0 0-18-18h-10v16h28zM5 128a18 18 0 0 0 18 18h10v-16H5zM195 128a18 18 0 0 1-18 18h-10v-16h28z" fill="#E3E8EC" stroke="#13233B" stroke-width="2"/>
+    <rect x="42" y="58" width="24" height="12" rx="3" fill="#E3E8EC" stroke="#13233B" stroke-width="2"/>
+    <rect x="134" y="58" width="24" height="12" rx="3" fill="#E3E8EC" stroke="#13233B" stroke-width="2"/>
+    <rect x="5" y="28" width="190" height="118" rx="18" fill="none" stroke="#13233B" stroke-width="3"/>
+  </svg>
+  <svg class="label" viewBox="0 0 150 104">
+    <ellipse cx="75" cy="52" rx="72" ry="49" fill="#FFFDF7" stroke="#C8202F" stroke-width="5"/>
+    <ellipse cx="75" cy="52" rx="62" ry="40" fill="none" stroke="#C8202F" stroke-width="1.5"/>
+    <g transform="translate(64 14) scale(.34)"><circle cx="32" cy="32" r="30" fill="#C8202F"/><path d="M6 41C17 33 25 25 32 15c7 10 15 18 26 26l-8-1c-7-4-13-9-18-15-5 6-11 11-18 15z" fill="white"/><rect x="28" y="33" width="8" height="13" rx="4" fill="white"/></g>
+    <text x="75" y="57" text-anchor="middle" font-family="Jost Variable, sans-serif" font-size="11" font-weight="500" fill="#4A5A6E">Next stop</text>
+    <text x="75" y="80" text-anchor="middle" font-family="Jost Variable, sans-serif" font-size="22" font-weight="600" font-style="italic" fill="#13233B">The couch</text>
+  </svg>
+</div>
+</template>
+
+<script>
+const SCREENS = {
+  summary: { name: "Summary", note: "Today's departures. Tonight's chores are flights on a split-flap board, with the room as the gate. A late chore shows the seat-belt sign." },
+  chores: { name: "Chores", note: "The timetable. Every check is a cabin window: shade down until it's done." },
+  pass: { name: "A chore's page", note: "The boarding pass. Tap the window to tear off the stub and stamp it Boarded." },
+  perks: { name: "Perks", note: "Duty free, and the points balance as a club card." },
+  celebration: { name: "Celebration", note: "A jet crosses on a contrail arc, then a luggage label slaps onto a case. 1.8 seconds." },
+  chat: { name: "Chat with Cody", note: "The first thing Cody says opens with the captain." },
+};
+const params = new URLSearchParams(location.search);
+const only = params.get("only");
+const mode = params.get("mode") || "light";
+
+function mount(screen, root) {
+  const tpl = document.getElementById("screen-" + (screen === "celebration" ? "summary" : screen));
+  root.appendChild(tpl.content.cloneNode(true));
+  if (mode === "dark") {
+    const h = root.querySelector("[data-greet]");
+    if (h) h.textContent = "Good evening, Alex";
+  }
+  if (screen === "pass" && params.get("state") === "done") {
+    root.querySelector("[data-hero]").classList.replace("due", "done");
+  }
+  if (screen === "celebration") {
+    root.appendChild(document.getElementById("celebration").content.cloneNode(true));
+  }
+  // Tapping a window marks it done, as the app would.
+  root.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-done]");
+    if (!btn) return;
+    e.preventDefault();
+    const row = btn.closest(".chore");
+    if (!row || row.classList.contains("done")) return;
+    row.classList.replace("due", "done");
+    row.classList.add("just-done");
+    let tear = null;
+    if (row.classList.contains("chore-hero")) {
+      tear = document.createElement("span");
+      tear.className = "ja-tear";
+      row.appendChild(tear);
+    }
+    setTimeout(() => { row.classList.remove("just-done"); tear?.remove(); }, 1600);
+  });
+}
+
+if (only) {
+  document.documentElement.dataset.only = only;
+  document.documentElement.dataset.theme = "jet-age";
+  document.documentElement.dataset.mode = mode;
+  if (params.get("freeze")) document.documentElement.classList.add("freeze");
+  mount(only, document.body);
+} else {
+  document.body.className = "gallery";
+  const wrap = document.body;
+  wrap.insertAdjacentHTML("beforeend", `<h1>Jet Age</h1><p class="lede">The house is a small airline in the jet age, around 1958 to 1965. Light is the terminal at noon. Dark is a night flight. Every phone is a real 390 by 844 page using the app's own CSS and the theme file written in this mock. Tap a window to mark a chore done.</p>`);
+  for (const [id, s] of Object.entries(SCREENS)) {
+    const extra = id === "celebration" ? `<button class="replay" data-replay>Play again</button>` : "";
+    wrap.insertAdjacentHTML("beforeend", `<section class="row"><h2>${s.name}</h2><p>${s.note}</p><div class="pair">
+      <figure><iframe title="${s.name}, light" src="?only=${id}&mode=light"></iframe><figcaption>Light: the terminal at noon</figcaption></figure>
+      <figure><iframe title="${s.name}, dark" src="?only=${id}&mode=dark"></iframe><figcaption>Dark: a night flight</figcaption></figure>
+      </div>${extra}</section>`);
+  }
+  wrap.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-replay]")) return;
+    e.target.closest("section").querySelectorAll("iframe").forEach((f) => f.contentWindow.location.reload());
+  });
+}
+</script>
+</body>
+</html>
