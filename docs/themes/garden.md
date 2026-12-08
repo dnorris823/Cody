@@ -80,7 +80,7 @@ The black plate becomes the paper, and the paper colour becomes the text.
 | Lamplight | `#EFE8D6` | Text and drawn outlines. |
 | Tan | `#DDB98A` | Accent. The brown plate thinned out. |
 | Leaf | `#A8C47A` | Done, fresh, points, sprout, stems. |
-| Cody blue | `#A9BDEB` | Cody. |
+| Cody blue | `#A2B8F0` | Cody. Bluer than the first pick, `#A9BDEB`, which sat 0.143 from Tan and failed the contract's 0.15. |
 
 | Token | Hex | Made from |
 |---|---|---|
@@ -137,7 +137,7 @@ Filters by URL do not work on iPhone Safari, and `border-image` does. The theme
 file holds one SVG per mode, because a data URI cannot read a CSS variable.
 
 Density is looser than today, to match the bigger type. Chore rows get 14px of
-vertical padding. Cards get `20px 20px`.
+vertical padding. Cards get `20px 16px`.
 
 Rows are split by a hatched rule: a 4px band of short diagonal pen strokes in
 `--line`. The empty part of a progress bar uses the same hatching.
@@ -235,8 +235,8 @@ behind everything. The changes below push away from that.
 ## The Cody tint
 
 Cody blue sits at hue 258 in OKLCH. Umber sits at 60 and Leaf at 130. Cody blue
-is 0.16 from Umber and 0.17 from Leaf in OKLab in light, and 0.14 and 0.16 in
-dark.
+is 0.16 from Umber and 0.17 from Leaf in OKLab in light, and 0.16 and 0.18 in
+dark. The contrast test in `tests/themes.test.ts` needs at least 0.15.
 
 ## Contrast
 
@@ -272,23 +272,34 @@ WCAG 2.1 ratios. AA needs 4.5 for body text.
 | Tan (accent) | 9.4 | 8.5 | 7.6 |
 | Leaf (good) | 9.0 | 8.1 | 7.2 |
 | Bad | 8.1 | 7.3 | 6.5 |
-| Cody blue | 9.2 | 8.3 | 7.4 |
+| Cody blue | 8.8 | 7.9 | 7.1 |
 
 | Pair | Ratio |
 |---|---|
 | `#231C12` on Tan | 9.1 |
-| `#141C30` on Cody blue | 9.0 |
+| `#141C30` on Cody blue | 8.6 |
 | `#1A2211` on Leaf | 8.5 |
 | Tan on `--accent-soft` | 6.2 |
-| Cody blue on `--cody-soft` | 6.6 |
+| Cody blue on `--cody-soft` | 6.3 |
 | Leaf on its 16% tag tint | 5.7 |
 
-## Open points for the build
+## What the build changed
 
-- The confetti in `Surprise.tsx` lasts 1800ms. Leaves and fireflies need about
-  2800ms, so the special-touch hook has to let a theme set the duration.
-- The sprout needs a place to draw in `CheckButton`. If the groundwork hook does
-  not give one, I will ask before changing the component.
-- The drawn outline needs `position: relative` on `.card` for its overlay. If
-  that counts as a layout change, the outline moves onto `border-image` on the
-  card itself, which adds 2px of border.
+The build in `app/src/themes/garden.css` and `garden.tsx` follows this plan,
+with these differences.
+
+- **Cards have 16px of side padding, not 20px.** At 20px, a chore row's details
+  arrow wrapped onto its own line at 390px. Vertical padding stays 20px.
+- **The celebration fits in 1.8 seconds.** `Surprise.tsx` mounts every
+  celebration for 1800ms, and the hook gives a theme that length rather than
+  letting it choose. Leaves fall for 78% of it after a start of up to 20%.
+  Fireflies live for 68% of it after a start of up to 30%.
+- **The sprout is CSS only.** Every done check draws it with `::after`. The row's
+  `just-done` class runs one 520ms reveal from the bottom, so the stem shows
+  before the leaves. The theme needs no `DoneMark` component.
+- **Rows use a 4px hatched top border.** The hatch is a `border-image` that
+  multiplies the row's own top border, so a first row without one stays clear.
+  Each hatched row is 3px taller than before.
+- **No drop shadows, as planned.** The shadow tokens for floating things (the
+  chat button, the done notice, the surprise line) draw a 1.5px pen ring with
+  no blur. The sheet and the dialog have no shadow.
