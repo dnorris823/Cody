@@ -349,3 +349,31 @@ Each round: render all six screens at 390 by 844 in light and dark with headless
 | 1 | The page laid out wider than 390, because headless Chrome has a minimum window width. The top of the page was a wave and read as a template swoosh. A window with the shade half down read as a liquid gauge. Board titles wrapped to two lines, so each flight took 200px. The contrail was one flat white stroke, and the still frame missed the jet. After done, the pass kept its stub. The pass band went salmon at night. | The screenshot rig moved to 390px iframes. The top became the view from under the Flight Center's roof: shell, slanted mullions, sky, horizon. The shade went fully down. Board titles went to 22px condensed. The contrail became a twin trail fading behind the jet, with a soft blur. Done now tears the stub away and leaves a ragged edge. The band stays red in both modes. |
 | 2 | The header now read as a building. At night the runway lights ran through the page title. The late chore's flap lost its seat-belt glyph to a selector order bug. A fully closed window read as a blank screen. The jet was still off screen in the still frame. | The header got shorter, so the horizon sits above the title. The late flap selector got `.due.late`. The shade now stops short and shows a sliver of sky, so the shape reads as a window. The flight got an ease-in-out curve and the still frame moved to 960ms. |
 | 3 | Everything reads. The jet and its trail cross the page, the case lands, the label is legible. The board shows tonight's chores at once. The light Cody navy sat only 0.156 from the accent. | Cody navy went to `#182452`, 0.184 from the accent. The first outside critique comes next. |
+| 4 | The first outside critique (below), 6 of 10 on both questions. Red was spent on every due chore. Board rows were chip piles. Cards were template white boxes with grey borders. The Chores page had no theme below the header. The club card and chat bubbles used left accent stripes. The stamp covered text. The jet was a modern emoji plane on a straight line. | Boarding went to yellow flap text, so red is the airline's alone. Board meta became one quiet line of text. Flaps fit their title and got darker with a lit seam. Cards lost their borders and sit on a darker concrete, `#EDF0F1`. The Chores toolbar became the timetable's blue header band, and the chosen tab got the red bar. Shades went navy, so an undone window has weight. Stripes went. The stamp became a round rubber stamp with uneven ink, in its own space. The club card got the livery's cheatlines and a navy night version. Prices hang on manila tags. Perks got a "Duty free" sign. The jet became a four-engine 1960 jet on a real arc, and the case went tan with brass corners. Other pages get a short header. At night, primary buttons and the chat button are lit glass instead of solid blue. |
+| 5 | The seat-belt sign beside a board title forced the title onto two flaps, one of them empty. The short header still drew the runway lights under the title at night. The tidy timer was a plain card. | The sign moved to sit right after the status flap. The short header now covers everything below 66px with canvas. The timer card is a patch of sky, and the running clock is yellow numerals on a board flap. |
+
+## Outside critiques
+
+### Critique 1, after round 3
+
+A fresh agent saw only the round 3 screenshots and the brief's first two sections. It scored "use it every evening for a year" at 6 and "grin the first time" at 6. It said the board and the pass header hold up and the rest was a stock app with a sky strip on top.
+
+| Finding | Response |
+|---|---|
+| Red marks Boarding, the default state of every chore, so it means nothing | Agreed. Boarding is yellow flap text. Red belongs to the airline: mark, band, stamp, label, chosen tab. |
+| The board is a tag cloud, not a board. Drop chip boxes, make status a fixed-width flap cell | Agreed. Meta is plain text, the status is a 74px flap cell. A status column on the right would need the app to move Start and the arrow, which a theme may not do. |
+| Seat-belt sign is illegible inside a chip | Agreed. It is a 32 by 22 lit panel on its own. |
+| Chores page is untouched defaults | Agreed. Timetable band, styled selects, the chosen tab's red bar. |
+| White cards with a grey border are template cards | Agreed. Borders went, the canvas went darker. |
+| Left accent stripes on the club card and chat bubbles | Agreed. Both went. |
+| The stamp is clip art and covers text | Agreed. A round stamp with noise-masked ink, in reserved space. |
+| The jet is a modern emoji plane on a straight diagonal | Agreed. Redrawn as a swept-wing four-engine jet on an arc. |
+| Suitcase blends into the blue wash | Agreed. Tan leather with brass corners. |
+| Club card should be a 1.586 membership card | Partly. It got cheatlines and a navy night version. I kept the app's card width, so it is shorter than a real card. |
+| Price tags manila, add a duty-free cue | Taken. |
+| Pale grey portholes look like washing machines | Agreed. Navy shades, a lighter frame. |
+| The header wastes 100px on every page | Agreed. Full window on Summary only. Other pages get a 66px roof. |
+| Light background pure white with one big curve | Rejected. White on white needs borders again. The roof already carries the curve. |
+| Dark mode has too many accents, cyan buttons glare | Agreed. Primary buttons and the chat button are lit glass at night. |
+| Chat has no cue beyond one italic line | Agreed. The captain line has a cabin speaker grille. |
+| The two-line morning greeting pushes the board down | Kept. It shows only before noon. The board still starts above the fold. |

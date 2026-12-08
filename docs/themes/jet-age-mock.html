@@ -19,7 +19,7 @@
    ===================================================================== */
 
 [data-theme="jet-age"] {
-  --canvas: #F5F6F4;        /* Terminal concrete */
+  --canvas: #EDF0F1;        /* Terminal concrete */
   --surface: #FFFFFF;       /* Shell white */
   --surface-sunk: #E8EDF0;  /* Apron */
   --text: #13233B;          /* Timetable ink */
@@ -76,15 +76,16 @@
   --ja-shell-shade: #D8DFE4;
   --ja-board: #121B27;        /* The departures board */
   --ja-board-frame: #D5DBE0;
-  --ja-flap: #2B394C;
-  --ja-flap-low: #243143;
-  --ja-seam: #080D14;
+  --ja-flap: #1F2A38;
+  --ja-flap-low: #1A2430;
+  --ja-seam: #000000;
   --ja-flap-ink: #F4F2EC;
   --ja-flap-muted: #A9B6C4;
   --ja-departed: #86DDA9;
-  --ja-window-frame: #C5CFD8;
-  --ja-shade: #DDE4EA;
-  --ja-shade-line: #B9C4CE;
+  --ja-boarding: #F6D35B;
+  --ja-window-frame: #B7C3CD;
+  --ja-shade: #3D5A80;
+  --ja-shade-line: #DCE6F0;
   --ja-window-sky: #9ED3EF;
   --ja-window-sky-top: #5FB2E2;
   --ja-tick: #13233B;
@@ -164,7 +165,7 @@
 [data-theme="jet-age"] {
   /* Under the roof, looking out: a concrete shell, slanted mullions, sky,
      and the apron at the horizon. */
-  --ja-terminal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 124' preserveAspectRatio='xMidYMin slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23A6D3EE'/%3E%3Cstop offset='.62' stop-color='%23D9EEF8'/%3E%3Cstop offset='1' stop-color='%23F5F6F4'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFFFFF'/%3E%3Cstop offset='1' stop-color='%23E3E8EB'/%3E%3C/linearGradient%3E%3ClinearGradient id='m' gradientUnits='userSpaceOnUse' x1='0' y1='60' x2='0' y2='118'%3E%3Cstop offset='0' stop-color='%23FFFFFF' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23FFFFFF' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='390' height='124' fill='url(%23s)'/%3E%3Cpath d='M0 99H390' stroke='%23C3D3DD'/%3E%3Cpath d='M300 52l9-5 3 1-5 4 7-1 3-3h2l-1 4-11 3-7 1z' fill='%2393B7CC'/%3E%3Cg stroke='url(%23m)' stroke-width='3'%3E%3Cpath d='M40 52 33 124M122 40 118 124M206 30 205 124M290 22 293 124M372 16 378 124'/%3E%3C/g%3E%3Cpath d='M0 84C110 74 260 66 390 60' stroke='%23FFFFFF' stroke-opacity='.85' stroke-width='2' fill='none'/%3E%3Cpath d='M0 0H390V12C300 18 205 27 125 38C72 45 32 52 0 60Z' fill='url(%23c)'/%3E%3Cpath d='M390 12C300 18 205 27 125 38C72 45 32 52 0 60' stroke='%23B8C3CC' stroke-width='2.5' fill='none'/%3E%3C/svg%3E");
+  --ja-terminal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 124' preserveAspectRatio='xMidYMin slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23A6D3EE'/%3E%3Cstop offset='.62' stop-color='%23D9EEF8'/%3E%3Cstop offset='1' stop-color='%23EDF0F1'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFFFFF'/%3E%3Cstop offset='1' stop-color='%23E3E8EB'/%3E%3C/linearGradient%3E%3ClinearGradient id='m' gradientUnits='userSpaceOnUse' x1='0' y1='60' x2='0' y2='118'%3E%3Cstop offset='0' stop-color='%23FFFFFF' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23FFFFFF' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='390' height='124' fill='url(%23s)'/%3E%3Cpath d='M0 99H390' stroke='%23C3D3DD'/%3E%3Cpath d='M300 52l9-5 3 1-5 4 7-1 3-3h2l-1 4-11 3-7 1z' fill='%2393B7CC'/%3E%3Cg stroke='url(%23m)' stroke-width='3'%3E%3Cpath d='M40 52 33 124M122 40 118 124M206 30 205 124M290 22 293 124M372 16 378 124'/%3E%3C/g%3E%3Cpath d='M0 84C110 74 260 66 390 60' stroke='%23FFFFFF' stroke-opacity='.85' stroke-width='2' fill='none'/%3E%3Cpath d='M0 0H390V12C300 18 205 27 125 38C72 45 32 52 0 60Z' fill='url(%23c)'/%3E%3Cpath d='M390 12C300 18 205 27 125 38C72 45 32 52 0 60' stroke='%23B8C3CC' stroke-width='2.5' fill='none'/%3E%3C/svg%3E");
 }
 [data-theme="jet-age"][data-mode="dark"] {
   /* The same window at night: stars, a dark shell, and the runway lit at the
@@ -172,14 +173,44 @@
   --ja-terminal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 124' preserveAspectRatio='xMidYMin slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23040912'/%3E%3Cstop offset='.7' stop-color='%23091324'/%3E%3Cstop offset='1' stop-color='%230C1524'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231B2A43'/%3E%3Cstop offset='1' stop-color='%23132036'/%3E%3C/linearGradient%3E%3ClinearGradient id='m' gradientUnits='userSpaceOnUse' x1='0' y1='60' x2='0' y2='118'%3E%3Cstop offset='0' stop-color='%23213252'/%3E%3Cstop offset='1' stop-color='%23213252' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cpattern id='r' width='13' height='6' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='3' cy='3' r='1' fill='%23FFF4D6'/%3E%3C/pattern%3E%3Cpattern id='t' width='19' height='6' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='3' cy='3' r='1.1' fill='%236CCBEB'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='390' height='124' fill='url(%23s)'/%3E%3Cg fill='%23EAF0F6'%3E%3Ccircle cx='70' cy='72' r='.9'/%3E%3Ccircle cx='162' cy='70' r='.8'/%3E%3Ccircle cx='238' cy='58' r='1.1'/%3E%3Ccircle cx='330' cy='44' r='.8'/%3E%3Ccircle cx='350' cy='66' r='.9'/%3E%3Ccircle cx='265' cy='80' r='.7'/%3E%3Ccircle cx='24' cy='84' r='.7'/%3E%3C/g%3E%3Crect x='0' y='94' width='390' height='6' fill='url(%23r)' opacity='.9'/%3E%3Crect x='6' y='100' width='390' height='6' fill='url(%23t)' opacity='.8'/%3E%3Ccircle cx='18' cy='97' r='1.6' fill='%235FD39A'/%3E%3Ccircle cx='24' cy='97' r='1.6' fill='%235FD39A'/%3E%3Ccircle cx='372' cy='97' r='1.6' fill='%23FF6B6F'/%3E%3Ccircle cx='378' cy='97' r='1.6' fill='%23FF6B6F'/%3E%3Cg stroke='url(%23m)' stroke-width='3'%3E%3Cpath d='M40 52 33 124M122 40 118 124M206 30 205 124M290 22 293 124M372 16 378 124'/%3E%3C/g%3E%3Cpath d='M0 84C110 74 260 66 390 60' stroke='%23213252' stroke-width='2' fill='none'/%3E%3Cpath d='M0 0H390V12C300 18 205 27 125 38C72 45 32 52 0 60Z' fill='url(%23c)'/%3E%3Cpath d='M390 12C300 18 205 27 125 38C72 45 32 52 0 60' stroke='%232C3E5C' stroke-width='2.5' fill='none'/%3E%3C/svg%3E");
 }
 [data-theme="jet-age"] main { padding-top: 122px; }
+/* Summary gets the whole window. Every other page gets only the roof and a
+   strip of sky, so the page's own content starts sooner. */
+[data-theme="jet-age"] .shell:not(:has(.grid.two)) {
+  background:
+    linear-gradient(to bottom, transparent 30px, var(--canvas) 66px) 0 0 / 100% 66px no-repeat,
+    linear-gradient(var(--canvas), var(--canvas)) 0 66px / 100% 100% no-repeat,
+    var(--ja-terminal) top center / 100% 124px no-repeat,
+    var(--canvas);
+}
 
-/* ----------------------------------------------------------- cards */
+/* The tidy timer is the gate desk: a patch of sky, and the running clock on
+   a flap like the board's. */
+[data-theme="jet-age"] .card:has(> .timer) { background: var(--accent-soft); }
+[data-theme="jet-age"] .timer-clock {
+  width: fit-content;
+  padding: 2px 12px 0;
+  border-radius: 6px;
+  font-family: var(--ja-board-font);
+  font-size: 46px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 54px;
+  color: var(--ja-boarding);
+  background: linear-gradient(to bottom, var(--ja-flap) 0 26px, #000 26px 27px, rgb(255 255 255 / 0.05) 27px 28px, var(--ja-flap-low) 28px);
+  box-shadow: 0 0 0 3px var(--ja-board-frame);
+  margin-bottom: 8px;
+}
+[data-theme="jet-age"][data-mode="dark"] .timer-clock { text-shadow: 0 0 10px rgb(246 211 91 / 0.45); }
+[data-theme="jet-age"] .shell:not(:has(.grid.two)) main { padding-top: 64px; }
+
+/* ----------------------------------------------------------- cards
+   No outlines. White panels sit on grey concrete, the way the Flight
+   Center's surfaces meet without trim. */
 
 [data-theme="jet-age"] .card {
-  border-color: var(--line);
-  box-shadow: 0 1px 0 rgb(19 35 59 / 0.04);
+  border-color: transparent;
 }
-[data-theme="jet-age"][data-mode="dark"] .card { box-shadow: none; }
+[data-theme="jet-age"][data-mode="dark"] .card { border-color: transparent; }
 
 /* ------------------------------------------------- the window check
    A chore's check is a cabin window. Not done, the shade is down. Done, the
@@ -214,11 +245,35 @@
 [data-theme="jet-age"] .chore.done .check svg { stroke: var(--ja-tick); stroke-width: 3; transform: translateY(3px); }
 [data-theme="jet-age"] .chore-side { padding-left: 54px; }
 [data-theme="jet-age"] {
-  --ja-window-rim: #E9EEF1;
+  --ja-window-rim: var(--surface);
   --ja-window-bezel: #F4F7F9;
 }
+
+/* The Chores toolbar is the timetable's blue header band. */
+[data-theme="jet-age"] .chore-toolbar {
+  margin: calc(-1 * var(--space-card-y)) calc(-1 * var(--space-card-x)) 8px;
+  padding: 12px var(--space-card-x) 14px;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--accent-soft);
+}
+[data-theme="jet-age"] .folder-tabs + [role="tabpanel"] .chore-toolbar { border-top-left-radius: 0; }
+[data-theme="jet-age"] .chore-toolbar label { font-weight: 500; }
+[data-theme="jet-age"] .chore-toolbar select {
+  border: 0;
+  border-radius: 10px;
+  background-color: var(--surface);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--accent) 35%, transparent);
+  font-weight: 500;
+}
+[data-theme="jet-age"] .chore-toolbar .pill { background: var(--surface); border-color: transparent; }
+/* The chosen tab carries the same red bar as the chosen page in the bar. */
+[data-theme="jet-age"] .folder-tabs button { border: 0; font-weight: 500; }
+[data-theme="jet-age"] .folder-tabs button[aria-selected="true"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 3px 0 var(--ja-red);
+}
 [data-theme="jet-age"][data-mode="dark"] {
-  --ja-window-rim: #0C1524;
+  --ja-window-rim: var(--surface);
   --ja-window-bezel: #1A2840;
 }
 
@@ -229,7 +284,7 @@
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) {
   --text: var(--ja-flap-ink);
   --text-muted: var(--ja-flap-muted);
-  --line: #263346;
+  --line: #223043;
   --surface: var(--ja-board);
   --surface-sunk: var(--ja-flap);
   --accent: #9ED3EF;
@@ -237,12 +292,12 @@
   background: var(--ja-board);
   border: 4px solid var(--ja-board-frame);
   border-radius: 18px;
-  box-shadow: inset 0 0 0 1px #000, 0 1px 0 #fff;
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 28px rgb(140 200 255 / 0.05);
   color: var(--text);
   padding: 14px 12px 12px;
 }
 [data-theme="jet-age"][data-mode="dark"] .grid.two > .card:has(> ul.rows) {
-  box-shadow: inset 0 0 0 1px #000, 0 0 0 1px #2A3B55, 0 0 60px -18px rgb(158 211 239 / 0.35);
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 30px rgb(140 200 255 / 0.1), 0 0 0 1px #2A3B55, 0 0 70px -16px rgb(140 200 255 / 0.4);
 }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .card-head h2 {
   font-family: var(--ja-board-font);
@@ -258,78 +313,93 @@
   width: 26px;
   height: 18px;
   background: var(--ja-flap-ink);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M2 16h22' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M3 10.5l3.2-.6 2.6 2.1 4-1.3-3.6-6.4 2.4-.6 6.3 5.2 4.6-1.5c1.1-.4 2.3.2 2.5 1.1.2.8-.3 1.5-1.1 1.8L6.4 14.6c-.8.3-1.6 0-2-.6z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M2 16h22' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M3 10.5l3.2-.6 2.6 2.1 4-1.3-3.6-6.4 2.4-.6 6.3 5.2 4.6-1.5c1.1-.4 2.3.2 2.5 1.1.2.8-.3 1.5-1.1 1.8L6.4 14.6c-.8.3-1.6 0-2-.6z' fill='black'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: var(--ja-departures) center / contain no-repeat;
+          mask: var(--ja-departures) center / contain no-repeat;
 }
-/* A flap: two halves with a dark seam through the middle of every line. */
+[data-theme="jet-age"] {
+  --ja-departures: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'%3E%3Cpath d='M2 16h22' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M3 10.5l3.2-.6 2.6 2.1 4-1.3-3.6-6.4 2.4-.6 6.3 5.2 4.6-1.5c1.1-.4 2.3.2 2.5 1.1.2.8-.3 1.5-1.1 1.8L6.4 14.6c-.8.3-1.6 0-2-.6z' fill='black'/%3E%3C/svg%3E");
+}
+/* A flap: the destination printed on one whole flap, as Solari did, with a
+   seam through the middle of every line and a dark gap under it. */
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-title {
   display: block;
+  width: fit-content;
+  max-width: 100%;
   font-family: var(--ja-board-font);
   font-size: 22px;
   font-weight: 600;
-  line-height: 29px;
-  letter-spacing: 0.015em;
-  padding: 0 8px;
-  border-radius: 4px;
+  line-height: 30px;
+  letter-spacing: 0.02em;
+  padding: 0 9px;
+  border-radius: 3px;
   color: var(--ja-flap-ink);
-  background: linear-gradient(to bottom, var(--ja-flap) 0 14px, var(--ja-seam) 14px 15px, var(--ja-flap-low) 15px 28px, var(--ja-board) 28px 29px) 0 0 / 100% 29px repeat-y;
+  background:
+    linear-gradient(to bottom, var(--ja-flap) 0 14px, #000 14px 15px, rgb(255 255 255 / 0.05) 15px 16px, var(--ja-flap-low) 16px 28px, var(--ja-board) 28px 30px) 0 0 / 100% 30px repeat-y;
 }
 [data-theme="jet-age"][data-mode="dark"] .grid.two > .card:has(> ul.rows) .chore-title {
-  text-shadow: 0 0 10px rgb(244 242 236 / 0.25);
+  text-shadow: 0 0 8px rgb(244 242 236 / 0.3);
 }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore {
-  border-top-color: #223043;
+  border-top-color: #1E2A3A;
   align-items: flex-start;
 }
-[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-main { gap: 5px; }
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-main { gap: 4px; }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-step { font-size: 13px; line-height: 1.3; }
-[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-meta { gap: 4px; }
-[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.late .chore-title::after { content: none; }
-[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.due.late .chore-meta::before {
-  width: auto;
-  height: auto;
-  box-shadow: none;
-  padding-left: 32px;
-  background:
-    var(--ja-seatbelt) 6px 50% / 22px 15px no-repeat,
-    linear-gradient(to bottom, #C8202F 0 10.5px, #8E1520 10.5px 11.5px, #B51C2A 11.5px);
-}
+/* The rest of the row is one quiet line of text, not a pile of chips. */
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-meta { gap: 2px 12px; font-size: 13px; }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .tag {
-  background: var(--ja-flap);
-  color: #C9D3DE;
-  border-radius: 3px;
+  background: none;
+  padding: 0;
+  color: var(--ja-flap-muted);
+  font-size: 13px;
   font-weight: 500;
 }
-/* The status flap leads the meta line. */
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .tag.area::before { opacity: 1; }
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .tag.area { color: var(--ja-flap-ink); }
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .tag.minimum {
+  color: var(--ja-flap-ink);
+  font-weight: 600;
+}
+/* The status flap leads the line: one fixed-width cell. */
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-meta::before {
+  flex: none;
+  width: 74px;
+  text-align: center;
   font-family: var(--ja-board-font);
   font-size: 16px;
   font-weight: 650;
   line-height: 22px;
-  padding: 0 8px;
   border-radius: 3px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
+  background: linear-gradient(to bottom, var(--ja-flap) 0 10.5px, #000 10.5px 11.5px, var(--ja-flap-low) 11.5px);
 }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.due .chore-meta::before {
   content: "Boarding" / "";
-  color: #fff;
-  background: linear-gradient(to bottom, #C8202F 0 10.5px, #8E1520 10.5px 11.5px, #B51C2A 11.5px);
+  color: var(--ja-boarding);
+}
+[data-theme="jet-age"][data-mode="dark"] .grid.two > .card:has(> ul.rows) .chore.due .chore-meta::before {
+  text-shadow: 0 0 8px rgb(246 211 91 / 0.45);
 }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.done .chore-meta::before {
   content: "Departed" / "";
   color: var(--ja-departed);
-  background: linear-gradient(to bottom, var(--ja-flap) 0 10.5px, var(--ja-seam) 10.5px 11.5px, var(--ja-flap-low) 11.5px);
 }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.done .chore-title {
   color: var(--ja-flap-muted);
+  text-shadow: none;
 }
-[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .tag.minimum {
-  background: transparent;
-  color: var(--ja-flap-ink);
-  border: 1px solid #3A4A60;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+/* On the board, the seat-belt sign is lit right after the status flap. */
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-meta::before { order: -2; }
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.late .chore-meta::after {
+  content: "" / "Waiting since before today";
+  order: -1;
+  flex: none;
+  width: 32px;
+  height: 22px;
+  margin-left: -6px;
+  border-radius: 4px;
+  background: var(--ja-seatbelt) center / 28px no-repeat, #0A0F16;
+  box-shadow: 0 0 0 1px #4A5C77, 0 0 12px -1px rgb(251 231 166 / 0.85);
 }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .pill {
   border-color: #3A4A60;
@@ -344,7 +414,7 @@
   --ja-shade-line: #4A5C77;
 }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .win {
-  background: #15301F;
+  background: #14291D;
   color: var(--ja-departed);
   font-family: var(--ja-board-font);
   font-size: 19px;
@@ -485,7 +555,13 @@
 [data-theme="jet-age"][data-mode="dark"] .cody-button.primary {
   box-shadow: inset 0 -3px 0 #B08A2E;
 }
-[data-theme="jet-age"] .chat-fab { background: var(--accent); }
+/* At night a solid taxiway-blue button glares. Primary buttons and the chat
+   button become lit glass: dark blue with a blue edge and blue text. */
+[data-theme="jet-age"][data-mode="dark"] :is(.primary:not(.cody-button), .chat-fab) {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
 
 /* ------------------------------------------------- the boarding pass
    A chore's own page. The first card is the pass: the airline's band on top,
@@ -561,7 +637,7 @@
   gap: 10px 16px;
   border-top: 0;
   background:
-    linear-gradient(to bottom, var(--line) 0 5px, transparent 5px 10px) 75px 0 / 2px 10px repeat-y,
+    linear-gradient(to bottom, var(--line) 0 4px, transparent 4px 10px) 75px 0 / 2px 10px repeat-y,
     linear-gradient(to right, var(--ja-stub) 0 76px, transparent 76px);
 }
 [data-theme="jet-age"] .chore-hero.done { background: none; }
@@ -585,35 +661,46 @@
   font-size: 17px;
   color: var(--text);
 }
-[data-theme="jet-age"] .chore-hero .chore-step::first-line { color: var(--text); }
-/* Done: the pass is stamped. */
+/* Done: "Boarded" under the window, and a round rubber stamp on the pass.
+   The stamp's ink is uneven, from a noise mask. */
 [data-theme="jet-age"] .chore-hero.done::before { content: "Boarded" / ""; color: var(--good); font-weight: 600; }
+[data-theme="jet-age"] .chore-hero.done .chore-main { padding-right: 64px; }
 [data-theme="jet-age"] .chore-hero.done::after {
   content: "Boarded" / "";
   position: absolute;
-  right: 18px;
-  bottom: 14px;
-  padding: 4px 12px 2px;
-  border: 3px double var(--ja-red);
-  border-radius: 10px;
+  right: 10px;
+  bottom: 8px;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  padding-top: 4px;
   color: var(--ja-red);
-  font-size: 22px;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  transform: rotate(-9deg);
-  opacity: 0.86;
-  mix-blend-mode: multiply;
+  letter-spacing: 0.02em;
+  background: var(--ja-stamp-ring) center / 100% no-repeat;
+  transform: rotate(-12deg);
+  opacity: 0.9;
+  -webkit-mask: var(--ja-ink) center / 140px 140px;
+          mask: var(--ja-ink) center / 140px 140px;
 }
-[data-theme="jet-age"][data-mode="dark"] .chore-hero.done::after { mix-blend-mode: normal; }
+[data-theme="jet-age"] {
+  --ja-stamp-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3Cpath id='a' d='M19 50a31 31 0 0 1 62 0'/%3E%3Cpath id='b' d='M17 50a33 33 0 0 0 66 0'/%3E%3C/defs%3E%3Cg fill='none' stroke='%23C8202F'%3E%3Ccircle cx='50' cy='50' r='46' stroke-width='3.5'/%3E%3Ccircle cx='50' cy='50' r='39.5' stroke-width='1.3'/%3E%3C/g%3E%3Cg fill='%23C8202F' font-family='Futura, Century Gothic, Arial, sans-serif' font-weight='700' font-size='8.5' letter-spacing='1.2'%3E%3Ctext%3E%3CtextPath href='%23a' startOffset='50%25' text-anchor='middle'%3ECODY AIRWAYS%3C/textPath%3E%3C/text%3E%3Ctext dy='7'%3E%3CtextPath href='%23b' startOffset='50%25' text-anchor='middle'%3EHOME%3C/textPath%3E%3C/text%3E%3Ccircle cx='16' cy='50' r='1.8'/%3E%3Ccircle cx='84' cy='50' r='1.8'/%3E%3C/g%3E%3C/svg%3E");
+  --ja-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 1.9'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-theme="jet-age"][data-mode="dark"] {
+  --ja-stamp-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3Cpath id='a' d='M19 50a31 31 0 0 1 62 0'/%3E%3Cpath id='b' d='M17 50a33 33 0 0 0 66 0'/%3E%3C/defs%3E%3Cg fill='none' stroke='%23FF6B6F'%3E%3Ccircle cx='50' cy='50' r='46' stroke-width='3.5'/%3E%3Ccircle cx='50' cy='50' r='39.5' stroke-width='1.3'/%3E%3C/g%3E%3Cg fill='%23FF6B6F' font-family='Futura, Century Gothic, Arial, sans-serif' font-weight='700' font-size='8.5' letter-spacing='1.2'%3E%3Ctext%3E%3CtextPath href='%23a' startOffset='50%25' text-anchor='middle'%3ECODY AIRWAYS%3C/textPath%3E%3C/text%3E%3Ctext dy='7'%3E%3CtextPath href='%23b' startOffset='50%25' text-anchor='middle'%3EHOME%3C/textPath%3E%3C/text%3E%3Ccircle cx='16' cy='50' r='1.8'/%3E%3Ccircle cx='84' cy='50' r='1.8'/%3E%3C/g%3E%3C/svg%3E");
+}
 @media (prefers-reduced-motion: no-preference) {
   [data-theme="jet-age"] .chore-hero.just-done::after {
     animation: ja-stamp 380ms var(--ease-settle) 560ms both;
   }
 }
 @keyframes ja-stamp {
-  0% { transform: rotate(-14deg) scale(1.6); opacity: 0; }
-  70% { transform: rotate(-9deg) scale(0.96); opacity: 0.95; }
-  100% { transform: rotate(-9deg) scale(1); opacity: 0.86; }
+  0% { transform: rotate(-18deg) scale(1.6); opacity: 0; }
+  70% { transform: rotate(-12deg) scale(0.96); opacity: 0.95; }
+  100% { transform: rotate(-12deg) scale(1); opacity: 0.9; }
 }
 /* The DoneMark: a copy of the stub that tears away. */
 [data-theme="jet-age"] .ja-tear { display: none; }
@@ -680,76 +767,100 @@
 [data-theme="jet-age"] .step-label { display: flex; gap: 8px; align-items: center; }
 [data-theme="jet-age"] .step-done { color: var(--text-muted); text-decoration: line-through; }
 
-/* ---------------------------------------- Perks: duty free and the club card */
+/* ---------------------------------------- Perks: the club card and duty free
+   "Your points" is the airline's frequent flyer card, with the livery's
+   cheatlines along it. It is a light card by day and a navy one at night. */
 
 [data-theme="jet-age"] .card:has(> .balance) {
+  --text: #13233B;
+  --text-muted: #4A5A6E;
   position: relative;
   overflow: hidden;
   border: 0;
   border-radius: 16px;
-  color: #13233B;
+  min-height: 168px;
+  padding: 18px 22px;
+  color: var(--text);
   background:
-    var(--ja-mark-red) calc(100% + 34px) 50% / 150px 150px no-repeat,
-    linear-gradient(to right, var(--ja-red) 0 10px, transparent 10px),
-    repeating-linear-gradient(-28deg, transparent 0 22px, rgb(11 92 142 / 0.05) 22px 23px),
+    var(--ja-mark-red) calc(100% + 30px) 14px / 128px 128px no-repeat,
+    linear-gradient(var(--ja-red), var(--ja-red)) 0 calc(100% - 30px) / 100% 7px no-repeat,
+    linear-gradient(#0B5C8E, #0B5C8E) 0 calc(100% - 22px) / 100% 3px no-repeat,
     #FFFFFF;
-  box-shadow: 0 0 0 1px #CDD5DC, 0 18px 30px -20px rgb(19 35 59 / 0.6);
-  padding-left: 28px;
+  box-shadow: 0 1px 0 rgb(19 35 59 / 0.06), 0 18px 30px -20px rgb(19 35 59 / 0.55);
 }
 [data-theme="jet-age"][data-mode="dark"] .card:has(> .balance) {
+  --text: #EAF0F6;
+  --text-muted: #C9D3E3;
   background:
-    var(--ja-mark-red) calc(100% + 34px) 50% / 150px 150px no-repeat,
-    linear-gradient(to right, var(--ja-red) 0 10px, transparent 10px),
-    repeating-linear-gradient(-28deg, transparent 0 22px, rgb(11 92 142 / 0.06) 22px 23px),
-    #EEF2F6;
-  box-shadow: 0 18px 30px -16px rgb(0 0 0 / 0.8);
+    var(--ja-mark-red) calc(100% + 30px) 14px / 128px 128px no-repeat,
+    linear-gradient(#C8202F, #C8202F) 0 calc(100% - 30px) / 100% 7px no-repeat,
+    linear-gradient(#6CCBEB, #6CCBEB) 0 calc(100% - 22px) / 100% 3px no-repeat,
+    linear-gradient(160deg, #24365F, #1F2E52 60%);
+  box-shadow: 0 0 0 1px #2E4170, 0 18px 30px -16px rgb(0 0 0 / 0.8);
 }
-[data-theme="jet-age"] .card:has(> .balance) .card-head h2 { color: #4A5A6E; font-weight: 500; font-size: 15px; }
+[data-theme="jet-age"] .card:has(> .balance) .card-head h2 { color: var(--text-muted); font-weight: 500; font-size: 15px; }
 [data-theme="jet-age"] .card:has(> .balance)::after {
   content: "Skylark Club" / "";
   position: absolute;
-  top: 15px;
-  right: 18px;
+  top: 17px;
+  right: 22px;
   color: #A0192A;
   font-weight: 600;
   font-style: italic;
   font-size: 15px;
 }
+[data-theme="jet-age"][data-mode="dark"] .card:has(> .balance)::after { color: #F2C9CC; }
 [data-theme="jet-age"] .balance {
-  font-size: 46px;
+  font-size: 48px;
   font-weight: 500;
-  letter-spacing: -0.02em;
-  color: #13233B;
-  margin: 0;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  margin: 6px 0 0;
   line-height: 1;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.9), 0 -1px 0 rgb(19 35 59 / 0.18);
 }
-[data-theme="jet-age"] .balance small { font-size: 16px; color: #4A5A6E; font-weight: 500; letter-spacing: 0; }
-[data-theme="jet-age"] .card:has(> .balance) p.bought { color: #13233B; }
+[data-theme="jet-age"][data-mode="dark"] .balance { text-shadow: 0 1px 0 rgb(0 0 0 / 0.5), 0 -1px 0 rgb(255 255 255 / 0.15); }
+[data-theme="jet-age"] .balance small { font-size: 16px; color: var(--text-muted); font-weight: 500; letter-spacing: 0; text-shadow: none; }
 [data-theme="jet-age"] {
-  --ja-mark-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg opacity='.12'%3E%3Ccircle cx='32' cy='32' r='30' fill='none' stroke='%23C8202F' stroke-width='3'/%3E%3Cpath d='M6 41C17 33 25 25 32 15c7 10 15 18 26 26l-8-1c-7-4-13-9-18-15-5 6-11 11-18 15z' fill='%23C8202F'/%3E%3Crect x='28' y='33' width='8' height='13' rx='4' fill='%23C8202F'/%3E%3Cpath d='M16 50h32' stroke='%23C8202F' stroke-width='3' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
+  --ja-mark-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg opacity='.13'%3E%3Ccircle cx='32' cy='32' r='30' fill='none' stroke='%23C8202F' stroke-width='3'/%3E%3Cpath d='M6 41C17 33 25 25 32 15c7 10 15 18 26 26l-8-1c-7-4-13-9-18-15-5 6-11 11-18 15z' fill='%23C8202F'/%3E%3Crect x='28' y='33' width='8' height='13' rx='4' fill='%23C8202F'/%3E%3Cpath d='M16 50h32' stroke='%23C8202F' stroke-width='3' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E");
 }
-/* Each perk's price hangs on a tag, like a duty-free shelf. */
+/* The perks list is the duty-free shelf: a small shop sign by its title,
+   and each price on a manila tag with a punched hole. */
+[data-theme="jet-age"] .card:has(> .rows > .perk) .card-head h2::after {
+  content: "Duty free" / "";
+  margin-left: 10px;
+  padding: 1px 8px;
+  border: 1.5px solid var(--ja-red);
+  border-radius: 4px;
+  color: var(--ja-red);
+  font-size: 12px;
+  font-weight: 600;
+  font-style: italic;
+  vertical-align: 2px;
+}
 [data-theme="jet-age"] .perk-price {
   position: relative;
   display: inline-block;
   width: fit-content;
   margin-top: 4px;
-  padding: 1px 10px 1px 20px;
-  font-size: 13px;
+  padding: 2px 12px 2px 22px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--text);
-  background: var(--accent-soft);
-  clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%);
+  color: #13233B;
+  background: #E8D6A8;
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
 }
 [data-theme="jet-age"] .perk-price::before {
   content: "";
   position: absolute;
-  left: 7px;
+  left: 8px;
   top: calc(50% - 3px);
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--surface);
+  box-shadow: inset 0 0 0 1px rgb(19 35 59 / 0.3);
 }
 
 /* ------------------------------------------------- chat */
@@ -758,13 +869,19 @@
   content: "This is your captain speaking." / "";
   display: block;
   margin-bottom: 4px;
+  padding-left: 22px;
+  background: var(--ja-grille) 0 50% / 16px 16px no-repeat;
   font-style: italic;
   font-weight: 500;
   color: var(--text-muted);
   font-size: 14px;
 }
-[data-theme="jet-age"] .bubble.assistant {
-  border-left: 3px solid var(--cody);
+/* The cabin speaker's grille. */
+[data-theme="jet-age"] {
+  --ja-grille: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='none' stroke='%234A5A6E' stroke-width='1.4'/%3E%3Cpath d='M4.5 5.5h7M3.5 8h9M4.5 10.5h7' stroke='%234A5A6E' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+[data-theme="jet-age"][data-mode="dark"] {
+  --ja-grille: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='none' stroke='%239FB0C4' stroke-width='1.4'/%3E%3Cpath d='M4.5 5.5h7M3.5 8h9M4.5 10.5h7' stroke='%239FB0C4' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 [data-theme="jet-age"] .chat-head h2::before {
   content: "";
@@ -826,9 +943,9 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 58px;
-  height: 58px;
-  offset-path: path("M -40 700 C 90 470 240 300 440 120");
+  width: 76px;
+  height: 51px;
+  offset-path: path("M -60 640 C 30 260 270 150 460 300");
   offset-rotate: auto;
   animation: ja-fly 1400ms cubic-bezier(0.45, 0.05, 0.55, 0.95) both;
 }
@@ -1098,33 +1215,39 @@ body.gallery {
   <div class="sky"></div>
   <svg class="route" viewBox="0 0 390 844" preserveAspectRatio="none">
     <defs>
-      <linearGradient id="ja-ct" gradientUnits="userSpaceOnUse" x1="-40" y1="700" x2="440" y2="120"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff"/></linearGradient>
-      <linearGradient id="ja-ce" gradientUnits="userSpaceOnUse" x1="-40" y1="700" x2="440" y2="120"><stop offset="0" stop-color="#4E7B99" stop-opacity="0"/><stop offset="1" stop-color="#4E7B99" stop-opacity=".35"/></linearGradient>
+      <linearGradient id="ja-ct" gradientUnits="userSpaceOnUse" x1="-60" y1="640" x2="420" y2="250"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff"/></linearGradient>
+      <linearGradient id="ja-ce" gradientUnits="userSpaceOnUse" x1="-60" y1="640" x2="420" y2="250"><stop offset="0" stop-color="#4E7B99" stop-opacity="0"/><stop offset="1" stop-color="#4E7B99" stop-opacity=".35"/></linearGradient>
       <filter id="ja-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
     </defs>
-    <path class="trail" pathLength="1" stroke="url(#ja-ce)" stroke-width="26" filter="url(#ja-blur)" d="M -40 700 C 90 470 240 300 440 120"/>
-    <path class="trail" pathLength="1" stroke="url(#ja-ct)" stroke-width="20" filter="url(#ja-blur)" d="M -40 700 C 90 470 240 300 440 120"/>
-    <path class="trail" pathLength="1" stroke="url(#ja-ct)" stroke-width="3.5" d="M -40 706 C 90 476 240 306 440 126"/>
-    <path class="trail" pathLength="1" stroke="url(#ja-ct)" stroke-width="3.5" d="M -40 694 C 90 464 240 294 440 114"/>
+    <path class="trail" pathLength="1" stroke="url(#ja-ce)" stroke-width="26" filter="url(#ja-blur)" d="M -60 640 C 30 260 270 150 460 300"/>
+    <path class="trail" pathLength="1" stroke="url(#ja-ct)" stroke-width="20" filter="url(#ja-blur)" d="M -60 640 C 30 260 270 150 460 300"/>
+    <path class="trail" pathLength="1" stroke="url(#ja-ct)" stroke-width="3" d="M -66 638 C 24 258 268 144 462 294"/>
+    <path class="trail" pathLength="1" stroke="url(#ja-ct)" stroke-width="3" d="M -54 642 C 36 262 272 156 458 306"/>
   </svg>
-  <svg class="jet" viewBox="0 0 100 100">
-    <path d="M97 50c0-3.2-3-5.2-8-5.2H62L41 9h-9.5l8 35.8H20L11 30H5l3.6 20L5 70h6l9-14.8h19.5l-8 35.8H41l21-35.8h27c5 0 8-2 8-5.2z" fill="#FFFFFF" stroke="#13233B" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M6 31h5l7 17H9z" fill="#C8202F"/>
-    <path d="M30 50h56" stroke="#C8202F" stroke-width="2.2"/>
-    <ellipse cx="47" cy="26" rx="5" ry="2.4" fill="#C5CFD8" stroke="#13233B" stroke-width="1.5"/>
-    <ellipse cx="47" cy="74" rx="5" ry="2.4" fill="#C5CFD8" stroke="#13233B" stroke-width="1.5"/>
-    <circle cx="35" cy="10.5" r="2.8" fill="#FF5A5F"/><circle cx="35" cy="89.5" r="2.8" fill="#5FD39A"/>
+  <!-- A four-engine jet of about 1960, seen from below: long thin body,
+       wings swept back at 35 degrees, four podded engines, swept tail. -->
+  <svg class="jet" viewBox="0 0 120 80">
+    <path d="M70 38 34 6h-6l22 32zM70 42 34 74h-6l22-32z" fill="#FFFFFF" stroke="#13233B" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M22 38 10 26H6l8 12zM22 42 10 54H6l8-12z" fill="#FFFFFF" stroke="#13233B" stroke-width="1.8" stroke-linejoin="round"/>
+    <rect x="56" y="24.5" width="12" height="4" rx="2" fill="#C5CFD8" stroke="#13233B" stroke-width="1.4"/>
+    <rect x="45" y="14.5" width="11" height="3.6" rx="1.8" fill="#C5CFD8" stroke="#13233B" stroke-width="1.4"/>
+    <rect x="56" y="51.5" width="12" height="4" rx="2" fill="#C5CFD8" stroke="#13233B" stroke-width="1.4"/>
+    <rect x="45" y="61.9" width="11" height="3.6" rx="1.8" fill="#C5CFD8" stroke="#13233B" stroke-width="1.4"/>
+    <path d="M6 40c0-2.2 3-3.4 8-3.4h88c7 0 13 1.6 15 3.4-2 1.8-8 3.4-15 3.4H14c-5 0-8-1.2-8-3.4z" fill="#FFFFFF" stroke="#13233B" stroke-width="1.8"/>
+    <path d="M14 40h90" stroke="#C8202F" stroke-width="1.8"/>
+    <circle cx="31" cy="7.5" r="2.4" fill="#FF5A5F"/><circle cx="31" cy="72.5" r="2.4" fill="#5FD39A"/>
   </svg>
   <svg class="case" viewBox="0 0 200 150">
-    <path d="M72 30V20a9 9 0 0 1 9-9h38a9 9 0 0 1 9 9v10" fill="none" stroke="#13233B" stroke-width="8" stroke-linecap="round"/>
-    <rect x="5" y="28" width="190" height="118" rx="18" fill="#8CCBEA" stroke="#13233B" stroke-width="3"/>
-    <path d="M6.5 46a16.5 16.5 0 0 1 16.5-16.5h154a16.5 16.5 0 0 1 16.5 16.5v18h-187z" fill="#A9DAF2"/>
-    <path d="M6 64h188" stroke="#13233B" stroke-width="2.5" opacity=".55"/>
-    <path d="M54 30v115M146 30v115" stroke="#6FB4DA" stroke-width="10"/>
-    <path d="M5 46a18 18 0 0 1 18-18h10v16H5zM195 46a18 18 0 0 0-18-18h-10v16h28zM5 128a18 18 0 0 0 18 18h10v-16H5zM195 128a18 18 0 0 1-18 18h-10v-16h28z" fill="#E3E8EC" stroke="#13233B" stroke-width="2"/>
-    <rect x="42" y="58" width="24" height="12" rx="3" fill="#E3E8EC" stroke="#13233B" stroke-width="2"/>
-    <rect x="134" y="58" width="24" height="12" rx="3" fill="#E3E8EC" stroke="#13233B" stroke-width="2"/>
-    <rect x="5" y="28" width="190" height="118" rx="18" fill="none" stroke="#13233B" stroke-width="3"/>
+    <path d="M72 30V20a9 9 0 0 1 9-9h38a9 9 0 0 1 9 9v10" fill="none" stroke="#5A3418" stroke-width="8" stroke-linecap="round"/>
+    <rect x="5" y="28" width="190" height="118" rx="16" fill="#C68B4E"/>
+    <path d="M6.5 44a14.5 14.5 0 0 1 14.5-14.5h158a14.5 14.5 0 0 1 14.5 14.5v20h-187z" fill="#D29C62"/>
+    <path d="M6 64h188" stroke="#5A3418" stroke-width="2.5" opacity=".6"/>
+    <path d="M52 30v115M148 30v115" stroke="#8A5528" stroke-width="11"/>
+    <path d="M52 30v115M148 30v115" stroke="#A86A36" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <path d="M5 44a16 16 0 0 1 16-16h12v14H5zM195 44a16 16 0 0 0-16-16h-12v14h28zM5 130a16 16 0 0 0 16 16h12v-14H5zM195 130a16 16 0 0 1-16 16h-12v-14h28z" fill="#D9B44A" stroke="#5A3418" stroke-width="2"/>
+    <rect x="42" y="58" width="20" height="12" rx="3" fill="#D9B44A" stroke="#5A3418" stroke-width="2"/>
+    <rect x="138" y="58" width="20" height="12" rx="3" fill="#D9B44A" stroke="#5A3418" stroke-width="2"/>
+    <rect x="5" y="28" width="190" height="118" rx="16" fill="none" stroke="#5A3418" stroke-width="3"/>
   </svg>
   <svg class="label" viewBox="0 0 150 104">
     <ellipse cx="75" cy="52" rx="72" ry="49" fill="#FFFDF7" stroke="#C8202F" stroke-width="5"/>
@@ -1155,6 +1278,9 @@ function mount(screen, root) {
   if (mode === "dark") {
     const h = root.querySelector("[data-greet]");
     if (h) h.textContent = "Good evening, Alex";
+    // At night the mock shows a tidy running, so the clock on its flap shows.
+    const t = root.querySelector(".timer");
+    if (t && screen === "summary") t.innerHTML = `<div><div class="timer-clock" role="timer">11:42</div><p class="muted small">Sam started a tidy. Everyone's in until it ends.</p></div><button type="button" class="ghost">Stop early</button>`;
   }
   if (screen === "pass" && params.get("state") === "done") {
     root.querySelector("[data-hero]").classList.replace("due", "done");
