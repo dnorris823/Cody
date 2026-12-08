@@ -26,8 +26,11 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
     themeColor: { light: "#f5f6f2", dark: "#1e1a16" },
   },
 
-  // Ink. A family bulletin from a letterpress.
-  ink: null,
+  // Ink. A family bulletin from a letterpress. The Done stamp is pure CSS on
+  // the row's done and just-done classes, so Ink needs no touches.
+  ink: {
+    themeColor: { light: "#e6e4dc", dark: "#2c2d2f" },
+  },
 
   // Garden. A picture book printed in three inks, after Arnold Lobel.
   garden: {

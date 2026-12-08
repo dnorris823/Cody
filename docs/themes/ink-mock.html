@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ink mock</title>
+<!-- A static mock of the Ink theme for review. Invented data only. Fonts load
+     from the Fontsource packages on jsDelivr here; the app bundles them. -->
+<style>
+@font-face { font-family: "League Gothic"; font-weight: 400; src: url(https://cdn.jsdelivr.net/npm/@fontsource/league-gothic@5.3.1/files/league-gothic-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Libre Caslon Text"; font-weight: 400; src: url(https://cdn.jsdelivr.net/npm/@fontsource/libre-caslon-text@5.3.1/files/libre-caslon-text-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Libre Caslon Text"; font-weight: 400; font-style: italic; src: url(https://cdn.jsdelivr.net/npm/@fontsource/libre-caslon-text@5.3.1/files/libre-caslon-text-latin-400-italic.woff2) format("woff2"); }
+@font-face { font-family: "Libre Caslon Text"; font-weight: 700; src: url(https://cdn.jsdelivr.net/npm/@fontsource/libre-caslon-text@5.3.1/files/libre-caslon-text-latin-700-normal.woff2) format("woff2"); }
+
+/* ------------------------------------------------------------ Ink tokens */
+.ink-light {
+  color-scheme: light;
+  --bg: #E6E4DC; --surface: #F0EFE9; --sunk: #DCD9D0;
+  --text: #22211F; --text-muted: #5E5B54; --rule: #B9B5AA; --control-line: #5E5B54;
+  --accent: #6592B0; --accent-text: #2B5C7E; --accent-ink: #22211F; --accent-soft: #D5DFE6;
+  --cody: #7A5A12; --cody-ink: #F0EFE9; --cody-soft: #E9DFC4;
+  --stamp: #953A45;
+  --good: #2D6B45; --bad: #A3241C;
+  --backdrop: rgb(34 33 31 / 0.45);
+  --stamp-blend: multiply;
+  /* Newsprint: cloudy formation, short fibres and recycled-fibre flecks. */
+  --paper-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='2' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.29 0 0 0 0 0.26 0.9 0 0 0 -0.38'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)' opacity='0.25'/%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.03 0.25' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.15 0 0 0 0 0.14 0 0 0 0 0.13 2.2 0 0 0 -1.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.12'/%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='1' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.15 0 0 0 0 0.14 0 0 0 0 0.13 15 0 0 0 -10.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)' opacity='0.6'/%3E%3C/svg%3E");
+}
+.ink-dark {
+  color-scheme: dark;
+  --bg: #2C2D2F; --surface: #36373A; --sunk: #232426;
+  --text: #ECE9E1; --text-muted: #AEABA2; --rule: #55565A; --control-line: #8E8B83;
+  --accent: #7FA3BD; --accent-text: #9DBBD0; --accent-ink: #2C2D2F; --accent-soft: #2E3D48;
+  --cody: #D8B25A; --cody-ink: #2C2D2F; --cody-soft: #45391F;
+  --stamp: #D88C90;
+  --good: #7FC796; --bad: #F08A80;
+  --backdrop: rgb(10 10 12 / 0.6);
+  --stamp-blend: screen;
+  /* Night paper: formation and light flecks, no fibres. */
+  --paper-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='2' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.05 0 0 0 0 0.06 0.9 0 0 0 -0.38'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)' opacity='0.6'/%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='1' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.84 0 0 0 0 0.8 15 0 0 0 -10.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)' opacity='0.35'/%3E%3C/svg%3E");
+}
+.ink-light, .ink-dark {
+  --font-display: "League Gothic", "Arial Narrow", sans-serif;
+  --font-body: "Libre Caslon Text", Georgia, serif;
+  --misreg-x: 2px; --misreg-y: 1.5px;
+  --gutter: 16px; --bar-h: 64px;
+}
+
+/* ------------------------------------------------------------ review page */
+html, body { margin: 0; }
+/* Focus: a ruled ink box around the control, never the browser's blue. */
+.ink-light :focus-visible, .ink-dark :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.ink-light input, .ink-dark input { caret-color: var(--text); }
+.board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.caption { font: 13px/1.4 var(--font-sans, system-ui); color: var(--muted-foreground, #666); margin: 4px 0 0; }
+.phone { zoom: 0.85; width: 390px; height: 844px; overflow: hidden; position: relative; outline: 1px solid rgb(127 127 127 / .35); }
+
+/* ------------------------------------------------------------ the app, themed */
+.phone { background: var(--paper-texture), var(--bg); color: var(--text); font: 16px/1.5 var(--font-body); }
+.phone * { box-sizing: border-box; min-width: 0; }
+main { padding: 20px var(--gutter) 100px; display: grid; gap: 22px; }
+h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 400; }
+h1 { font-size: 46px; line-height: 1; letter-spacing: 0.01em; }
+h2 { font-size: 28px; line-height: 1.05; }
+p { margin: 0 0 8px; }
+.intro { color: var(--text-muted); margin: 8px 0 0; font-size: 15px; line-height: 1.45; }
+.page-head { display: grid; gap: 12px; }
+.page-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; }
+
+/* Off register: the blue plate lands 2px right and 1.5px down from the black. */
+.misreg {
+  border: 1.5px solid var(--text);
+  background: linear-gradient(var(--accent), var(--accent)) var(--misreg-x) var(--misreg-y) / 100% 100% no-repeat;
+  background-origin: border-box;
+  box-shadow: var(--misreg-x) var(--misreg-y) 0 0 var(--accent);
+  color: var(--accent-ink);
+}
+.primary { min-height: 44px; padding: 0 18px; font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; text-decoration: none; }
+.secondary { min-height: 44px; padding: 0 16px; font-weight: 700; font-size: 15px; border: 1.5px solid var(--text); }
+.ghost { color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Folder tabs, squared off. */
+.folder-tabs { display: flex; gap: 4px; align-items: flex-end; }
+.folder-tabs button { min-height: 36px; padding: 0 20px; font-weight: 700; border: 1px solid var(--rule); border-bottom: 0; background: var(--sunk); color: var(--text-muted); }
+.folder-tabs button[aria-selected="true"] { min-height: 42px; border: 1.5px solid var(--text); border-bottom: 0; background: transparent; color: var(--text); margin-bottom: -1px; position: relative; z-index: 1; }
+
+/* A section opens with a newspaper cutoff rule: thick, gap, thin. No box. */
+.card {
+  padding-top: 14px;
+  background:
+    linear-gradient(var(--text), var(--text)) 0 0 / 100% 3px no-repeat,
+    linear-gradient(var(--text), var(--text)) 0 5px / 100% 1px no-repeat;
+}
+
+.chore-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+.chore-toolbar label { display: grid; gap: 2px; flex: 1 1 8rem; font-size: 14px; font-style: italic; color: var(--text-muted); }
+select { min-height: 38px; padding: 6px 10px; border: 1px solid var(--control-line); border-radius: 0; background: var(--surface); font-size: 15px; font-style: normal; color: var(--text); }
+.pill { min-height: 38px; padding: 0 12px; font-size: 14px; font-weight: 700; border: 1px solid var(--control-line); color: var(--text-muted); }
+.pill.on { color: var(--accent-ink); }
+.chore .pill { min-height: 32px; }
+
+.rows { list-style: none; margin: 0; padding: 0; }
+.chore { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--rule); }
+.rows .chore:first-child { border-top: 0; }
+.chore-main { flex: 1 1 9rem; display: grid; gap: 1px; }
+.chore-title { font-weight: 700; font-size: 17px; line-height: 1.3; }
+.chore.done .chore-title { color: var(--text-muted); }
+.chore-step { color: var(--text-muted); font-size: 14px; font-style: italic; }
+.chore-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; color: var(--text-muted); font-size: 13.5px; line-height: 1.35; }
+.tag { display: inline-block; padding: 0 6px; border: 1px solid var(--rule); font-size: 13px; color: var(--text-muted); font-variant-numeric: lining-nums tabular-nums; }
+.tag.area { color: var(--text); }
+.tag.fresh { color: var(--good); border-color: currentColor; }
+.tag.minimum { color: var(--accent-text); border-color: currentColor; background: var(--accent-soft); }
+.points-chip { font-weight: 700; color: var(--text); }
+.points-chip.muted { font-weight: 400; color: var(--text-muted); }
+.row-more { color: var(--text-muted); display: grid; place-items: center; min-width: 32px; min-height: 44px; margin-left: -6px; }
+
+/* The check: a printed tick box. */
+.check { flex: none; width: 44px; height: 44px; border: 2px solid var(--text); background: var(--surface); display: grid; place-items: center; position: relative; }
+.chore.done .check { border-color: var(--rule); background: transparent; }
+.check svg { width: 22px; height: 22px; fill: none; stroke: transparent; stroke-width: 2.5; }
+
+/* The Done stamp, pressed over the tick box. */
+.stamp {
+  position: absolute; left: 50%; top: 50%;
+  translate: -50% -50%;
+  rotate: -8deg;
+  padding: 3px 6px 1px;
+  font: 24px/1 var(--font-display); letter-spacing: 0.04em;
+  color: var(--stamp);
+  border: 2px solid currentColor;
+  outline: 1px solid currentColor; outline-offset: 2px;
+  opacity: 0.88;
+  mix-blend-mode: var(--stamp-blend);
+  pointer-events: none;
+  white-space: nowrap;
+  /* Uneven ink: specks where the rubber missed the pad. */
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='50'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5 0 0 0 3.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='50'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5 0 0 0 3.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Bottom bar: the chosen item gets an ink rule with the blue printed off register under it. */
+.bottombar { position: absolute; inset: auto 0 0 0; height: var(--bar-h); display: grid; grid-template-columns: repeat(5, 1fr); background: var(--paper-texture), var(--bg);
+  border-top: 1px solid var(--text); box-shadow: 0 -3px 0 0 var(--bg), 0 -4px 0 0 var(--text); }
+.bottombar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-muted); text-decoration: none; font-size: 11.5px; font-weight: 700; position: relative; }
+.bottombar a.active { color: var(--text); }
+.bottombar a.active::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 4px; background: var(--text); box-shadow: var(--misreg-x) var(--misreg-y) 0 0 var(--accent); }
+.bottombar svg, .chat-fab svg, .row-more svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.chat-fab { position: absolute; right: var(--gutter); bottom: calc(var(--bar-h) + 18px); width: 56px; height: 56px; display: grid; place-items: center; }
+
+/* The sheet. */
+.backdrop { position: absolute; inset: 0; background: var(--backdrop); }
+.sheet { position: absolute; inset: auto 0 0 0; max-height: 85%; overflow: hidden; background: var(--surface); padding: 18px var(--gutter) 20px; display: grid; gap: 14px;
+  border-top: 3px solid var(--text); box-shadow: 0 -5px 0 0 var(--surface), 0 -6px 0 0 var(--text); }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; }
+.sheet-head h2 { font-size: 32px; }
+.sheet-close { min-width: 44px; min-height: 44px; margin: -8px -10px 0 0; display: grid; place-items: center; color: var(--text-muted); }
+.sheet-close svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.form { display: grid; gap: 12px; }
+.form > label, .form .row label { display: grid; gap: 3px; font-size: 14.5px; font-style: italic; color: var(--text-muted); }
+.form .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr)); gap: 12px; }
+input[type="text"] { min-height: 44px; padding: 8px 12px; border: 1px solid var(--control-line); background: var(--bg); font-size: 16px; font-style: normal; color: var(--text); }
+input::placeholder { color: var(--text-muted); font-style: italic; }
+.form select { min-height: 44px; background: var(--bg); }
+.inline { display: inline-flex !important; grid-auto-flow: column; align-items: center; gap: 8px; font-style: normal !important; color: var(--text) !important; font-size: 15px !important; }
+input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent-text); margin: 0; }
+
+/* The 2x close-up of the print details. */
+.closeup { zoom: 1.7; width: 200px; padding: 10px 12px 12px; background: var(--paper-texture), var(--bg); color: var(--text); font: 16px/1.5 var(--font-body); outline: 1px solid rgb(127 127 127 / .35); display: grid; gap: 12px; justify-items: start; }
+.closeup .chore { border: 0; padding: 0; flex-wrap: nowrap; }
+/* The strip comparing the spot with the Cody tint. */
+.strip { display: grid; gap: 10px; padding: 14px var(--gutter) 16px; background: var(--paper-texture), var(--bg); color: var(--text); font: 15px/1.4 var(--font-body); outline: 1px solid rgb(127 127 127 / .35); zoom: .85; width: 390px; }
+.strip .buttons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cody-button { min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; background: var(--cody); color: var(--cody-ink); border: 0; }
+.cody-button.small { min-height: 0; padding: 6px 10px; font-size: 13.5px; background: var(--cody-soft); color: var(--cody); }
+.cody-legend { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 13.5px; color: var(--text-muted); }
+.cody-legend svg, .cody-button svg { fill: currentColor; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.swatches { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-muted); }
+.swatches span { display: inline-flex; align-items: center; gap: 5px; }
+.swatches i { width: 14px; height: 14px; display: inline-block; border: 1px solid var(--text); }
+</style>
+</head>
+<body>
+
+<div class="board" id="board"></div>
+
+<template id="chores">
+  <div class="phone">
+    <main>
+      <header class="page-head">
+        <div>
+          <h1>Chores</h1>
+          <p class="intro">Each area has an owner. Its chores go to the owner unless you pin one to someone else.</p>
+        </div>
+        <div class="page-actions">
+          <a class="primary misreg" href="#">Just one</a>
+          <button class="secondary">Tell Cody</button>
+          <button class="secondary">Add a chore</button>
+        </div>
+      </header>
+      <div class="folder">
+        <div class="folder-tabs" role="tablist">
+          <button role="tab" aria-selected="true">Chores</button>
+          <button role="tab" aria-selected="false">Areas</button>
+        </div>
+        <section class="card">
+          <div class="chore-toolbar">
+            <label>Who<select><option>Everyone</option></select></label>
+            <label>Area<select><option>All areas</option></select></label>
+            <label>Show<select><option>All chores</option></select></label>
+            <label>Sort<select><option>Quickest first</option></select></label>
+            <button class="pill">Low battery</button>
+          </div>
+          <ul class="rows">
+            <li class="chore done">
+              <button class="check"><span class="stamp" aria-hidden="true">Done</span></button>
+              <div class="chore-main">
+                <span class="chore-title">Empty the dishwasher</span>
+                <span class="chore-meta">
+                  <span class="tag area">Kitchen</span><span class="tag">Mae</span><span class="tag">Daily</span><span class="tag">5 min</span><span class="tag points-chip muted">Paid · again tomorrow</span><span>Done 2 h ago by Mae</span>
+                </span>
+              </div>
+              <button class="pill">Start</button>
+              <a class="row-more" href="#"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+            </li>
+            <li class="chore due">
+              <button class="check" aria-label="Mark done"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+              <div class="chore-main">
+                <span class="chore-title">Wipe the counters</span>
+                <span class="chore-step">Start with: Clear the toaster off</span>
+                <span class="chore-meta">
+                  <span class="tag area">Kitchen</span><span class="tag">Rowan</span><span class="tag">Daily</span><span class="tag">10 min</span><span class="tag points-chip">3 pts</span><span>Not done yet</span>
+                </span>
+              </div>
+              <button class="pill">Start</button>
+              <a class="row-more" href="#"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+            </li>
+            <li class="chore due">
+              <button class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+              <div class="chore-main">
+                <span class="chore-title">Fold the towels</span>
+                <span class="chore-meta">
+                  <span class="tag area">Laundry</span><span class="tag">Rowan</span><span class="tag">Every 4 days</span><span class="tag">15 min</span><span class="tag points-chip">4 pts</span><span class="tag minimum">6:12</span><span>Done 4 days ago by Mae</span>
+                </span>
+              </div>
+              <button class="pill on misreg">Stop</button>
+              <a class="row-more" href="#"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+            </li>
+            <li class="chore due">
+              <button class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+              <div class="chore-main">
+                <span class="chore-title">Clean the bathroom sink</span>
+                <span class="chore-meta">
+                  <span class="tag area">Bathroom</span><span class="tag">Jude</span><span class="tag">Every 3 days or so</span><span class="tag">Soon</span><span class="tag">2/4 steps</span><span class="tag points-chip">5 pts to you ↑</span><span>Done 3 days ago by Jude</span>
+                </span>
+              </div>
+              <button class="pill">Start</button>
+              <a class="row-more" href="#"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+            </li>
+            <li class="chore done">
+              <button class="check"><span class="stamp" aria-hidden="true">Done</span></button>
+              <div class="chore-main">
+                <span class="chore-title">Water the plants</span>
+                <span class="chore-meta">
+                  <span class="tag area">Front room</span><span class="tag">Tess</span><span class="tag">Weekly</span><span class="tag fresh">Fresh</span><span>Done yesterday by Tess</span>
+                </span>
+              </div>
+              <button class="pill">Start</button>
+              <a class="row-more" href="#"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </main>
+    <button class="chat-fab misreg" aria-label="Chat with Cody"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5"/></svg></button>
+    <nav class="bottombar">
+      <a href="#"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Summary</span></a>
+      <a href="#" class="active"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg><span>Chores</span></a>
+      <a href="#"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg><span>Calendar</span></a>
+      <a href="#"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17 14c2.4.4 4 2.6 4 5"/></svg><span>Family</span></a>
+      <a href="#"><svg width="22" height="22" viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></a>
+    </nav>
+  </div>
+</template>
+
+<template id="sheet">
+  <section class="sheet" aria-label="Add a chore">
+    <header class="sheet-head">
+      <h2>Add a chore</h2>
+      <button class="sheet-close" aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </header>
+    <form class="form">
+      <label>What<input type="text" value="Sweep the back step"></label>
+      <label>First step (optional)<input type="text" placeholder="Open the dishwasher"></label>
+      <div class="row">
+        <label>Area<select><option>Front room</option></select></label>
+        <label>How often<select><option>Weekly</option></select></label>
+        <label>Who<select><option>Area owner</option></select></label>
+        <label>Energy<select><option>Low energy</option></select></label>
+      </div>
+      <label class="inline"><input type="checkbox" checked>Part of the minimum evening</label>
+      <label class="inline"><input type="checkbox">Flexible: fine a little late, never overdue</label>
+      <div><button type="button" class="primary misreg">Add chore</button></div>
+    </form>
+  </section>
+</template>
+
+<template id="closeup">
+  <div class="closeup">
+    <div class="chore done"><button class="check"><span class="stamp" aria-hidden="true">Done</span></button><span class="chore-title">Empty the dishwasher</span></div>
+    <a class="primary misreg" href="#">Just one</a>
+  </div>
+</template>
+<template id="strip">
+  <div class="strip">
+    <div class="buttons">
+      <button class="primary misreg">Add chore</button>
+      <button class="cody-button"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8zM19 2.5v3M17.5 4h3"/></svg>Sort it out</button>
+      <button class="cody-button small"><svg width="15" height="15" viewBox="0 0 24 24"><path d="M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8zM19 2.5v3M17.5 4h3"/></svg>Ask Cody</button>
+    </div>
+    <p class="cody-legend"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8zM19 2.5v3M17.5 4h3"/></svg>Buttons with the spark ask Cody, and each one costs a few cents.</p>
+    <div class="swatches"></div>
+  </div>
+</template>
+
+<script>
+  const board = document.getElementById("board");
+  const tpl = (id) => document.getElementById(id).content.cloneNode(true);
+  const SW = {
+    "ink-light": [["Newsprint", "--bg"], ["Press black", "--text"], ["Faded ink", "--text-muted"], ["Bulletin blue", "--accent"], ["Stamp-pad red", "--stamp"], ["Foil gold", "--cody"]],
+    "ink-dark": [["Night paper", "--bg"], ["White ink", "--text"], ["Faded white", "--text-muted"], ["Bulletin blue", "--accent"], ["Stamp-pad red", "--stamp"], ["Foil gold", "--cody"]],
+  };
+  function cell(mode, caption, build) {
+    const wrap = document.createElement("div");
+    wrap.className = mode;
+    wrap.append(build());
+    const p = document.createElement("p");
+    p.className = "caption";
+    p.textContent = caption;
+    const outer = document.createElement("div");
+    outer.append(wrap, p);
+    board.append(outer);
+    return wrap;
+  }
+  for (const [mode, name] of [["ink-light", "Light"], ["ink-dark", "Dark"]])
+    cell(mode, `${name}: the chore list`, () => tpl("chores"));
+  for (const [mode, name] of [["ink-light", "Light"], ["ink-dark", "Dark"]])
+    cell(mode, `${name}: the Add a chore sheet`, () => {
+      const f = tpl("chores");
+      const phone = f.querySelector(".phone");
+      const back = document.createElement("div");
+      back.className = "backdrop";
+      phone.append(back, tpl("sheet"));
+      return f;
+    });
+  for (const [mode, name] of [["ink-light", "Light"], ["ink-dark", "Dark"]])
+    cell(mode, `${name}: the stamp and the off-register fill, close up`, () => tpl("closeup"));
+  for (const [mode, name] of [["ink-light", "Light"], ["ink-dark", "Dark"]]) {
+    const w = cell(mode, `${name}: the spot against the Cody tint`, () => tpl("strip"));
+    const sw = w.querySelector(".swatches");
+    const cs = getComputedStyle(w);
+    for (const [label, token] of SW[mode]) {
+      const s = document.createElement("span");
+      s.innerHTML = `<i style="background:var(${token})"></i>${label} ${cs.getPropertyValue(token).trim()}`;
+      sw.append(s);
+    }
+  }
+</script>
+</body>
+</html>
