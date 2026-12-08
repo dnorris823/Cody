@@ -280,6 +280,8 @@
   box-shadow: inset 0 0 0 1px #0B1112, inset 0 -2px 0 rgb(0 0 0 / .12);
 }
 [data-theme="black-mesa"] .card-head a { font-weight: 600; }
+[data-theme="black-mesa"][data-mode="dark"] .card-head a,
+[data-theme="black-mesa"] .card:has(.house-health) .card-head a { color: #EEE7D6; text-decoration-color: var(--bm-amber); text-decoration-thickness: 2px; }
 
 /* -- Buttons. Anything you press is an instrument: amber on glass. */
 [data-theme="black-mesa"] .primary {
@@ -408,7 +410,24 @@
 [data-theme="black-mesa"][data-mode="dark"] .card:has(.house-health) .card-head h2 {
   padding: 0; background: none; box-shadow: none; color: #EEE7D6; font-size: 16px;
 }
-[data-theme="black-mesa"] .card:has(.timer-clock) .timer-clock { color: var(--bm-amber); text-shadow: 0 0 12px rgb(255 182 39 / .35); }
+[data-theme="black-mesa"] .card:has(.timer-clock) .timer-clock { color: var(--bm-amber); }
+
+/* The Points panel is the suit's charge cell: a terminal on its right edge. */
+[data-theme="black-mesa"] .card:has(.wins.points) { position: relative; margin-right: 7px; }
+[data-theme="black-mesa"] .card:has(.wins.points)::after {
+  content: ""; position: absolute; right: -10px; top: 50%; width: 7px; height: 34px; margin-top: -17px;
+  background: #3A4246; border-radius: 0 2px 2px 0; box-shadow: inset -1px 0 0 rgb(255 255 255 / .12);
+}
+[data-theme="black-mesa"][data-mode="dark"] .card:has(.wins.points)::after { background: #4A5B5F; }
+
+/* The resistance tagged the noticeboard. Faint, bottom right, easy to miss. */
+[data-theme="black-mesa"] .card:has(.feed) { position: relative; overflow: hidden; }
+[data-theme="black-mesa"] .card:has(.feed)::after {
+  content: ""; position: absolute; right: 14px; bottom: 6px; width: 54px; height: 66px; pointer-events: none;
+  background: var(--bm-spray); opacity: .1; transform: rotate(9deg);
+  -webkit-mask: var(--bm-lambda) center / contain no-repeat; mask: var(--bm-lambda) center / contain no-repeat;
+}
+[data-theme="black-mesa"] .card:has(.feed) .feed { position: relative; z-index: 1; }
 
 /* -- Meters: HEV readouts. Segmented bars in dark glass, amber numerals. */
 [data-theme="black-mesa"] .wins li { grid-template-columns: 5.2em 1fr 2.4em; gap: 10px; }
@@ -424,7 +443,6 @@
 [data-theme="black-mesa"] .wins strong {
   justify-self: end; min-width: 3.2ch; padding: 2px 5px 0; border-radius: 2px; text-align: right;
   background: none; color: var(--bm-amber); font-weight: 800; font-size: 28px; line-height: 1; padding: 0;
-  text-shadow: 0 0 6px rgb(255 182 39 / .35);
 }
 
 [data-theme="black-mesa"] .health-track {
@@ -467,7 +485,7 @@
   box-shadow: inset 0 -2px 0 #0E1214, 0 1px 0 rgb(255 255 255 / .4);
 }
 [data-theme="black-mesa"][data-mode="dark"] .chore-toolbar { background: linear-gradient(#141C1E, #101719); border-radius: 11px 11px 0 0; box-shadow: inset 0 -1px 0 var(--line); }
-[data-theme="black-mesa"] .chore-toolbar select { color: var(--bm-amber); font-weight: 700; }
+[data-theme="black-mesa"] .chore-toolbar select { color: #EEE7D6; font-weight: 700; }
 [data-theme="black-mesa"] .chore-toolbar .pill { color: #EEE7D6; background: transparent; }
 
 /* -- Fields: a lighter inset in light, dark glass in dark. */
@@ -499,7 +517,7 @@
   font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums;
   color: var(--text);
 }
-[data-theme="black-mesa"][data-mode="dark"] .timer-clock { color: var(--bm-amber); text-shadow: 0 0 12px rgb(255 182 39 / .35); }
+[data-theme="black-mesa"][data-mode="dark"] .timer-clock { color: var(--bm-amber); }
 [data-theme="black-mesa"] .timer-clock::after {
   content: ""; display: block; height: 8px; margin: 10px 0 8px; width: 230px;
   background: linear-gradient(90deg, var(--bm-amber) calc(var(--left, 1) * 100%), rgb(255 182 39 / .16) 0);
@@ -521,6 +539,11 @@
 
 /* -- Sheets rise like a blast door, with hazard tape on the leading edge. */
 [data-theme="black-mesa"] .event-sheet { border-top: 0; }
+[data-theme="black-mesa"] .event-sheet-body { position: relative; }
+[data-theme="black-mesa"] .event-sheet-body::before {
+  content: "C-07" / ""; position: absolute; right: 16px; bottom: 14px;
+  font: 800 54px/1 var(--bm-stencil); letter-spacing: .02em; color: var(--text); opacity: .07; pointer-events: none;
+}
 [data-theme="black-mesa"] .event-sheet::before {
   content: ""; display: block; height: 9px;
   background:
@@ -595,9 +618,9 @@ body.solo .phone { border-radius: 0; box-shadow: none; }
 <div class="frame-head">
   <h1>Black Mesa, a theme mock for Cody</h1>
   <p>Light on the left, dark on the right, at phone size (390 by 844). Invented people and chores. The app's real copy and layout.</p>
-  <p>The crowbar, the portal storm and the boot are frozen at one frame. Play them:</p>
+  <p>The crowbar, the cascade and the boot are frozen at one frame. Play them:</p>
   <button type="button" id="play-crowbar">Play the crowbar</button>
-  <button type="button" id="play-storm">Play the portal storm</button>
+  <button type="button" id="play-storm">Play the cascade</button>
   <button type="button" id="play-boot">Play the boot</button>
 </div>
 <div class="board" id="board"></div>
@@ -644,7 +667,7 @@ const CROWBAR = `<div class="bm-crowbar frame" aria-hidden="true"><svg viewBox="
     <path d="M95 30 C110 30 113 12 101 8.5 C97.5 7.6 95 8.4 93.5 10" stroke="#A3241A" stroke-width="6.5" stroke-linecap="butt"/>
     <path d="M93.8 9.8 C92.4 11 91.6 12 91.2 13.6" stroke="#BCC5C7" stroke-width="6.5" stroke-linecap="butt"/>
     <!-- the claw's split -->
-    <path d="M91.6 13.4 L94 15.4" stroke="#260804" stroke-width="1.8"/>
+    <path d="M91.2 13 L95 16.4" stroke="#260804" stroke-width="2.6"/>
     <!-- chisel end, bent a little, bare steel -->
     <path d="M13 30 L4 34" stroke="#260804" stroke-width="9" stroke-linecap="butt"/>
     <path d="M13 30 L4 34" stroke="#BCC5C7" stroke-width="6.5" stroke-linecap="butt"/>
@@ -823,7 +846,7 @@ const SCREENS = [
   ["summary-scrolled", "Summary, scrolled to the meters", (m) => ({ body: summary(m), active: "/", scroll: m === "light" ? -740 : -740 })],
   ["chores", "Chores, the crowbar on a just-done row", (m) => ({ body: chores(), active: "/chores" })],
   ["sheet", "Add a chore sheet", (m) => ({ body: chores(), active: "/chores", over: sheetAdd() })],
-  ["celebration", "Celebration: the portal storm", (m) => ({ body: summaryDone(m), active: "/", over: toast, storm: true })],
+  ["celebration", "Celebration: the cascade", (m) => ({ body: summaryDone(m), active: "/", over: toast, storm: true })],
   ["boot", "First open of the day: the suit boots", (m) => ({ body: summary(m), active: "/", over: boot(m) })],
   ["cody", "Tell Cody: the only blue button costs money", (m) => ({ body: chores(), active: "/chores", over: sheetTell() })],
 ];
