@@ -1,6 +1,6 @@
 import { DEFAULT_THEME, type Mode, type ThemeId } from "../../shared/themes.ts";
-import { NordicWindow } from "./nordic.tsx";
 import { GardenCelebration } from "./garden.tsx";
+import { NordicWindow } from "./nordic.tsx";
 import type { ThemeTouches } from "./touches.ts";
 
 // Every theme, one entry each. A theme that isn't built yet is null, and the
