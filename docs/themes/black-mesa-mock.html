@@ -43,7 +43,7 @@
   --font-display: "Overpass Variable", "Overpass", sans-serif;
   --bm-stencil: "Big Shoulders Stencil Variable", "Overpass Variable", sans-serif;
 
-  --radius-sm: 3px; --radius-md: 4px; --radius-lg: 5px; --radius-xl: 4px; --radius-2xl: 8px;
+  --radius-sm: 3px; --radius-md: 4px; --radius-lg: 5px; --radius-xl: 3px; --radius-2xl: 8px;
   --density: 0.95;
   --duration-short: 160ms; --duration-medium: 340ms;
   --ease-standard: cubic-bezier(.45, 0, .15, 1);
@@ -235,8 +235,8 @@
   background: linear-gradient(to bottom, var(--bm-stripe) 0 6px, transparent 6px 8px, var(--bm-glass-line) 8px 10px);
 }
 [data-theme="black-mesa"][data-mode="dark"] .page-head::before {
-  height: 2px; left: 0; right: 0;
-  background: linear-gradient(90deg, var(--bm-amber) 0 32px, color-mix(in srgb, var(--bm-amber) 30%, transparent) 32px, transparent);
+  background: linear-gradient(to bottom, var(--bm-stripe) 0 6px, transparent 6px 8px, var(--bm-glass-line) 8px 10px);
+  opacity: .9;
 }
 /* The sector plate: a stencilled letter on a plate, fixed to the corridor
    band at the right. The letter follows the active tab. */
@@ -277,7 +277,8 @@
   box-shadow: inset 0 0 0 1px #000, inset 0 2px 0 rgb(255 255 255 / .08);
 }
 [data-theme="black-mesa"][data-mode="dark"] .card-head h2 {
-  padding: 0; background: none; box-shadow: none; color: var(--bm-amber); font-size: 16px;
+  background: #2B3538; color: var(--bm-amber);
+  box-shadow: inset 0 0 0 1px #0B1112, inset 0 1px 0 rgb(255 255 255 / .06);
 }
 [data-theme="black-mesa"] .card-head a { font-weight: 600; }
 
@@ -395,7 +396,7 @@
   background: var(--bm-glass); color: var(--bm-amber); font-weight: 800; font-size: 15px; line-height: 20px;
 }
 [data-theme="black-mesa"][data-mode="dark"] .wins strong {
-  background: none; padding: 0; font-size: 19px; text-shadow: 0 0 10px rgb(255 182 39 / .45);
+  background: none; padding: 0; font-size: 19px; text-shadow: 0 0 5px rgb(255 182 39 / .3);
 }
 [data-theme="black-mesa"] .health-track {
   height: 10px; border-radius: 2px; background: var(--bm-glass); padding: 2px; box-shadow: inset 0 1px 2px rgb(0 0 0 / .5);
@@ -470,9 +471,16 @@
 /* -- Sheets rise like a blast door, with hazard tape on the leading edge. */
 [data-theme="black-mesa"] .event-sheet { border-top: 0; }
 [data-theme="black-mesa"] .event-sheet::before {
-  content: ""; display: block; height: 10px;
-  background: repeating-linear-gradient(-45deg, var(--bm-hazard) 0 11px, var(--bm-hazard-ink) 11px 22px);
-  box-shadow: inset 0 -2px 0 rgb(0 0 0 / .35);
+  content: ""; display: block; height: 9px;
+  background:
+    linear-gradient(var(--bm-amber), var(--bm-amber)) 50% 3px / 36px 3px no-repeat,
+    linear-gradient(to bottom, #3A4246, var(--bm-glass) 40%, #0E1214);
+  box-shadow: 0 1px 0 rgb(255 255 255 / .1);
+}
+[data-theme="black-mesa"][data-mode="dark"] .event-sheet::before {
+  background:
+    linear-gradient(var(--bm-amber), var(--bm-amber)) 50% 3px / 36px 3px no-repeat,
+    linear-gradient(to bottom, #34464A, #101719 40%, #070B0C);
 }
 [data-theme="black-mesa"] .event-sheet-head h2 { font-size: 22px; font-weight: 800; }
 
@@ -484,13 +492,11 @@
 .bm-storm canvas { width: 100%; height: 100%; display: block; }
 
 /* HEV boot */
-.bm-boot { position: absolute; inset: 0; z-index: 50; display: grid; grid-template-rows: 1fr auto; padding: 72px 22px 26px;
+.bm-boot { position: absolute; inset: 0; z-index: 50; display: grid; grid-template-rows: 1fr auto; padding: 64px 22px 26px;
   background: radial-gradient(120% 70% at 50% 30%, rgb(23 34 36 / .9), rgb(9 14 15 / .96)); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); color: #EEE7D6; }
-.bm-boot .reticle { position: absolute; left: 50%; top: 58%; width: 34px; height: 34px; margin: -17px 0 0 -17px; opacity: .55;
-  background: linear-gradient(var(--bm-amber), var(--bm-amber)) 50% 0 / 2px 9px no-repeat, linear-gradient(var(--bm-amber), var(--bm-amber)) 50% 100% / 2px 9px no-repeat,
-  linear-gradient(var(--bm-amber), var(--bm-amber)) 0 50% / 9px 2px no-repeat, linear-gradient(var(--bm-amber), var(--bm-amber)) 100% 50% / 9px 2px no-repeat; }
 .bm-boot .sweep { height: 2px; background: linear-gradient(90deg, var(--bm-amber), transparent); box-shadow: 0 0 12px rgb(255 182 39 / .8); margin-bottom: 18px; }
-.bm-boot h2 { font: 800 22px/1.15 var(--font-display); color: var(--bm-amber); text-shadow: 0 0 14px rgb(255 182 39 / .35); margin-bottom: 4px; }
+.bm-boot .announce { font-size: 19px; line-height: 1.4; font-weight: 600; color: #EEE7D6; margin-bottom: 26px; max-width: 30ch; }
+.bm-boot h2 { font: 800 18px/1.15 var(--font-display); color: var(--bm-amber); text-shadow: 0 0 10px rgb(255 182 39 / .3); margin-bottom: 12px; }
 .bm-boot .sub { color: #A6B2AD; font-size: 14px; margin-bottom: 22px; }
 .bm-boot ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
 .bm-boot li { display: grid; grid-template-columns: 1fr auto; gap: 12px; font-size: 15px; padding-bottom: 8px; border-bottom: 1px solid rgb(255 182 39 / .14); }
@@ -555,8 +561,8 @@ const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 1
 // My own lambda: one long stroke, one short leg, sprayed. No circle, so it is
 // not the series logo.
 const LAMBDA = "data:image/svg+xml," + encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 74"><defs><filter id="o"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter><filter id="b"><feGaussianBlur stdDeviation="2.4"/></filter></defs>` +
-  `<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round"><g filter="url(#b)" opacity=".35" stroke-width="12"><path d="M14 8c6-2 10 0 13 7l19 46"/><path d="M29 30 13 63"/></g>` +
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 74"><defs><filter id="o"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5.5"/></filter><filter id="b"><feGaussianBlur stdDeviation="2.4"/></filter></defs>` +
+  `<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round"><g filter="url(#b)" opacity=".42" stroke-width="15"><path d="M14 8c6-2 10 0 13 7l19 46"/><path d="M29 30 13 63"/></g>` +
   `<g filter="url(#o)" stroke-width="7.5"><path d="M14 8c6-2 10 0 13 7l19 46"/><path d="M29 30 13 63"/></g></g>` +
   `<g fill="#000"><rect x="44" y="60" width="2.6" height="11" rx="1.3"/><circle cx="45.3" cy="71" r="2"/><rect x="12" y="62" width="2.2" height="7" rx="1.1"/><circle cx="13.1" cy="69" r="1.6"/>` +
   `<circle cx="50" cy="20" r="1"/><circle cx="7" cy="30" r=".9"/><circle cx="36" cy="5" r=".8"/><circle cx="54" cy="48" r="1.1"/><circle cx="5" cy="52" r=".8"/></g></svg>`);
@@ -716,16 +722,16 @@ function sheetTell() {
     </form></div></div></div>`;
 }
 function boot(mode) {
-  return `<div class="bm-boot" role="status"><span class="reticle" aria-hidden="true"></span><div>
+  return `<div class="bm-boot" role="status"><div>
       <div class="sweep"></div>
+      <p class="announce">Good morning, Alex. The time is ${mode === "light" ? "7:02 a.m." : "6:15 a.m."} Four chores are waiting in Sector C, and the minimum tonight is two.</p>
       <h2>Household protective system</h2>
-      <p class="sub">Good morning, Alex. Checking the house.</p>
       <ol>
         <li><span>Chore monitoring</span><b>On</b></li>
         <li><span>Points ledger</span><b>On</b></li>
         <li><span>Area sensors</span><b>3 of 3</b></li>
         <li><span>Calendar link</span><b>Read-only</b></li>
-        <li class="pending"><span>Cody</span><b>Standing by</b></li>
+        <li><span>Cody</span><b>Standing by</b></li>
       </ol>
       <p class="bye">Have a very safe day.</p>
     </div>
@@ -783,75 +789,104 @@ function bolt(ctx, x1, y1, x2, y2, rand, rough) {
   }
   ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); ctx.stroke();
 }
-function drawStorm(canvas, t, seed) {
+function drawStorm(canvas, t, seed, mode) {
   const dpr = 2, w = canvas.clientWidth, h = canvas.clientHeight;
   canvas.width = w * dpr; canvas.height = h * dpr;
   const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
-  const rand = rng(seed), cx = w * .5, cy = h * .44;
-  const open = Math.min(1, t / .3), ease = 1 - (1 - open) ** 3;
-  const close = t > .78 ? Math.max(0, 1 - (t - .78) / .14) : 1;
-  const size = ease * close;
-  // Green wash over the room.
-  ctx.fillStyle = `rgba(20, 44, 12, ${.42 * Math.min(1, t / .15) * (t > .9 ? Math.max(0, (1 - t) / .1) : 1)})`;
+  const rand = rng(seed), cx = w * .5, cy = h * .46;
+  const light = mode === "light";
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  // Phase 1, 0 to .32: the spectrometer beam. A vertical shaft with rings
+  // riding along it, pulsing wider as it goes over the limit.
+  const beamIn = clamp(t / .1), beamOut = 1 - clamp((t - .3) / .12);
+  const beam = beamIn * beamOut;
+  // Phase 2, .26 to .82: the beam blows out into a portal sphere.
+  const grow = clamp((t - .26) / .16), ease = 1 - (1 - grow) ** 3;
+  const close = 1 - clamp((t - .8) / .1);
+  const R = 74 * ease * close;
+  // The room goes green, gently in light mode so the list stays readable.
+  const wash = clamp(t / .15) * (1 - clamp((t - .9) / .1));
+  ctx.fillStyle = light ? `rgba(70, 110, 20, ${.16 * wash})` : `rgba(18, 44, 12, ${.46 * wash})`;
   ctx.fillRect(0, 0, w, h);
-  // Shockwave ring.
-  const sr = t * w * 1.1;
-  ctx.strokeStyle = `rgba(214, 255, 122, ${Math.max(0, .5 - t * .6)})`; ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.arc(cx, cy, sr, 0, Math.PI * 2); ctx.stroke();
-  // Glow.
-  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 240 * size + 1);
-  g.addColorStop(0, "rgba(246,255,220,.95)"); g.addColorStop(.18, "rgba(214,255,122,.8)");
-  g.addColorStop(.45, "rgba(123,224,106,.32)"); g.addColorStop(1, "rgba(60,140,60,0)");
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, 240 * size + 1, 0, Math.PI * 2); ctx.fill();
-  // Lightning.
-  ctx.lineCap = "round"; ctx.lineJoin = "round";
-  const n = 9;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + rand() * .6 + t * 2;
-    const r = (150 + rand() * 230) * size;
-    const ex = cx + Math.cos(a) * r, ey = cy + Math.sin(a) * r * 1.15;
-    const blue = i % 3 === 0;
-    ctx.shadowColor = blue ? "#9ED6FF" : "#B6F04A"; ctx.shadowBlur = 16;
-    ctx.strokeStyle = blue ? "rgba(214,240,255,.95)" : "rgba(240,255,200,.95)"; ctx.lineWidth = 2.2;
-    bolt(ctx, cx, cy, ex, ey, rand, .42);
-    ctx.lineWidth = .9; ctx.strokeStyle = "#FFFFFF"; bolt(ctx, cx, cy, ex * .7 + cx * .3, ey * .7 + cy * .3, rand, .5);
-  }
-  ctx.shadowBlur = 0;
-  // The rift: three broken rings turning at different speeds.
-  for (let k = 0; k < 3; k++) {
-    const R = (46 + k * 22) * size;
-    ctx.strokeStyle = k === 1 ? "rgba(158,214,255,.9)" : "rgba(214,255,122,.95)";
-    ctx.lineWidth = 5 - k * 1.3; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 18;
-    for (let s = 0; s < 4; s++) {
-      const a0 = s * Math.PI / 2 + t * (k % 2 ? -5 : 4) + k;
-      ctx.beginPath(); ctx.ellipse(cx, cy, R, R * .9, 0, a0, a0 + Math.PI / 3.2); ctx.stroke();
+  if (beam > 0) {
+    const pulse = 1 + Math.sin(t * 90) * .25 * clamp(t / .3);
+    const bw = (6 + 22 * clamp(t / .3)) * pulse * beam;
+    const halo = ctx.createLinearGradient(cx - bw * 3, 0, cx + bw * 3, 0);
+    halo.addColorStop(0, "rgba(108,255,90,0)"); halo.addColorStop(.5, `rgba(150,255,90,${.55 * beam})`); halo.addColorStop(1, "rgba(108,255,90,0)");
+    ctx.fillStyle = halo; ctx.fillRect(cx - bw * 3, 0, bw * 6, h);
+    const core = ctx.createLinearGradient(cx - bw / 2, 0, cx + bw / 2, 0);
+    core.addColorStop(0, "rgba(216,255,74,0)"); core.addColorStop(.3, `rgba(216,255,74,${beam})`);
+    core.addColorStop(.5, `rgba(255,255,240,${beam})`); core.addColorStop(.7, `rgba(216,255,74,${beam})`); core.addColorStop(1, "rgba(216,255,74,0)");
+    ctx.fillStyle = core; ctx.fillRect(cx - bw / 2, 0, bw, h);
+    // Coaxial rings riding the beam.
+    for (let k = 0; k < 4; k++) {
+      const y = ((k / 4 + t * 2.2) % 1) * h;
+      ctx.strokeStyle = `rgba(233,255,166,${.85 * beam})`; ctx.lineWidth = 2.2;
+      ctx.shadowColor = "#B6F04A"; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.ellipse(cx, y, bw * 1.9 + 14, 6 + bw * .25, 0, 0, Math.PI * 2); ctx.stroke();
     }
+    ctx.shadowBlur = 0;
   }
-  ctx.shadowBlur = 0;
-  const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, 40 * size + 1);
-  core.addColorStop(0, "#FFFFFF"); core.addColorStop(.5, "rgba(233,255,166,.95)"); core.addColorStop(1, "rgba(169,214,58,0)");
-  ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, 40 * size + 1, 0, Math.PI * 2); ctx.fill();
+  if (R > 1) {
+    // Shockwave from the moment the beam fails.
+    const st = clamp((t - .28) / .5);
+    ctx.strokeStyle = `rgba(214,255,122,${.55 * (1 - st)})`; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(cx, cy, st * w * 1.05, 0, Math.PI * 2); ctx.stroke();
+    // The sphere.
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2.6);
+    g.addColorStop(0, "rgba(255,255,236,1)"); g.addColorStop(.22, "rgba(226,255,140,.95)");
+    g.addColorStop(.4, "rgba(150,236,80,.55)"); g.addColorStop(1, "rgba(60,150,50,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 2.6, 0, Math.PI * 2); ctx.fill();
+    // Arcs that crawl over the sphere and lick outward a short way.
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (let i = 0; i < 16; i++) {
+      const a = rand() * Math.PI * 2, a2 = a + (rand() - .5) * 1.6;
+      const r1 = R * (.55 + rand() * .3), r2 = R * (1.15 + rand() * .9);
+      const blue = i % 4 === 0;
+      ctx.shadowColor = blue ? "#9ED6FF" : "#B6F04A"; ctx.shadowBlur = 10;
+      ctx.strokeStyle = blue ? "rgba(214,240,255,.95)" : "rgba(244,255,210,.95)"; ctx.lineWidth = 1.6;
+      bolt(ctx, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, cx + Math.cos(a2) * r2, cy + Math.sin(a2) * r2, rand, .55);
+    }
+    // Three long bolts reach for the walls.
+    for (let i = 0; i < 3; i++) {
+      const a = rand() * Math.PI * 2, r = R * (3 + rand() * 1.6);
+      ctx.shadowColor = "#B6F04A"; ctx.shadowBlur = 14; ctx.strokeStyle = "rgba(240,255,200,.9)"; ctx.lineWidth = 2;
+      bolt(ctx, cx, cy, cx + Math.cos(a) * r, cy + Math.sin(a) * r * 1.2, rand, .38);
+    }
+    ctx.shadowBlur = 0;
+    // Tilted rings around the sphere, turning opposite ways.
+    for (let k = 0; k < 2; k++) {
+      ctx.strokeStyle = k ? "rgba(158,214,255,.85)" : "rgba(214,255,122,.9)"; ctx.lineWidth = 2.5;
+      ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 12;
+      for (let sgm = 0; sgm < 3; sgm++) {
+        const a0 = sgm * 2.1 + t * (k ? -7 : 6);
+        ctx.beginPath(); ctx.ellipse(cx, cy, R * 1.5, R * .42, k ? .5 : -.35, a0, a0 + 1.2); ctx.stroke();
+      }
+    }
+    ctx.shadowBlur = 0;
+  }
   // Motes from the other side.
-  for (let i = 0; i < 46; i++) {
-    const a = rand() * Math.PI * 2, sp = 60 + rand() * 260, d = sp * t + 20;
-    const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d - t * 40 * rand();
-    const al = Math.max(0, 1 - t * (0.8 + rand() * .6));
+  for (let i = 0; i < 40; i++) {
+    const a = rand() * Math.PI * 2, sp = 50 + rand() * 240, d = sp * clamp(t - .26) + R;
+    const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+    const al = (t > .26 ? 1 : 0) * Math.max(0, 1 - t * (0.7 + rand() * .5));
     ctx.fillStyle = i % 4 === 0 ? `rgba(158,214,255,${al})` : `rgba(214,255,122,${al})`;
     const sz = 1.5 + rand() * 2.5; ctx.fillRect(x, y, sz, sz);
   }
   // The flash as it collapses.
   if (t > .86 && t < .98) {
     const f = 1 - Math.abs(t - .9) / .08;
-    ctx.fillStyle = `rgba(240,255,210,${Math.max(0, f) * .7})`; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = `rgba(240,255,210,${Math.max(0, f) * (light ? .45 : .7)})`; ctx.fillRect(0, 0, w, h);
   }
 }
 const storms = [...document.querySelectorAll(".bm-storm canvas")];
-const frozen = () => storms.forEach((c, i) => drawStorm(c, .42, 7 + i));
+const modeOf = (c) => c.closest("[data-mode]").dataset.mode;
+const frozen = () => storms.forEach((c, i) => drawStorm(c, .36, 7 + i, modeOf(c)));
 function playStorm() {
   const start = performance.now();
   const step = (now) => {
     const t = (now - start) / 1800;
-    storms.forEach((c, i) => drawStorm(c, Math.min(t, 1), (7 + i) * 97 + Math.floor(t * 18)));
+    storms.forEach((c, i) => drawStorm(c, Math.min(t, 1), (7 + i) * 97 + Math.floor(t * 18), modeOf(c)));
     if (t < 1) requestAnimationFrame(step); else setTimeout(frozen, 400);
   };
   requestAnimationFrame(step);
@@ -862,7 +897,7 @@ document.getElementById("play-crowbar").onclick = () => document.querySelectorAl
   setTimeout(() => { el.classList.remove("play"); el.classList.add("frame"); }, 1700);
 });
 document.getElementById("play-boot").onclick = () => document.querySelectorAll(".bm-boot").forEach((el) => {
-  const items = [...el.querySelectorAll("li, .bye, .bm-hudbox, h2, .sub, .sweep")];
+  const items = [...el.querySelectorAll(".sweep, .announce, h2, li, .bye, .bm-hudbox")];
   items.forEach((x) => (x.style.opacity = 0));
   items.forEach((x, i) => setTimeout(() => { x.style.transition = "opacity 90ms steps(2)"; x.style.opacity = ""; }, 120 + i * 110));
 });
