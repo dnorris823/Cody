@@ -1054,6 +1054,114 @@
 .pickups b { color: #ffa000; font-weight: 800; font-variant-numeric: tabular-nums; }
 .pickups time { color: #8e9c97; font-size: 12px; font-weight: 700; }
 
+/* ================================================================ round 3: the charger, closer to the wall unit */
+.hx-wrap { position: relative; padding: 6px 18px 22px 0; }
+.hx-wrap::after { content: ""; position: absolute; left: 10px; right: 6px; bottom: 6px; height: 22px; border-radius: 50%; background: radial-gradient(closest-side, rgb(20 14 6 / .45), transparent); filter: blur(2px); }
+[data-mode="dark"] .hx-wrap::after { background: radial-gradient(closest-side, rgb(0 0 0 / .75), transparent); }
+.hx {
+  --tan: #c98b4e; --tan-hi: #e6b07a; --tan-lo: #8e5628; --grime: #4a2a0e;
+  position: relative; z-index: 1; display: grid; grid-template-columns: 108px 1fr; grid-template-rows: 64px auto; gap: 10px;
+  padding: 12px; border-radius: 3px; color: #2a1606;
+  background:
+    var(--hx-grain),
+    radial-gradient(60% 40% at 20% 85%, rgb(74 42 14 / .35), transparent 70%),
+    radial-gradient(40% 30% at 85% 10%, rgb(74 42 14 / .25), transparent 70%),
+    linear-gradient(170deg, var(--tan-hi), var(--tan) 35%, #b8783e 75%, #a2652f);
+  box-shadow:
+    inset 3px 3px 0 rgb(255 225 180 / .45), inset -4px -4px 0 rgb(60 30 8 / .55),
+    inset 0 0 0 1px #5a3414, inset 0 0 40px rgb(60 30 8 / .35);
+}
+/* The box's right side, so it reads as a unit on the wall. */
+.hx::before { content: ""; position: absolute; top: 6px; right: -16px; bottom: -6px; width: 16px; background: var(--hx-grain), linear-gradient(90deg, #7a4620, #5c3214); clip-path: polygon(0 0, 100% 6px, 100% 100%, 0 calc(100% - 6px)); box-shadow: inset 2px 0 0 rgb(0 0 0 / .3); }
+[data-mode="dark"] .hx { filter: brightness(.86) saturate(.95); }
+/* Wear: a few scratches and chips in the paint. */
+.hx-wear { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(118deg, transparent 0 44%, rgb(255 230 190 / .35) 44% 44.4%, transparent 44.4%) 0 0 / 100% 100%,
+  linear-gradient(64deg, transparent 0 71%, rgb(255 230 190 / .25) 71% 71.3%, transparent 71.3%) 0 0 / 100% 100%,
+  radial-gradient(circle at 92% 64%, rgb(40 22 6 / .5) 0 3px, transparent 4px),
+  radial-gradient(circle at 6% 52%, rgb(40 22 6 / .45) 0 2px, transparent 3px),
+  radial-gradient(circle at 48% 97%, rgb(40 22 6 / .5) 0 4px, transparent 5px); }
+.hx .bolt { position: absolute; z-index: 2; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f2d2a8, #8e5628 60%, #3a1e06); box-shadow: 0 1px 0 rgb(255 225 180 / .4); }
+.hx .bolt::after { content: ""; position: absolute; left: 1px; right: 1px; top: 4px; height: 1px; background: #3a1e06; transform: rotate(-30deg); }
+
+/* Header: the stencilled name, painted on, a little worn. */
+.hx-head { grid-column: 1 / -1; position: relative; display: flex; align-items: center; gap: 10px; padding: 4px 10px; border-radius: 2px; box-shadow: inset 1px 1px 0 rgb(255 225 180 / .35), inset -1px -1px 0 rgb(60 30 8 / .4); }
+.hx-head .mark { flex: none; display: grid; place-items: center; width: 34px; height: 46px; border-radius: 2px; background: #2a1606; color: var(--tan); box-shadow: inset 0 0 0 2px #5a3414; }
+.hx-head .mark svg { width: 22px; height: 30px; }
+.hx-head b { font: 800 38px/0.9 var(--bm-stencil); letter-spacing: .06em; color: #2a1606; -webkit-mask: var(--hx-chip); mask: var(--hx-chip); text-shadow: 1px 1px 0 rgb(255 225 180 / .3); }
+.hx-head small { position: absolute; right: 10px; top: 6px; color: #3a1e06; font-size: 10px; font-weight: 800; }
+
+/* The hose bay. */
+.hx-bay { position: relative; border-radius: 3px; background: linear-gradient(90deg, #b07136, #c88a4e 30%, #bd7d42); box-shadow: inset 3px 3px 6px rgb(60 30 8 / .6), inset -2px -2px 0 rgb(255 225 180 / .3), 0 0 0 2px #8e5628; }
+.hx-bay svg.hose { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.hx-label { position: absolute; left: 6px; top: 124px; width: 44px; padding: 4px 3px; border-radius: 1px; background: linear-gradient(#e9e2cf, #cfc6ad); box-shadow: 0 1px 0 rgb(0 0 0 / .3), inset 0 0 0 1px rgb(0 0 0 / .15); color: #3a2a14; font-size: 6.5px; font-weight: 700; line-height: 1.25; transform: rotate(-1deg); }
+.hx-label b { display: block; margin-bottom: 2px; font-size: 7px; font-weight: 800; }
+.hx-label span { display: block; }
+.hx-label span::before { content: "•"; margin-right: 2px; }
+
+/* Right column. */
+.hx-right { display: grid; grid-template-rows: auto auto 1fr; gap: 9px; }
+.hx-screen { position: relative; padding: 5px; border-radius: 3px; background: linear-gradient(#6a3e18, #4a2a0e); box-shadow: inset 1px 1px 0 rgb(255 225 180 / .3), 0 0 0 1px #2a1606; }
+.hx-screen .glass { position: relative; display: grid; grid-template-columns: 30px 1fr; gap: 6px; align-items: center; padding: 8px 8px 8px 6px; border-radius: 2px; overflow: hidden;
+  background: radial-gradient(120% 140% at 50% 40%, #0f4a20, #052410 70%, #021208); box-shadow: inset 0 0 12px #000; }
+.hx-screen .glass::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, rgb(0 0 0 / .28) 0 1px, transparent 1px 3px), radial-gradient(90% 70% at 40% 30%, rgb(160 255 170 / .12), transparent 60%); pointer-events: none; }
+.hx-screen svg { width: 28px; height: 36px; filter: drop-shadow(0 0 5px rgb(120 255 130 / .8)); }
+.hx-screen b { display: block; color: #8dff96; font: 800 17px/1.05 var(--bm-stencil); letter-spacing: .05em; text-shadow: 0 0 8px rgb(120 255 130 / .85); }
+.hx-screen span { display: block; color: #8dff96; font: 800 28px/1 var(--font-display); font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgb(120 255 130 / .8); }
+.hx-screen small { display: block; color: #5fcf6a; font-size: 10.5px; font-weight: 800; }
+.hx-screen.busy .glass { background: radial-gradient(120% 140% at 50% 40%, #4a3208, #241604 70%, #120a02); }
+.hx-screen.busy b, .hx-screen.busy span { color: #ffd27a; text-shadow: 0 0 10px rgb(255 182 39 / .85); }
+.hx-screen.busy small { color: #d4a54a; }
+.hx-screen.busy svg { filter: drop-shadow(0 0 5px rgb(255 182 39 / .8)); }
+
+.hx-ctl { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 8px; border-radius: 3px; background: linear-gradient(#a96a32, #93592a); box-shadow: inset 2px 2px 4px rgb(60 30 8 / .6), inset -1px -1px 0 rgb(255 225 180 / .3); }
+.hx-leds { grid-column: 1 / -1; display: flex; gap: 6px; padding: 3px 5px; border-radius: 2px; background: #2a1606; box-shadow: inset 0 1px 2px #000; }
+.hx-leds i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 -1px 2px rgb(0 0 0 / .5); }
+.hx-leds .r { background: radial-gradient(circle at 40% 35%, #ffb3a0, #d8331c 60%); box-shadow: 0 0 6px rgb(230 60 30 / .8); }
+.hx-leds .g { background: radial-gradient(circle at 40% 35%, #d5ffb0, #4fbe2a 60%); box-shadow: 0 0 6px rgb(110 230 60 / .8); }
+.hx-leds .a { background: radial-gradient(circle at 40% 35%, #ffe7b0, #e39a10 60%); box-shadow: 0 0 6px rgb(255 170 30 / .8); }
+.hx-leds .o { background: #3a2410; }
+.hx-rockers { display: grid; gap: 4px; align-content: start; }
+.hx-rockers i { display: block; height: 10px; border-radius: 3px; background: linear-gradient(#fff0a8, #f2c12e 45%, #b88a0e); box-shadow: 0 2px 0 #4a2a0e, inset 0 1px 0 rgb(255 255 255 / .6); }
+.hx-rockers i:nth-child(2) { width: 82%; } .hx-rockers i:nth-child(4) { width: 90%; }
+.hx-pad { display: grid; grid-template-columns: repeat(3, 15px); gap: 3px; padding: 3px; border-radius: 2px; background: #4a2a0e; }
+.hx-pad i { display: grid; place-items: center; height: 12px; border-radius: 2px; background: linear-gradient(#ffffff, #cfc9bb); color: #3a3428; font: 800 7px/1 var(--font-display); font-style: normal; box-shadow: 0 1.5px 0 #2a1606; }
+
+/* The canister window. */
+.hx-tank { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; padding: 10px 10px 8px; border-radius: 3px; background: radial-gradient(80% 80% at 50% 50%, #10301a, #040c07); box-shadow: inset 0 0 0 3px #5a3414, inset 0 4px 10px #000, inset 0 0 0 4px #2a1606; }
+.hx-tank::after { content: ""; position: absolute; inset: 4px; border-radius: 2px; background: linear-gradient(115deg, rgb(255 255 255 / .14), transparent 35%); pointer-events: none; }
+.hx-can { position: relative; height: 100%; min-height: 96px; border-radius: 9px; background: repeating-linear-gradient(to bottom, #1b3a22 0 5px, #0e2414 5px 9px); box-shadow: inset 0 0 0 1px #000, inset 4px 0 4px rgb(255 255 255 / .06); overflow: hidden; }
+.hx-can .fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--lvl) * 100%); background: repeating-linear-gradient(to bottom, #9dff9e 0 5px, #3fae4e 5px 9px); box-shadow: 0 0 14px rgb(125 255 138 / .7); }
+.hx-can.drain .fill { background: repeating-linear-gradient(to bottom, #ffd27a 0 5px, #c98d0a 5px 9px); box-shadow: 0 0 14px rgb(255 182 39 / .7); }
+.hx-can::before { content: ""; position: absolute; z-index: 1; left: 3px; top: 4px; bottom: 4px; width: 4px; border-radius: 2px; background: linear-gradient(rgb(255 255 255 / .35), rgb(255 255 255 / .05)); }
+.hx-can::after { content: ""; position: absolute; z-index: 1; left: -1px; right: -1px; top: 0; height: 8px; border-radius: 9px 9px 2px 2px; background: linear-gradient(#5a6569, #2a3034); }
+
+/* Perks: plates bolted below the unit. */
+.hx-perks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.hx-perks li { position: relative; display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 9px 10px 9px 14px; border-radius: 2px;
+  background: var(--hx-grain), linear-gradient(170deg, #e0a86e, #c48448 60%, #ad6f36);
+  box-shadow: inset 2px 2px 0 rgb(255 225 180 / .4), inset -2px -2px 0 rgb(60 30 8 / .5), inset 0 0 0 1px #5a3414, 0 3px 0 var(--bm-ledge); }
+[data-mode="dark"] .hx-perks li { filter: brightness(.86); }
+.hx-perks li::before, .hx-perks li::after { content: ""; position: absolute; left: 4px; width: 5px; height: 5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f2d2a8, #6a3e18); }
+.hx-perks li::before { top: 5px; } .hx-perks li::after { bottom: 5px; }
+.hx-perks li.active { box-shadow: inset 2px 2px 0 rgb(255 225 180 / .4), inset 0 0 0 2px #ffb627, 0 0 16px rgb(255 182 39 / .5); }
+.hx-perks b { color: #2a1606; font-size: 15px; font-weight: 800; text-shadow: 0 1px 0 rgb(255 225 180 / .3); }
+.hx-perks .lcd { min-width: 62px; padding: 3px 7px 1px; border-radius: 2px; background: #031208; color: #8dff96; text-align: right; font: 800 15px/1.3 var(--font-display); font-variant-numeric: tabular-nums; text-shadow: 0 0 6px rgb(120 255 130 / .7); box-shadow: inset 0 1px 3px #000, 0 0 0 2px #5a3414; }
+.hx-perks .lcd.short { color: #ff8a70; text-shadow: 0 0 6px rgb(255 120 90 / .6); }
+.hx-perks .key { min-height: 34px; padding: 0 13px; border: 0; border-radius: 3px; background: linear-gradient(#fff0a8, #f2c12e 45%, #b88a0e); color: #2a1606; font-weight: 800; box-shadow: 0 3px 0 #4a2a0e, inset 0 1px 0 rgb(255 255 255 / .6); }
+.hx-perks .key:disabled { background: linear-gradient(#7a5632, #5c3e20); color: #2a1606; box-shadow: 0 3px 0 #2a1606; opacity: 1; }
+/* Round 3b: more grime. Rust runs under the bolts and seams, darker edges. */
+.hx { box-shadow: inset 3px 3px 0 rgb(255 225 180 / .4), inset -4px -4px 0 rgb(60 30 8 / .55), inset 0 0 0 1px #5a3414, inset 0 0 60px rgb(50 24 6 / .5); }
+.hx-wear::before { content: ""; position: absolute; inset: 0; background:
+  linear-gradient(to bottom, rgb(90 40 10 / .55), transparent) 9px 14px / 3px 60px no-repeat,
+  linear-gradient(to bottom, rgb(90 40 10 / .5), transparent) calc(100% - 9px) 14px / 3px 46px no-repeat,
+  linear-gradient(to bottom, rgb(90 40 10 / .45), transparent) 40% 74px / 2px 40px no-repeat,
+  linear-gradient(to bottom, rgb(90 40 10 / .4), transparent) 78% 74px / 3px 34px no-repeat,
+  linear-gradient(to top, rgb(50 24 6 / .55), transparent) 0 100% / 100% 26px no-repeat; }
+.hx-rockers i { width: 78%; }
+.hx-rockers i:nth-child(2) { width: 64%; } .hx-rockers i:nth-child(4) { width: 70%; }
+.hx-head b { -webkit-mask-size: 160px 44px; mask-size: 160px 44px; }
+
 /* ===================================================== mock frame (not the theme) */
 html { background: #EEE; }
 body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: #222; }
@@ -1331,7 +1439,7 @@ const HOSE = `<svg viewBox="0 0 96 240" preserveAspectRatio="xMidYMid meet" aria
 </svg>`;
 const rivets = '<i class="rivet" style="left:5px;top:5px"></i><i class="rivet" style="right:5px;top:5px"></i><i class="rivet" style="left:5px;bottom:5px"></i><i class="rivet" style="right:5px;bottom:5px"></i>';
 
-function hevCharger(busy) {
+function hevChargerOld(busy) {
   const cells = (on, drain) => Array.from({ length: 5 }, (_, i) => `<i class="${i < on ? "on" : i < on + drain ? "draining" : ""}"></i>`).join("");
   const perks = [["Pick the movie", 20, true], ["Skip dishes for a night", 30, true], ["Choose takeout", 50, false]];
   return `<div class="page">
@@ -1348,6 +1456,82 @@ function hevCharger(busy) {
     </section>
     <section class="card"><div class="card-head"><h2>Perks</h2></div>
       <ul class="dispense">${perks.map(([t, p, ok], i) => `<li class="${busy && i === 0 ? "active" : ""}"><b>${t}</b>
+        <span class="lcd${ok ? "" : " short"}">${ok ? p : `${p - 42} to go`}</span>
+        <button class="key"${ok ? "" : " disabled"}>${busy && i === 0 ? "Bought" : "Buy"}</button></li>`).join("")}</ul>
+    </section>
+  </div>`;
+}
+
+
+// ================================================================ round 3: the charger, closer to the wall unit
+// Paint grain and chipped stencil, drawn as SVG noise so nothing is a photo.
+(() => {
+  const uri = (s) => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+  const grain = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .2 0 0 0 0 .1 0 0 0 0 .02 1.6 0 0 0 -.62'/></filter><filter id='b'><feTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .28 0 0 0 0 .14 0 0 0 0 .03 2.6 0 0 0 -1.3'/></filter><filter id='s'><feTurbulence type='fractalNoise' baseFrequency='.004 .09' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .25 0 0 0 0 .12 0 0 0 0 .02 3 0 0 0 -1.85'/></filter><rect width='100%' height='100%' filter='url(#n)' opacity='.5'/><rect width='100%' height='100%' filter='url(#b)'/><rect width='100%' height='100%' filter='url(#s)'/></svg>`;
+  const chip = `<svg xmlns='http://www.w3.org/2000/svg' width='220' height='60'><filter id='c'><feTurbulence type='fractalNoise' baseFrequency='.32' numOctaves='3' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -14 0 0 0 10.3'/></filter><rect width='100%' height='100%' filter='url(#c)'/></svg>`;
+  document.documentElement.style.setProperty("--hx-grain", uri(grain));
+  document.documentElement.style.setProperty("--hx-chip", uri(chip));
+})();
+
+// The hose bay: a wall socket, a coiled cord, a handle on a hook.
+const HOSE2 = (() => {
+  let coil = "";
+  for (let i = 0; i < 13; i++) {
+    const y = 84 + i * 10.5, w = 25 - Math.abs(6 - i) * 0.4;
+    coil += `<path d="M${54 - w} ${y} A${w} 6.5 0 0 1 ${54 + w} ${y}" stroke="#0b0d0e" stroke-width="5.5" fill="none"/>`;
+    coil += `<path d="M${54 + w} ${y} A${w} 6.5 0 0 1 ${54 - w} ${y}" stroke="#0b0d0e" stroke-width="6.5" fill="none"/>`;
+    coil += `<path d="M${54 + w} ${y} A${w} 6.5 0 0 1 ${54 - w} ${y}" stroke="#4b5559" stroke-width="3" fill="none"/>`;
+    coil += `<path d="M${54 + w - 6} ${y + 4} A${w} 6.5 0 0 1 ${54 - w + 10} ${y + 5}" stroke="#8e999d" stroke-width="1" fill="none"/>`;
+  }
+  const screws = [[36, 16], [72, 16], [36, 52], [72, 52]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#d8b88c" stroke="#4a2a0e" stroke-width="1"/><path d="M${x - 1.8} ${y + 1}l3.6-2" stroke="#4a2a0e" stroke-width="1"/>`).join("");
+  return `<svg class="hose" viewBox="0 0 108 330" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
+  <defs><radialGradient id="hxm" cx=".4" cy=".35"><stop offset="0" stop-color="#eef1ef"/><stop offset=".6" stop-color="#9aa3a3"/><stop offset="1" stop-color="#4a5254"/></radialGradient>
+  <linearGradient id="hxg" x1="0" x2="1"><stop offset="0" stop-color="#1a1e20"/><stop offset=".45" stop-color="#555f63"/><stop offset="1" stop-color="#14181a"/></linearGradient></defs>
+  <rect x="28" y="10" width="52" height="48" rx="4" fill="#9a5f2c" stroke="#4a2a0e" stroke-width="1.5"/>
+  <rect x="30" y="12" width="48" height="44" rx="3" fill="none" stroke="#e0aa72" stroke-opacity=".5"/>
+  ${screws}
+  <circle cx="54" cy="34" r="15" fill="#2a1606"/><circle cx="54" cy="34" r="12" fill="url(#hxm)" stroke="#2a2f31" stroke-width="1.5"/>
+  <circle cx="54" cy="34" r="5" fill="#2a2f31"/><circle cx="52.5" cy="32.5" r="1.6" fill="#cfd5d4"/>
+  <path d="M54 46 v6 q0 10 -4 20" stroke="#0b0d0e" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M54 46 v6 q0 10 -4 20" stroke="#4b5559" stroke-width="3" fill="none" stroke-linecap="round"/>
+  ${coil}
+  <path d="M40 216 q-12 22 6 38 q10 9 10 18" stroke="#0b0d0e" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <path d="M40 216 q-12 22 6 38 q10 9 10 18" stroke="#4b5559" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <rect x="66" y="246" width="20" height="8" rx="2" fill="#5a5f60" stroke="#1d2021" stroke-width="1.2"/>
+  <path d="M84 250 h6 v-14" stroke="#5a5f60" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <g transform="rotate(-8 56 296)">
+    <rect x="46" y="268" width="20" height="44" rx="5" fill="url(#hxg)" stroke="#0b0d0e" stroke-width="1.5"/>
+    ${[276, 283, 290, 297, 304].map((y) => `<path d="M48 ${y}h16" stroke="#0b0d0e" stroke-width="1.6"/>`).join("")}
+    <rect x="49" y="312" width="14" height="8" fill="#b9c0bf" stroke="#2a2f31" stroke-width="1.2"/>
+    <rect x="52" y="320" width="8" height="7" rx="1" fill="#e2e6e4" stroke="#2a2f31" stroke-width="1.2"/>
+    <rect x="43" y="279" width="4" height="14" rx="1.5" fill="#f2c12e" stroke="#4a2a0e" stroke-width="1"/>
+  </g>
+</svg>`;
+})();
+const HX_MARK = `<svg viewBox="0 0 22 30" aria-hidden="true"><circle cx="11" cy="15" r="10" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12.5 5.5 6 16.5h5l-1.5 8 6.5-11h-5z" fill="currentColor"/></svg>`;
+const HX_CELL = `<svg viewBox="0 0 28 36" aria-hidden="true"><rect x="10" y="1" width="8" height="4" rx="1" fill="currentColor"/><rect x="3" y="5" width="22" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 9 9 21h5l-1.5 9 6.5-12h-5z" fill="currentColor"/></svg>`;
+
+function hevCharger(busy) {
+  const perks = [["Pick the movie", 20, true], ["Skip dishes for a night", 30, true], ["Choose takeout", 50, false]];
+  const lv = busy ? [[1, 0], [0.45, 1], [0.12, 1]] : [[1, 0], [0.92, 0], [0.6, 0]];
+  const bolts = [["6px", "6px"], ["auto", "6px", "6px"], ["6px", "auto", "auto", "6px"], ["auto", "auto", "6px", "6px"]]
+    .map(([l, t, r = "auto", b = "auto"]) => `<i class="bolt" style="left:${l};top:${t};right:${r};bottom:${b}"></i>`).join("");
+  return `<div class="page">
+    ${head("Perks", "Spend points on something the family agreed on. Cody records it and tells everyone. You handle the perk.", `<div class="chores-actions"><button class="secondary">Past perks</button><button class="secondary">Ask Cody</button><button class="secondary">Add a perk</button></div>`)}
+    <div class="hx-wrap"><section class="hx" aria-label="Suit charger, ${busy ? "dispensing" : "ready"}">
+      <div class="hx-wear"></div>${bolts}
+      <div class="hx-head"><span class="mark">${HX_MARK}</span><b>Suit charger</b><small>Unit D-12</small></div>
+      <div class="hx-bay">${HOSE2}<div class="hx-label"><b>Charging</b><span>Stand close</span><span>Hold use</span><span>Release to stop</span></div></div>
+      <div class="hx-right">
+        <div class="hx-screen${busy ? " busy" : ""}"><div class="glass">${HX_CELL}<div>${busy ? "<b>Dispensing</b><span>22</span><small>Pick the movie, 20 points</small>" : "<b>Charger ready</b><span>42</span><small>Your points</small>"}</div></div></div>
+        <div class="hx-ctl"><div class="hx-leds"><i class="${busy ? "a" : "g"}"></i><i class="r"></i><i class="o"></i><i class="${busy ? "o" : "g"}"></i><i class="o"></i></div>
+          <div class="hx-rockers"><i></i><i></i><i></i><i></i></div>
+          <div class="hx-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<i>${n}</i>`).join("")}</div></div>
+        <div class="hx-tank">${lv.map(([l, d]) => `<div class="hx-can${d ? " drain" : ""}" style="--lvl:${l}"><div class="fill"></div></div>`).join("")}</div>
+      </div>
+    </section></div>
+    <section class="card"><div class="card-head"><h2>Perks</h2></div>
+      <ul class="hx-perks">${perks.map(([t, p, ok], i) => `<li class="${busy && i === 0 ? "active" : ""}"><b>${t}</b>
         <span class="lcd${ok ? "" : " short"}">${ok ? p : `${p - 42} to go`}</span>
         <button class="key"${ok ? "" : " disabled"}>${busy && i === 0 ? "Bought" : "Buy"}</button></li>`).join("")}</ul>
     </section>
