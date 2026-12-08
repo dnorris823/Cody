@@ -18,10 +18,10 @@ export interface ThemeEntry {
 }
 
 export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
-  // Warm paper. A kitchen notebook with a ballpoint pen. The family default.
-  // Holds the colours Cody had before themes until its own pull request lands.
+  // Warm paper. A composition notebook with a ballpoint pen. The family default.
+  // Its touches are CSS only: grain, the marble cover, the ribbon, the done stroke.
   "warm-paper": {
-    themeColor: { light: "#e4572e", dark: "#e4572e" },
+    themeColor: { light: "#f5f6f2", dark: "#1e1a16" },
   },
 
   // Ink. A family bulletin from a letterpress.

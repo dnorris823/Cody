@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warm paper mock</title>
+<!-- Preview only. The app bundles these fonts through Fontsource and loads nothing remote. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/newsreader@5.3.1/opsz.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/kalam@5.3.1/latin-400.css">
+<style>
+/* ---------------------------------------------------------------- tokens */
+.wp-light {
+  --bg: #f5f6f2; --surface: #fcfcfa; --sunk: #eceee8;
+  --ink: #22232a; --muted: #5f6168; --line: #c5d3e8;
+  --accent: #2a3fa0; --accent-ink: #ffffff; --accent-soft: #e4e9f7;
+  /* Cody: a yellow highlighter. The fill is too light for text, so the spark uses --cody-mark. */
+  --cody: #f5df3f; --cody-ink: #22232a; --cody-soft: #faf0a8; --cody-mark: #735e00;
+  --good: #256f45; --bad: #b0301c;
+  --ribbon: #1b1b1f; --ribbon-sheen: rgb(255 255 255 / 0.14);
+  --sheet-shadow: 0 -1px 0 var(--line), 0 -12px 32px rgb(34 35 42 / 0.16);
+  --fab-shadow: 0 4px 14px rgb(34 35 42 / 0.22);
+  --backdrop: rgb(34 35 42 / 0.38);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .13 0 0 0 0 .14 0 0 0 0 .17 0 0 0 1.6 -.45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-opacity: 0.16;
+  --grain-blend: multiply;
+  /* The composition-book cover: black and off-white marble. */
+  --marble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.07' numOctaves='4' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='.08 .08 .95 .08 .08 .08 .95 .08 .08 .95 .08 .08'/%3E%3CfeFuncG type='discrete' tableValues='.08 .08 .94 .08 .08 .08 .94 .08 .08 .94 .08 .08'/%3E%3CfeFuncB type='discrete' tableValues='.09 .09 .91 .09 .09 .09 .91 .09 .09 .91 .09 .09'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+}
+.wp-dark {
+  --bg: #1e1a16; --surface: #27221d; --sunk: #322b25;
+  --ink: #eee7da; --muted: #a99f92; --line: #3d4250;
+  --accent: #97abf2; --accent-ink: #161b36; --accent-soft: #2c3150;
+  --cody: #e6d24a; --cody-ink: #211d0e; --cody-soft: #3b3417; --cody-mark: #ebd75a;
+  --good: #74c496; --bad: #f2917e;
+  --ribbon: #0c0a09; --ribbon-sheen: rgb(255 255 255 / 0.10);
+  --sheet-shadow: 0 -1px 0 var(--line), 0 -12px 32px rgb(0 0 0 / 0.45);
+  --fab-shadow: 0 4px 14px rgb(0 0 0 / 0.45);
+  --backdrop: rgb(10 8 6 / 0.55);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .9 0 0 0 0 .85 0 0 0 1.6 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-opacity: 0.22;
+  --grain-blend: soft-light;
+  /* The same cover under a lamp: the white is dimmed so it never glares. */
+  --marble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.07' numOctaves='4' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='.05 .05 .6 .05 .05 .05 .6 .05 .05 .6 .05 .05'/%3E%3CfeFuncG type='discrete' tableValues='.045 .045 .57 .045 .045 .045 .57 .045 .045 .57 .045 .045'/%3E%3CfeFuncB type='discrete' tableValues='.04 .04 .52 .04 .04 .04 .52 .04 .04 .52 .04 .04'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+}
+.wp-light, .wp-dark {
+  --r-tag: 4px; --r-check: 7px; --r-control: 6px; --r-card: 10px; --r-sheet: 16px;
+  --font-body: "Newsreader Variable", Georgia, serif;
+  --font-note: "Kalam", "Segoe Print", cursive;
+  --dur-stroke: 420ms; --ease-stroke: cubic-bezier(0.5, 0.05, 0.25, 1);
+  --dur-quick: 120ms; --dur-check: 140ms;
+  --gutter: 16px; --bar-h: 64px; --cover-h: 22px;
+}
+
+/* ---------------------------------------------------------------- page around the phones */
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; }
+.board { display: grid; gap: 22px; }
+.pair { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.caption { font: 600 13px/1.3 system-ui, sans-serif; margin: 0 0 6px; opacity: .75; }
+.phone {
+  width: 390px; height: 844px; position: relative; overflow: hidden;
+  border-radius: 28px; border: 1px solid rgb(127 127 127 / .35);
+  zoom: .88;
+}
+.phone.top { height: 560px; }
+.phone.short { height: 360px; }
+/* Cropped and scrolled down so the done rows show. */
+.phone.scrolled { height: 480px; }
+.phone.scrolled main { margin-top: -860px; }
+.replay { font: 600 13px system-ui, sans-serif; padding: 6px 12px; border-radius: 6px; border: 1px solid rgb(127 127 127 / .5); background: none; color: inherit; cursor: pointer; justify-self: center; }
+
+/* ---------------------------------------------------------------- the app, as styles.css has it, with theme values */
+.screen {
+  position: absolute; inset: 0; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font: 17px / 1.55 var(--font-body);
+  font-optical-sizing: auto;
+  font-variant-numeric: lining-nums;
+}
+/* Special touch, part 1: paper grain, one layer over everything, never in the way. */
+.screen::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 50;
+  background-image: var(--grain); opacity: var(--grain-opacity); mix-blend-mode: var(--grain-blend);
+}
+main { position: relative; padding: calc(20px + var(--cover-h)) var(--gutter) 0; }
+/* Special touch, part 2: the edge of the marble cover above the page. */
+main::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: var(--cover-h); z-index: 2;
+  background: var(--marble) 0 0 / 220px 220px;
+  box-shadow: 0 1px 0 rgb(0 0 0 / .35), 0 2px 4px rgb(0 0 0 / .12);
+}
+/* Special touch, part 3: a ribbon bookmark tucked under the cover. It does nothing. */
+main::after {
+  content: ""; position: absolute; top: 0; right: 14px; width: 18px; height: 70px; z-index: 1;
+  background: var(--ribbon);
+  box-shadow: inset 4px 0 0 -2px var(--ribbon-sheen), inset -3px 0 0 rgb(0 0 0 / .25);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+  pointer-events: none;
+}
+h1, h2 { margin: 0; line-height: 1.15; letter-spacing: -0.005em; }
+h1 { font-size: 32px; font-weight: 560; font-variation-settings: "opsz" 24; }
+h2 { font-size: 20px; font-weight: 600; font-variation-settings: "opsz" 18; }
+.page { display: grid; gap: 18px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.intro { color: var(--muted); margin: 6px 0 0; max-width: 60ch; font-size: 16px; line-height: 1.5; }
+.chores-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+.primary, .secondary {
+  min-height: 44px; padding: 0 16px; border-radius: var(--r-control);
+  font-weight: 600; font-size: 16px; display: inline-flex; align-items: center; text-decoration: none;
+}
+.primary { background: var(--accent); color: var(--accent-ink); }
+.secondary { border: 1px solid var(--line); background: var(--surface); }
+
+.folder-tabs { display: flex; align-items: flex-end; gap: 4px; padding-left: var(--r-card); }
+.folder-tabs button {
+  min-height: 36px; padding: 0 20px; border: 1px solid var(--line); border-bottom: 0;
+  border-radius: 8px 8px 0 0; background: var(--sunk); color: var(--muted); font-weight: 600;
+}
+.folder-tabs button[aria-selected="true"] { min-height: 42px; margin-bottom: -1px; background: var(--surface); color: var(--ink); position: relative; z-index: 1; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 14px 16px; }
+
+.chore-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin-bottom: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.chore-toolbar label { display: grid; gap: 3px; flex: 1 1 8rem; font-size: 14px; font-weight: 600; color: var(--muted); }
+select, input[type="text"] {
+  min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-control);
+  background: var(--surface); font-size: 17px; color: var(--ink); appearance: none;
+}
+.chore-toolbar select { min-height: 38px; padding: 4px 10px; font-size: 16px; }
+input::placeholder { color: var(--muted); opacity: .8; }
+.pill {
+  min-height: 34px; padding: 0 12px; border-radius: var(--r-control); border: 1px solid var(--line);
+  font-size: 14px; font-weight: 600; color: var(--muted);
+}
+.chore-toolbar .pill { min-height: 38px; }
+
+.rows { list-style: none; margin: 0; padding: 0; }
+.chore { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.rows .chore:first-child { border-top: 0; }
+.chore-main { flex: 1 1 9rem; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.chore-title { font-weight: 600; color: inherit; text-decoration: none; justify-self: start; position: relative; line-height: 1.35; }
+.chore-step { font-family: var(--font-note); color: var(--accent); font-size: 17px; line-height: 1.3; }
+.chore-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+.tag { display: inline-block; padding: 1px 7px; border-radius: var(--r-tag); background: var(--sunk); color: var(--muted); font-size: 13px; font-weight: 550; }
+.tag.area { color: var(--ink); }
+.tag.fresh, .points-chip { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
+.points-chip.muted { background: var(--sunk); color: var(--muted); }
+.tag.soon { background: var(--sunk); color: var(--muted); }
+
+.check {
+  flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  border: 2px solid var(--line); border-radius: var(--r-check); background: var(--surface);
+  transition: background var(--dur-check) ease-out, border-color var(--dur-check) ease-out;
+}
+.check svg { width: 22px; height: 22px; fill: none; stroke: transparent; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.chore.done .check { background: var(--accent); border-color: var(--accent); }
+.chore.done .check svg { stroke: var(--accent-ink); }
+.row-more { display: grid; place-items: center; min-width: 32px; min-height: 44px; margin-left: -6px; color: var(--muted); }
+
+/* The done stroke: a ballpoint line through the title, one per line of text. */
+.chore.done .chore-title { color: var(--muted); }
+.chore-title::after {
+  content: ""; position: absolute; inset: 0 -5px 0 -3px; pointer-events: none;
+  background: var(--accent); opacity: .85;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'%3E%3Cpath d='M3 14.8C28 12.6 58 14.2 96 12.6S158 11 197 12.9' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 1lh repeat-y;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 24' preserveAspectRatio='none'%3E%3Cpath d='M3 14.8C28 12.6 58 14.2 96 12.6S158 11 197 12.9' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") 0 0 / 100% 1lh repeat-y;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--dur-stroke) var(--ease-stroke);
+}
+.chore.done .chore-title::after { clip-path: inset(0 0 0 0); }
+@media (prefers-reduced-motion: reduce) { .chore-title::after { transition: none; } }
+
+.empty { font-family: var(--font-note); color: var(--accent); }
+
+/* bottom bar and chat button */
+.bottombar {
+  position: absolute; inset: auto 0 0 0; z-index: 10; height: var(--bar-h);
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  background: color-mix(in srgb, var(--surface) 94%, transparent); border-top: 1px solid var(--line);
+}
+.bottombar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); text-decoration: none; font-size: 12.5px; font-weight: 600; }
+.bottombar a.active { color: var(--accent); }
+.bottombar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.chat-fab {
+  position: absolute; right: var(--gutter); bottom: calc(var(--bar-h) + 16px); z-index: 11;
+  width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: var(--accent-ink); box-shadow: var(--fab-shadow);
+}
+.chat-fab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the sheet */
+.backdrop { position: absolute; inset: 0; background: var(--backdrop); z-index: 20; }
+.event-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 85%;
+  background: var(--surface); color: var(--ink);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--sheet-shadow);
+}
+.event-sheet-body { display: grid; gap: 14px; padding: 18px var(--gutter) 24px; }
+.event-sheet-head { display: flex; align-items: flex-start; gap: 8px; }
+.event-sheet-head > div { flex: 1; }
+.event-sheet-head h2 { font-size: 22px; }
+.sheet-close { display: grid; place-items: center; min-width: 44px; min-height: 44px; margin: -10px -10px 0 0; color: var(--muted); }
+.sheet-close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.form { display: grid; gap: 12px; }
+.form label { display: grid; gap: 4px; font-size: 15px; font-weight: 600; }
+.form .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5em, 1fr)); gap: 12px; }
+.inline { display: flex !important; align-items: center; gap: 10px; font-weight: 500 !important; }
+input[type="checkbox"] { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.form .primary { justify-self: start; }
+
+/* the Cody strip */
+.cody-demo { display: grid; gap: 12px; padding: 18px var(--gutter); }
+.steps-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.segmented { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--sunk); margin: 0; border: 0; }
+.segmented button { min-height: 38px; padding: 0 12px; border-radius: 5px; font-weight: 600; color: var(--muted); font-size: 15px; }
+.segmented button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+/* A highlighter swipe: uneven corners, and a faint edge so a light fill still reads as a button. */
+.cody-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600;
+  border-radius: 3px 9px 4px 8px / 8px 4px 9px 3px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cody-mark) 30%, transparent);
+}
+.cody-button svg { width: 16px; height: 16px; flex: none; fill: var(--cody-mark); stroke: var(--cody-mark); stroke-width: 1.4; stroke-linecap: round; }
+.cody-button.small { padding: 7px 12px; font-size: 15px; background: var(--cody-soft); color: var(--cody-ink); }
+.wp-dark .cody-button.small { color: var(--ink); }
+.cody-button.primary { background: var(--cody); color: var(--cody-ink); }
+.cody-button.primary svg { fill: var(--cody-ink); stroke: var(--cody-ink); }
+.cody-legend { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; color: var(--muted); }
+.cody-legend svg { width: 16px; height: 16px; flex: none; fill: var(--cody-mark); stroke: var(--cody-mark); stroke-width: 1.4; stroke-linecap: round; }
+.button-row { display: flex; flex-wrap: wrap; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="board">
+  <div>
+    <p class="caption">The top of a page: the marble cover edge and the ribbon</p>
+    <div class="pair" data-fill="top"></div>
+  </div>
+  <div>
+    <p class="caption">Further down: done chores get the pen stroke</p>
+    <div class="pair" data-fill="list"></div>
+  </div>
+  <button type="button" class="replay" id="replay">Draw the done strokes again</button>
+  <div>
+    <p class="caption">The "Add a chore" sheet</p>
+    <div class="pair" data-fill="sheet"></div>
+  </div>
+  <div>
+    <p class="caption">Buttons, with Cody's yellow highlighter</p>
+    <div class="pair" data-fill="cody"></div>
+  </div>
+</div>
+
+<template id="t-page">
+  <main>
+    <div class="page">
+      <header class="page-head">
+        <div>
+          <h1>Chores</h1>
+          <p class="intro">Each area has an owner. Its chores go to the owner unless you pin one to someone else.</p>
+        </div>
+        <div class="chores-actions">
+          <a class="primary" href="#">Just one</a>
+          <button type="button" class="secondary">Tell Cody</button>
+          <button type="button" class="secondary">Add a chore</button>
+        </div>
+      </header>
+      <div class="folder">
+        <div class="folder-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="true">Chores</button>
+          <button type="button" role="tab" aria-selected="false">Areas</button>
+        </div>
+        <section class="card">
+          <div class="chore-toolbar">
+            <label>Who<select><option>Everyone</option></select></label>
+            <label>Area<select><option>All areas</option></select></label>
+            <label>Show<select><option>All chores</option></select></label>
+            <label>Sort<select><option>Due first</option></select></label>
+            <button type="button" class="pill">Low battery</button>
+          </div>
+          <ul class="rows">
+            <li class="chore due">
+              <button type="button" class="check" aria-label="Mark done"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+              <div class="chore-main">
+                <a href="#" class="chore-title">Wipe the counters</a>
+                <span class="chore-step">Start with: clear the toaster crumbs</span>
+                <span class="chore-meta"><span class="tag area">Kitchen</span><span class="tag">Wren</span><span class="tag">Daily</span><span class="tag">about 10 min</span><span class="tag points-chip">3 pts</span><span>Done yesterday by Jules</span></span>
+              </div>
+              <button type="button" class="pill">Start</button>
+              <a href="#" class="row-more" aria-label="Details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+            </li>
+            <li class="chore due">
+              <button type="button" class="check" aria-label="Mark done"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+              <div class="chore-main">
+                <a href="#" class="chore-title">Clean the bathroom sink and the mirror above it</a>
+                <span class="chore-meta"><span class="tag area">Bathroom</span><span class="tag">Jules</span><span class="tag">Weekly</span><span class="tag">2/4 steps</span><span class="tag points-chip">5 pts</span><span>Done 8 days ago by Pip</span></span>
+              </div>
+              <button type="button" class="pill">Start</button>
+              <a href="#" class="row-more" aria-label="Details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+            </li>
+            <li class="chore due">
+              <button type="button" class="check" aria-label="Mark done"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+              <div class="chore-main">
+                <a href="#" class="chore-title">Water the herbs</a>
+                <span class="chore-meta"><span class="tag area">Kitchen</span><span class="tag">Pip</span><span class="tag">Every 3 days or so</span><span class="tag soon">Soon</span><span class="tag points-chip">1 pt</span><span>Done 2 days ago by Pip</span></span>
+              </div>
+              <button type="button" class="pill">Start</button>
+              <a href="#" class="row-more" aria-label="Details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+            </li>
+            <li class="chore done">
+              <button type="button" class="check" aria-label="Mark done"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+              <div class="chore-main">
+                <a href="#" class="chore-title">Fold the towels</a>
+                <span class="chore-meta"><span class="tag area">Laundry</span><span class="tag">Sol</span><span class="tag">Weekly</span><span class="tag points-chip muted">Paid · again Sat</span><span>Done 2 h ago by Sol</span></span>
+              </div>
+              <button type="button" class="pill">Start</button>
+              <a href="#" class="row-more" aria-label="Details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+            </li>
+            <li class="chore done">
+              <button type="button" class="check" aria-label="Mark done"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+              <div class="chore-main">
+                <a href="#" class="chore-title">Sweep the hall and shake out the doormat</a>
+                <span class="chore-meta"><span class="tag area">Hall</span><span class="tag">Wren</span><span class="tag">Every 4 days or so</span><span class="tag fresh">Fresh</span><span class="tag points-chip muted">2 pts from Fri</span><span>Done 5 h ago by Wren</span></span>
+              </div>
+              <button type="button" class="pill">Start</button>
+              <a href="#" class="row-more" aria-label="Details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+  <a href="#" class="chat-fab" aria-label="Chat with Cody"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5"/></svg></a>
+  <nav class="bottombar">
+    <a href="#"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg><span>Summary</span></a>
+    <a href="#" class="active"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg><span>Chores</span></a>
+    <a href="#"><svg viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg><span>Calendar</span></a>
+    <a href="#"><svg viewBox="0 0 24 24"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.5 2.5 0 1 0 0-5M17 14c2.4.4 4 2.6 4 5"/></svg><span>Family</span></a>
+    <a href="#"><svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></a>
+  </nav>
+</template>
+
+<template id="t-sheet">
+  <div class="backdrop"></div>
+  <div class="event-sheet" role="dialog" aria-label="Add a chore">
+    <div class="event-sheet-body">
+      <header class="event-sheet-head">
+        <div><h2>Add a chore</h2></div>
+        <button type="button" class="sheet-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+      <form class="form" onsubmit="return false">
+        <label>What<input type="text" value="Descale the kettle"></label>
+        <label>First step (optional)<input type="text" placeholder="Open the dishwasher"></label>
+        <div class="row">
+          <label>Area<select><option>Kitchen</option></select></label>
+          <label>How often<select><option>Every 14 days</option></select></label>
+          <label>Who<select><option>Area owner</option></select></label>
+          <label>Energy<select><option>Low energy</option></select></label>
+        </div>
+        <label class="inline"><input type="checkbox">Part of the minimum evening</label>
+        <label class="inline"><input type="checkbox" checked>Flexible: fine a little late, never overdue</label>
+        <button type="submit" class="primary">Add chore</button>
+      </form>
+    </div>
+  </div>
+</template>
+
+<template id="t-cody">
+  <div class="cody-demo">
+    <h2>Steps</h2>
+    <div class="steps-ask">
+      <fieldset class="segmented">
+        <button type="button" aria-pressed="false">A few steps</button>
+        <button type="button" aria-pressed="true">Some steps</button>
+        <button type="button" aria-pressed="false">Many small steps</button>
+      </fieldset>
+      <button type="button" class="cody-button small"><svg viewBox="0 0 24 24"><path d="M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8zM19 2.5v3M17.5 4h3"/></svg>Ask Cody</button>
+    </div>
+    <div class="button-row">
+      <button type="button" class="primary">Save steps</button>
+      <button type="button" class="primary cody-button"><svg viewBox="0 0 24 24"><path d="M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8zM19 2.5v3M17.5 4h3"/></svg>Send</button>
+      <button type="button" class="secondary">Cancel</button>
+    </div>
+    <p class="cody-legend"><svg viewBox="0 0 24 24"><path d="M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8zM19 2.5v3M17.5 4h3"/></svg>Buttons with the spark ask Cody, and each one costs a few cents.</p>
+    <p class="empty" style="margin:0">No chores yet. Add one, or tell Cody a few at once.</p>
+  </div>
+</template>
+
+<script>
+  const page = document.getElementById("t-page");
+  const sheet = document.getElementById("t-sheet");
+  const cody = document.getElementById("t-cody");
+  for (const pair of document.querySelectorAll("[data-fill]")) {
+    for (const mode of ["wp-light", "wp-dark"]) {
+      const phone = document.createElement("div");
+      phone.className = `phone ${mode}`;
+      const screen = document.createElement("div");
+      screen.className = "screen";
+      const kind = pair.dataset.fill;
+      if (kind === "top") phone.classList.add("top");
+      if (kind === "list") phone.classList.add("scrolled");
+      if (kind === "cody") {
+        phone.classList.add("short");
+        screen.append(cody.content.cloneNode(true));
+      } else {
+        screen.append(page.content.cloneNode(true));
+        if (kind === "sheet") screen.append(sheet.content.cloneNode(true));
+      }
+      phone.append(screen);
+      pair.append(phone);
+    }
+  }
+  document.getElementById("replay").addEventListener("click", () => {
+    const done = document.querySelectorAll(".chore.done");
+    for (const row of done) row.classList.replace("done", "due");
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      for (const row of done) row.classList.replace("due", "done");
+    }));
+  });
+</script>
+</body>
+</html>

@@ -82,23 +82,12 @@ const PAIRS: [fg: string, bg: string, min: number][] = [
 const CODY_ACCENT_MIN_DISTANCE = 0.15;
 
 /**
- * Pairs that fail today and are on record. Only the colours Cody had before
- * themes may be listed. The Warm paper pull request replaces them and empties
- * this list. A listed pair that starts to pass fails the test, so the list
- * can't go stale.
+ * Pairs that fail and are on record. The colours Cody had before themes were
+ * listed here until Warm paper replaced them. Every theme now passes, and no
+ * theme may add to this list. A listed pair that starts to pass fails the
+ * test, so the list can't go stale.
  */
-const KNOWN_FAILURES: Partial<Record<ThemeId, string[]>> = {
-  "warm-paper": [
-    "light accent on canvas",
-    "light accent on surface",
-    "light accent on accent-soft",
-    "light on-accent on accent",
-    "light good on surface",
-    "dark on-accent on accent",
-    "dark on-bad on bad",
-    "dark on-good on good",
-  ],
-};
+const KNOWN_FAILURES: Partial<Record<ThemeId, string[]>> = {};
 
 // ---------------------------------------------------------------- CSS
 
@@ -305,8 +294,8 @@ describe.each(cases)("theme $id in $mode", ({ id, mode }) => {
 });
 
 describe("known failures", () => {
-  it("are listed only for the colours Cody had before themes", () => {
-    expect(Object.keys(KNOWN_FAILURES)).toEqual(["warm-paper"]);
+  it("are empty, because every theme passes", () => {
+    expect(Object.keys(KNOWN_FAILURES)).toEqual([]);
   });
 });
 
