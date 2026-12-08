@@ -1,4 +1,4 @@
-// The seven themes and the three appearances, by id. Both sides use these: the
+// The eight themes and the three appearances, by id. Both sides use these: the
 // server checks a saved setting against them, and the frontend's registry in
 // src/themes/registry.ts says which themes are built. See app/DESIGN.md.
 
@@ -10,6 +10,7 @@ export const THEMES = [
   { value: "sunny", label: "Sunny" },
   { value: "pastel", label: "Pastel" },
   { value: "black-mesa", label: "Black Mesa" },
+  { value: "jet-age", label: "Jet Age" },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["value"];

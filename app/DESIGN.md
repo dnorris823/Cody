@@ -25,11 +25,11 @@ ids are in `shared/themes.ts`.
 
 `src/themes/look.ts` puts three attributes on `<html>`:
 
-| Attribute         | Values                                                                   | Meaning                                                                                             |
-| ----------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `data-theme`      | `warm-paper`, `nordic`, `garden`, `ink`, `sunny`, `pastel`, `black-mesa` | The theme on screen. An unbuilt theme shows the default.                                            |
-| `data-appearance` | `auto`, `light`, `dark`                                                  | The person's setting.                                                                               |
-| `data-mode`       | `light`, `dark`                                                          | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
+| Attribute         | Values                                                                              | Meaning                                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `data-theme`      | `warm-paper`, `nordic`, `garden`, `ink`, `sunny`, `pastel`, `black-mesa`, `jet-age` | The theme on screen. An unbuilt theme shows the default.                                            |
+| `data-appearance` | `auto`, `light`, `dark`                                                             | The person's setting.                                                                               |
+| `data-mode`       | `light`, `dark`                                                                     | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
 
 Theme CSS keys on `data-mode`, so each theme writes its dark values once. The
 theme picker draws previews by putting `data-theme` and `data-mode` on a small
@@ -201,13 +201,13 @@ Less motion:
 Small, optional handles that components give every theme. A theme that ignores
 one looks and behaves exactly as it would without it.
 
-| Hook             | Where                                    | What it gives                                                                                                                                                                                                        |
-| ---------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `greeting` touch | `touches.greeting` in the registry entry | A function from the hour, 0 to 23, to the Summary page's greeting, such as "Good morning". Return `null` to keep the app's own for that hour. The page adds ", Name".                                                |
-| `loadDay`        | A prop on every `Ambient` touch          | A function that loads the signed-in person's day: first name, chores due now, the minimum evening done and total, and their points. Nothing loads until a theme calls it. Call it again when it needs fresh numbers. |
-| `--timer-left`   | `.timer-clock`, while a tidy runs        | The share of the tidy still to run, from `1` down to `0`. Draw a bar with it, such as `width: calc(var(--timer-left) * 100%)`. Unset when no tidy runs, so give it a fallback: `var(--timer-left, 1)`.               |
-| `late`           | A class on a chore row and on a chore's own page | The chore has waited since before today: due, not flexible, and it fell due on an earlier day. Flexible chores are never late. The app shows nothing for it, so a theme decides whether to mark it, and how gently. |
-| `.tag.area.quiet` | The area tag on a compact chore row, such as on the summary page | The row's area name, hidden by default. Show it with `display: inline-block` when the theme wants the room on short lists, as Jet Age does for its gates. |
+| Hook              | Where                                                            | What it gives                                                                                                                                                                                                        |
+| ----------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `greeting` touch  | `touches.greeting` in the registry entry                         | A function from the hour, 0 to 23, to the Summary page's greeting, such as "Good morning". Return `null` to keep the app's own for that hour. The page adds ", Name".                                                |
+| `loadDay`         | A prop on every `Ambient` touch                                  | A function that loads the signed-in person's day: first name, chores due now, the minimum evening done and total, and their points. Nothing loads until a theme calls it. Call it again when it needs fresh numbers. |
+| `--timer-left`    | `.timer-clock`, while a tidy runs                                | The share of the tidy still to run, from `1` down to `0`. Draw a bar with it, such as `width: calc(var(--timer-left) * 100%)`. Unset when no tidy runs, so give it a fallback: `var(--timer-left, 1)`.               |
+| `late`            | A class on a chore row and on a chore's own page                 | The chore has waited since before today: due, not flexible, and it fell due on an earlier day. Flexible chores are never late. The app shows nothing for it, so a theme decides whether to mark it, and how gently.  |
+| `.tag.area.quiet` | The area tag on a compact chore row, such as on the summary page | The row's area name, hidden by default. Show it with `display: inline-block` when the theme wants the room on short lists, as Jet Age does for its gates.                                                            |
 
 ## Contrast
 
@@ -279,7 +279,7 @@ Each brief names a real thing to copy, so the design comes from the subject
 and not from defaults. Font names are candidates. The design pass picks the
 final pair from fonts with an open licence that Fontsource packages. Build
 order: Warm paper, Ink, Garden, Nordic, Sunny, Pastel. Black Mesa came later,
-as a seventh.
+as a seventh, and Jet Age as an eighth.
 
 Every theme has its own Cody tint, which must never match or sit close to the
 theme's main accent.
@@ -387,3 +387,29 @@ from scratch: no Valve logos, fonts, textures or sounds.
 
 Built. The plan, the mock and eight rounds of critique are in
 `docs/themes/black-mesa.md`. It added the three shared hooks above.
+
+### Jet Age
+
+The house is a small airline around 1960, after Saarinen's TWA Flight Center,
+jet-age timetables, luggage labels, split-flap boards and safety cards. Drawn
+from scratch: no airline's marks or liveries. Sunny and civilian, a holiday
+where Black Mesa is a lab.
+
+- Colour: concrete grey, shell white, Clipper blue and one signal red that
+  belongs to the airline. Dark is a night flight: deep navy, a moonlight
+  accent, and the runway lit at the horizon. The Cody tint is the captain's
+  sleeve: navy with gold braid by day, the gold itself at night.
+- Type: Jost, after Futura, for everything. Sofia Sans Extra Condensed for the
+  departures board only. No monospace.
+- Shape: Summary's "Yours tonight" is a split-flap board. Every check is a
+  cabin window. A chore's page is a boarding pass with a stub.
+- Motion: the board's status flap flips from Boarding to Departed, the window
+  shade rolls up, and the stub tears off and the pass is stamped Boarded.
+  Nothing moves on open.
+- Special touch: a jet crosses on a contrail arc and a luggage label slaps
+  onto a case. A seat-belt sign marks a chore that has waited since before
+  today, and the morning greeting comes from the flight deck.
+
+Built. The plan, the mock and twelve rounds of critique are in
+`docs/themes/jet-age.md`. It added the `late` class and `.tag.area.quiet` to
+the shared hooks above.
