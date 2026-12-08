@@ -431,3 +431,42 @@ A fourth fresh agent got the same prompt as the third, to see if the score moved
 Four outside critics scored it 6, 6, 6 and 7. Each round fixed what they agreed on. The moments that land with every critic are the boot with the tram welcome, the cascade, the crowbar and the HEV meters. The critics kept asking for more on the everyday list. I kept the rows calm on purpose, because those rows are what a person checks at 7am. The theme puts its character around them: the plates, the band, the lamps, the line and the panels.
 
 Screenshots of the final mock are in [black-mesa/](black-mesa/), at 390 by 844 in light and dark.
+
+## As built
+
+The theme is in `app/src/themes/black-mesa.css` and `app/src/themes/black-mesa.tsx`, with its registry entry and two Fontsource packages: `@fontsource-variable/overpass` and `@fontsource-variable/big-shoulders-stencil`. Screenshots of the real app are in [black-mesa/app/](black-mesa/app/), at 390 by 844 in light and dark, plus one desktop frame.
+
+### The three shared hooks
+
+Each one is optional. A theme that ignores it behaves exactly as before. All three are in "Shared hooks" in `app/DESIGN.md`.
+
+| Hook | What it does | Differs from the plan |
+|---|---|---|
+| `greeting` touch | A function from the hour to the Summary greeting, or `null` to keep the app's own. The page adds the name. | The plan had `greeting(hour, name)`. The page already adds the name, so the touch takes the hour only. |
+| `--timer-left` | `TimerCard` sets it on the running clock: the share of the tidy still to run, 1 down to 0. | The plan called it `--left`. The longer name says what it belongs to. |
+| `loadDay` | A prop on every `Ambient` touch. It loads the person's name, chores due now, the minimum evening and their points from `/summary`, only when called. | The plan wanted the data "given to" Ambient. A lazy loader means Nordic, and any theme without an Ambient, make no new request. |
+
+### Departures from the mock
+
+| Part | Mock | As built | Why |
+|---|---|---|---|
+| The boot's route | One station per chore on tonight's list, lit for each one done | One station per minimum-evening chore, lit for each one done, captioned "Tonight's minimum" | The summary endpoint lists only chores still due, so it can't say how many of tonight's list are done. The minimum has both numbers. |
+| The boot's HUD boxes | "Tonight" and "Points" | "Due" and "Points" | "Due" says exactly what the number counts. |
+| The boot's timing | Lines over about 1.3 seconds | Lines from 200ms, 110ms apart. It holds, then lifts at 3.4 seconds like a blast door, in 340ms. Any tap or key lifts it at once. | Reading the welcome takes longer than the lines take to appear. |
+| The boot's copy | Fixed numbers | The real time, the real count in words up to ten, and "the minimum is done" when it is | Live data |
+| Points balance | Not in the mock | On Perks and Me, a card holding `.balance` is an instrument panel too, with 44px amber numerals | Round 1 of the app loop: the balance is exactly what the instrument layer is for |
+| `--on-good` in light | Not set | `#eef7da` | The contrast test checks the tick on `--good` at 3:1. The lamp draws its own dark tick, `#16240a`, on its own green, so nothing on screen changes. |
+| Cascade colours | CSS variables | Hex values in `black-mesa.tsx` | The cascade draws on a canvas. `src/themes/` is where raw colours are allowed. |
+| Cascade motes | Random | Fixed positions per frame | A steady pattern reads as particles leaving the rift, and avoids flicker on slow phones |
+| Sector plates | Four primary tabs | The same. Pages reached from More, such as Perks and Settings, have no plate. | The plate follows the bottom bar's active tab, and More pages have none. |
+| Desktop | Not in the mock | The band reaches the sidebar. The sidebar's active link is glass with amber. | The desktop page has 40px of padding instead of the 16px gutter. |
+
+One thing I left alone: on a desktop, "Done this week" stretches to the height of "Yours tonight" beside it, so a tall empty instrument panel shows. The grid belongs to the components, and a theme does not move things.
+
+### Screenshot rounds in the app
+
+| Round | Found | Fixed |
+|---|---|---|
+| 1 | Everything matched the mock in both modes: the plates, the band, the lamps and line, the panels, the timer bar, the crowbar on a just-done row, the sheet's form code, the boot with live data, the cascade and the picker entry. The Perks balance was a plain number on a wall card. | A card holding a points balance is an instrument panel. |
+| 2 | With less motion, the boot never mounts and the crowbar rests still. On a desktop, the corridor band stopped 24px short of the sidebar. | The band reaches 40px on wide screens. |
+| 3 | Nothing new in light or dark at 390 by 844. | |

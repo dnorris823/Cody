@@ -252,6 +252,13 @@
     var(--bm-band-low) 8px 10px
   );
 }
+/* On a desktop the page has 40px of padding, so the band reaches further. */
+@media (min-width: 900px) {
+  [data-theme="black-mesa"] .page-head::before {
+    left: -40px;
+    right: -40px;
+  }
+}
 [data-theme="black-mesa"] .page-head::after {
   position: absolute;
   right: 0;
@@ -404,6 +411,7 @@
    so everything in it follows without a change. */
 [data-theme="black-mesa"] .card:has(.wins),
 [data-theme="black-mesa"] .card:has(.house-health),
+[data-theme="black-mesa"] .card:has(.balance),
 [data-theme="black-mesa"] .card:has(.timer-clock) {
   --text: var(--bm-readout);
   --text-muted: var(--bm-readout-muted);
@@ -422,6 +430,7 @@
 }
 [data-theme="black-mesa"][data-mode="dark"] .card:has(.wins),
 [data-theme="black-mesa"][data-mode="dark"] .card:has(.house-health),
+[data-theme="black-mesa"][data-mode="dark"] .card:has(.balance),
 [data-theme="black-mesa"][data-mode="dark"] .card:has(.timer-clock) {
   box-shadow:
     inset 0 3px 6px rgb(0 0 0 / 0.7),
@@ -429,7 +438,8 @@
     0 1px 0 rgb(255 255 255 / 0.06);
 }
 [data-theme="black-mesa"] .card:has(.wins) .card-head h2,
-[data-theme="black-mesa"] .card:has(.house-health) .card-head h2 {
+[data-theme="black-mesa"] .card:has(.house-health) .card-head h2,
+[data-theme="black-mesa"] .card:has(.balance) .card-head h2 {
   padding: 0;
   background: none;
   box-shadow: none;
@@ -441,6 +451,19 @@
   text-decoration-color: var(--bm-amber);
   text-decoration-thickness: 2px;
 }
+/* A points balance is a charge readout. */
+[data-theme="black-mesa"] .balance {
+  color: var(--bm-amber);
+  font-size: calc(var(--type-base) * 2.75);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme="black-mesa"] .balance small {
+  color: var(--bm-readout-muted);
+  font-weight: 700;
+}
+
 /* The Points panel is the suit's charge cell: a terminal on its right edge. */
 [data-theme="black-mesa"] .card:has(.wins.points) {
   position: relative;
