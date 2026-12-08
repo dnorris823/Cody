@@ -1,6 +1,7 @@
 import { DEFAULT_THEME, type Mode, type ThemeId } from "../../shared/themes.ts";
 import { GardenCelebration } from "./garden.tsx";
 import { NordicWindow } from "./nordic.tsx";
+import { PastelBubbles } from "./pastel.tsx";
 import type { ThemeTouches } from "./touches.ts";
 
 // Every theme, one entry each. A theme that isn't built yet is null, and the
@@ -53,7 +54,10 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
   },
 
   // Pastel. A stationery shop.
-  pastel: null,
+  pastel: {
+    themeColor: { light: "#fbf6e4", dark: "#24211e" },
+    touches: { Celebration: PastelBubbles },
+  },
 };
 
 export interface BuiltTheme extends ThemeEntry {

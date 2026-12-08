@@ -1,0 +1,432 @@
+/* Pastel. A stationery shop: sticky notes and washi tape.
+
+   The plan, with references and contrast ratios, is docs/themes/pastel.md.
+   Chores are sticky notes in peach, mint and blush. Card and sheet titles sit
+   on washi tape. A chore that is done peels off and leaves its outline. The
+   celebration is soap bubbles, in pastel.tsx.
+
+   A note is paper, so the text on it keeps the dark inks in both modes. */
+
+@import "@fontsource-variable/shantell-sans/wght.css";
+@import "@fontsource/zen-maru-gothic/latin-400.css";
+@import "@fontsource/zen-maru-gothic/latin-500.css";
+@import "@fontsource/zen-maru-gothic/latin-700.css";
+
+[data-theme="pastel"] {
+  --canvas: #fbf6e4;
+  --surface: #fffdf5;
+  --surface-sunk: #f3ecd4;
+  --text: #2d2925;
+  --text-muted: #5f574d;
+  --line: #e4d9be;
+  --accent: #0b675e;
+  --on-accent: #fffdf5;
+  --accent-soft: #d4efe6;
+  /* Royal blue. Nothing else in the theme is blue, so blue means the tap costs
+     money. The small Cody button is outlined on paper, never a pale tint,
+     because a pale blue-violet reads as lavender. */
+  --cody: #2c55c8;
+  --on-cody: #fffdf5;
+  --cody-soft: var(--surface);
+  --good: #3b6610;
+  --on-good: #fffdf5;
+  --bad: #a8281a;
+  --on-bad: #fffdf5;
+  --on-person: #ffffff;
+  --calendar-chores: #d9788a;
+  /* Only the default confetti uses these. Pastel's celebration is bubbles. */
+  --celebrate-1: #f0c457;
+  --celebrate-2: #7fd0db;
+  --celebrate-3: #e99ab9;
+  --celebrate-4: #a8d89a;
+  --celebrate-5: var(--accent);
+
+  /* Shadows are warm brown, never one soft grey. */
+  --shadow-pressed: 0 1px 0 rgb(120 84 40 / 0.16);
+  --shadow-float: 0 6px 16px rgb(120 84 40 / 0.22);
+  --shadow-fab: 0 6px 16px rgb(120 84 40 / 0.3);
+  --shadow-sheet: 0 -10px 28px rgb(120 84 40 / 0.22);
+  --shadow-dialog: 0 14px 40px rgb(120 84 40 / 0.26);
+  --shadow-panel: -10px 0 28px rgb(120 84 40 / 0.18);
+  --scrim: rgb(45 41 37 / 0.32);
+
+  /* Pastel's own. */
+  --note-peach: #ffd5bd;
+  --note-mint: #c8ead9;
+  --note-blush: #f9d0d6;
+  --tape-peach: #ffc6a6;
+  --tape-mint: #b3e1ca;
+  --tape-blush: #f4bcc6;
+  --note-text: #2d2925;
+  --note-muted: #574f45;
+  --note-accent: #0b675e;
+  --note-good: #3b6610;
+  --note-bad: #a8281a;
+  --note-paper: #fffdf5;
+  --note-curl: rgb(120 84 40 / 0.22);
+  --peel-ms: 560ms;
+
+  /* Shantell Sans for what a person would write on a note. Zen Maru Gothic for
+     everything the app prints around it. */
+  --font-display: "Shantell Sans Variable", "Comic Sans MS", cursive;
+  --font-body: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  --leading-body: 1.55;
+  --leading-tight: 1.15;
+
+  /* Paper is cut square, so small things stay crisp. Big things round more. */
+  --radius-xs: 2px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 18px;
+  --radius-2xl: 18px;
+  --space-card-x: calc(14px * var(--density));
+  --space-card-y: calc(14px * var(--density));
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in: cubic-bezier(0.55, 0, 0.8, 0.3);
+}
+
+[data-theme="pastel"][data-mode="dark"] {
+  --canvas: #24211e;
+  --surface: #2e2a26;
+  --surface-sunk: #3a352f;
+  --text: #f3ecde;
+  --text-muted: #b8ae9f;
+  --line: #48413a;
+  --accent: #7dd3c2;
+  --on-accent: #18231f;
+  --accent-soft: #1f3a34;
+  --cody: #7fa6ff;
+  --on-cody: #111a33;
+  --good: #a6d877;
+  --on-good: #1c2a0e;
+  --bad: #f49283;
+  --on-bad: #2a0f0b;
+  --calendar-chores: #e89aa8;
+
+  --shadow-pressed: 0 1px 0 rgb(0 0 0 / 0.35);
+  --shadow-float: 0 6px 16px rgb(0 0 0 / 0.45);
+  --shadow-fab: 0 6px 16px rgb(0 0 0 / 0.5);
+  --shadow-sheet: 0 -10px 28px rgb(0 0 0 / 0.45);
+  --shadow-dialog: 0 14px 40px rgb(0 0 0 / 0.5);
+  --shadow-panel: -10px 0 28px rgb(0 0 0 / 0.4);
+  --scrim: rgb(10 9 8 / 0.55);
+
+  /* The desk at night. The notes stay paper, dimmed as if under a lamp. */
+  --note-peach: #d9ae96;
+  --note-mint: #a3cbb8;
+  --note-blush: #d5a9b0;
+  --tape-peach: #c99a80;
+  --tape-mint: #8fbba6;
+  --tape-blush: #c4959d;
+  --note-text: #24211e;
+  --note-muted: #463d35;
+  --note-accent: #074b44;
+  --note-good: #2a4a0b;
+  --note-bad: #781a10;
+  --note-curl: rgb(0 0 0 / 0.45);
+}
+
+/* ------------------------------------------------------------ edges */
+
+[data-theme="pastel"] .card,
+[data-theme="pastel"] .secondary,
+[data-theme="pastel"] .pill,
+[data-theme="pastel"] input:not([type="checkbox"]):not([type="radio"]),
+[data-theme="pastel"] select,
+[data-theme="pastel"] textarea {
+  border-width: 1.5px;
+}
+
+/* The small Cody button: royal blue on paper, with a blue edge. */
+[data-theme="pastel"] .cody-button.small {
+  border: 1.5px solid var(--cody);
+}
+[data-theme="pastel"] .cody-button.small:hover {
+  background: var(--surface-sunk);
+}
+
+/* The active tab in the bottom bar gets a highlighter swipe under its label. */
+[data-theme="pastel"] .bottombar a.active span {
+  padding: 0 5px;
+  color: var(--text);
+  background: linear-gradient(transparent 48%, var(--tape-blush) 48%);
+}
+/* In dark the label is light, so the band drops below the letters. */
+[data-theme="pastel"][data-mode="dark"] .bottombar a.active span {
+  background: linear-gradient(transparent 80%, var(--tape-blush) 80%);
+}
+
+/* ------------------------------------------------------------ washi tape */
+
+[data-theme="pastel"] .card-head h2,
+[data-theme="pastel"] .event-sheet-head h2 {
+  display: inline-block;
+  margin-left: -4px;
+  padding: 2px 14px 3px;
+  background: var(--tape, var(--tape-mint));
+  color: var(--note-text);
+  transform: rotate(-1.4deg);
+  /* Torn ends: a zigzag down each side, straight along the top and bottom. */
+  clip-path: polygon(
+    0 8%,
+    3% 0,
+    6% 9%,
+    9% 0,
+    91% 0,
+    94% 10%,
+    97% 0,
+    100% 7%,
+    100% 92%,
+    97% 100%,
+    94% 90%,
+    91% 100%,
+    9% 100%,
+    6% 92%,
+    3% 100%,
+    0 90%
+  );
+}
+[data-theme="pastel"] .event-sheet-head h2 {
+  --tape: var(--tape-peach);
+  font-size: var(--type-xl);
+}
+[data-theme="pastel"] .card:nth-of-type(3n + 1) {
+  --tape: var(--tape-mint);
+}
+[data-theme="pastel"] .card:nth-of-type(3n + 2) {
+  --tape: var(--tape-peach);
+}
+[data-theme="pastel"] .card:nth-of-type(3n) {
+  --tape: var(--tape-blush);
+}
+
+/* ------------------------------------------------------------ sticky notes */
+
+/* Each chore in a list is a note. The colour lives on ::before, behind the
+   text, so it can peel away on its own when the chore is done. */
+[data-theme="pastel"] .rows .chore {
+  --note: var(--note-peach);
+  --text: var(--note-text);
+  --text-muted: var(--note-muted);
+  --accent: var(--note-accent);
+  --good: var(--note-good);
+  --bad: var(--note-bad);
+  --surface-sunk: color-mix(in srgb, var(--note) 50%, var(--note-paper));
+  --line: color-mix(in srgb, var(--note-text) 28%, var(--note));
+  isolation: isolate;
+  margin-top: 14px;
+  /* Tighter than a plain row, so the check, the chore, Start and the arrow
+     still share one line on a 390px phone inside the note's padding. */
+  column-gap: 8px;
+  padding: 12px 8px 14px;
+  border-top: 0;
+  border-radius: var(--radius-xs);
+  color: var(--text);
+  transform: rotate(var(--tilt, 0deg));
+}
+[data-theme="pastel"] .rows .chore:first-child {
+  margin-top: 0;
+}
+[data-theme="pastel"] .rows .chore::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--note);
+  box-shadow: 0 1px 1px rgb(0 0 0 / 0.06);
+  transform-origin: 12% 0;
+}
+/* The curl: a shadow under the bottom corner only, where a real note lifts. */
+[data-theme="pastel"] .rows .chore::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  right: 6px;
+  bottom: 5px;
+  width: 55%;
+  height: 14px;
+  box-shadow: 0 9px 10px var(--note-curl);
+  transform: rotate(2.5deg);
+}
+/* Colour and tilt follow the last digit of the chore's id, so a note keeps
+   both when the list re-sorts. Position would make every note below a done
+   chore change colour. */
+[data-theme="pastel"] .rows .chore:is([id$="1"], [id$="4"], [id$="7"]) {
+  --note: var(--note-mint);
+}
+[data-theme="pastel"] .rows .chore:is([id$="2"], [id$="5"], [id$="8"]) {
+  --note: var(--note-blush);
+}
+[data-theme="pastel"] .rows .chore:is([id$="0"], [id$="6"]) {
+  --tilt: -0.9deg;
+}
+[data-theme="pastel"] .rows .chore:is([id$="1"], [id$="7"]) {
+  --tilt: 0.6deg;
+}
+[data-theme="pastel"] .rows .chore:is([id$="2"], [id$="8"]) {
+  --tilt: -0.3deg;
+}
+[data-theme="pastel"] .rows .chore:is([id$="3"], [id$="9"]) {
+  --tilt: 1.1deg;
+}
+[data-theme="pastel"] .rows .chore[id$="4"] {
+  --tilt: -1.2deg;
+}
+[data-theme="pastel"] .rows .chore[id$="5"] {
+  --tilt: 0.4deg;
+}
+[data-theme="pastel"] .rows .chore:target {
+  background: none;
+  outline: 2px solid var(--note-accent);
+  outline-offset: 2px;
+}
+[data-theme="pastel"] .rows .chore .check {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--note-paper) 60%, var(--note));
+}
+[data-theme="pastel"] .rows .chore .tag,
+[data-theme="pastel"] .rows .chore .points-chip,
+[data-theme="pastel"] .rows .chore .tag.fresh {
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunk);
+}
+[data-theme="pastel"] .rows .chore .pill {
+  background: color-mix(in srgb, var(--note-paper) 45%, var(--note));
+  color: var(--text);
+}
+[data-theme="pastel"] .rows .chore .chore-title {
+  font-family: var(--font-display);
+  font-size: calc(var(--type-base) * 1.0625);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* Done: the note is gone. What stays is the outline it left on the paper.
+   `just-done` gets the same look, so the peel starts at once even before the
+   list reloads. */
+[data-theme="pastel"] .rows .chore.done,
+[data-theme="pastel"] .rows .chore.just-done {
+  --text: inherit;
+  --text-muted: inherit;
+  --accent: inherit;
+  --good: inherit;
+  --bad: inherit;
+  --surface-sunk: inherit;
+  --line: inherit;
+  transform: none;
+  outline: 1.5px dashed var(--line);
+  outline-offset: -1.5px;
+}
+[data-theme="pastel"] .rows .chore.done:not(.just-done)::before {
+  background: none;
+  box-shadow: none;
+}
+[data-theme="pastel"] .rows .chore.done::after,
+[data-theme="pastel"] .rows .chore.just-done::after {
+  display: none;
+}
+[data-theme="pastel"] .rows .chore.done .check,
+[data-theme="pastel"] .rows .chore.just-done .check {
+  border-color: var(--good);
+  background: var(--good);
+}
+[data-theme="pastel"] .rows .chore.done .check svg,
+[data-theme="pastel"] .rows .chore.just-done .check svg {
+  stroke: var(--on-good);
+}
+[data-theme="pastel"] .rows .chore.done .pill,
+[data-theme="pastel"] .rows .chore.just-done .pill {
+  background: none;
+  color: var(--text-muted);
+}
+
+/* The peel. The note lifts from its bottom edge, then comes away up and to the
+   right. Less motion skips it: the outline shows at once. */
+[data-theme="pastel"] .rows .chore.just-done::before {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="pastel"] .rows .chore.just-done::before {
+    animation: pastel-peel var(--peel-ms) var(--ease-in) both;
+  }
+}
+@keyframes pastel-peel {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--tilt, 0deg));
+  }
+  35% {
+    opacity: 1;
+    transform: perspective(500px) rotate(var(--tilt, 0deg)) rotateX(22deg) skewX(-3deg);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(500px) translate(34px, -46px) rotate(12deg) rotateX(62deg);
+  }
+}
+
+/* ------------------------------------------------------------ soap bubbles */
+
+.pastel-bubbles {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pastel-bubble {
+  position: absolute;
+  bottom: -64px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  animation: pastel-rise var(--dur) cubic-bezier(0.3, 0.6, 0.4, 1) var(--delay) both;
+}
+/* A real bubble is clear. Its colour is a thin rim from thin-film
+   interference, gold, cyan, pink and green, plus one white highlight. */
+.pastel-bubble i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0.92;
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.95) 0 7%, transparent 9%),
+    radial-gradient(circle at 68% 74%, rgb(255 255 255 / 0.35) 0 4%, transparent 6%),
+    conic-gradient(from var(--turn), #f0c457, #7fd0db, #e99ab9, #a8d89a, #f0c457);
+  mask:
+    radial-gradient(circle, transparent 0 63%, rgb(0 0 0 / 0.25) 64%, #000 70%),
+    radial-gradient(circle at 32% 28%, #000 0 9%, transparent 10%);
+  animation: pastel-sway calc(var(--dur) / 2.5) ease-in-out var(--delay) infinite alternate;
+}
+[data-mode="dark"] .pastel-bubble i {
+  opacity: 1;
+}
+@keyframes pastel-rise {
+  0% {
+    transform: translateY(0);
+  }
+  90% {
+    opacity: 1;
+    transform: translateY(calc(var(--rise) * -1)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(var(--rise) * -1)) scale(1.25);
+  }
+}
+@keyframes pastel-sway {
+  from {
+    transform: translateX(-9px);
+  }
+  to {
+    transform: translateX(9px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pastel-bubbles {
+    display: none;
+  }
+}
