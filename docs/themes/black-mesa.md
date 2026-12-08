@@ -1,0 +1,327 @@
+# Black Mesa theme: design plan
+
+Part of [Six themes, each with light and dark](https://github.com/dnorris823/Cody/issues/150). This is a seventh theme. It is a plan and a mock only. Nothing here is built into the app yet.
+
+The subject is a government research facility in the New Mexico desert in the late 1990s, seen two ways. Light mode is the facility in daylight: putty wall panels, door plates, a painted band down the corridor, stencilled sector letters. Dark mode is the same place seen through the visor of a hazard suit: dark glass, amber readouts, lit indicator lamps.
+
+The one bold thing is the instrument layer. Anything you press, and any number that measures progress, is an amber readout on dark glass. That layer is the same in both modes. Around it, everything is quiet institutional beige or dark visor glass.
+
+Fans get a few rewards. A crowbar strikes the lamp when a chore is done. The celebration is a portal storm. The morning greeting is "Rise and shine". Nobody needs to know the games to check off a chore at 7am.
+
+The mock is [black-mesa-mock.html](black-mesa-mock.html). Open it in a browser. It shows seven screens in light and dark at 390 by 844, with buttons that play the crowbar, the storm and the boot.
+
+## Theme id
+
+`black-mesa`, as the brief proposed. The picker label is "Black Mesa". I considered `facility` and `sector-c`. Both hide the subject from the person choosing a theme, and the family picks this theme because they know the name. If the family ever wants a name that does not point at a game, "Facility" is the fallback label, and the id can stay.
+
+## References
+
+All art in the theme is drawn from scratch in SVG and CSS. None of these sources supply an asset.
+
+| Reference | What I take from it |
+|---|---|
+| [Heads-up display](https://www.combineoverwiki.net/wiki/User:Barnz/Heads-up_display), Combine OverWiki | The first game's HUD is one orange-amber colour, given as RGB 255 160 0, with large numerals for health and suit charge. I take one amber for every readout, `#FFB627`, a step more yellow so it reads as a lamp and not as terracotta. I do not take its font or icons. |
+| [Black Mesa Transit System](https://combineoverwiki.net/wiki/Black_Mesa_Transit_System), Combine OverWiki | The facility is sectors A to G linked by colour-coded lines, and the opening is a welcome from an automated announcer. I take sector letters for pages, a transit line through every chore list, and a calm, corporate welcome voice for the boot. |
+| [Black Mesa Incident](https://combineoverwiki.net/wiki/Black_Mesa_Incident), Combine OverWiki | The cascade starts when a spectrometer runs at 105% against a safety buffer of under 90%. The beam pulses, expands, and tears a rift. I take the order of the celebration: pulse, open, lightning, collapse, flash. |
+| [Lambda logo](https://combineoverwiki.net/wiki/Lambda_logo), Combine OverWiki | In the second game the resistance sprays a lambda near caches and safe houses. It means "you are safe here". I take a sprayed lambda, drawn without the circle, on the line that says the minimum is done. |
+| [ANSI Z535.1 safety colours](https://blog.ansi.org/ansi/ansi-z535-1-2022-safety-colors-standard/), ANSI blog | Caution is safety yellow with black. I take yellow and black diagonal tape for the leading edge of a sheet, the Due tag and the offline banner, and nowhere else. |
+| [NIH interior signage manual](https://orf.od.nih.gov/TechnicalResources/BiomedicalandAnimalResearchFacilitiesDesignPoliciesandGuidelines/Documents/InteriorSignageManual01091508.pdf), National Institutes of Health | Real federal lab signs are plain sans serif plates, light on dark or dark on light, with room codes. I take the door plate for card titles and the stencilled room code for area tags. |
+| [Overpass](https://fontsource.org/fonts/overpass), Fontsource | Overpass is an open font based on Highway Gothic, the face on United States federal road signs. A federal facility in New Mexico would have used that lettering. It is the body and heading face. |
+| [Big Shoulders Stencil](https://fontsource.org/fonts/big-shoulders-stencil), Fontsource | A condensed stencil face drawn from Chicago's industrial signage, with an open licence. I use it only for things a painter would stencil: sector letters and room codes. |
+
+## Three directions
+
+### A. Visor
+
+The app is the suit's HUD. Everything is amber on dark glass, with HUD boxes for cards and a boot sequence on every open.
+
+- Strong first impression for a fan.
+- Light mode has no real subject. It becomes "the HUD, but beige".
+- It lands on the ban list's near-black with one acid accent. Reading a chore list in amber at 7am is tiring.
+
+### B. Facility
+
+The app is facility software in a government lab. Putty wall panels, door plates, a painted corridor band, sector letters, stencilled room codes, hazard tape on doors.
+
+- Light mode is the natural home. A facility office in daylight is a real place.
+- Calm and legible for daily use.
+- On its own it can read as tasteful beige office software with no thrill. The suit is missing.
+
+### C. Anomalous Materials
+
+The app is the test chamber's log. Every chore is a test run, done is "sample analysed", the celebration is the cascade. Green-yellow chamber glow, control-room terminals.
+
+- The most dramatic celebration.
+- Terminals pull toward monospace everywhere, which the ban list forbids as a default.
+- Green-yellow on dark glass is the acid-accent tell, all day.
+
+### The pick: B, with A as the instrument layer and C as the celebration
+
+B gives light mode a real subject and keeps the chore list readable. A supplies the instrument layer: buttons, meters and numbers are amber on dark glass in both modes, and dark mode as a whole becomes the view through the visor. C supplies the celebration and the colour of a done lamp, so the green-yellow appears only at the moment something gets done.
+
+The later games are a second, thinner layer. The Cody tint is the blue-white of the occupiers' screens. The win line carries a resistance lambda.
+
+## Colour
+
+### Light: Sector D in daylight
+
+| Name | Hex | Role |
+|---|---|---|
+| Corridor putty | `#D7D1C1` | `--canvas` |
+| Wall panel | `#ECE8DD` | `--surface`: cards, sheets |
+| Wainscot | `#DFD9CA` | `--surface-sunk`: tags, tracks, the inactive tab |
+| Graphite | `#1D2225` | `--text` |
+| Graphite muted | `#474943` | `--text-muted` |
+| Panel seam | `#A7A08E` | `--line` |
+| Instrument glass | `#262D31` | `--accent`: primary buttons, active states, focus, links |
+| HEV amber | `#FFB627` | `--on-accent`: the readout on every instrument |
+| Pale amber | `#F2DDA4` | `--accent-soft` |
+| Overwatch blue | `#24548F` | `--cody` |
+| Test chamber green | `#335C0F` | `--good` as text |
+| Alarm red | `#98231A` | `--bad` |
+
+Supporting values: `--on-cody` `#F4F9FF`, `--cody-soft` `#DCE7F3`, `--on-good` `#16240A`, `--on-bad` `#FFFFFF`, `--on-person` `#FFFFFF`, `--calendar-chores` `#C76A14`.
+
+Theme-private values:
+
+| Name | Hex | Use |
+|---|---|---|
+| Corridor band | `#D9711A` | The painted band under each page title, the active folder tab edge |
+| Hazard yellow | `#F2C12E` | Hazard tape and stencilled room codes |
+| Lamp | `#A9D63A`, highlight `#E9FFA6` | A done check. Decoration on top of `--good`, which stays the text colour |
+| Lamp off | `#C9C2B0` | An undone check |
+| Route | `#8E8775` | The transit line through a list |
+| Spray | `#D9661A` | The lambda |
+| Field | `#F5F2EA`, edge `#8C8574` | Inputs and selects |
+| Wall letter | `#C7C0AE` | The stencilled sector letter behind each page |
+
+Light mode is not a cream page. The canvas is a grey putty, darker and greyer than `#F4F1EA`, and the accent is near-black glass with amber, not clay.
+
+### Dark: through the visor
+
+| Name | Hex | Role |
+|---|---|---|
+| Visor dark | `#162022` | `--canvas`, a blue-green slate |
+| HUD glass | `#1E2A2D` | `--surface`, drawn at 88% so the wall letter shows through |
+| Deep glass | `#283538` | `--surface-sunk` |
+| Readout white | `#EEE7D6` | `--text` |
+| Readout grey | `#A6B2AD` | `--text-muted` |
+| Glass edge | `#34464A` | `--line` |
+| HEV amber | `#FFB627` | `--accent` |
+| Amber ink | `#1C1606` | `--on-accent` |
+| Amber glass | `#3B321A` | `--accent-soft` |
+| Overwatch white | `#9ED6FF` | `--cody` |
+| Cascade green | `#B2DE56` | `--good` |
+| Alarm | `#FF7D62` | `--bad` |
+
+Supporting values: `--on-cody` `#0B1B26`, `--cody-soft` `#1B3340`, `--on-good` `#142006`, `--on-bad` `#2A0905`. The bottom bar is `#101719` in dark and `#262D31` in light, so the HUD strip is dark in both modes.
+
+The canvas carries a soft dark rim at the edges, as if seen through a visor, and a faint amber haze at the top. Both are background images on the shell, not tokens.
+
+### Why dark is not the near-black tell
+
+The ban list names `#0B0B0B` or `#111` with one acid accent. The canvas here is `#162022`, a slate with a clear blue-green cast. Dark mode carries three hues with separate jobs: amber for readouts and actions, green for done, pale blue for Cody. Green appears only on a lit lamp and the celebration.
+
+## The Cody tint
+
+The Cody tint is the cold blue-white of the occupiers' displays in the later games. It is the one colour in the theme that does not come from the facility. The in-joke for fans: the button that runs the AI wears the overseer's colour. A non-fan sees one blue button among charcoal and amber ones.
+
+| Mode | Accent | Cody | OKLab distance |
+|---|---|---|---|
+| Light | `#262D31` | `#24548F` | 0.182 |
+| Dark | `#FFB627` | `#9ED6FF` | 0.244 |
+
+Both pass the 0.15 floor in `app/DESIGN.md`. Cody buttons also carry faint horizontal scanlines, 1px every 3px at 7% white, like the occupiers' screens.
+
+## Contrast
+
+A script computed every ratio with the WCAG 2.2 relative luminance formula. Every text pair passes 4.5.
+
+### Light
+
+| Text | On | Ratio |
+|---|---|---|
+| Graphite `#1D2225` | Canvas, surface, sunk | 10.54, 13.12, 11.41 |
+| Muted `#474943` | Canvas, surface, sunk | 5.99, 7.45, 6.48 |
+| Accent `#262D31` as link | Canvas, surface, sunk | 9.17, 11.42, 9.93 |
+| Amber `#FFB627` | Accent (primary button) | 7.97 |
+| Graphite | Accent soft `#F2DDA4` | 11.97 |
+| Cody `#24548F` | Canvas, surface, sunk | 5.03, 6.26, 5.44 |
+| Cody | Cody soft `#DCE7F3` | 6.12 |
+| `#F4F9FF` | Cody (Cody button) | 7.24 |
+| Good `#335C0F` | Canvas, surface, sunk | 5.14, 6.40, 5.57 |
+| Good | The win line | 5.77 |
+| Bad `#98231A` | Canvas, surface, sunk | 5.32, 6.62, 5.76 |
+| White | Bad (offline banner) | 8.11 |
+| `#16240A` tick | Lamp `#A9D63A` | 9.58 |
+| Plate text `#EFEADC` | Plate `#262D31` | 11.63 |
+| Hazard `#F2C12E` room code | Plate `#262D31` | 8.28 |
+| Nav label `#B9B4A6` | Bottom bar `#262D31` | 6.75 |
+
+### Dark
+
+| Text | On | Ratio |
+|---|---|---|
+| Readout white `#EEE7D6` | Canvas, surface, sunk | 13.48, 11.96, 10.28 |
+| Muted `#A6B2AD` | Canvas, surface, sunk | 7.59, 6.74, 5.79 |
+| Amber `#FFB627` | Canvas, surface, sunk | 9.47, 8.41, 7.23 |
+| `#1C1606` | Amber (primary button) | 10.26 |
+| Amber | Accent soft `#3B321A` | 7.22 |
+| Cody `#9ED6FF` | Canvas, surface | 10.69, 9.49 |
+| Cody | Cody soft `#1B3340` | 8.48 |
+| `#0B1B26` | Cody (Cody button) | 11.27 |
+| Good `#B2DE56` | Canvas, surface | 10.66, 9.46 |
+| Good | The win line | 5.81 |
+| Bad `#FF7D62` | Canvas, surface, sunk | 6.62, 5.87, 5.05 |
+| `#2A0905` | Bad (offline banner) | 7.34 |
+| `#142006` tick | Lamp | 10.88 |
+| Hazard room code | Plate `#101719` | 10.74 |
+| Nav label `#8E9C97` | Bottom bar `#101719` | 6.35 |
+
+The done notice is dark glass `#172022` in both modes. Its text is 13.46, its amber points 9.46.
+
+## Type
+
+| Role | Face | Use |
+|---|---|---|
+| Signage | Overpass, variable, weights 400 to 800 | Everything: body, titles, buttons, numerals |
+| Stencil | Big Shoulders Stencil, variable, weight 700 to 800 | Sector letters and room codes only |
+
+Packages: `@fontsource-variable/overpass` and `@fontsource-variable/big-shoulders-stencil`, both 5.3.1, both OFL. Neither is used by another theme. Ink uses League Gothic, which is condensed too, but it is not a stencil.
+
+One family carries the whole app, at different weights. Page titles are 32px at 800. Card titles are 15px at 700 on a door plate. Chore titles are 17px at 700. Body is 16px at 400. Numerals in meters use tabular figures at 800.
+
+The stencil face appears in three places: the sector letter behind each page, the room-code area tag, and the small sector letters in the bottom bar. A label a person reads to act on is never in the stencil.
+
+### No monospace
+
+The theme uses no monospace anywhere. A HUD invites monospace numerals. Overpass has tabular figures, which line up the meters without a code font. The boot is written as a status list, not a terminal printout, for the same reason.
+
+## Shape, density and shadow
+
+The two modes have different radii on purpose. Light mode is pressed steel and painted plates. Dark mode is the suit's HUD, whose boxes have soft corners.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--radius-sm` | 3px | 6px | Fields, tags |
+| `--radius-md` | 4px | 8px | Buttons, folder tabs |
+| `--radius-lg` | 5px | 10px | The done notice |
+| `--radius-xl` | 4px | 12px | Cards, the top of sheets |
+| Plates | 2px | none | Card titles, tags |
+| Checks | round | round | The station lamp |
+
+`--density` is 0.95. Facility software is a little denser than a notebook, and the row still fits a 390px phone with the details arrow on the same line.
+
+Shadow:
+
+- Light cards have no blur. They have a 1px top highlight and a hard 2px ledge in `#B3AC99`, like a wall panel that sits proud of the wall.
+- Dark cards have a 1px inner highlight at 4% and one soft drop.
+- Primary buttons have a 3px darker bottom edge, like a pressed key.
+- The done lamp has a green glow when lit. Amber numerals in dark mode have a 10px amber glow. Nothing else glows.
+
+## Motion
+
+| Name | Duration | Easing | Use |
+|---|---|---|---|
+| Short | 160ms | `cubic-bezier(.45,0,.15,1)` | Lamp on, button press, tab change |
+| Medium | 340ms | `cubic-bezier(.45,0,.15,1)` | Meter fills, the done notice |
+| Blast door | 340ms | `cubic-bezier(.7,0,.2,1)` | A sheet rising. Slow start, hard stop, no overshoot |
+| Crowbar | 1600ms total | swing 290ms, hold, leave | The DoneMark |
+| Portal storm | 1800ms | open in 540ms, collapse from 1400ms | The celebration |
+| Boot | up to 1200ms | 110ms between lines, `steps(2)` flicker | The first open of the day |
+
+Nothing moves on its own except the boot, once a day. No hover lift, no fade-and-slide on entry, no bounce.
+
+With `prefers-reduced-motion`:
+
+- The lamp lights at once.
+- The crowbar rests on the lamp for 1.6 seconds without swinging, then disappears.
+- The storm never mounts. The app already skips the celebration.
+- The boot never shows.
+- Sheets and the done notice appear without moving.
+
+## Special touches
+
+1. **The station lamp.** The done check is a lamp in a bezel. Off, it is a dim disc. Done, it lights green-yellow with a glow. The tick stays inside, dark on the lamp, so the meaning never depends on colour.
+2. **The transit line.** Every chore list has a 4px line running through the checks, like stations on a route map. When a chore is done, its stretch of line lights green. When every chore in "Yours tonight" is done, the whole line is lit. It is pure CSS on `.rows .chore::before`.
+3. **The crowbar.** The DoneMark touch. A red painted crowbar with bare steel ends swings down onto the lamp, sparks, and leaves. This is the brief's example joke, and it plays only after a person marks something done.
+4. **The portal storm.** The Celebration touch. A rift opens above the list: a white-green core, three broken rings turning in opposite directions, nine lightning bolts that redraw every frame, a shockwave ring, and green and pale blue motes. It collapses with a short flash. One canvas, 1800ms.
+5. **The boot.** On the first open of each day, the suit boots. A status list comes up line by line: chore monitoring, points ledger, area sensors, calendar link, Cody. Then two HUD boxes for tonight's chores and the points balance. It ends with "Have a very safe day." A tap anywhere skips it. It never shows twice in a day, and never with less motion.
+6. **Door plates.** Card titles in light mode sit on a dark plate in light text, like a sign beside a lab door. In dark mode the same titles are amber HUD labels with no plate.
+7. **The corridor band.** A painted band runs under each page title: orange, a gap, then a thin charcoal line. In dark mode it becomes a short amber HUD line.
+8. **Sector letters.** A large stencilled letter is painted on the wall behind each page, chosen by the active tab with `:has()`. Summary is D, for Administration. Chores is C, for Anomalous Materials, where everything started. Calendar is B and Family is A. The bottom bar shows the same letters small, next to each icon. The letter is decoration, written as `content: "C" / ""` so screen readers skip it.
+9. **HEV meters.** "Done this week", "Points" and "Around the house" draw segmented bars in dark glass. A person's own colour stays as the fill, because it is data. Area freshness fades from amber to grey and never turns red.
+10. **Charge cells.** The points chip is a small battery: amber fill, a darker edge and a terminal nub.
+11. **Room codes.** The area tag is a stencilled room code in hazard yellow on a dark plate.
+12. **Hazard tape.** Yellow and black tape runs along the leading edge of every sheet, like a blast door, and along the left of a Due tag.
+13. **The done notice.** It is a HUD pickup readout: dark glass in both modes, with the points in large amber numerals.
+
+The chime surprise still plays when sound is on. The theme adds no sound, as the brief asks.
+
+## The easter eggs
+
+Each one is hidden and none changes how to use the app.
+
+| Egg | Where | Who gets it |
+|---|---|---|
+| "Rise and shine, Alex" | The Summary greeting before 9am. After that it is "Good morning". | Anyone who heard the opening monologue of the second game |
+| The crowbar | The done check | Every fan |
+| "Have a very safe day." | The last line of the boot | Anyone who sat through the suit's first boot |
+| Chores is Sector C | The wall letter and the bottom bar | Fans who know where the cascade happened |
+| The lambda | Sprayed beside "Minimum done. The rest can wait." | Fans of the second game: a lambda marks a safe place to rest |
+| Overwatch blue | The Cody tint | Fans who notice the AI wears the occupiers' colour |
+| 105% | Nowhere | I rejected an area meter that could read 105%. A meter that lies is not a joke worth a wrong number. |
+
+## What needs more than the theme contract
+
+The contract today is one CSS file, a registry entry, fonts, and three touches. Most of this plan fits it. These parts do not:
+
+| Part | Needs | Why |
+|---|---|---|
+| "Rise and shine" greeting | A new optional touch, `greeting(hour, name)`, that returns a string or nothing. `SummaryPage` asks the theme before its own `greeting()`. | CSS can't change the title's text without hiding it, which breaks screen readers. |
+| The boot | The `Ambient` touch renders an overlay. `LookProvider` already mounts `Ambient` inside the React tree, so no code changes. `app/DESIGN.md` describes `Ambient` as setting CSS variables only, so the doc needs one line. The boot also needs tonight's count and the points balance, from the summary endpoint. | The overlay must read data, and Ambient has no data today. |
+| Sector letters by page | Nothing new. `:has(.bottombar a.active[href="/chores"])` on the shell. It needs `:has()`, which iOS Safari has had since 15.4. On the desktop the bottom bar is hidden, so the selector would also look at `.sidebar a.active`. | |
+| The transit line | Nothing new. It needs `:has()` for one rule that stops a lit stretch where a due chore starts. | |
+| The crowbar | The existing `DoneMark` touch. | |
+| The portal storm | The existing `Celebration` touch. | |
+| A per-theme surprise line set | Not planned. The cheers stay as written. | Themes do not change copy. |
+
+The `greeting` touch is the only shared change. It is small, and other themes could use it.
+
+## Review against the ban list and a no-brief default
+
+I asked what I would produce for "a Half-Life theme" with no brief. The answer was a near-black page, orange accent, monospace everywhere, HUD corner brackets, scanlines over everything, a glitch effect on titles, and an orange lambda logo in the header. Here is what I changed.
+
+| First idea | Problem | Change |
+|---|---|---|
+| Near-black page with one orange accent | Ban list item two | Dark is a blue-green slate. Amber, green and blue each have one job. Light mode is the facility. |
+| HEV orange as the accent in light mode | Orange on beige reads as terracotta on cream, ban list item one | The light accent is dark instrument glass, with amber only as the readout on it |
+| Monospace readouts | Ban list item seven | Overpass with tabular figures |
+| HUD corner brackets on every card | A sci-fi template, not this game. The suit's HUD uses rounded boxes. | Rounded HUD boxes in dark, door plates in light |
+| Scanlines everywhere | Decoration with no subject | Scanlines only on the Cody button, where they mean the occupiers' screens |
+| The lambda logo in the header | Copies the series mark | A hand-sprayed lambda with no circle, in one place |
+| ALL CAPS sign labels | Ban list item six | Sentence case everywhere, including the plates |
+
+Checked against each item:
+
+- **Cream with terracotta.** The canvas is grey putty. The accent is charcoal glass.
+- **Near-black with one acid accent.** Covered above.
+- **Broadsheet layout.** Not used.
+- **One radius and one grey shadow.** Radius varies by size and by mode. Light cards have a hard ledge, not a blur.
+- **Purple or gradients.** No purple. Gradients appear only as light on things: the lamp, the HUD haze, the visor rim and the storm.
+- **ALL CAPS, middle dots, arrows on buttons.** None added. The app's own copy stays as written.
+- **Monospace labels.** None.
+- **Banned faces.** Overpass and Big Shoulders Stencil are not on the list.
+- **Fade-and-slide-up, hover lift, bounce.** None. The crowbar's small recoil after the strike is the only overshoot, and it answers a tap.
+- **Emoji and sparkles.** None. The Cody spark stays.
+
+Against the other six themes: Ink owns zero radius and print rules, Nordic owns slate blue, Garden owns moss green, Sunny owns sticker shadows, Pastel owns cream and notes, Warm paper owns ruled paper. Black Mesa's dark slate is greener than Nordic's `#1a2d42`, and its amber-on-glass instrument layer appears in no other theme.
+
+## Screenshot rounds
+
+Each round: render every screen at 390 by 844 in light and dark with headless Chrome, look at them as a sheet, critique, fix.
+
+| Round | Found | Fixed |
+|---|---|---|
+| 1 | The details arrow wrapped to its own line, so every row was twice as tall. The stencil sector letter painted over the first card, because the page head's stacking context drew after the card. The crowbar read as a candy cane: short, thick, round hook. The boot was so see-through that the Summary page muddied it. | Row gap 8px and a 30px details link. The letter moved to `main::before`, behind the page. The crowbar got a longer thin shaft, bare steel ends and a dark outline. The boot went near-opaque. |
+| 2 | The crowbar's hook covered the first letter of the chore title. The boot had a dead empty middle. The Tell Cody sheet carried two buttons and a note that are not in the app. | The crowbar dropped to 64px so the hook ends over the check column. The boot blurs the app behind it and has a small amber reticle at the centre, where the suit's crosshair would be. The extra buttons went. |
