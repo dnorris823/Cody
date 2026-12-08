@@ -376,10 +376,27 @@ The first draft had gold Cody text at 4.47 on flax. It moved from `#7A5800` to
 
 ## The mock
 
-`docs/themes/sampler-mock.html`. Open it in a browser. It shows Summary, the
-chore list, the Add a chore sheet and the celebration, light and dark side by
-side. Tap a hoop to watch a chore get stitched. `?screen=summary&mode=dark`
-shows one screen at phone size. All data is invented.
+[sampler-mock.html](sampler-mock.html) is one static page. Open it in a
+browser. With no query string it shows every screen, light and dark side by
+side, each with a Replay button. All data is invented.
+
+| Query | Shows |
+|---|---|
+| `?screen=summary` | The opening: the needle stitches the greeting and the card titles, then rests at the vine |
+| `?screen=stitching&t=0.6` | A chore frozen part way through being stitched. `t` is how far, from 0 to 1. |
+| `?screen=chores` | The chore list. Pending chores charted, done chores stitched. |
+| `?screen=sheet` | Add a chore. The title stitches in when the sheet lands. |
+| `?screen=celebration` | The finished sampler |
+| `?screen=fonts` | The type study from rounds 1 to 3 |
+| `&mode=dark` | Dark, on any screen |
+| `&motion=reduce` | The calm version, on any screen |
+
+Tap any hoop on Summary or Chores to stitch that chore. On Summary the vine then
+advances by that chore's share.
+
+The screenshots in [sampler/](sampler/) are the final round at 390x844, saved at
+2x as JPEG: Summary, the stitching moment, Chores, the sheet and the
+celebration, in light and dark.
 
 ## Rounds
 
@@ -391,3 +408,4 @@ Each round: render, screenshot at 390x844, critique, fix.
 | 2 | "Add a chore" still read as "Mdd a chore" in the Berlin face. The house in the celebration was one dark blob, because the motif lost its thread colours. The needle was too small to notice. "Yours tonight" wrapped to two heavy lines beside its tag. The resting needle lay across "evening". | Jacquard 12 for every stitched title. Page and sheet titles at a 3px stitch, card titles at 1.5px. Fixed the motif colours. Needle 58px long with a darker outline and a 2px thread. The resting needle lies low to the right of the last word. |
 | 3 | Outside critique 1, from a fresh subagent that saw only screenshots. Chore titles in blackletter misread: "Fold" as "Jold", "Restock" with a K, "Wash" with an M. The states were backwards: the unfinished chart was solid dark ink and already looked stitched. Dashed borders on every card, button and ring were the first idea anyone has for needlework. Accents looked like Material defaults. Square checkboxes on the sheet dropped the hoop. The celebration border ran over the tab bar and greeting. My own critique: only the page title moved, so the motion was not yet heavy. | DotGothic16 for chore titles, as a marking alphabet, with the gaps between letters closed by the renderer. Pending titles are pale, flat squares in the muted ink. Done titles have a heavier shadow and sheen. Dashed borders removed. Tonight's card wears a strawberry vine that is stitched as far as the evening has got. Stitched tab and chat icons. Hoop checkboxes in the sheet. Floss-like accents. The celebration covers the screen with fresh linen and stitches an alphabet, a band, the signature, the date and the house. On open, the needle carries its thread from the page title down to each card title in view. |
 | 4 | Outside critique 2, from a second fresh subagent. "Wrought by Alex" read as "Drought by Alex". Pending titles were too big and too pale, wrapped to two lines, and lost their word spaces: "Washbottles". The vine did not read as progress: a quarter was stitched and it looked like decoration. The hoop showed a plain vector tick. Tags, fields and the timer card looked like a stock kit. Dark Summary looked like light inverted. The bottom of the celebration was empty. | "Stitched by Alex". Chore titles at a 1.5px stitch, so most fit one line, with six-stitch word spaces and fuller chart squares. The chart grid spans the whole title column, so every chart box is the same width. The needle rests at the vine's leading end, and the unstitched vine is darker. The hoop tick is worked in cross stitches. Woven name tape tags, aida text fields, pinked card edges, aida dots on dark cards. Overdue chores hang a loose thread. The celebration ends with a register of tonight's chores. |
+| 5 | Tested the live tap: tick, title and vine all stitch in order. Enlarged a done title and a chart title: the crosses, shadow and sheen show at 1.5px, and the chart shows a heavier line every ten squares like point paper. Under `motion=reduce`, the stitched bars still animated their fill. The gallery had no way to replay a phone. | Guarded the bar animation. Added a Replay button to every phone in the gallery. Saved the final screenshots. |

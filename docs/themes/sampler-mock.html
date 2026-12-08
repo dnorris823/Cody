@@ -205,7 +205,9 @@ h1 { margin: 0 0 18px; font-weight: 400; }
   display: block; height: 100%;
   -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='6' height='6'><path d='M1 5 5 1M1 1 5 5' stroke='black' stroke-width='1.9' stroke-linecap='round'/></svg>") 0 0 / 4px 4px repeat;
           mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='6' height='6'><path d='M1 5 5 1M1 1 5 5' stroke='black' stroke-width='1.9' stroke-linecap='round'/></svg>") 0 0 / 4px 4px repeat;
-  animation: fill 600ms steps(24) both;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app:not(.reduce) .bar span { animation: fill 600ms steps(24) both; }
 }
 @keyframes fill { from { width: 0; } }
 .wins strong { text-align: right; font-size: 15px; }
@@ -288,7 +290,8 @@ svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: rou
 .gallery section > p { margin: 0 0 12px; color: var(--text-muted); max-width: 64ch; }
 .pair { display: flex; flex-wrap: wrap; gap: 24px; }
 .pair figure { margin: 0; }
-.pair figcaption { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+.pair figcaption { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+.pair figcaption button { border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; padding: 2px 12px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text); }
 .pair iframe { width: 390px; height: 844px; border: 0; border-radius: 28px; display: block; box-shadow: 0 0 0 9px #2c2621, 0 10px 30px rgb(40 30 20 / 0.35); background: #2c2621; }
 .gallery a { color: var(--accent); }
 </style>
@@ -1064,7 +1067,7 @@ const loadFonts = () => Promise.all(Object.values(FONTS).map((f) => document.fon
 async function bootPhone() {
   document.title = `Sampler mock: ${SCREEN}, ${MODE}`;
   const app = document.createElement("div");
-  app.className = "app"; app.dataset.mode = MODE;
+  app.className = REDUCE ? "app reduce" : "app"; app.dataset.mode = MODE;
   app.innerHTML = { summary: summaryHtml, stitching: summaryHtml, chores: choresHtml, sheet: sheetHtml, celebration: celebrationHtml, fonts: fontsHtml }[SCREEN]();
   document.body.append(app);
   document.body.style.background = getComputedStyle(app).getPropertyValue("--canvas");
@@ -1101,14 +1104,14 @@ async function bootGallery() {
   g.className = "gallery weave"; g.dataset.mode = "light";
   const shot = (s, label, note) => `
     <section><h2>${label}</h2><p>${note}</p><div class="pair">
-      <figure><figcaption>Light: silk on linen</figcaption><iframe loading="lazy" src="?screen=${s}&mode=light" title="${label}, light"></iframe></figure>
-      <figure><figcaption>Dark: wool on a dark ground</figcaption><iframe loading="lazy" src="?screen=${s}&mode=dark" title="${label}, dark"></iframe></figure>
+      <figure><figcaption>Light: silk on linen <button type="button" data-replay>Replay</button></figcaption><iframe loading="lazy" src="?screen=${s}&mode=light" title="${label}, light"></iframe></figure>
+      <figure><figcaption>Dark: wool on a dark ground <button type="button" data-replay>Replay</button></figcaption><iframe loading="lazy" src="?screen=${s}&mode=dark" title="${label}, dark"></iframe></figure>
     </div></section>`;
   g.innerHTML = `
     <header>
       ${stitched("Sampler", { st: 4, cls: "gtitle" })}
       <p>A chore you have not done is drawn like a Berlin wool work chart: pale painted squares on squared paper. Mark it done and a needle stitches it into the cloth, row by row. The vine round tonight's chores grows as they get done.</p>
-      <p class="muted">Tap a hoop on Summary or Chores to stitch a chore. Reload a frame to watch the needle work. <a href="sampler.md">The plan</a> has the colours, type, motion and every round of critique.</p>
+      <p class="muted">Tap a hoop on Summary or Chores to stitch a chore. Press Replay to watch the needle work again. Add <code>?screen=summary&amp;motion=reduce</code> to see the calm version. <a href="sampler.md">The plan</a> has the colours, type, motion and every round of critique.</p>
     </header>
     ${shot("summary", "Summary", "On open the needle stitches the greeting, carries its thread down to the card titles and stitches those, then comes back to rest. Scroll and the thread swings.")}
     ${shot("stitching", "Stitching a chore", "Frozen halfway. The hoop has its backstitched tick, and the needle is crossing the chart squares of Wash bottles.")}
@@ -1116,6 +1119,10 @@ async function bootGallery() {
     ${shot("sheet", "Add a chore", "The sheet's title stitches in when it lands. The checkboxes are hoops too.")}
     ${shot("celebration", "Celebration", "Fresh linen covers the screen. A strawberry vine runs round it, then an alphabet, the signature and the house, after an 1806 sampler.")}`;
   document.body.append(g);
+  g.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-replay]");
+    if (b) { const f = b.closest("figure").querySelector("iframe"); f.src = f.src; }
+  });
   await loadFonts();
   g.querySelectorAll(".st").forEach((el) => new Stitched(el));
 }
