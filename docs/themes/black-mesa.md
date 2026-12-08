@@ -470,3 +470,38 @@ One thing I left alone: on a desktop, "Done this week" stretches to the height o
 | 1 | Everything matched the mock in both modes: the plates, the band, the lamps and line, the panels, the timer bar, the crowbar on a just-done row, the sheet's form code, the boot with live data, the cascade and the picker entry. The Perks balance was a plain number on a wall card. | A card holding a points balance is an instrument panel. |
 | 2 | With less motion, the boot never mounts and the crowbar rests still. On a desktop, the corridor band stopped 24px short of the sidebar. | The band reaches 40px on wide screens. |
 | 3 | Nothing new in light or dark at 390 by 844. | |
+
+## Places
+
+After Jet Age turned its pages into an airport, each Black Mesa page became a
+place in the facility. The mock is `docs/themes/black-mesa-places-mock.html`.
+Everything is CSS over the app's own markup, in the "places" section of
+`app/src/themes/black-mesa.css`. The artwork is SVG drawn for Cody and stored
+as data URIs in `--bm-*` properties. Nothing comes from the game.
+
+| Page | Place | How the CSS finds it |
+|---|---|---|
+| A chore | Household access card. The station lamp is the reader: red while the chore waits, green once done, with "Access granted" | `.card:has(> .chore-hero)` |
+| Perks | A suit charger on the wall: a hose bay, a green screen with the balance, a control strip and three canisters. After a purchase the screen turns amber, says "Dispensing" and the canisters drain. Perks are bolted plates with a green price readout. | The balance card without a feed, and `:has(.bought)` |
+| Calendar, today and week | A departures board, with times in amber | `.card:has(> .rows.events)` |
+| Calendar, month | A schedule board. Each event is a bar in its calendar's colour. Today is framed in amber. | `.month` |
+| Family | Personnel badges in two columns | A card whose title is a person |
+| Areas | A floor plan: three rooms to a row, wings of six, a corridor between wings | `.area-list` |
+| Just one | A test chamber: an emitter, a beam and a platform | `.one-body` |
+| History | Windows on a facility terminal of about 1998 | Cards on the page that holds `.history-search` |
+| Settings | A breaker panel. Every on-off setting is a breaker handle. | `.card:has(> .settings)` |
+| Me | A personnel badge, then the suit's readout: amber striped numerals with drawn icons | The facts card holding a person, `.totals`, and the balance card with a feed |
+| Offline | A red beacon turns on the alarm strip. It stops with less motion. | `.offline` |
+| Summary, nothing due | A light bar and an "All clear" plate | `.empty` on the page that holds `.wins` |
+| High fives | A mug beside the tag | `.tag.high-five` |
+
+### Departures from the places mock
+
+| Item | Mock | Built | Why |
+|---|---|---|---|
+| Access card fields | Room, sector, cardholder, cycle and clearance, with a photo | The card's own tags under "Clearance", and the reader | The chore card holds the tags and the buttons. The title, area and owner live elsewhere on the page, and a theme does not move things. |
+| Departure status | "Departed", "Boarding", "On time" | Not shown | An event carries no state that says it has started. Adding one is app work. |
+| Canister levels | Follow the points | Fixed: full, nearly full, half. Two drain after a purchase. | CSS can't read the balance. The screen shows the real number. |
+| History monitor | One window inside a beige monitor | One window per card | The page is several cards. Each card is its own window. |
+| "I owe you a beer" | The words on the tag | A mug beside the app's own words | The tag's words say how many high fives there were. |
+| Area tint | Rooms that need a look are tinted | Not tinted | The freshness value lives on the meter, inside the room. "Needs attention first" already sorts them to the front. |
