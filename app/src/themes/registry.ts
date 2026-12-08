@@ -47,7 +47,10 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
   },
 
   // Sunny. A playground and a box of crayons.
-  sunny: null,
+  // Its touches are CSS alone: stickers, and squash and stretch on the check.
+  sunny: {
+    themeColor: { light: "#e6f2fc", dark: "#121d38" },
+  },
 
   // Pastel. A stationery shop.
   pastel: null,

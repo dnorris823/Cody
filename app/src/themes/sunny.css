@@ -1,0 +1,426 @@
+/* Sunny. A playground and a box of crayons. Built for the kids.
+
+   The plan, with its references and contrast tables, is docs/themes/sunny.md.
+   Light is a sunny day at the park. Dark is a night light: navy with warm
+   yellow.
+
+   The contract makes --accent the link colour, and yellow fails as text. So
+   --accent is the plan's sky-blue link colour, and the Sun yellow fill lives in
+   --sunny-sun. The rules at the bottom of this file put it on the primary
+   button, the active tab, the chat button and the points stickers. */
+
+@import "@fontsource-variable/baloo-2/wght.css";
+@import "@fontsource/andika/latin-400.css";
+@import "@fontsource/andika/latin-700.css";
+
+[data-theme="sunny"] {
+  --canvas: #e6f2fc;
+  --surface: #ffffff;
+  --surface-sunk: #eef4fa;
+  --text: #1a2b4c;
+  --text-muted: #4c5d7d;
+  --line: #d9e6f2;
+  --accent: #1567b0;
+  --on-accent: #ffffff;
+  --accent-soft: #fff1bf;
+  /* Bubblegum. The tint on every button that runs Cody and costs money. */
+  --cody: #c2185b;
+  --on-cody: #ffffff;
+  --cody-soft: #fce3ee;
+  --good: #17733a;
+  --on-good: #ffffff;
+  --bad: #c62828;
+  --on-bad: #ffffff;
+  /* Initials on a person's own colour. The colours come from the family's data. */
+  --on-person: #ffffff;
+  --calendar-chores: #2fa85a;
+  --celebrate-1: var(--sunny-sun);
+  --celebrate-2: var(--sunny-sky);
+  --celebrate-3: var(--sunny-grass);
+  --celebrate-4: var(--cody);
+  --celebrate-5: #ff8a3d;
+
+  /* Sunny's own colours, used by the rules below. */
+  --sunny-sun: #ffc82e;
+  --sunny-on-sun: #1a2b4c;
+  --sunny-grass: #2fa85a;
+  --sunny-sky: #4ba8e8;
+  --sunny-on-sky: #1a2b4c;
+  /* The thick line round controls, like a colouring-book outline. */
+  --sunny-edge: #1a2b4c;
+  --sunny-card-edge: #1a2b4c;
+  /* Solid offset shadows with no blur, the way a sticker sits on a page. */
+  --sunny-card-shadow: #bfd9f0;
+  --sunny-button-shadow: #1a2b4c;
+  /* A sticker's white die-cut border, and the thin ring outside it. */
+  --sunny-die-cut: #ffffff;
+  --sunny-ring: #1a2b4c;
+
+  --shadow-pressed: 0 2px 0 var(--sunny-button-shadow);
+  --shadow-float: 0 4px 0 var(--sunny-button-shadow);
+  --shadow-fab: 0 4px 0 var(--sunny-button-shadow);
+  --shadow-sheet: 0 -6px 0 var(--sunny-card-shadow);
+  --shadow-dialog: 0 8px 0 var(--sunny-button-shadow);
+  --shadow-panel: -6px 0 0 var(--sunny-card-shadow);
+  --scrim: rgb(10 17 36 / 0.5);
+
+  /* Type. Andika for reading, Baloo 2 for headings, buttons and stickers.
+     Nothing drops below 15px except the bottom bar's labels. */
+  --font-body: "Andika", "Trebuchet MS", sans-serif;
+  --font-display: "Baloo 2 Variable", "Andika", "Trebuchet MS", sans-serif;
+  --type-base: 18px;
+  --type-2xs: 13px;
+  --type-xs: 15px;
+  --type-sm: 15px;
+  --type-md: 16px;
+  --type-compact: 16px;
+  --type-h2: 22px;
+  --type-xl: 20px;
+  --type-h1: 34px;
+  --leading-body: 1.45;
+  --leading-tight: 1.1;
+
+  /* Chunky corners, by size. */
+  --radius-xs: 4px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-2xl: 22px;
+
+  --space-card-x: 16px;
+  --space-row: 14px;
+
+  letter-spacing: 0.01em;
+}
+
+[data-theme="sunny"][data-mode="dark"] {
+  --canvas: #121d38;
+  --surface: #1c2a4d;
+  --surface-sunk: #16223f;
+  --text: #fff3d1;
+  --text-muted: #b3bfda;
+  --line: #2c3c66;
+  --accent: #8ccbff;
+  --on-accent: #121d38;
+  --accent-soft: #3a3420;
+  --cody: #f76ba8;
+  --on-cody: #2b0a1c;
+  --cody-soft: #3a1e3a;
+  --good: #6bdb8c;
+  --on-good: #121d38;
+  --bad: #ff8a80;
+  --on-bad: #121d38;
+  --calendar-chores: #3fbf69;
+
+  --sunny-sun: #ffd447;
+  --sunny-on-sun: #121d38;
+  --sunny-grass: #3fbf69;
+  --sunny-sky: #8ccbff;
+  --sunny-on-sky: #121d38;
+  --sunny-edge: #7f93c4;
+  --sunny-card-edge: #33457a;
+  --sunny-card-shadow: #0a1124;
+  --sunny-button-shadow: #0a1124;
+  --sunny-die-cut: #fff3d1;
+  --sunny-ring: #0a1124;
+}
+
+/* ------------------------------------------------------------ type */
+
+[data-theme="sunny"] h1 {
+  font-weight: 800;
+}
+[data-theme="sunny"] h2 {
+  font-weight: 700;
+}
+[data-theme="sunny"] :is(.chore-title, .folder-tabs button, .brand) {
+  font-family: var(--font-display);
+  letter-spacing: 0;
+}
+[data-theme="sunny"] .chore-title {
+  font-size: var(--type-xl);
+  font-weight: 650;
+  line-height: 1.2;
+}
+[data-theme="sunny"] .tag {
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ buttons */
+
+/* A thick edge and a solid shadow. A press pushes the button in. */
+[data-theme="sunny"] :is(.primary, .secondary, .pill, .chat-fab) {
+  border: 2.5px solid var(--sunny-edge);
+  box-shadow: 0 4px 0 var(--sunny-button-shadow);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+[data-theme="sunny"] :is(.primary, .secondary) {
+  min-height: 52px;
+  padding: 0 20px;
+}
+[data-theme="sunny"] .pill {
+  min-height: 52px;
+  padding: 0 18px;
+  font-size: var(--type-md);
+  background: var(--surface);
+  color: var(--text);
+}
+/* The primary button is Sun yellow with navy text, like dark ink on a crayon box. */
+[data-theme="sunny"] .primary:not(.cody-button),
+[data-theme="sunny"] .chat-fab {
+  background: var(--sunny-sun);
+  color: var(--sunny-on-sun);
+}
+[data-theme="sunny"][data-mode="dark"] :is(.primary, .chat-fab) {
+  border-color: var(--sunny-button-shadow);
+}
+[data-theme="sunny"] .secondary {
+  color: var(--text);
+}
+[data-theme="sunny"] .pill.on {
+  background: var(--sunny-sun);
+  border-color: var(--sunny-edge);
+  color: var(--sunny-on-sun);
+}
+/* A button you can't press yet is the empty space on a sticker chart, not a
+   faded sticker. "17 to go" on a perk reads as a spot still to fill. */
+[data-theme="sunny"] :is(.primary, .secondary, .pill):disabled {
+  opacity: 1;
+  border-style: dashed;
+  border-color: var(--text-muted);
+  background: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="sunny"] :is(.primary, .secondary, .pill, .chat-fab) {
+    transition:
+      transform 120ms ease-out,
+      box-shadow 120ms ease-out;
+  }
+  [data-theme="sunny"] :is(.primary, .secondary, .pill, .chat-fab):active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--sunny-button-shadow);
+    transition-duration: 70ms;
+  }
+}
+
+/* ------------------------------------------------------------ fields */
+
+[data-theme="sunny"]
+  :is(
+    input[type="text"],
+    input:not([type]),
+    input[type="time"],
+    input[type="number"],
+    select,
+    textarea
+  ) {
+  min-height: 52px;
+  border: 2.5px solid var(--sunny-edge);
+  color: var(--text);
+}
+[data-theme="sunny"] :is(input[type="checkbox"], .theme-radio) {
+  width: 26px;
+  height: 26px;
+  accent-color: var(--sunny-sun);
+}
+[data-theme="sunny"] :is(input, select, button, a, textarea):focus-visible {
+  outline-width: 3px;
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------ cards */
+
+[data-theme="sunny"] .card {
+  border: 2px solid var(--sunny-card-edge);
+  box-shadow: 0 6px 0 var(--sunny-card-shadow);
+}
+[data-theme="sunny"] .chore {
+  border-top-width: 2px;
+}
+[data-theme="sunny"] .folder-tabs {
+  gap: 6px;
+}
+[data-theme="sunny"] .folder-tabs button {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 2px solid var(--sunny-card-edge);
+  border-bottom: 0;
+  font-weight: 700;
+}
+[data-theme="sunny"] .folder-tabs button[aria-selected="true"] {
+  min-height: 52px;
+  margin-bottom: -2px;
+}
+
+/* ------------------------------------------------------------ the done check */
+
+[data-theme="sunny"] .check {
+  width: 56px;
+  height: 56px;
+  border: 2.5px solid var(--sunny-edge);
+  box-shadow: 0 3px 0 var(--sunny-button-shadow);
+}
+[data-theme="sunny"] .check svg {
+  width: 28px;
+  height: 28px;
+  stroke-width: 3.2;
+}
+[data-theme="sunny"] .chore.done .check {
+  background: var(--sunny-grass);
+  border-color: var(--sunny-edge);
+}
+
+/* Squash on the press, then stretch past round and settle on the release.
+   Width times height stays close to 1, so the check keeps its volume. This is
+   the only overshoot curve in Sunny. It runs on a press, so it never plays
+   when a page loads with chores already done. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="sunny"] .check {
+    transition:
+      transform 380ms cubic-bezier(0.3, 2.2, 0.5, 1),
+      background-color 160ms ease-out;
+  }
+  [data-theme="sunny"] .check:active:not(:disabled) {
+    transform: scale(1.14, 0.84);
+    transition: transform 90ms cubic-bezier(0.2, 0.8, 0.4, 1);
+  }
+  /* The tick draws in when the chore turns done. */
+  [data-theme="sunny"] .check path {
+    stroke-dasharray: 22;
+    stroke-dashoffset: 22;
+    transition: stroke-dashoffset 240ms ease-out 80ms;
+  }
+  [data-theme="sunny"] .chore.done .check path {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ------------------------------------------------------------ stickers */
+
+/* Points you can earn: a die-cut sticker, tilted as if a kid stuck it on. */
+[data-theme="sunny"] .points-chip,
+[data-theme="sunny"] .tag.high-five {
+  margin: 3px 2px;
+  padding: 1px 10px;
+  border: 3px solid var(--sunny-die-cut);
+  border-radius: var(--radius-sm);
+  background: var(--sunny-sun);
+  color: var(--sunny-on-sun);
+  box-shadow:
+    0 0 0 1.5px var(--sunny-ring),
+    2px 3px 0 1.5px color-mix(in srgb, var(--sunny-ring) 35%, transparent);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.3;
+  transform: rotate(-3deg);
+}
+/* Paid, or not open yet: the empty space on the chart where a sticker goes. */
+[data-theme="sunny"] .points-chip.muted {
+  padding: 1px 10px;
+  border: 2px dashed var(--text-muted);
+  background: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+  font-family: var(--font-body);
+  font-size: var(--type-xs);
+  transform: none;
+}
+/* A high five: a round sky-blue sticker, tilted the other way. */
+[data-theme="sunny"] .tag.high-five {
+  border-radius: var(--radius-pill);
+  background: var(--sunny-sky);
+  color: var(--sunny-on-sky);
+  transform: rotate(4deg);
+}
+
+/* The surprise line, with the points it paid as a big sticker. */
+[data-theme="sunny"] .surprise {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 2.5px solid var(--sunny-edge);
+  font-weight: 700;
+}
+[data-theme="sunny"] .surprise .points-earned {
+  flex: none;
+  padding: 4px 12px;
+  border: 4px solid var(--sunny-die-cut);
+  border-radius: 12px;
+  background: var(--sunny-sun);
+  color: var(--sunny-on-sun);
+  box-shadow:
+    0 0 0 1.5px var(--sunny-ring),
+    3px 4px 0 1.5px color-mix(in srgb, var(--sunny-ring) 35%, transparent);
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 0;
+  transform: rotate(-4deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="sunny"] .surprise .points-earned {
+    animation: sunny-sticker-lands 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+}
+@keyframes sunny-sticker-lands {
+  from {
+    transform: scale(1.3) rotate(-10deg);
+    opacity: 0;
+  }
+}
+
+/* Confetti stays. Each piece is a short crayon chip. */
+[data-theme="sunny"] .confetti-piece {
+  width: 10px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+/* ------------------------------------------------------------ the picker */
+
+[data-theme="sunny"] .theme-preview-accent {
+  background: var(--sunny-sun);
+}
+[data-theme="sunny"] .theme-preview-check {
+  background: var(--sunny-grass);
+}
+[data-theme="sunny"] .theme-preview-card {
+  border: 1.5px solid var(--sunny-card-edge);
+}
+
+/* ------------------------------------------------------------ the bars */
+
+[data-theme="sunny"] .bottombar {
+  border-top: 2.5px solid var(--sunny-card-edge);
+}
+[data-theme="sunny"] .bottombar a {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+[data-theme="sunny"] .bottombar a.active {
+  color: var(--text);
+}
+/* The active tab's icon sits on a yellow capsule. */
+[data-theme="sunny"] .bottombar a.active svg {
+  box-sizing: content-box;
+  padding: 3px 13px;
+  border: 2px solid var(--sunny-edge);
+  border-radius: var(--radius-pill);
+  background: var(--sunny-sun);
+  color: var(--sunny-on-sun);
+}
+[data-theme="sunny"][data-mode="dark"] .bottombar a.active svg {
+  border-color: var(--sunny-button-shadow);
+}
+[data-theme="sunny"] .sidebar a.active {
+  background: var(--sunny-sun);
+  color: var(--sunny-on-sun);
+}
