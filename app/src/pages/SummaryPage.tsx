@@ -9,6 +9,7 @@ import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
+import { useLook } from "../themes/LookProvider.tsx";
 import { JustOneLink } from "./JustOnePage.tsx";
 
 function greeting(hour: number): string {
@@ -19,6 +20,9 @@ function greeting(hour: number): string {
 
 export function SummaryPage() {
   const { me, users, userById } = useSession();
+  const { touches } = useLook();
+  const hour = new Date().getHours();
+  const hello = touches.greeting?.(hour) ?? greeting(hour);
   const { data, error } = useLoad(() => api<Summary>("/summary"));
   const wins = new Map(data?.doneThisWeek.map((w) => [w.userId, w.count]));
   const most = Math.max(1, ...wins.values());
@@ -26,7 +30,7 @@ export function SummaryPage() {
   const richest = Math.max(1, ...points.values());
 
   return (
-    <Page title={`${greeting(new Date().getHours())}, ${me.name}`}>
+    <Page title={`${hello}, ${me.name}`}>
       <ErrorNote error={error} />
       <TimerCard />
       {data && <TidyingNow chores={data.dueForMe} />}

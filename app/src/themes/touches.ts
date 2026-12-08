@@ -43,4 +43,9 @@ export interface ThemeTouches {
    * variables on document.documentElement and remove them when it unmounts.
    */
   Ambient?: ComponentType<AmbientProps>;
+  /**
+   * The Summary page's greeting for this hour of the day, such as "Good
+   * morning". Return null to keep the app's own. The page adds the name.
+   */
+  greeting?: (hour: number) => string | null;
 }

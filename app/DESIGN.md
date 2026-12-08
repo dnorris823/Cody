@@ -203,6 +203,7 @@ one looks and behaves exactly as it would without it.
 
 | Hook | Where | What it gives |
 | ---- | ----- | ------------- |
+| `greeting` touch | `touches.greeting` in the registry entry | A function from the hour, 0 to 23, to the Summary page's greeting, such as "Good morning". Return `null` to keep the app's own for that hour. The page adds ", Name". |
 | `--timer-left` | `.timer-clock`, while a tidy runs | The share of the tidy still to run, from `1` down to `0`. Draw a bar with it, such as `width: calc(var(--timer-left) * 100%)`. Unset when no tidy runs, so give it a fallback: `var(--timer-left, 1)`. |
 
 ## Contrast
