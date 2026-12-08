@@ -216,7 +216,8 @@
    A chore's check is a cabin window. Not done, the shade is down. Done, the
    shade is up and there's sky. */
 
-[data-theme="jet-age"] .check {
+/* :is() lifts this past styles.css' `.chore.done .check`, which sets a flat fill. */
+[data-theme="jet-age"] :is(.check, .chore.done .check) {
   --ja-shade-h: 33px;
   width: 36px;
   height: 44px;
@@ -747,21 +748,25 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--surface-sunk);
+  padding: 0 10px 0 0;
+  min-height: 44px;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--accent-soft);
+  overflow: hidden;
 }
+/* The panel number sits in a blue block on the panel's edge, as on a
+   safety card. */
 [data-theme="jet-age"] .step-list li::before {
   content: counter(ja-step);
   flex: none;
+  align-self: stretch;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--text);
-  color: var(--surface);
-  font-size: 13px;
+  width: 34px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 15px;
   font-weight: 600;
 }
 [data-theme="jet-age"] .step-label { display: flex; gap: 8px; align-items: center; }
@@ -862,6 +867,29 @@
   background: var(--surface);
   box-shadow: inset 0 0 0 1px rgb(19 35 59 / 0.3);
 }
+
+/* ------------------------------------------------- sheets
+   A sheet is a booking form: the livery's cheatlines run along its top edge,
+   and its fields are filled boxes with a blue rule under them. */
+[data-theme="jet-age"] .event-sheet {
+  border-radius: 26px 26px 0 0;
+  background:
+    linear-gradient(var(--ja-red), var(--ja-red)) 0 0 / 100% 6px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) 0 9px / 100% 2px no-repeat,
+    var(--surface);
+}
+[data-theme="jet-age"] .event-sheet-body { padding-top: 24px; }
+[data-theme="jet-age"] .event-sheet-head h2 { font-weight: 600; font-size: 22px; }
+[data-theme="jet-age"] .form label { font-weight: 500; color: var(--text-muted); }
+[data-theme="jet-age"] :is(.form, .detail-control) :is(input:not([type="checkbox"]), select, textarea) {
+  border: 0;
+  border-radius: 10px;
+  background-color: var(--surface-sunk);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--text);
+  font-weight: 500;
+}
+[data-theme="jet-age"] .form .inline { color: var(--text); }
 
 /* ------------------------------------------------- chat */
 /* The first thing Cody says in a chat opens with the captain. */
@@ -984,6 +1012,9 @@
 .freeze .ja-celebration .label { --d: 660ms; }
 
 /* ------------------------------------------------- mock chrome only */
+.still-flip .chore.just-done .chore-meta::before { animation-play-state: paused !important; animation-delay: -140ms !important; }
+.still-tear .chore-hero .ja-tear { animation-play-state: paused !important; animation-delay: -330ms !important; }
+.still-tear .chore-hero.just-done::after { animation-play-state: paused !important; animation-delay: -820ms !important; }
 html[data-only] { height: 100%; }
 body.gallery {
   margin: 0;
@@ -1195,6 +1226,26 @@ body.gallery {
 </div>
 </template>
 
+<template id="sheet-add">
+<dialog class="event-sheet" aria-labelledby="sheet-title">
+  <div class="event-sheet-body">
+    <header class="event-sheet-head"><div><h2 id="sheet-title">Add a chore</h2></div><button type="button" class="ghost icon-button sheet-close" aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <form class="form">
+      <label>What<input value="Clean the fridge"></label>
+      <label>First step (optional)<input placeholder="Open the dishwasher" value="Take out the top shelf"></label>
+      <div class="row">
+        <label>Area<select><option>Kitchen</option></select></label>
+        <label>How often<select><option>Weekly</option></select></label>
+        <label>Who<select><option>Area owner</option></select></label>
+        <label>Energy<select><option>Medium energy</option></select></label>
+      </div>
+      <label class="inline"><input type="checkbox"> Part of the minimum evening</label>
+      <div class="button-row"><button type="button" class="primary">Add chore</button></div>
+    </form>
+  </div>
+</dialog>
+</template>
+
 <template id="screen-chat">
 <div class="shell">
 <section class="chat-panel" aria-label="Chat with Cody">
@@ -1264,6 +1315,7 @@ const SCREENS = {
   summary: { name: "Summary", note: "Today's departures. Tonight's chores are flights on a split-flap board, with the room as the gate. A late chore shows the seat-belt sign." },
   chores: { name: "Chores", note: "The timetable. Every check is a cabin window: shade down until it's done." },
   pass: { name: "A chore's page", note: "The boarding pass. Tap the window to tear off the stub and stamp it Boarded." },
+  sheet: { name: "Add a chore", note: "A sheet rises like a booking form, with the livery's cheatlines along its top edge." },
   perks: { name: "Perks", note: "Duty free, and the points balance as a club card." },
   celebration: { name: "Celebration", note: "A jet crosses on a contrail arc, then a luggage label slaps onto a case. 1.8 seconds." },
   chat: { name: "Chat with Cody", note: "The first thing Cody says opens with the captain." },
@@ -1273,8 +1325,22 @@ const only = params.get("only");
 const mode = params.get("mode") || "light";
 
 function mount(screen, root) {
-  const tpl = document.getElementById("screen-" + (screen === "celebration" ? "summary" : screen));
+  const base = { celebration: "summary", sheet: "chores" }[screen] || screen;
+  const tpl = document.getElementById("screen-" + base);
   root.appendChild(tpl.content.cloneNode(true));
+  if (screen === "sheet") {
+    root.querySelector(".shell").appendChild(document.getElementById("sheet-add").content.cloneNode(true));
+    requestAnimationFrame(() => root.querySelector("dialog").showModal());
+  }
+  // Still frames of the two done animations, for the screenshots.
+  const state = params.get("state");
+  if (state === "flip" || state === "tear") {
+    const row = root.querySelector(state === "flip" ? ".grid.two .chore.due" : "[data-hero]");
+    row.classList.replace("due", "done");
+    row.classList.add("just-done");
+    if (state === "tear") { const t = document.createElement("span"); t.className = "ja-tear"; row.appendChild(t); }
+    document.documentElement.classList.add("still-" + state);
+  }
   if (mode === "dark") {
     const h = root.querySelector("[data-greet]");
     if (h) h.textContent = "Good evening, Alex";
