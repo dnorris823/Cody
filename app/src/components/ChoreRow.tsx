@@ -4,6 +4,8 @@ import { formatDuration } from "../../shared/bestTime.ts";
 import { estimateLabel } from "../../shared/estimate.ts";
 import type { Chore, Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
+import { isLate } from "../lib/late.ts";
+import { todayHere } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
 import { DoneMark, useJustDone } from "../themes/justDone.tsx";
@@ -75,7 +77,7 @@ export function ChoreRow({
   return (
     <li
       id={`chore-${chore.id}`}
-      className={`chore ${chore.due ? "due" : "done"}${justDone ? " just-done" : ""}`}
+      className={`chore ${chore.due ? "due" : "done"}${isLate(chore, todayHere()) ? " late" : ""}${justDone ? " just-done" : ""}`}
     >
       <CheckButton chore={chore} busy={busy} onDone={done} />
       <DoneMark show={justDone} />

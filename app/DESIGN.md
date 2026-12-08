@@ -206,6 +206,7 @@ one looks and behaves exactly as it would without it.
 | `greeting` touch | `touches.greeting` in the registry entry | A function from the hour, 0 to 23, to the Summary page's greeting, such as "Good morning". Return `null` to keep the app's own for that hour. The page adds ", Name".                                                |
 | `loadDay`        | A prop on every `Ambient` touch          | A function that loads the signed-in person's day: first name, chores due now, the minimum evening done and total, and their points. Nothing loads until a theme calls it. Call it again when it needs fresh numbers. |
 | `--timer-left`   | `.timer-clock`, while a tidy runs        | The share of the tidy still to run, from `1` down to `0`. Draw a bar with it, such as `width: calc(var(--timer-left) * 100%)`. Unset when no tidy runs, so give it a fallback: `var(--timer-left, 1)`.               |
+| `late`           | A class on a chore row and on a chore's own page | The chore has waited since before today: due, not flexible, and it fell due on an earlier day. Flexible chores are never late. The app shows nothing for it, so a theme decides whether to mark it, and how gently. |
 
 ## Contrast
 
