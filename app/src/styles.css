@@ -432,6 +432,11 @@ main {
 .chore-meta .tag {
   margin-left: 0;
 }
+/* A compact row's area, such as on the summary page. Hidden unless a theme
+   shows it. See "Shared hooks" in DESIGN.md. */
+.chore-meta .tag.area.quiet {
+  display: none;
+}
 .chore-side {
   flex: 1 1 100%;
   display: flex;

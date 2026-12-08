@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import type { Summary } from "../../shared/types.ts";
+import type { AreaWithHealth, Summary } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { HouseHealth } from "../components/HealthMeter.tsx";
 import { HighFiveButton } from "../components/HighFive.tsx";
@@ -24,6 +24,8 @@ export function SummaryPage() {
   const hour = new Date().getHours();
   const hello = touches.greeting?.(hour) ?? greeting(hour);
   const { data, error } = useLoad(() => api<Summary>("/summary"));
+  const { data: areas } = useLoad(() => api<AreaWithHealth[]>("/areas"));
+  const areaName = (id: number | null) => areas?.find((a) => a.id === id)?.name;
   const wins = new Map(data?.doneThisWeek.map((w) => [w.userId, w.count]));
   const most = Math.max(1, ...wins.values());
   const points = new Map(data?.points.map((p) => [p.userId, p.points]));
@@ -53,7 +55,7 @@ export function SummaryPage() {
           )}
           <ul className="rows">
             {data?.dueForMe.map((chore) => (
-              <ChoreRow key={chore.id} chore={chore} compact />
+              <ChoreRow key={chore.id} chore={chore} compact areaName={areaName(chore.areaId)} />
             ))}
           </ul>
           {data && data.dueForMe.length > 0 && <JustOneLink />}
@@ -99,7 +101,7 @@ export function SummaryPage() {
         </Card>
       </div>
 
-      <HouseHealth />
+      <HouseHealth areas={areas} />
 
       <Card title="Recently" aside={<Link to="/history">All history</Link>}>
         {data && data.recent.length === 0 && <Empty>Nothing has happened yet.</Empty>}

@@ -6,6 +6,7 @@ import {
   blackMesaGreeting,
 } from "./black-mesa.tsx";
 import { GardenCelebration } from "./garden.tsx";
+import { JetAgeCelebration, JetAgeTear, jetAgeGreeting } from "./jet-age.tsx";
 import { NordicWindow } from "./nordic.tsx";
 import { PastelBubbles } from "./pastel.tsx";
 import type { ThemeTouches } from "./touches.ts";
@@ -74,6 +75,18 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
       Celebration: BlackMesaCascade,
       DoneMark: BlackMesaCrowbar,
       greeting: blackMesaGreeting,
+    },
+  },
+
+  // Jet Age. A small airline around 1960: the terminal at noon, a night flight.
+  // The status bar matches the roof at the top of every page. The board, the
+  // windows and the pass are CSS; the tear, the jet and the greeting are code.
+  "jet-age": {
+    themeColor: { light: "#ffffff", dark: "#1b2a43" },
+    touches: {
+      Celebration: JetAgeCelebration,
+      DoneMark: JetAgeTear,
+      greeting: jetAgeGreeting,
     },
   },
 };

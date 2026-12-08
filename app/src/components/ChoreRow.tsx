@@ -4,6 +4,8 @@ import { formatDuration } from "../../shared/bestTime.ts";
 import { estimateLabel } from "../../shared/estimate.ts";
 import type { Chore, Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
+import { isLate } from "../lib/late.ts";
+import { todayHere } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
 import { DoneMark, useJustDone } from "../themes/justDone.tsx";
@@ -35,7 +37,10 @@ export function ChoreRow({
 }: {
   chore: Chore;
   compact?: boolean;
-  /** Shown as a tag when the list mixes areas. */
+  /**
+   * Shown as a tag when the list mixes areas. A compact row carries it as
+   * `.tag.area.quiet`, hidden unless a theme shows it.
+   */
   areaName?: string | undefined;
 }) {
   const { me, userById } = useSession();
@@ -75,7 +80,7 @@ export function ChoreRow({
   return (
     <li
       id={`chore-${chore.id}`}
-      className={`chore ${chore.due ? "due" : "done"}${justDone ? " just-done" : ""}`}
+      className={`chore ${chore.due ? "due" : "done"}${isLate(chore, todayHere()) ? " late" : ""}${justDone ? " just-done" : ""}`}
     >
       <CheckButton chore={chore} busy={busy} onDone={done} />
       <DoneMark show={justDone} />
@@ -85,7 +90,7 @@ export function ChoreRow({
         </Link>
         {chore.firstStep && <span className="chore-step">Start with: {chore.firstStep}</span>}
         <span className="chore-meta">
-          {areaName && <span className="tag area">{areaName}</span>}
+          {areaName && <span className={compact ? "tag area quiet" : "tag area"}>{areaName}</span>}
           {!compact && who && <span className="tag">{who.name}</span>}
           <span className="tag">
             {howOftenLabel(chore)}
