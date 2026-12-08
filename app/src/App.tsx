@@ -9,6 +9,7 @@ import { WelcomeBack } from "./components/WelcomeBack.tsx";
 import { startHealthPoll, useOnline } from "./lib/connection.ts";
 import { SessionProvider, useSession } from "./lib/session.tsx";
 import { pages } from "./pages/registry.tsx";
+import { LookProvider } from "./themes/LookProvider.tsx";
 
 function OfflineBanner() {
   const online = useOnline();
@@ -80,7 +81,7 @@ export function App() {
   useEffect(() => startHealthPoll(), []);
   const location = useLocation();
   return (
-    <>
+    <LookProvider>
       <OfflineBanner />
       <SessionProvider>
         <div className="shell">
@@ -101,6 +102,6 @@ export function App() {
         <Surprise />
         <ChatWidget />
       </SessionProvider>
-    </>
+    </LookProvider>
   );
 }

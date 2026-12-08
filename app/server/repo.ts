@@ -8,6 +8,7 @@
 import { LEARN_FROM, learnedMinutes, minutesLabel } from "../shared/estimate.ts";
 import { guardWrite } from "../shared/neverStore.ts";
 import {
+  choiceLabel,
   isSettingKey,
   type ResolvedSetting,
   SETTINGS,
@@ -1270,6 +1271,9 @@ export function setSetting(
     throw new TypeError(`${key} takes a ${typeof def.default}`);
   }
   if (typeof value === "string") guardWrite(value);
+  if (value !== null && "choices" in def && !def.choices.some((c) => c.value === value)) {
+    throw new TypeError(`${key} takes one of ${def.choices.map((c) => c.value).join(", ")}`);
+  }
   if (typeof value === "number") {
     const range = "range" in def ? def.range : undefined;
     if (!Number.isInteger(value) || (range && (value < range.min || value > range.max))) {
@@ -1294,7 +1298,7 @@ export function setSetting(
       entity: "setting",
       entityId: null,
       action: "update",
-      summary: `${def.label} for ${who}: ${value === null ? "back to the family default" : String(value)}`,
+      summary: `${def.label} for ${who}: ${value === null ? "back to the family default" : choiceLabel(key, value)}`,
     });
   });
 }

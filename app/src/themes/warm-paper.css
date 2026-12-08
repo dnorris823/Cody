@@ -1,0 +1,61 @@
+/* Warm paper. A kitchen notebook with a ballpoint pen. The family default.
+
+   For now this holds the colours Cody had before themes, so nothing changed on
+   the day themes shipped. The Warm paper pull request replaces them with the
+   brief in app/DESIGN.md.
+
+   Every theme file has the same two blocks: light, then the dark overrides.
+   src/themes/look.ts sets data-mode on <html> from the person's Light, Dark
+   or Auto setting, so the dark values are written once. */
+
+[data-theme="warm-paper"] {
+  --canvas: #faf8f6;
+  --surface: #ffffff;
+  --surface-sunk: #f2eeea;
+  --text: #1d1a18;
+  --text-muted: #6d655f;
+  --line: #e6e0da;
+  --accent: #e4572e;
+  --on-accent: #ffffff;
+  --accent-soft: #fde9e2;
+  /* The tint on every button that runs Cody and costs money. */
+  --cody: #5a4bd1;
+  --on-cody: #ffffff;
+  --cody-soft: #ece9fc;
+  --good: #2f8f5b;
+  --on-good: #ffffff;
+  --bad: #b3261e;
+  --on-bad: #ffffff;
+  /* Initials on a person's own colour. The colours come from the family's data. */
+  --on-person: #ffffff;
+  --calendar-chores: #b7791f;
+  --celebrate-1: var(--accent);
+  --celebrate-2: var(--good);
+  --celebrate-3: #f2b134;
+  --celebrate-4: #4a90d9;
+  --celebrate-5: #b56cd6;
+
+  --shadow-pressed: 0 1px 2px rgb(0 0 0 / 0.08);
+  --shadow-float: 0 6px 18px rgb(0 0 0 / 0.18);
+  --shadow-fab: 0 6px 18px rgb(0 0 0 / 0.25);
+  --shadow-sheet: 0 -8px 24px rgb(0 0 0 / 0.2);
+  --shadow-dialog: 0 12px 40px rgb(0 0 0 / 0.25);
+  --shadow-panel: -8px 0 24px rgb(0 0 0 / 0.15);
+  --scrim: rgb(0 0 0 / 0.4);
+}
+
+[data-theme="warm-paper"][data-mode="dark"] {
+  --canvas: #141110;
+  --surface: #1d1917;
+  --surface-sunk: #262120;
+  --text: #f3ede8;
+  --text-muted: #a69c95;
+  --line: #342d2a;
+  --accent: #f06a43;
+  --accent-soft: #3a1f16;
+  --cody: #a49bf7;
+  --on-cody: #16132b;
+  --cody-soft: #29243f;
+  --good: #5cc28a;
+  --bad: #f2867e;
+}

@@ -29,6 +29,7 @@ entry in `app/src/pages/registry.tsx`. A new setting is one entry in
 | `docs/ARCHITECTURE.md` | What Cody is and how it works. Decisions D8 onward. D14 to D20 are the rebuild. **Start here.** |
 | `docs/PLAN.md` | The box, the network, the runbook. D1, D3 and D5 hold. D2 and D4 are deferred. D6 and D7 are superseded. |
 | `app/README.md` | How to run, test and extend the app. |
+| `app/DESIGN.md` | Tokens, themes and the ban list. **Read it before any UI work.** |
 | `docs/THE-SHORT-VERSION.md` | The project explained to the family. The best statement of what Cody is for. |
 | `docs/DECISIONS.md` | Decisions made in this repo since the plan. |
 

@@ -31,8 +31,11 @@ const REFRESH_MS = 30_000;
 const VIEW_NAMES: Record<CalendarView, string> = { today: "Today", week: "Week", month: "Month" };
 const STEP_NAMES: Record<CalendarView, string> = { today: "day", week: "week", month: "month" };
 
-/** The "Chores" chip. Not a Google calendar, so its ID can never clash with one. */
-const CHORES: CalendarInfo = { id: "cody:chores", name: "Chores", color: "#b7791f" };
+/**
+ * The "Chores" chip. Not a Google calendar, so its ID can never clash with one.
+ * The theme sets its colour. Google sets every other calendar's.
+ */
+const CHORES: CalendarInfo = { id: "cody:chores", name: "Chores", color: "var(--calendar-chores)" };
 
 function NotReady({ data }: { data: Exclude<CalendarResponse, { status: "ok" }> }) {
   if (data.status === "unavailable") {

@@ -6,6 +6,7 @@ import type { Chore, Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
+import { DoneMark, useJustDone } from "../themes/justDone.tsx";
 import { FRESHNESS_LABEL, freshnessTag, howOftenLabel } from "./HowOften.tsx";
 import { Icon } from "./Icon.tsx";
 import { PointsChip } from "./PointsChip.tsx";
@@ -42,6 +43,7 @@ export function ChoreRow({
   const { data: bests } = useMyBests();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const justDone = useJustDone(chore.id);
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
@@ -71,8 +73,12 @@ export function ChoreRow({
   const stepsDone = chore.steps.filter((s) => s.done).length;
 
   return (
-    <li id={`chore-${chore.id}`} className={`chore ${chore.due ? "due" : "done"}`}>
+    <li
+      id={`chore-${chore.id}`}
+      className={`chore ${chore.due ? "due" : "done"}${justDone ? " just-done" : ""}`}
+    >
       <CheckButton chore={chore} busy={busy} onDone={done} />
+      <DoneMark show={justDone} />
       <div className="chore-main">
         <Link to={choreLink(chore.id)} className="chore-title row-link">
           {chore.title}

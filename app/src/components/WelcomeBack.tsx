@@ -4,6 +4,7 @@ import type { ChoreDone } from "../../shared/types.ts";
 import { send } from "../lib/api.ts";
 import { pointsWord } from "../lib/points.ts";
 import { SURPRISE_EVENT, type Surprise, speaks, surpriseOnDone } from "../lib/surprises.ts";
+import { announceChoreDone } from "../themes/justDone.tsx";
 
 // The server decides when a chore is a welcome back. This only shows it, and
 // says what the person did. It never mentions the gap (see DECISIONS.md).
@@ -21,6 +22,7 @@ const SHOW_MS = 8000;
  */
 export async function markDone(choreId: number): Promise<ChoreDone> {
   const done = await send<ChoreDone>("POST", `/chores/${choreId}/done`);
+  announceChoreDone(choreId);
   const big = done.welcomeBack || done.newBestMs !== null;
   // The surprise goes first: a line it shows clears an older notice.
   const surprise = surpriseOnDone(big, done.pointsEarned);

@@ -22,6 +22,21 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-07 Themes are one CSS file and one registry entry each
+
+Decision: a theme is `app/src/themes/<id>.css` plus its entry in
+`app/src/themes/registry.ts`. Components name colours only through role
+tokens, and a test fails on a raw colour outside `src/themes/`. The theme
+and Light, Dark or Auto are per-person settings. The app sets `data-theme`,
+`data-appearance` and a resolved `data-mode` on `<html>`, so each theme
+writes its dark values once. Fonts come from Fontsource packages and ship
+with the app. `app/DESIGN.md` holds the contract.
+
+Reason: six themes are built in parallel, and this layout lets each pull
+request touch only its own lines. A Google Fonts request would tell Google
+who opened Cody and when, and would fail offline. Resolving the mode in
+script lets the theme picker draw any theme in either mode on one page.
+
 ## 2026-12-07 A new person's answers to Cody's questions become a note
 
 Decision: the Notes page asks each person a short questionnaire once. The

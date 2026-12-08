@@ -1,0 +1,64 @@
+import { DEFAULT_THEME, type Mode, type ThemeId } from "../../shared/themes.ts";
+import type { ThemeTouches } from "./touches.ts";
+
+// Every theme, one entry each. A theme that isn't built yet is null, and the
+// picker hides it. Its pull request replaces its own null with an entry, adds
+// src/themes/<id>.css, and adds its fonts. Keep the blank line and comment
+// between entries: they let six theme pull requests merge without a conflict.
+// See "Add a theme" in app/DESIGN.md.
+
+export interface ThemeEntry {
+  /**
+   * The phone's status bar and browser bar, in each mode. Usually the canvas
+   * colour, so the bar and the page read as one surface.
+   */
+  themeColor: Record<Mode, string>;
+  /** Code-driven touches. Leave out any the theme doesn't change. */
+  touches?: ThemeTouches;
+}
+
+export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
+  // Warm paper. A kitchen notebook with a ballpoint pen. The family default.
+  // Holds the colours Cody had before themes until its own pull request lands.
+  "warm-paper": {
+    themeColor: { light: "#e4572e", dark: "#e4572e" },
+  },
+
+  // Ink. A family bulletin from a letterpress.
+  ink: null,
+
+  // Garden. A vegetable bed and a clay pot.
+  garden: null,
+
+  // Nordic. A fjord town in winter.
+  nordic: null,
+
+  // Sunny. A playground and a box of crayons.
+  sunny: null,
+
+  // Pastel. A stationery shop.
+  pastel: null,
+};
+
+export interface BuiltTheme extends ThemeEntry {
+  id: ThemeId;
+}
+
+/** The themes the picker offers, in the order of the registry. */
+export function builtThemes(): BuiltTheme[] {
+  return (Object.entries(THEME_REGISTRY) as [ThemeId, ThemeEntry | null][]).flatMap(
+    ([id, entry]) => (entry ? [{ id, ...entry }] : []),
+  );
+}
+
+/**
+ * The theme to show for a chosen id. A theme that isn't built yet, or an id
+ * from a newer or older version of Cody, shows the default instead.
+ */
+export function builtTheme(id: string): BuiltTheme {
+  const entry = THEME_REGISTRY[id as ThemeId];
+  if (entry) return { id: id as ThemeId, ...entry };
+  const fallback = THEME_REGISTRY[DEFAULT_THEME];
+  if (!fallback) throw new Error(`The default theme ${DEFAULT_THEME} has no registry entry`);
+  return { id: DEFAULT_THEME, ...fallback };
+}
