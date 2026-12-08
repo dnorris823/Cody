@@ -22,6 +22,23 @@ export interface DoneMarkProps {
 export interface AmbientProps {
   mode: Mode;
   reducedMotion: boolean;
+  /**
+   * The signed-in person's day at a glance. It loads only when called, so an
+   * Ambient that doesn't need it costs nothing.
+   */
+  loadDay: () => Promise<DayBrief>;
+}
+
+/** What an Ambient touch can know about today, from the summary endpoint. */
+export interface DayBrief {
+  /** The signed-in person's first name. */
+  name: string;
+  /** Chores due for them now. */
+  dueTonight: number;
+  /** Their minimum-evening chores, and how many are done. */
+  minimum: { total: number; done: number };
+  /** Their point balance. */
+  points: number;
 }
 
 export interface ThemeTouches {

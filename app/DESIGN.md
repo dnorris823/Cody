@@ -178,11 +178,11 @@ A theme's special touch is code only when CSS can't do it. Plug it in through
 the components in `src/themes/<id>.tsx`. Each touch is optional, and the
 default is today's behaviour.
 
-| Touch         | When                                                                                                                                                                                             | Default                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| `Celebration` | A chore's surprise is a celebration. Gets `mode` and `durationMs`.                                                                                                                               | Confetti in `--celebrate-1` to `--celebrate-5` |
-| `DoneMark`    | Mounted in the chore row, and on the chore's page, for 1.6 seconds after it's marked done. Gets `mode`, `reducedMotion` and `durationMs`.                                                        | Nothing. The check fills.                      |
-| `Ambient`     | Mounted once while the theme is active. Gets `mode` and `reducedMotion`. For a touch like Nordic's time-of-day tint. Set CSS variables on `document.documentElement` and remove them on unmount. | Nothing                                        |
+| Touch         | When                                                                                                                                                                                                                                                                  | Default                                        |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `Celebration` | A chore's surprise is a celebration. Gets `mode` and `durationMs`.                                                                                                                                                                                                    | Confetti in `--celebrate-1` to `--celebrate-5` |
+| `DoneMark`    | Mounted in the chore row, and on the chore's page, for 1.6 seconds after it's marked done. Gets `mode`, `reducedMotion` and `durationMs`.                                                                                                                             | Nothing. The check fills.                      |
+| `Ambient`     | Mounted once while the theme is active. Gets `mode`, `reducedMotion` and `loadDay`. For a touch like Nordic's time-of-day tint. Set CSS variables on `document.documentElement` and remove them on unmount. It may also render an overlay, as Black Mesa's boot does. | Nothing                                        |
 
 For the same 1.6 seconds the row carries the class `just-done`, so a done
 animation can be pure CSS. `.chore` is `position: relative`, so a mark can sit
@@ -201,10 +201,11 @@ Less motion:
 Small, optional handles that components give every theme. A theme that ignores
 one looks and behaves exactly as it would without it.
 
-| Hook | Where | What it gives |
-| ---- | ----- | ------------- |
-| `greeting` touch | `touches.greeting` in the registry entry | A function from the hour, 0 to 23, to the Summary page's greeting, such as "Good morning". Return `null` to keep the app's own for that hour. The page adds ", Name". |
-| `--timer-left` | `.timer-clock`, while a tidy runs | The share of the tidy still to run, from `1` down to `0`. Draw a bar with it, such as `width: calc(var(--timer-left) * 100%)`. Unset when no tidy runs, so give it a fallback: `var(--timer-left, 1)`. |
+| Hook             | Where                                    | What it gives                                                                                                                                                                                                        |
+| ---------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `greeting` touch | `touches.greeting` in the registry entry | A function from the hour, 0 to 23, to the Summary page's greeting, such as "Good morning". Return `null` to keep the app's own for that hour. The page adds ", Name".                                                |
+| `loadDay`        | A prop on every `Ambient` touch          | A function that loads the signed-in person's day: first name, chores due now, the minimum evening done and total, and their points. Nothing loads until a theme calls it. Call it again when it needs fresh numbers. |
+| `--timer-left`   | `.timer-clock`, while a tidy runs        | The share of the tidy still to run, from `1` down to `0`. Draw a bar with it, such as `width: calc(var(--timer-left) * 100%)`. Unset when no tidy runs, so give it a fallback: `var(--timer-left, 1)`.               |
 
 ## Contrast
 
