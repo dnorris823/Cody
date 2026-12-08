@@ -82,7 +82,8 @@
   --ja-flap-ink: #F4F2EC;
   --ja-flap-muted: #A9B6C4;
   --ja-departed: #86DDA9;
-  --ja-boarding: #F6D35B;
+  --ja-boarding: #F4F2EC;
+  --ja-status-lamp: #7FB2E5;          /* Boarding: a taxiway-blue lamp */
   --ja-window-frame: #B7C3CD;
   --ja-shade: #3D5A80;
   --ja-shade-line: #DCE6F0;
@@ -186,12 +187,15 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   line-height: 54px;
-  color: var(--ja-boarding);
-  background: linear-gradient(to bottom, var(--ja-flap) 0 26px, #000 26px 27px, rgb(255 255 255 / 0.05) 27px 28px, var(--ja-flap-low) 28px);
+  color: var(--ja-flap-ink);
+  background: linear-gradient(to bottom, var(--ja-flap) 0 27px, rgb(0 0 0 / 0.45) 27px 28px, var(--ja-flap-low) 28px);
   box-shadow: 0 0 0 3px var(--ja-board-frame);
   margin-bottom: 8px;
 }
-[data-theme="jet-age"][data-mode="dark"] .timer-clock { text-shadow: 0 0 10px rgb(246 211 91 / 0.45); }
+[data-theme="jet-age"][data-mode="dark"] .timer-clock { text-shadow: 0 0 10px rgb(244 242 236 / 0.3); }
+/* The timer's Stop early is a real button, not a caption. */
+[data-theme="jet-age"] .timer .ghost { border: 1.5px solid var(--line); border-radius: 999px; padding: 8px 16px; color: var(--text); }
+[data-theme="jet-age"][data-mode="dark"] .timer .ghost { border-color: #3A4E6E; }
 
 /* ----------------------------------------------------------- cards
    No outlines. White panels sit on grey concrete, the way the Flight
@@ -314,8 +318,6 @@
    seam through the middle of every line and a dark gap under it. */
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore-title {
   display: block;
-  width: fit-content;
-  max-width: 100%;
   font-family: var(--ja-board-font);
   font-size: 22px;
   font-weight: 600;
@@ -369,9 +371,17 @@
   content: "Boarding" / "";
   color: var(--ja-boarding);
 }
-[data-theme="jet-age"][data-mode="dark"] .grid.two > .card:has(> ul.rows) .chore.due .chore-meta::before {
-  text-shadow: 0 0 8px rgb(246 211 91 / 0.45);
+/* A lamp beside the status: blue while boarding, green once departed. */
+[data-theme="jet-age"] .rows .chore.due .chore-meta::before,
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.due .chore-meta::before,
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.done .chore-meta::before {
+  padding-left: 18px;
+  background:
+    radial-gradient(circle 3.5px at 9px 50%, var(--ja-status-lamp) 92%, transparent 100%),
+    linear-gradient(to bottom, var(--ja-flap) 0 50%, var(--ja-flap-low) 50%);
 }
+[data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.done .chore-meta::before { --ja-status-lamp: var(--ja-departed); }
+[data-theme="jet-age"][data-mode="dark"] .grid.two > .card:has(> ul.rows) .chore-meta::before { text-shadow: 0 0 6px rgb(244 242 236 / 0.3); }
 [data-theme="jet-age"] .grid.two > .card:has(> ul.rows) .chore.done .chore-meta::before {
   content: "Departed" / "";
   color: var(--ja-departed);
@@ -456,14 +466,14 @@
 /* Fasten seat belt. A small lit sign after the title of a chore that has
    waited since before today. Needs the row class `late` (see the plan). */
 [data-theme="jet-age"] {
-  --ja-seatbelt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cg fill='%23FBE7A6'%3E%3Ccircle cx='13' cy='3.6' r='2.3'/%3E%3Cpath d='M10.6 7h4.6l1.2 6.2h5.2a1.4 1.4 0 0 1 1.4 1.4V19h-2.6v-3.4h-5.6a1.6 1.6 0 0 1-1.6-1.3z'/%3E%3Cpath d='M8 6.5h1.6l1.3 9.4H19V18H9.6a1.4 1.4 0 0 1-1.4-1.2z' opacity='.55'/%3E%3C/g%3E%3Cpath d='M6.5 11.8h17' stroke='%23FBE7A6' stroke-width='1.6' stroke-linecap='round'/%3E%3Crect x='12.6' y='10.2' width='4.8' height='3.2' rx='.8' fill='%230A0F16' stroke='%23FBE7A6' stroke-width='1.2'/%3E%3C/svg%3E");
+  --ja-seatbelt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cg fill='%23FBE7A6'%3E%3Crect x='2' y='7.5' width='8' height='5' rx='1'/%3E%3Crect x='20' y='7.5' width='8' height='5' rx='1'/%3E%3Cpath d='M17 8.6h4v2.8h-4z'/%3E%3C/g%3E%3Crect x='9.5' y='5' width='8.5' height='10' rx='2' fill='none' stroke='%23FBE7A6' stroke-width='1.8'/%3E%3Crect x='12' y='8.4' width='3.6' height='3.2' rx='.6' fill='%23FBE7A6'/%3E%3C/svg%3E");
 }
 /* Every due chore in a list carries a small Boarding flap, like the board's. */
 [data-theme="jet-age"] .rows .chore.due .chore-meta::before {
   content: "Boarding" / "";
   order: -2;
   flex: none;
-  padding: 0 7px;
+  padding: 0 7px 0 18px;
   border-radius: 3px;
   font-family: var(--ja-board-font);
   font-size: 15px;
@@ -471,7 +481,9 @@
   line-height: 20px;
   letter-spacing: 0.03em;
   color: var(--ja-boarding);
-  background: linear-gradient(to bottom, var(--ja-flap) 0 10px, var(--ja-flap-low) 10px);
+  background:
+    radial-gradient(circle 3.5px at 9px 50%, var(--ja-status-lamp) 92%, transparent 100%),
+    linear-gradient(to bottom, var(--ja-flap) 0 10px, var(--ja-flap-low) 10px);
 }
 [data-theme="jet-age"] .rows .chore.late .chore-meta::after {
   content: "" / "Waiting since before today";
@@ -527,11 +539,11 @@
 [data-theme="jet-age"] .bottombar a.active::before {
   content: "";
   position: absolute;
-  top: -1px;
-  left: 30%;
-  right: 30%;
+  top: 3px;
+  left: 32%;
+  right: 32%;
   height: 3px;
-  border-radius: 0 0 3px 3px;
+  border-radius: 3px;
   background: var(--ja-red);
 }
 /* At night the top edge of the bar is a line of runway lights. */
@@ -558,7 +570,13 @@
 [data-theme="jet-age"][data-mode="dark"] .cody-button.primary {
   box-shadow: inset 0 -3px 0 #B08A2E;
 }
-/* At night the chat button is lit glass, so it doesn't glare over the list. */
+/* At night a primary button is a lit white key. The chat button is lit
+   glass, so it doesn't glare over the list. */
+[data-theme="jet-age"][data-mode="dark"] .primary:not(.cody-button) {
+  background: #F4F7FA;
+  font-weight: 600;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25), 0 6px 18px -6px rgb(216 228 240 / 0.5);
+}
 [data-theme="jet-age"][data-mode="dark"] .chat-fab {
   background: var(--accent-soft);
   color: var(--accent);
@@ -594,9 +612,6 @@
   filter: drop-shadow(0 10px 14px rgb(19 35 59 / 0.18));
   background:
     conic-gradient(from -135deg at 100% 50%, var(--surface) 90deg, transparent 0) 76px 0 / 7px 9px repeat-y,
-    repeating-linear-gradient(to right, var(--line) 0 5px, transparent 5px 9px) 0 0 / 76px 1.5px no-repeat,
-    repeating-linear-gradient(to right, var(--line) 0 5px, transparent 5px 9px) 0 100% / 76px 1.5px no-repeat,
-    repeating-linear-gradient(to bottom, var(--line) 0 5px, transparent 5px 9px) 0 0 / 1.5px 100% no-repeat,
     linear-gradient(to right, transparent 0 83px, var(--surface) 83px);
 }
 [data-theme="jet-age"] .card:has(> .chore-hero.done)::before {
@@ -647,7 +662,7 @@
     linear-gradient(to right, var(--ja-stub) 0 76px, transparent 76px);
 }
 [data-theme="jet-age"] .chore-hero.done { background: none; }
-[data-theme="jet-age"] .chore-hero .check { margin-left: 20px; }
+[data-theme="jet-age"] .chore-hero.chore .check { margin: 2px 0 0 20px; }
 [data-theme="jet-age"] { --ja-band: #C8202F; --ja-stub: #EDF2F5; }
 [data-theme="jet-age"][data-mode="dark"] { --ja-band: #B41E2C; --ja-stub: #1A2842; }
 [data-theme="jet-age"] .chore-hero::before {
@@ -670,19 +685,19 @@
 /* Done: "Boarded" under the window, and a round rubber stamp on the pass.
    The stamp's ink is uneven, from a noise mask. */
 [data-theme="jet-age"] .chore-hero.done::before { content: none; }
-[data-theme="jet-age"] .chore-hero.done .chore-main { padding-right: 64px; }
+
 [data-theme="jet-age"] .chore-hero.done::after {
   content: "Boarded" / "";
   position: absolute;
-  right: 10px;
-  bottom: 8px;
-  width: 96px;
-  height: 96px;
+  right: 4px;
+  bottom: 4px;
+  width: 78px;
+  height: 78px;
   display: grid;
   place-items: center;
   padding-top: 4px;
   color: var(--ja-red);
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.02em;
   background: var(--ja-stamp-ring) center / 100% no-repeat;
@@ -842,14 +857,15 @@
 [data-theme="jet-age"] .card:has(> .rows > .perk) .card-head h2::after {
   content: "Duty free" / "";
   margin-left: 10px;
-  padding: 1px 8px;
-  border: 1.5px solid var(--ja-red);
-  border-radius: 4px;
-  color: var(--ja-red);
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: #13233B;
+  color: #F4F2EC;
   font-size: 12px;
-  font-weight: 600;
-  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.03em;
   vertical-align: 2px;
+  box-shadow: inset 0 -2px 0 var(--ja-red);
 }
 [data-theme="jet-age"] .perk-price {
   position: relative;
@@ -876,15 +892,30 @@
 }
 
 /* ------------------------------------------------- sheets
-   A sheet is a booking form: the livery's cheatlines run along its top edge,
-   and its fields are filled boxes with a blue rule under them. */
+   A sheet is a booking form: the airline's roundel by its title, and ruled
+   blanks to fill in. Fields elsewhere are filled boxes with a blue rule. */
 [data-theme="jet-age"] .event-sheet {
   border-radius: 26px 26px 0 0;
-  background:
-    linear-gradient(var(--ja-red), var(--ja-red)) 0 0 / 100% 6px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) 0 9px / 100% 2px no-repeat,
-    var(--surface);
+  background: var(--surface);
 }
+[data-theme="jet-age"] .event-sheet-head h2::before {
+  content: "";
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  margin-right: 10px;
+  vertical-align: -4px;
+  border-radius: 50%;
+  background: var(--ja-mark-white) center / 20px no-repeat, var(--ja-red);
+}
+[data-theme="jet-age"] .event-sheet .form :is(input:not([type="checkbox"]), select) {
+  border-radius: 0;
+  background-color: transparent;
+  padding-left: 2px;
+  box-shadow: inset 0 -2px 0 var(--line);
+}
+[data-theme="jet-age"] .event-sheet .form :is(input, select):focus-visible { box-shadow: inset 0 -2px 0 var(--accent); outline: none; }
+[data-theme="jet-age"] input[type="checkbox"] { accent-color: var(--accent); }
 [data-theme="jet-age"] .event-sheet-body { padding-top: 24px; }
 [data-theme="jet-age"] .event-sheet-head h2 { font-weight: 600; font-size: 22px; }
 [data-theme="jet-age"] .form label { font-weight: 500; color: var(--text-muted); }
@@ -904,11 +935,13 @@
   content: "This is your captain speaking." / "";
   display: block;
   margin-bottom: 4px;
-  padding-left: 22px;
-  background: var(--ja-grille) 0 50% / 16px 16px no-repeat;
-  font-style: italic;
-  font-weight: 500;
-  color: var(--text-muted);
+  margin: -2px 0 8px;
+  padding: 0 0 6px 24px;
+  background:
+    var(--ja-grille) 0 2px / 17px 17px no-repeat,
+    linear-gradient(var(--ja-red), var(--ja-red)) 0 100% / 36px 2px no-repeat;
+  font-weight: 600;
+  color: var(--text);
   font-size: 14px;
 }
 /* The cabin speaker's grille. */
