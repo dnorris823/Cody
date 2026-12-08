@@ -438,3 +438,39 @@ A third fresh agent saw the round 10 screenshots, the brief, and two added limit
 | Portholes on every row become wallpaper | Kept. The window is the check, the one control every row needs. It replaces the circle at the same size. |
 | The chat button covers a row; Chores buttons wrap | App layout, the same in every theme. Noted above as issues for the app. |
 | A suitcase handle seems to sit under a board flap | Not a stacking bug. The handle's arch is open and the board shows through it. Left as drawn. |
+
+## As built
+
+The theme is `app/src/themes/jet-age.css`, `app/src/themes/jet-age.tsx` and its registry entry, labelled "Jet Age". Fonts are `@fontsource-variable/jost` and `@fontsource-variable/sofia-sans-extra-condensed`. The status bar colour matches the roof at the top of every page: `#ffffff` by day and `#1b2a43` at night. Screenshots from the real app on invented data are in [jet-age/built/](jet-age/built/), light on the left and dark on the right.
+
+### Shared hooks
+
+| Hook | Use in Jet Age |
+|---|---|
+| `greeting` touch, from Black Mesa | "Good morning from the flight deck" from 4am to noon. The app adds ", Name". |
+| `late` class, new | The lit seat-belt sign, on a row and on a chore's own pass. |
+| `.tag.area.quiet`, new | Summary's rows now carry their area, hidden by default. The board shows it as the gate. |
+
+`late` and `.tag.area.quiet` are documented under "Shared hooks" in `app/DESIGN.md`. Neither changes anything for a theme that ignores it. Summary now loads the areas once and shares them with Around the house, so the page makes no extra request.
+
+### Departures from the plan
+
+| Plan | As built | Why |
+|---|---|---|
+| The board flips Boarding to Departed | The flip plays in lists, such as the Chores page. Done list rows carry a green Departed flap. | Summary lists only due chores, so a done chore leaves the board as soon as the data reloads, as a departed flight drops off a real board. Showing it longer would change the app. |
+| Only due chores carry a flap in lists | Done chores carry a Departed flap too | It gives the flip a place to land, and every row reads as a flight. |
+| The done notice is a board panel | Both the surprise line and the points line after a chore are board panels | The app shows the points as a separate notice, `.welcome-back`. |
+| The seat-belt sign on rows | On rows and on a late chore's pass | The pass is where a person goes to do the chore. |
+| The stamp sits in the pass's empty corner | A done pass is at least 142px tall | With only one line of tags, the stamp covered Start. |
+
+### Real-app screenshot rounds
+
+| Round | Found | Fixed |
+|---|---|---|
+| 1 | Summary, Chores, the pass, the sheet, Perks, Settings and the celebration matched the mock in light and dark. The picker shows Jet Age. The board's flip never showed, because Summary drops a done chore. The points notice after a chore was a plain white card. | Departed flaps in lists, so the flip plays on the Chores page. The points notice became a board panel. |
+| 2 | A late chore's pass had no seat-belt sign. On a short done pass the stamp covered Start. | The pass got the sign and a minimum height when done. |
+| 3 | Everything matched. | Done. |
+
+Reduced motion, checked in the real app: marking a late chore done on its page runs no animations, mounts no tear and no celebration, and shows the Boarded stamp at once. Both durations resolve to 0.
+
+`npm run check` passes. Biome reports 26 `noDescendingSpecificity` warnings in `jet-age.css`. They are warnings, not errors. The rule order is what the screenshot rounds tuned, and reordering it to quiet the linter would risk changing what each rule wins.
