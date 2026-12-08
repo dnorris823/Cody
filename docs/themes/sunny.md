@@ -263,3 +263,23 @@ buttons. My first pass was closer to it than I liked.
 | Star emoji for points | Die-cut stickers in CSS | Emoji icons are banned. The sticker chart is the real object kids know. |
 | Soft blurred card shadows | Solid offset shadows | Blurred shadows are the SaaS card kit. A solid offset reads as a sticker on paper. |
 | Purple Cody tint carried over | Bubblegum magenta | The old purple sits on the ban list's purple and indigo. |
+
+## Changes during the build
+
+The plan above is unchanged. The token contract in `app/DESIGN.md` forced these
+departures, and the build follows them.
+
+| Plan | Built | Why |
+|---|---|---|
+| `--accent` is Sun yellow | `--accent` is the link blue, `#1567B0` light and `#8CCBFF` dark. Sun lives in `--sunny-sun`. | The contract uses `--accent` for links and checks it as text at 4.5 to 1. Yellow on white is 1.5 to 1. Theme rules put Sun back on the primary button, the active tab, `.pill.on`, the chat button, checkboxes and the stickers. |
+| Dark Cody `#D23A7E` with white text | Dark Cody `#F76BA8` with `#2B0A1C` text | The contract checks `--cody` as text on `--cody-soft` at 4.5 to 1. `#D23A7E` reaches 3.7 even on the page colour. `#F76BA8` reaches 5.3 on Cody soft, and sits 0.30 from the yellow in OKLab. |
+| Good text and the done check share one colour | `--good` is the text colour, `#17733A` light. The check fill is `--sunny-grass`. | The contract checks `--good` as text, and Grass on white is 3.1 to 1. |
+| Bottom bar 72px tall | 64px, as today | `--bar-h` is layout, and themes leave it alone. |
+| Baloo 2, Latin subset only | Baloo 2's `wght.css`, which lists every subset | The variable package has no Latin-only file. Each subset has a `unicode-range`, so a browser downloads only Latin. |
+
+One thing the plan did not cover: a button you can't press yet, such as
+"17 to go" on a perk, shows as the dashed empty space on a sticker chart
+instead of a half-faded button.
+
+The chore row at 390px still wraps its details arrow onto its own line. Sunny
+leaves the row as it is, because themes do not change layout.
