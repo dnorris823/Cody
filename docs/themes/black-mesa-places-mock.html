@@ -1,0 +1,1208 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black Mesa places</title>
+<style>
+/* The theme as shipped, copied from black-mesa-mock.html. */
+
+/* Fonts. The app would import these from the Fontsource packages. The mock
+   loads the same files from the npm CDN so it opens on its own. */
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/overpass@5.3.1/wght.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/big-shoulders-stencil@5.3.1/wght.css");
+
+/* ================================================================ tokens
+   Written the way src/themes/black-mesa.css would be: light first, then
+   only what changes in dark. Extra --bm-* values are theme-private. */
+
+[data-theme="black-mesa"] {
+  --canvas: #D7D1C1;        /* Corridor putty */
+  --surface: #ECE8DD;       /* Wall panel */
+  --surface-sunk: #DFD9CA;  /* Wainscot */
+  --text: #1D2225;          /* Graphite */
+  --text-muted: #474943;
+  --line: #A7A08E;
+  --accent: #262D31;        /* Instrument glass */
+  --on-accent: #FFB627;     /* HEV amber */
+  --accent-soft: #F2DDA4;
+  --cody: #24548F;          /* Overwatch blue */
+  --on-cody: #F4F9FF;
+  --cody-soft: #DCE7F3;
+  --good: #335C0F;          /* Test chamber green, as ink */
+  --on-good: #16240A;
+  --bad: #98231A;
+  --on-bad: #FFFFFF;
+  --on-person: #FFFFFF;
+  --calendar-chores: #C76A14;
+  --celebrate-1: #D6FF7A; --celebrate-2: #F4FFE0; --celebrate-3: #9ED6FF; --celebrate-4: #FFB627; --celebrate-5: #7BE06A;
+  --shadow-pressed: inset 0 2px 0 rgb(0 0 0 / .18);
+  --shadow-float: 0 2px 0 #11161899, 0 10px 24px rgb(20 18 10 / .28);
+  --shadow-fab: 0 3px 0 #0E1214, 0 8px 18px rgb(20 18 10 / .3);
+  --shadow-sheet: 0 -2px 0 #0E1214, 0 -14px 30px rgb(20 18 10 / .3);
+  --shadow-dialog: 0 20px 50px rgb(20 18 10 / .35);
+  --shadow-panel: 0 0 0 1px #A7A08E, 0 20px 50px rgb(20 18 10 / .3);
+  --scrim: rgb(29 34 37 / .58);
+
+  --font-body: "Overpass Variable", "Overpass", "Franklin Gothic Medium", sans-serif;
+  --font-display: "Overpass Variable", "Overpass", sans-serif;
+  --bm-stencil: "Big Shoulders Stencil Variable", "Overpass Variable", sans-serif;
+
+  --radius-sm: 3px; --radius-md: 4px; --radius-lg: 5px; --radius-xl: 3px; --radius-2xl: 8px;
+  --density: 0.95;
+  --duration-short: 160ms; --duration-medium: 340ms;
+  --ease-standard: cubic-bezier(.45, 0, .15, 1);
+  --ease-out: cubic-bezier(.2, .7, .1, 1);
+  --ease-in: cubic-bezier(.6, 0, .9, .4);
+  --ease-settle: cubic-bezier(.7, 0, .2, 1);
+
+  /* Theme-private */
+  --bm-amber: #FFB627;
+  --bm-amber-ink: #6B4A00;
+  --bm-glass: #262D31;
+  --bm-glass-deep: #1A2023;
+  --bm-glass-line: #3A4246;
+  --bm-hazard: #F2C12E;
+  --bm-hazard-ink: #1D2225;
+  --bm-stripe: #D9711A;     /* The painted corridor band */
+  --bm-lamp: #A9D63A;
+  --bm-lamp-hi: #E9FFA6;
+  --bm-lamp-off: #B4BBA0;
+  --bm-route: #8E8775;
+  --bm-spray: #D9661A;
+  --bm-bezel: #3A4246;
+  --bm-field: #F5F2EA;
+  --bm-field-line: #8C8574;
+  --bm-panel-ledge: #B3AC99;
+  --bm-nav-ink: #B9B4A6;
+}
+
+[data-theme="black-mesa"][data-mode="dark"] {
+  --canvas: #1B2527;
+  --surface: #243134;
+  --surface-sunk: #2E3C3F;
+  --text: #EEE7D6;
+  --text-muted: #A6B2AD;
+  --line: #3C4F53;
+  --accent: #FFB627;
+  --on-accent: #1C1606;
+  --accent-soft: #3B321A;
+  --cody: #5CB8FF;
+  --on-cody: #071622;
+  --cody-soft: #1B3340;
+  --good: #B2DE56;
+  --on-good: #142006;
+  --bad: #FF7D62;
+  --on-bad: #2A0905;
+  --on-person: #FFFFFF;
+  --calendar-chores: #FFB627;
+  --shadow-pressed: inset 0 2px 0 rgb(0 0 0 / .4);
+  --shadow-float: 0 0 0 1px rgb(255 182 39 / .25), 0 12px 28px rgb(0 0 0 / .55);
+  --shadow-fab: 0 0 0 1px rgb(0 0 0 / .5), 0 0 22px rgb(255 182 39 / .25), 0 8px 18px rgb(0 0 0 / .5);
+  --shadow-sheet: 0 -16px 40px rgb(0 0 0 / .6);
+  --shadow-dialog: 0 24px 60px rgb(0 0 0 / .6);
+  --shadow-panel: 0 0 0 1px #34464A, 0 24px 60px rgb(0 0 0 / .6);
+  --scrim: rgb(5 9 10 / .72);
+
+  --radius-sm: 6px; --radius-md: 8px; --radius-lg: 10px; --radius-xl: 12px; --radius-2xl: 14px;
+
+  --bm-amber-ink: #FFB627;
+  --bm-glass: #101719;
+  --bm-glass-deep: #0B1112;
+  --bm-glass-line: #2B3A3D;
+  --bm-stripe: #C9671A;
+  --bm-lamp-off: #26352C;
+  --bm-route: #34464A;
+  --bm-spray: #FF8F3A;
+  --bm-bezel: #55676B;
+  --bm-field: #111A1C;
+  --bm-field-line: #3E5054;
+  --bm-panel-ledge: #0E1416;
+  --bm-nav-ink: #8E9C97;
+}
+
+/* ===================================================== app base (mirrors styles.css) */
+
+.bm { position: relative; width: 390px; height: 844px; overflow: hidden;
+  background: var(--canvas); color: var(--text);
+  font: 400 16px/1.5 var(--font-body); -webkit-font-smoothing: antialiased; }
+.bm * { box-sizing: border-box; }
+.bm a { color: var(--accent); text-underline-offset: 3px; }
+.bm h1, .bm h2 { margin: 0; font-family: var(--font-display); line-height: 1.1; }
+.bm p { margin: 0; }
+.bm button, .bm input, .bm select, .bm textarea { font: inherit; color: inherit; }
+.bm button { cursor: pointer; }
+.bm main { padding: 22px 16px 120px; }
+.bm .scroller { position: absolute; inset: 0; overflow: hidden; }
+.bm.scrolled .scroller main { margin-top: var(--scroll, -760px); }
+.page { display: grid; gap: calc(18px * var(--density)); }
+.page-head { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.intro { color: var(--text-muted); margin-top: 6px; }
+.chores-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.grid { display: grid; gap: calc(18px * var(--density)); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl); padding: 14px 14px; }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.card-head a { font-size: 14px; }
+.muted { color: var(--text-muted); }
+.small { font-size: 13px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.tag { display: inline-block; padding: 1px 8px; border-radius: var(--radius-pill, 999px); background: var(--surface-sunk); color: var(--text-muted); font-size: 12px; font-weight: 600; border: 0; }
+.person { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; white-space: nowrap; }
+.person .dot { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--on-person); font-size: 13px; font-weight: 700; }
+.person.sm { font-size: 14px; } .person.sm .dot { width: 22px; height: 22px; font-size: 11px; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.chore { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: calc(12px * var(--density)) 0; border-top: 1px solid var(--line); }
+.rows .chore:first-child { border-top: 0; }
+.chore-main { flex: 1 1 9rem; min-width: 0; display: grid; gap: 2px; }
+.chore-title { font-weight: 600; text-decoration: none; color: var(--text) !important; }
+.chore.done .chore-title { color: var(--text-muted) !important; }
+.chore-step { color: var(--text-muted); font-size: 14px; }
+.chore-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-muted); font-size: 13px; }
+.check { flex: none; width: 44px; height: 44px; border-radius: 50%; padding: 0; border: 2px solid var(--line); background: var(--surface); display: grid; place-items: center; }
+.check svg { width: 22px; height: 22px; fill: none; stroke: transparent; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.chore.done .check { background: var(--good); border-color: var(--good); }
+.chore.done .check svg { stroke: var(--on-good); }
+.pill { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 14px; }
+.ghost { background: none; border: 0; color: var(--text-muted); }
+.icon-button { display: inline-grid; place-items: center; width: 40px; height: 44px; }
+.primary, .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--radius-md); font-weight: 600; text-decoration: none; border: 0; }
+.primary { background: var(--accent); color: var(--on-accent) !important; }
+.secondary { background: var(--surface); border: 1px solid var(--line); color: var(--text) !important; }
+.cody-button { background: var(--cody); color: var(--on-cody) !important; }
+.wins { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.wins li { display: grid; grid-template-columns: max-content 1fr 2ch; align-items: center; gap: 12px; }
+.bar { height: 10px; border-radius: 999px; background: var(--surface-sunk); overflow: hidden; }
+.bar span { display: block; height: 100%; border-radius: 999px; }
+.health { display: grid; grid-template-columns: 1fr 4ch; align-items: center; gap: 8px; }
+.health-track { height: 6px; border-radius: 999px; background: var(--surface-sunk); overflow: hidden; }
+.health-fill { display: block; height: 100%; width: calc(var(--health) * 100%); border-radius: 999px; background: color-mix(in oklab, var(--good) calc(var(--health) * 100%), var(--text-muted)); }
+.health-value { color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+.house-health { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px 18px; }
+.house-health li { display: grid; gap: 2px; }
+.feed { list-style: none; margin: 0; padding: 0; }
+.feed li { display: grid; grid-template-columns: 1fr max-content; gap: 4px 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.feed li .person { grid-column: 1 / -1; }
+.feed li:first-child { border-top: 0; }
+.feed time { color: var(--text-muted); font-size: 13px; white-space: nowrap; }
+.win { margin: 0 0 6px; padding: 10px 12px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); font-weight: 600; }
+.timer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.folder-tabs { display: flex; gap: 4px; padding-left: 12px; }
+.folder-tabs button { border: 1px solid var(--line); border-bottom: 0; background: var(--surface-sunk); color: var(--text-muted); padding: 8px 18px; border-radius: var(--radius-md) var(--radius-md) 0 0; font-weight: 600; }
+.folder-tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); position: relative; z-index: 1; margin-bottom: -1px; padding-bottom: 9px; }
+.chore-toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; padding-bottom: 14px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.chore-toolbar label, .form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+.bm select, .bm input:not([type]), .bm textarea { width: 100%; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 16px; appearance: none; }
+.bm select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+.form { display: grid; gap: 12px; }
+.form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form label.inline { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; color: var(--text); }
+.bottombar { position: absolute; inset: auto 0 0 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); height: 64px; background: var(--surface); border-top: 1px solid var(--line); }
+.bottombar a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-muted); text-decoration: none; font-size: 11px; font-weight: 600; }
+.bottombar a.active { color: var(--accent); }
+.bottombar svg, .icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bm .chat-fab { position: absolute; right: 16px; bottom: 80px; z-index: 11; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow-fab); border: 0; }
+.welcome-back-region { position: absolute; left: 16px; right: 84px; bottom: 80px; z-index: 12; }
+.welcome-back { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 14px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-float); color: var(--good); font-weight: 600; }
+.sheet-layer { position: absolute; inset: 0; z-index: 30; background: var(--scrim); display: flex; align-items: flex-end; }
+.event-sheet { position: relative; width: 100%; max-height: 85%; background: var(--surface); color: var(--text); border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--shadow-sheet); overflow: hidden; }
+.event-sheet-body { display: grid; gap: 14px; padding: 16px 16px 28px; }
+.event-sheet-head { display: flex; align-items: flex-start; gap: 8px; }
+.event-sheet-head > div { flex: 1; }
+.event-sheet-head h2 { font-size: 20px; }
+.sheet-close { margin: -8px -10px 0 0; }
+.cody-legend { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text-muted); }
+
+/* ================================================================ theme rules
+   Everything below would live in src/themes/black-mesa.css, scoped to
+   [data-theme="black-mesa"]. None of it changes a component. */
+
+[data-theme="black-mesa"] { font-feature-settings: "tnum" 0; }
+[data-theme="black-mesa"] .bm-tnum, [data-theme="black-mesa"] time,
+[data-theme="black-mesa"] .health-value, [data-theme="black-mesa"] .wins strong { font-variant-numeric: tabular-nums; }
+
+/* -- The wall. Light: putty panels with a seam every 130px.
+      Dark: the visor. A darker rim, as if seen through the glass. */
+[data-theme="black-mesa"].bm {
+  background-image: repeating-linear-gradient(90deg, transparent 0 129px, rgb(70 60 40 / .07) 129px 130px, rgb(255 255 255 / .22) 130px 131px);
+}
+[data-theme="black-mesa"][data-mode="dark"].bm {
+  background-image:
+    var(--bm-grain),
+    radial-gradient(130% 75% at 50% 38%, transparent 55%, rgb(4 8 9 / .55) 100%),
+    radial-gradient(90% 40% at 50% 0%, rgb(255 182 39 / .045), transparent 70%);
+}
+
+/* -- Page title: a sign on the wall, a stencilled sector letter behind it,
+      and the painted corridor band underneath. */
+[data-theme="black-mesa"] .page-head { padding-bottom: 22px; }
+[data-theme="black-mesa"] .page-head h1 { font-family: var(--bm-stencil); font-size: 38px; font-weight: 800; letter-spacing: .01em; line-height: .95; }
+[data-theme="black-mesa"] .page-head::before {
+  content: ""; position: absolute; left: -16px; right: -16px; bottom: 0; height: 12px;
+  background: linear-gradient(to bottom, var(--bm-stripe) 0 6px, transparent 6px 8px, var(--bm-glass-line) 8px 10px);
+}
+[data-theme="black-mesa"][data-mode="dark"] .page-head::before {
+  background: linear-gradient(to bottom, var(--bm-stripe) 0 6px, transparent 6px 8px, #4A5B5F 8px 10px);
+}
+/* The sector plate: a stencilled letter on a plate, fixed to the corridor
+   band at the right. The letter follows the active tab. */
+[data-theme="black-mesa"] .page-head::after {
+  position: absolute; right: 0; bottom: -11px; z-index: 1;
+  display: grid; place-items: center; width: 30px; height: 32px; padding-top: 3px;
+  font: 800 24px/1 var(--bm-stencil); color: var(--bm-hazard);
+  background: var(--bm-glass); border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #000, inset 0 2px 0 rgb(255 255 255 / .08), 0 2px 0 var(--bm-panel-ledge);
+}
+[data-theme="black-mesa"][data-mode="dark"] .page-head::after {
+  background: #D8CCB0; color: #1D2225;
+  box-shadow: inset 0 0 0 1px #0B1112, 0 2px 0 #0B1112;
+}
+[data-theme="black-mesa"]:has(.bottombar a.active[href="/"]) .page-head::after { content: "D" / ""; }
+[data-theme="black-mesa"]:has(.bottombar a.active[href="/chores"]) .page-head::after { content: "C" / ""; }
+[data-theme="black-mesa"]:has(.bottombar a.active[href="/calendar"]) .page-head::after { content: "B" / ""; }
+[data-theme="black-mesa"]:has(.bottombar a.active[href="/family"]) .page-head::after { content: "A" / ""; }
+[data-theme="black-mesa"] .page-head h1, [data-theme="black-mesa"] .page-head .intro { padding-right: 40px; }
+[data-theme="black-mesa"] .intro { position: relative; max-width: 30ch; }
+
+/* -- Cards. Light: wall panels with a hard ledge. Dark: HUD glass. */
+[data-theme="black-mesa"] .card {
+  border-color: var(--line);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .6), 0 2px 0 var(--bm-panel-ledge);
+}
+[data-theme="black-mesa"][data-mode="dark"] .card {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-color: #34464A;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .04), 0 10px 24px rgb(0 0 0 / .25);
+}
+/* Card titles. Light: a door plate. Dark: a HUD label in amber. */
+[data-theme="black-mesa"] .card-head h2 {
+  display: inline-block; padding: 4px 9px 2px; border-radius: 2px;
+  background: var(--bm-glass); color: #EFEADC;
+  font-size: 15px; font-weight: 700; letter-spacing: .005em; line-height: 1.25;
+  box-shadow: inset 0 0 0 1px #000, inset 0 2px 0 rgb(255 255 255 / .08);
+}
+[data-theme="black-mesa"][data-mode="dark"] .card-head h2 {
+  background: #D8CCB0; color: #1D2225;
+  box-shadow: inset 0 0 0 1px #0B1112, inset 0 -2px 0 rgb(0 0 0 / .12);
+}
+[data-theme="black-mesa"] .card-head a { font-weight: 600; }
+[data-theme="black-mesa"][data-mode="dark"] .card-head a,
+[data-theme="black-mesa"] .card:has(.house-health) .card-head a { color: #EEE7D6; text-decoration-color: var(--bm-amber); text-decoration-thickness: 2px; }
+
+/* -- Buttons. Anything you press is an instrument: amber on glass. */
+[data-theme="black-mesa"] .primary {
+  font-weight: 800; letter-spacing: .01em;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), inset 0 -3px 0 rgb(0 0 0 / .4);
+}
+[data-theme="black-mesa"][data-mode="dark"] .primary { box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -3px 0 rgb(0 0 0 / .22); }
+[data-theme="black-mesa"] .secondary { border: 1.5px solid var(--bm-bezel); font-weight: 700; }
+[data-theme="black-mesa"][data-mode="dark"] .secondary { background: transparent; }
+[data-theme="black-mesa"] .cody-button {
+  font-weight: 800;
+  background-image: repeating-linear-gradient(0deg, rgb(255 255 255 / .07) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / .3);
+}
+[data-theme="black-mesa"][data-mode="dark"] .cody-button { box-shadow: 0 0 16px rgb(158 214 255 / .25), inset 0 -3px 0 rgb(0 0 0 / .2); }
+[data-theme="black-mesa"] .pill {
+  border-radius: var(--radius-md); border: 1.5px solid var(--bm-bezel); font-weight: 700; min-height: 38px;
+}
+[data-theme="black-mesa"][data-mode="dark"] .pill { background: transparent; }
+[data-theme="black-mesa"] .pill.on { background: var(--bm-glass); color: var(--bm-amber); border-color: var(--bm-glass); }
+
+/* -- Tags. */
+[data-theme="black-mesa"] .tag { border-radius: 2px; font-size: 12.5px; font-weight: 650; padding: 2px 7px 0; line-height: 18px; }
+/* The area is a stencilled room code: hazard yellow on a dark plate. */
+[data-theme="black-mesa"] .tag.area {
+  font: 700 14px/19px var(--bm-stencil); letter-spacing: .05em;
+  background: var(--bm-glass); color: var(--bm-hazard); padding: 1px 7px 0;
+}
+[data-theme="black-mesa"] .tag.minimum { background: var(--accent-soft); color: var(--text); }
+[data-theme="black-mesa"][data-mode="dark"] .tag.minimum { color: var(--bm-amber); }
+/* Due gets a strip of hazard tape on its left edge. */
+[data-theme="black-mesa"] .tag.due {
+  padding-left: 13px; color: var(--text);
+  background: repeating-linear-gradient(-45deg, var(--bm-hazard) 0 3px, var(--bm-hazard-ink) 3px 6px) left / 7px 100% no-repeat, var(--surface-sunk);
+}
+/* Points are a charge cell: a small battery with its terminal. */
+[data-theme="black-mesa"] .points-chip {
+  position: relative; margin-right: 3px; background: var(--accent-soft); color: var(--text);
+  box-shadow: inset 0 0 0 1px #C9922A;
+}
+[data-theme="black-mesa"] .points-chip::after {
+  content: ""; position: absolute; right: -3px; top: 50%; width: 3px; height: 8px; margin-top: -4px;
+  background: #C9922A; border-radius: 0 1px 1px 0;
+}
+[data-theme="black-mesa"][data-mode="dark"] .points-chip { color: var(--bm-amber); box-shadow: inset 0 0 0 1px #6B5521; }
+[data-theme="black-mesa"][data-mode="dark"] .points-chip::after { background: #6B5521; }
+[data-theme="black-mesa"] .points-chip.muted { background: var(--surface-sunk); color: var(--text-muted); box-shadow: inset 0 0 0 1px var(--line); }
+[data-theme="black-mesa"] .points-chip.muted::after { background: var(--line); }
+
+/* -- Chore rows as stops on a transit line. The check is the station lamp. */
+[data-theme="black-mesa"] .rows .chore { border-top: 0; background: linear-gradient(var(--line), var(--line)) 56px 0 / calc(100% - 56px) 1px no-repeat; }
+[data-theme="black-mesa"] .rows .chore:first-child { background: none; }
+[data-theme="black-mesa"] .rows .chore::before {
+  content: ""; position: absolute; left: 20px; top: 0; bottom: 0; width: 4px; background: var(--bm-route);
+}
+[data-theme="black-mesa"] .rows .chore:first-child::before { top: 50%; }
+[data-theme="black-mesa"] .rows .chore:last-child::before { bottom: 50%; }
+[data-theme="black-mesa"] .rows .chore:only-child::before { display: none; }
+[data-theme="black-mesa"] .rows .chore.done::before { background: var(--bm-lamp); }
+[data-theme="black-mesa"] .rows .chore.done:has(+ .chore:not(.done))::before { bottom: 50%; }
+
+[data-theme="black-mesa"] .check {
+  position: relative; z-index: 1;
+  border: 3px solid var(--bm-bezel);
+  background:
+    repeating-radial-gradient(circle at 50% 50%, rgb(255 255 255 / .0) 0 3px, rgb(255 255 255 / .16) 3px 4px),
+    radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--bm-lamp-off) 70%, #fff), var(--bm-lamp-off) 70%);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / .28), 0 0 0 3px var(--surface);
+  transition: background-color var(--duration-short) linear, box-shadow var(--duration-short) linear;
+}
+[data-theme="black-mesa"][data-mode="dark"] .check { background: repeating-radial-gradient(circle at 50% 50%, transparent 0 3px, rgb(255 255 255 / .07) 3px 4px), radial-gradient(circle at 50% 38%, #34483B, var(--bm-lamp-off) 70%); }
+[data-theme="black-mesa"] .chore.done .check {
+  border-color: var(--bm-bezel);
+  background:
+    repeating-radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0) 0 3px, rgb(255 255 255 / .28) 3px 4px),
+    radial-gradient(circle at 50% 36%, var(--bm-lamp-hi), var(--bm-lamp) 58%, #78A21E);
+  box-shadow: inset 0 -2px 3px rgb(0 0 0 / .15), 0 0 0 3px var(--surface), 0 0 14px 2px rgb(169 214 58 / .55);
+}
+[data-theme="black-mesa"] .chore.done .check svg { stroke: #16240A; stroke-width: 3; }
+[data-theme="black-mesa"] .chore { column-gap: 8px; }
+[data-theme="black-mesa"] .row-more { width: 30px; }
+[data-theme="black-mesa"] .chore-title { font-size: 17px; font-weight: 700; letter-spacing: -.003em; }
+[data-theme="black-mesa"] .row-more { color: var(--text-muted); }
+
+/* -- The crowbar. The DoneMark touch: it swings onto the lamp, sparks, and
+      leaves. With less motion it rests on the lamp for the 1.6 seconds. */
+.bm-crowbar { position: absolute; left: -30px; top: 50%; width: 96px; height: 35px; margin-top: -30px; z-index: 3; pointer-events: none; transform-origin: 8% 75%; filter: drop-shadow(1px 2px 1px rgb(0 0 0 / .35)); }
+.bm-crowbar svg { width: 100%; height: 100%; overflow: visible; }
+.bm-crowbar.frame { transform: rotate(-35deg); }
+.bm-crowbar.play { animation: bm-swing 1600ms var(--ease-standard) both; }
+@keyframes bm-swing {
+  0% { transform: rotate(-110deg); opacity: 0; }
+  8% { opacity: 1; }
+  18% { transform: rotate(-30deg); }
+  24% { transform: rotate(-35deg); }
+  78% { transform: rotate(-35deg); opacity: 1; }
+  100% { transform: rotate(-35deg) translate(-20px, 0); opacity: 0; }
+}
+.bm-spark line { stroke: #FFD36B; stroke-width: 2.6; stroke-linecap: round; filter: drop-shadow(0 0 2px #FFB627); }
+.bm-crowbar.play .bm-spark { animation: bm-spark 1600ms linear both; }
+@keyframes bm-spark { 0%, 17% { opacity: 0; } 19% { opacity: 1; } 34% { opacity: 0; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bm-crowbar.play, .bm-crowbar.play .bm-spark { animation: none; } }
+
+/* -- Instrument panels. Any card that holds a meter or the running timer is
+      a dark glass window set into the wall, the same in both modes. The
+      tokens are redefined inside it, so every component in it follows. */
+[data-theme="black-mesa"] .card:has(.wins),
+[data-theme="black-mesa"] .card:has(.house-health),
+[data-theme="black-mesa"] .card:has(.timer-clock) {
+  --text: #EEE7D6; --text-muted: #A6B2AD; --accent: #FFB627; --line: #2B3A3D; --surface-sunk: #263235;
+  color: var(--text);
+  background: radial-gradient(120% 90% at 50% 0%, #1C2427, #12181A);
+  border: 3px solid #3A4246; border-radius: 3px;
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / .6), inset 0 0 0 1px #000, inset 0 -1px 0 rgb(255 255 255 / .05), 0 1px 0 rgb(255 255 255 / .55), 0 -1px 0 #8C8574;
+}
+[data-theme="black-mesa"][data-mode="dark"] .card:has(.wins),
+[data-theme="black-mesa"][data-mode="dark"] .card:has(.house-health),
+[data-theme="black-mesa"][data-mode="dark"] .card:has(.timer-clock) {
+  background: radial-gradient(120% 90% at 50% 0%, #182022, #0E1416);
+  border-color: #4A5B5F;
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / .7), inset 0 0 0 1px #000, 0 1px 0 rgb(255 255 255 / .06);
+}
+[data-theme="black-mesa"] .card:has(.wins) .card-head h2,
+[data-theme="black-mesa"] .card:has(.house-health) .card-head h2,
+[data-theme="black-mesa"][data-mode="dark"] .card:has(.wins) .card-head h2,
+[data-theme="black-mesa"][data-mode="dark"] .card:has(.house-health) .card-head h2 {
+  padding: 0; background: none; box-shadow: none; color: #EEE7D6; font-size: 16px;
+}
+[data-theme="black-mesa"] .card:has(.timer-clock) .timer-clock { color: var(--bm-amber); }
+
+/* The Points panel is the suit's charge cell: a terminal on its right edge. */
+[data-theme="black-mesa"] .card:has(.wins.points) { position: relative; margin-right: 7px; }
+[data-theme="black-mesa"] .card:has(.wins.points)::after {
+  content: ""; position: absolute; right: -10px; top: 50%; width: 7px; height: 34px; margin-top: -17px;
+  background: #3A4246; border-radius: 0 2px 2px 0; box-shadow: inset -1px 0 0 rgb(255 255 255 / .12);
+}
+[data-theme="black-mesa"][data-mode="dark"] .card:has(.wins.points)::after { background: #4A5B5F; }
+
+/* The resistance tagged the noticeboard. Faint, bottom right, easy to miss. */
+[data-theme="black-mesa"] .card:has(.feed) { position: relative; overflow: hidden; }
+[data-theme="black-mesa"] .card:has(.feed)::after {
+  content: ""; position: absolute; right: 14px; bottom: 6px; width: 54px; height: 66px; pointer-events: none;
+  background: var(--bm-spray); opacity: .1; transform: rotate(9deg);
+  -webkit-mask: var(--bm-lambda) center / contain no-repeat; mask: var(--bm-lambda) center / contain no-repeat;
+}
+[data-theme="black-mesa"] .card:has(.feed) .feed { position: relative; z-index: 1; }
+
+/* -- Meters: HEV readouts. Segmented bars in dark glass, amber numerals. */
+[data-theme="black-mesa"] .wins li { grid-template-columns: 5.2em 1fr 2.4em; gap: 10px; }
+[data-theme="black-mesa"] .bar {
+  height: 12px; border-radius: 2px; background: #0A0E0F;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / .5); padding: 2px;
+}
+[data-theme="black-mesa"] .bar span {
+  border-radius: 0;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+          mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}
+[data-theme="black-mesa"] .wins strong {
+  justify-self: end; min-width: 3.2ch; padding: 2px 5px 0; border-radius: 2px; text-align: right;
+  background: none; color: var(--bm-amber); font-weight: 800; font-size: 28px; line-height: 1; padding: 0;
+}
+
+[data-theme="black-mesa"] .health-track {
+  height: 10px; border-radius: 2px; background: #0A0E0F; padding: 2px; box-shadow: inset 0 1px 2px rgb(0 0 0 / .5);
+}
+[data-theme="black-mesa"] .health-fill {
+  border-radius: 0;
+  background: color-mix(in oklab, var(--bm-amber) calc(var(--health) * 100%), #6F7A76);
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px);
+          mask-image: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px);
+}
+[data-theme="black-mesa"] .health-value { font-weight: 800; color: var(--bm-amber); }
+[data-theme="black-mesa"][data-mode="dark"] .health-value { color: var(--bm-amber); }
+[data-theme="black-mesa"] .house-health li > .small { font-weight: 700; }
+
+/* -- The win line gets a lambda, sprayed like a safe-house marker. */
+[data-theme="black-mesa"] .win {
+  position: relative; padding-right: 52px; border-radius: 2px;
+  background: color-mix(in srgb, var(--bm-lamp) 26%, transparent);
+  box-shadow: inset 3px 0 0 var(--bm-lamp);
+}
+[data-theme="black-mesa"] .win::after {
+  content: ""; position: absolute; right: 8px; top: 50%; width: 36px; height: 44px; margin-top: -24px;
+  background: var(--bm-spray);
+  -webkit-mask: var(--bm-lambda) center / contain no-repeat; mask: var(--bm-lambda) center / contain no-repeat;
+  transform: rotate(-7deg); opacity: .92;
+}
+
+/* -- Folder tabs: the active one has a lit amber edge. */
+[data-theme="black-mesa"] .folder-tabs button { font-weight: 700; border-color: var(--line); border-radius: 3px 3px 0 0; }
+[data-theme="black-mesa"] .folder-tabs button[aria-selected="true"] { box-shadow: inset 0 3px 0 var(--bm-stripe); }
+[data-theme="black-mesa"][data-mode="dark"] .folder-tabs button[aria-selected="true"] { box-shadow: inset 0 2px 0 var(--bm-amber); background: var(--surface); }
+[data-theme="black-mesa"] .chore-toolbar label { font-weight: 700; }
+
+/* -- The chore filters are a control strip: dark glass, amber settings. */
+[data-theme="black-mesa"] .chore-toolbar {
+  --text: #EEE7D6; --text-muted: #A6B2AD; --bm-field: #0E1416; --bm-field-line: #4A5B5F; --bm-bezel: #4A5B5F; --surface: #0E1416;
+  margin: -14px -14px 6px; padding: 12px 14px 14px; border-bottom: 0;
+  background: linear-gradient(#262D31, #1E2427); border-radius: 2px 2px 0 0;
+  box-shadow: inset 0 -2px 0 #0E1214, 0 1px 0 rgb(255 255 255 / .4);
+}
+[data-theme="black-mesa"][data-mode="dark"] .chore-toolbar { background: linear-gradient(#141C1E, #101719); border-radius: 11px 11px 0 0; box-shadow: inset 0 -1px 0 var(--line); }
+[data-theme="black-mesa"] .chore-toolbar select { color: #EEE7D6; font-weight: 700; }
+[data-theme="black-mesa"] .chore-toolbar .pill { color: #EEE7D6; background: transparent; }
+
+/* -- Fields: a lighter inset in light, dark glass in dark. */
+[data-theme="black-mesa"] select, [data-theme="black-mesa"] input:not([type]), [data-theme="black-mesa"] textarea {
+  background-color: var(--bm-field); border: 1.5px solid var(--bm-field-line); border-radius: var(--radius-sm);
+  box-shadow: inset 0 2px 0 rgb(0 0 0 / .06);
+}
+[data-theme="black-mesa"] input[type="checkbox"] {
+  appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border-radius: 3px;
+  border: 2px solid var(--bm-bezel); background: var(--bm-field); display: inline-grid; place-items: center;
+}
+[data-theme="black-mesa"] input[type="checkbox"]:checked { background: var(--bm-glass); border-color: var(--bm-glass); }
+[data-theme="black-mesa"] input[type="checkbox"]:checked::after { content: ""; width: 10px; height: 10px; background: var(--bm-amber); border-radius: 1px; box-shadow: 0 0 6px rgb(255 182 39 / .7); }
+[data-theme="black-mesa"][data-mode="dark"] input[type="checkbox"]:checked { border-color: var(--bm-amber); }
+
+/* -- Bottom bar: the HUD strip, dark in both modes. Each tab has a sector letter. */
+[data-theme="black-mesa"] .bottombar { background: var(--bm-glass); border-top: 1px solid #0E1214; box-shadow: inset 0 1px 0 rgb(255 255 255 / .06); }
+[data-theme="black-mesa"][data-mode="dark"] .bottombar { background: var(--bm-glass); border-top-color: var(--line); }
+[data-theme="black-mesa"] .bottombar a { color: var(--bm-nav-ink); font-weight: 700; }
+[data-theme="black-mesa"] .bottombar a.active { color: var(--bm-amber); }
+[data-theme="black-mesa"] .bottombar a.active::before { content: ""; position: absolute; top: 0; left: 50%; width: 30px; height: 3px; margin-left: -15px; background: var(--bm-amber); box-shadow: 0 0 10px rgb(255 182 39 / .7); }
+[data-theme="black-mesa"] .bm .chat-fab, [data-theme="black-mesa"] .chat-fab { background: var(--bm-glass); color: var(--bm-amber); border: 2px solid #0E1214; }
+[data-theme="black-mesa"][data-mode="dark"] .chat-fab { background: #101719; border-color: #4A5B5F; }
+
+/* -- The tidy timer: a suit readout. Large amber numerals over a
+      segmented bar. The bar needs a --left value the component does not set
+      today, so it is listed under new hooks. */
+[data-theme="black-mesa"] .timer-clock {
+  font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+[data-theme="black-mesa"][data-mode="dark"] .timer-clock { color: var(--bm-amber); }
+[data-theme="black-mesa"] .timer-clock::after {
+  content: ""; display: block; height: 8px; margin: 10px 0 8px; width: 230px;
+  background: linear-gradient(90deg, var(--bm-amber) calc(var(--left, 1) * 100%), rgb(255 182 39 / .16) 0);
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px);
+          mask-image: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px);
+}
+[data-theme="black-mesa"] .timer .ghost { font-weight: 700; border: 1.5px solid var(--bm-bezel); border-radius: var(--radius-md); min-height: 40px; padding: 0 16px; }
+
+/* -- Feed */
+[data-theme="black-mesa"] .feed li { border-top-style: dashed; }
+[data-theme="black-mesa"] .feed time { font-weight: 700; }
+
+/* -- The done notice: a HUD pickup readout, dark glass in both modes. */
+[data-theme="black-mesa"] .welcome-back {
+  background: #172022; color: #EEE7D6; border: 1px solid rgb(255 182 39 / .4); border-radius: 6px; font-weight: 600;
+}
+[data-theme="black-mesa"] .welcome-back .points-earned { color: var(--bm-amber); font-size: 20px; font-weight: 800; text-shadow: 0 0 10px rgb(255 182 39 / .5); }
+[data-theme="black-mesa"] .welcome-back .ghost { color: #A6B2AD; }
+
+/* -- Sheets rise like a blast door, with hazard tape on the leading edge. */
+[data-theme="black-mesa"] .event-sheet { border-top: 0; }
+[data-theme="black-mesa"] .event-sheet-body { position: relative; }
+[data-theme="black-mesa"] .event-sheet-body::before {
+  content: "C-07" / ""; position: absolute; right: 16px; bottom: 14px;
+  font: 800 54px/1 var(--bm-stencil); letter-spacing: .02em; color: var(--text); opacity: .07; pointer-events: none;
+}
+[data-theme="black-mesa"] .event-sheet::before {
+  content: ""; display: block; height: 9px;
+  background:
+    linear-gradient(var(--bm-amber), var(--bm-amber)) 50% 3px / 36px 3px no-repeat,
+    linear-gradient(to bottom, #3A4246, var(--bm-glass) 40%, #0E1214);
+  box-shadow: 0 1px 0 rgb(255 255 255 / .1);
+}
+[data-theme="black-mesa"][data-mode="dark"] .event-sheet::before {
+  background:
+    linear-gradient(var(--bm-amber), var(--bm-amber)) 50% 3px / 36px 3px no-repeat,
+    linear-gradient(to bottom, #34464A, #101719 40%, #070B0C);
+}
+[data-theme="black-mesa"] .event-sheet-head h2 {
+  display: inline-block; padding: 5px 11px 3px; border-radius: 2px; font-size: 20px; font-weight: 800; line-height: 1.2;
+  background: var(--bm-glass); color: #EFEADC; box-shadow: inset 0 0 0 1px #000, inset 0 2px 0 rgb(255 255 255 / .08);
+}
+[data-theme="black-mesa"][data-mode="dark"] .event-sheet-head h2 { background: #D8CCB0; color: #1D2225; box-shadow: inset 0 0 0 1px #0B1112; }
+
+/* ===================================================== mock-only layers
+   These stand in for the Celebration and Ambient touches. */
+
+/* Portal storm */
+.bm-storm { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.bm-storm canvas { width: 100%; height: 100%; display: block; }
+
+/* HEV boot */
+.bm-boot { position: absolute; inset: 0; z-index: 50; display: grid; grid-template-rows: 1fr auto; padding: 64px 22px 26px;
+  background: radial-gradient(120% 70% at 50% 30%, rgb(23 34 36 / .9), rgb(9 14 15 / .96)); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); color: #EEE7D6; }
+.bm-boot .sweep { height: 2px; background: linear-gradient(90deg, var(--bm-amber), transparent); box-shadow: 0 0 12px rgb(255 182 39 / .8); margin-bottom: 18px; }
+.bm-boot .announce { font-size: 19px; line-height: 1.4; font-weight: 600; color: #EEE7D6; margin-bottom: 26px; max-width: 30ch; }
+.bm-boot h2 { font: 800 16px/1.15 var(--font-display); color: #A6B2AD; margin-bottom: 10px; }
+.bm-boot .sub { color: #A6B2AD; font-size: 14px; margin-bottom: 22px; }
+.bm-boot ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.bm-boot li { display: grid; grid-template-columns: 1fr auto; gap: 12px; font-size: 15px; padding-bottom: 8px; border-bottom: 1px solid rgb(255 182 39 / .14); }
+.bm-boot li b { color: var(--bm-amber); font-weight: 800; }
+.bm-boot li.pending { opacity: .35; }
+.bm-boot .line { position: relative; display: flex; justify-content: space-between; margin: 34px 6px 8px; }
+.bm-boot .line::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: #34464A; }
+.bm-boot .line::after { content: ""; position: absolute; left: 0; width: 33%; top: 50%; height: 4px; margin-top: -2px; background: var(--bm-lamp); box-shadow: 0 0 8px rgb(169 214 58 / .6); }
+.bm-boot .line span { position: relative; z-index: 1; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #55676B; background: #26352C; }
+.bm-boot .line span.lit { background: radial-gradient(circle at 50% 36%, #E9FFA6, #A9D63A 60%); box-shadow: 0 0 10px rgb(169 214 58 / .7); }
+.bm-boot .line-cap { display: flex; justify-content: space-between; color: #A6B2AD; font-size: 13px; font-weight: 700; margin: 0 0 4px; }
+.bm-boot .bye { margin-top: 18px; font-weight: 800; color: var(--bm-amber); font-size: 17px; }
+.bm-boot .hud { display: flex; gap: 10px; align-items: flex-end; }
+.bm-hudbox { min-width: 128px; padding: 8px 14px 6px; border-radius: 10px; background: rgb(0 0 0 / .45); box-shadow: inset 0 0 0 1px rgb(255 182 39 / .18); color: var(--bm-amber); }
+.bm-hudbox small { display: block; font-size: 13px; font-weight: 700; opacity: .85; }
+.bm-hudbox span { display: block; font: 800 44px/1 var(--font-display); font-variant-numeric: tabular-nums; text-shadow: 0 0 14px rgb(255 182 39 / .5); }
+.bm-hudbox .cells { display: flex; gap: 3px; margin-top: 6px; }
+.bm-hudbox .cells i { width: 9px; height: 6px; background: var(--bm-amber); box-shadow: 0 0 6px rgb(255 182 39 / .6); }
+.bm-hudbox .cells i.off { background: rgb(255 182 39 / .18); box-shadow: none; }
+.bm-boot .skip { margin-left: auto; color: #8E9C97; font-size: 13px; padding-bottom: 4px; }
+
+
+/* ===================================================== places: what is new in this mock */
+
+/* The app today: the chat button has its own column in the bottom bar. */
+.bottombar { padding-right: 64px; }
+.bm .chat-fab { right: 6px; bottom: 6px; width: 52px; height: 52px; }
+.bm main { padding-bottom: 96px; }
+.back-link { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 6px; color: var(--text-muted) !important; text-decoration: none; font-size: 14px; font-weight: 700; }
+.back-link svg { width: 16px; height: 16px; }
+
+/* ---------------------------------------------------------------- 1. the keycard */
+.kc { display: grid; gap: 0; }
+.keycard {
+  position: relative; z-index: 2; padding-bottom: 12px; border-radius: 12px; overflow: hidden;
+  background: linear-gradient(165deg, #f3efe5, #ddd6c5);
+  box-shadow: inset 0 1px 0 #ffffff, inset 0 0 0 1px rgb(0 0 0 / .12), 0 3px 0 #b3ac99, 0 14px 26px rgb(20 18 10 / .28);
+  transition: transform 420ms cubic-bezier(.7, 0, .2, 1);
+}
+[data-mode="dark"] .keycard { background: linear-gradient(165deg, #dcd5c4, #c4bca8); box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 3px 0 #0b1112, 0 14px 26px rgb(0 0 0 / .5); }
+.kc-band { display: flex; align-items: center; justify-content: space-between; height: 38px; padding: 0 12px 0 14px; background: #262d31; color: #efeadc; box-shadow: inset 0 -5px 0 #d9711a, inset 0 -7px 0 #262d31, inset 0 -9px 0 #3a4246; }
+.kc-band b { font-size: 13px; font-weight: 800; letter-spacing: .01em; }
+.kc-band .sector { display: grid; place-items: center; width: 24px; height: 26px; margin-top: -4px; padding-top: 2px; border-radius: 2px; background: #1d2225; color: #f2c12e; font: 800 19px/1 var(--bm-stencil); box-shadow: inset 0 0 0 1px #000; }
+.kc-slot { position: absolute; left: 50%; top: 46px; width: 42px; height: 7px; margin-left: -21px; border-radius: 4px; background: #9a937f; box-shadow: inset 0 1px 2px rgb(0 0 0 / .5); }
+.kc-body { display: grid; grid-template-columns: 82px 1fr; gap: 12px; padding: 22px 14px 0; color: #1d2225; }
+.kc-photo { display: grid; place-items: center; height: 96px; border: 3px solid #fffdf6; border-radius: 3px; color: #ffffff; font: 800 44px/1 var(--font-display); box-shadow: 0 1px 2px rgb(0 0 0 / .3); }
+.kc-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; align-content: start; }
+.kc-fields div { display: grid; gap: 0; }
+.kc-fields .wide { grid-column: 1 / -1; }
+.kc-fields small { color: #5b5c56; font-size: 11px; font-weight: 700; }
+.kc-fields span { font-size: 14px; font-weight: 800; line-height: 1.2; }
+.kc-fields .kc-room { font-size: 18px; }
+.kc-fields .code { justify-self: start; padding: 1px 6px 0; border-radius: 2px; background: #262d31; color: #f2c12e; font: 700 14px/19px var(--bm-stencil); letter-spacing: .05em; }
+.kc-level { display: flex; gap: 3px; align-items: flex-end; height: 16px; }
+.kc-level i { width: 6px; background: rgb(29 34 37 / .2); }
+.kc-level i:nth-child(1) { height: 6px; } .kc-level i:nth-child(2) { height: 11px; } .kc-level i:nth-child(3) { height: 16px; }
+.kc-level i.on { background: #1d2225; }
+.kc-stripe { height: 22px; margin-top: 14px; background: linear-gradient(#2a2f31, #15191b); }
+/* The reader is the done button. */
+.reader {
+  position: relative; z-index: 1; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px;
+  width: 100%; margin-top: -2px; padding: 26px 16px 14px; border: 0; border-radius: 0 0 10px 10px; text-align: left;
+  background: linear-gradient(#2c3438, #1a2023); color: #eee7d6;
+  box-shadow: inset 0 3px 0 #0b0f10, inset 0 0 0 1px #000, 0 3px 0 var(--bm-ledge);
+}
+.reader::before { content: ""; position: absolute; left: 18px; right: 18px; top: 8px; height: 6px; border-radius: 3px; background: #050708; box-shadow: inset 0 1px 2px #000, 0 1px 0 rgb(255 255 255 / .08); }
+.reader .led { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ff9a86, #c0301e 65%); box-shadow: 0 0 10px rgb(224 64 40 / .7), inset 0 0 0 2px rgb(0 0 0 / .3); }
+.reader .lcd { padding: 6px 10px 4px; border-radius: 3px; background: #0b1112; box-shadow: inset 0 1px 3px #000; }
+.reader .lcd b { display: block; color: var(--bm-amber); font-size: 16px; font-weight: 800; line-height: 1.2; }
+.reader .lcd small { display: block; color: #a6b2ad; font-size: 12px; font-weight: 600; }
+.reader { transition: margin-top 420ms cubic-bezier(.7, 0, .2, 1); }
+.kc.granted .reader { z-index: 3; margin-top: -36px; }
+.kc.granted .reader .led { background: radial-gradient(circle at 40% 35%, #e9ffa6, #8cc22a 65%); box-shadow: 0 0 14px rgb(169 214 58 / .9), inset 0 0 0 2px rgb(0 0 0 / .3); }
+.kc.granted .reader .lcd b { color: #b2de56; }
+.kc.granted { margin-bottom: 0; }
+.kc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.kc-meta .grow { flex: 1; color: var(--text-muted); font-size: 13px; }
+
+/* ---------------------------------------------------------------- 2. the charger */
+.charger {
+  display: grid; grid-template-columns: 132px 1fr; gap: 14px; align-items: center; padding: 16px;
+  border: 3px solid var(--bm-panel-bezel, #3a4246); border-radius: 4px; color: #eee7d6;
+  background: linear-gradient(160deg, #2c3438, #161c1e);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 3px 0 var(--bm-ledge), 0 10px 20px rgb(0 0 0 / .2);
+}
+[data-mode="dark"] .charger { border-color: #4a5b5f; }
+.dial { position: relative; width: 132px; height: 132px; border-radius: 50%; background: #0a0e0f; box-shadow: inset 0 3px 8px #000, 0 0 0 4px #3a4246, 0 0 0 6px #111618; }
+.dial::before {
+  content: ""; position: absolute; inset: 10px; border-radius: 50%;
+  background: conic-gradient(from 220deg, var(--bm-amber) calc(var(--charge) * 280deg), rgb(255 182 39 / .14) 0 280deg, transparent 0);
+  -webkit-mask: repeating-conic-gradient(from 220deg, #000 0 7deg, transparent 7deg 10deg), radial-gradient(circle, transparent 46px, #000 47px);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.dial .read { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; }
+.dial .read b { color: var(--bm-amber); font: 800 38px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.dial .read small { color: #a6b2ad; font-size: 12px; font-weight: 700; }
+.charger h2 { margin: 0 0 4px; font-size: 16px; color: #eee7d6; }
+.charger p { color: #a6b2ad; font-size: 13px; line-height: 1.35; }
+.charger .drain { display: inline-block; margin-top: 8px; padding: 2px 8px 0; border-radius: 2px; background: #3b321a; color: var(--bm-amber); font-size: 13px; font-weight: 800; }
+.charger .handle { width: 16px; height: 44px; margin-top: 10px; border-radius: 3px; background: linear-gradient(90deg, #3a4246, #5a6569 50%, #3a4246); box-shadow: 0 2px 0 #000; }
+.lockers { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.locker {
+  display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: center; padding: 12px 12px 12px 10px;
+  border: 1px solid #8c8574; border-radius: 3px; background: linear-gradient(90deg, #c9c3b2, #d8d2c3 40%, #cfc9b8);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 2px 0 var(--bm-ledge);
+}
+[data-mode="dark"] .locker { border-color: #0b1112; background: linear-gradient(90deg, #283336, #33403f 40%, #2c383b); }
+.locker .vents { align-self: stretch; border-radius: 2px; background: repeating-linear-gradient(to bottom, rgb(0 0 0 / .45) 0 3px, transparent 3px 7px); opacity: .55; }
+.locker .tag-plate { display: grid; gap: 2px; }
+.locker .tag-plate b { justify-self: start; padding: 2px 8px 1px; border-radius: 2px; background: #262d31; color: #efeadc; font-size: 15px; font-weight: 800; }
+.locker .tag-plate small { color: var(--text-muted); font-size: 13px; font-weight: 700; }
+.locker .lock { display: grid; justify-items: end; gap: 6px; }
+.locker .lamp { width: 12px; height: 12px; border-radius: 50%; background: #5a2a22; box-shadow: inset 0 0 0 1px #000; }
+.locker .lamp.ok { background: radial-gradient(circle at 40% 35%, #e9ffa6, #8cc22a 65%); box-shadow: 0 0 8px rgb(169 214 58 / .8); }
+.locker .short { padding: 6px 10px; border: 1.5px solid #6b655a; border-radius: 4px; color: var(--text-muted); font-size: 13px; font-weight: 700; background: transparent; }
+[data-mode="dark"] .locker .short { border-color: #55676b; }
+.locker .primary { min-height: 38px; padding: 0 16px; font-size: 15px; }
+
+/* ---------------------------------------------------------------- 3. the vending machine */
+.vend {
+  display: grid; grid-template-columns: 1fr 96px; gap: 10px; padding: 12px;
+  border-radius: 8px; background: linear-gradient(#3a4246, #262d31); box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 3px 0 var(--bm-ledge), 0 12px 24px rgb(0 0 0 / .25);
+}
+.vend-glass { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 6px; border-radius: 4px; background: linear-gradient(160deg, rgb(255 255 255 / .1), rgb(255 255 255 / 0) 40%), #10171a; box-shadow: inset 0 2px 6px #000; }
+.slot { position: relative; display: grid; gap: 4px; padding: 10px 8px 8px; border-bottom: 4px solid #4a5357; }
+.slot .coil { height: 30px; border-radius: 3px; background: repeating-linear-gradient(100deg, transparent 0 7px, #9aa4a6 7px 9px, transparent 9px 12px); opacity: .7; }
+.slot .item { position: absolute; left: 14px; right: 14px; top: 6px; height: 26px; display: grid; place-items: center; border-radius: 3px; font-size: 11px; font-weight: 800; color: #1d2225; }
+.slot .slot-name { color: #eee7d6; font-size: 12px; font-weight: 700; line-height: 1.2; min-height: 2.4em; }
+.slot .price { display: flex; justify-content: space-between; align-items: center; }
+.slot .price b { padding: 1px 6px 0; border-radius: 2px; background: var(--bm-amber); color: #1c1606; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.slot .price i { color: #8e9c97; font-style: normal; font: 700 13px/1 var(--bm-stencil); letter-spacing: .05em; }
+.vend-side { display: grid; align-content: start; gap: 10px; }
+.vend-side .coin { padding: 8px; border-radius: 4px; background: #0b1112; box-shadow: inset 0 1px 3px #000; text-align: center; }
+.vend-side .coin b { display: block; color: var(--bm-amber); font: 800 30px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.vend-side .coin small { color: #a6b2ad; font-size: 11px; font-weight: 700; }
+.vend-side .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.vend-side .keys i { height: 20px; border-radius: 3px; background: linear-gradient(#5a6569, #3a4246); box-shadow: 0 2px 0 #0b0f10; }
+.vend-side .tray { height: 40px; margin-top: 6px; border-radius: 4px; background: #050708; box-shadow: inset 0 3px 6px #000; }
+.vend-side .primary { min-height: 38px; padding: 0 10px; font-size: 14px; }
+
+/* ---------------------------------------------------------------- 4. the departures board */
+.board-dep { overflow: hidden; border: 3px solid #3a4246; border-radius: 4px; background: #0e1416; color: #eee7d6; box-shadow: inset 0 2px 6px #000, 0 3px 0 var(--bm-ledge); }
+[data-mode="dark"] .board-dep { border-color: #4a5b5f; }
+.dep-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: linear-gradient(#262d31, #1a2023); box-shadow: inset 0 -4px 0 #d9711a, inset 0 -6px 0 #1a2023, inset 0 -8px 0 #3a4246; }
+.dep-head b { font: 800 22px/1 var(--bm-stencil); letter-spacing: .02em; color: #efeadc; }
+.dep-head span { color: var(--bm-amber); font: 800 22px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.dep-next { padding: 10px 12px; color: #eee7d6; font-size: 14px; border-bottom: 1px solid #2b3a3d; }
+.dep-next b { color: var(--bm-amber); }
+.dep-row { display: grid; grid-template-columns: 52px 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid #1f2a2d; }
+.dep-row:last-child { border-bottom: 0; }
+.dep-row time { color: var(--bm-amber); font: 800 17px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.dep-row .what b { display: block; font-size: 15px; font-weight: 700; }
+.dep-row .line { display: inline-flex; align-items: center; gap: 6px; color: #a6b2ad; font-size: 12px; font-weight: 700; }
+.dep-row .line i { width: 18px; height: 5px; border-radius: 3px; }
+.dep-row .st { padding: 2px 8px 0; border-radius: 2px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.st.gone { color: #8e9c97; box-shadow: inset 0 0 0 1px #3a4b4f; }
+.st.now { background: var(--bm-amber); color: #1c1606; }
+.st.ok { color: #b2de56; box-shadow: inset 0 0 0 1px #4d6b1d; }
+.dep-row.past time, .dep-row.past .what b { color: #6f7d79; }
+
+/* ---------------------------------------------------------------- 5. personnel badges */
+.badges { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.badge {
+  position: relative; display: grid; justify-items: center; padding: 0 0 12px; border-radius: 10px; overflow: hidden; text-align: center;
+  background: linear-gradient(170deg, #f3efe5, #ddd6c5); color: #1d2225;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12), 0 3px 0 #b3ac99, 0 10px 20px rgb(20 18 10 / .25);
+}
+[data-mode="dark"] .badge { background: linear-gradient(170deg, #dcd5c4, #c4bca8); box-shadow: 0 3px 0 #0b1112, 0 10px 20px rgb(0 0 0 / .5); }
+.badge .clip { width: 100%; height: 34px; display: grid; place-items: center; background: #262d31; box-shadow: inset 0 -4px 0 #d9711a; }
+.badge .clip i { width: 34px; height: 8px; border-radius: 4px; background: #0b0f10; box-shadow: inset 0 1px 2px #000; }
+.badge .photo { width: 78px; height: 90px; margin-top: 12px; display: grid; place-items: center; border: 3px solid #fffdf6; border-radius: 3px; color: #ffffff; font: 800 40px/1 var(--font-display); box-shadow: 0 1px 2px rgb(0 0 0 / .3); }
+.badge h3 { margin: 8px 0 0; font: 800 22px/1 var(--bm-stencil); letter-spacing: .02em; }
+.badge .role { color: #5b5c56; font-size: 11px; font-weight: 700; }
+.badge .areas { margin: 6px 8px 0; padding: 1px 6px 0; border-radius: 2px; background: #262d31; color: #f2c12e; font: 700 13px/18px var(--bm-stencil); letter-spacing: .05em; }
+.badge .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; margin-top: 10px; padding: 0 10px; }
+.badge .nums div { padding: 6px 4px 4px; border-radius: 3px; background: #12181a; }
+.badge .nums b { display: block; color: var(--bm-amber); font: 800 22px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.badge .nums small { color: #a6b2ad; font-size: 10.5px; font-weight: 700; }
+.badge .bars { width: calc(100% - 20px); height: 16px; margin-top: 10px; background: repeating-linear-gradient(90deg, #1d2225 0 2px, transparent 2px 4px, #1d2225 4px 5px, transparent 5px 8px, #1d2225 8px 11px, transparent 11px 12px); opacity: .7; }
+
+/* ---------------------------------------------------------------- 6. the facility map */
+.map { position: relative; height: 300px; margin: 4px 0 2px; border-radius: 3px; background-color: #e4dfd2; background-image: linear-gradient(rgb(29 34 37 / .06) 1px, transparent 1px), linear-gradient(90deg, rgb(29 34 37 / .06) 1px, transparent 1px); background-size: 20px 20px; box-shadow: inset 0 0 0 2px #262d31; }
+[data-mode="dark"] .map { background-color: #10171a; background-image: linear-gradient(rgb(255 182 39 / .05) 1px, transparent 1px), linear-gradient(90deg, rgb(255 182 39 / .05) 1px, transparent 1px); box-shadow: inset 0 0 0 2px #4a5b5f; }
+.map .hall { position: absolute; left: 14px; right: 14px; top: 136px; height: 26px; border-top: 3px solid #262d31; border-bottom: 3px solid #262d31; background: repeating-linear-gradient(90deg, transparent 0 14px, rgb(217 113 26 / .5) 14px 22px); background-size: 100% 3px; background-repeat: no-repeat; background-position: 0 50%; }
+[data-mode="dark"] .map .hall { border-color: #55676b; }
+.map .hall span { position: absolute; right: 6px; top: 3px; color: var(--text-muted); font-size: 11px; font-weight: 800; }
+.room { position: absolute; display: grid; align-content: start; gap: 4px; padding: 10px; border: 3px solid #262d31; background: rgb(255 255 255 / .35); }
+[data-mode="dark"] .room { border-color: #55676b; background: rgb(255 255 255 / .03); }
+.room .door { position: absolute; width: 26px; height: 3px; background: #e4dfd2; }
+[data-mode="dark"] .room .door { background: #10171a; }
+.room b { justify-self: start; padding: 1px 6px 0; border-radius: 2px; background: #262d31; color: #f2c12e; font: 700 15px/20px var(--bm-stencil); letter-spacing: .05em; }
+.room .who { display: flex; align-items: center; gap: 6px; color: var(--text); font-size: 13px; font-weight: 700; }
+.room .who i { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 10px; font-weight: 800; }
+.room .status { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.room .status i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .4); }
+.lamp-fresh { background: radial-gradient(circle at 40% 35%, #e9ffa6, #8cc22a 65%); box-shadow: 0 0 8px rgb(169 214 58 / .8) !important; }
+.lamp-mid { background: radial-gradient(circle at 40% 35%, #ffe0a0, #ffb627 65%); box-shadow: 0 0 8px rgb(255 182 39 / .7) !important; }
+.lamp-low { background: #7d8682; }
+.map-key { display: flex; gap: 12px; margin-top: 8px; color: var(--text-muted); font-size: 12px; font-weight: 700; }
+.map-key span { display: inline-flex; align-items: center; gap: 5px; }
+.map-key i { width: 10px; height: 10px; border-radius: 50%; }
+
+/* ---------------------------------------------------------------- 7. the test chamber */
+.one-page { display: grid; grid-template-rows: auto 1fr auto; height: 100%; padding: 16px 16px 20px; }
+.one-top { display: flex; justify-content: flex-end; }
+.chamber {
+  position: relative; margin: 8px 0 14px; border: 4px solid #3a4246; border-radius: 6px; overflow: hidden;
+  background: radial-gradient(70% 55% at 50% 62%, rgb(169 214 58 / .18), transparent 70%), linear-gradient(#141b1d, #0b1011);
+  box-shadow: inset 0 0 0 1px #000, 0 3px 0 var(--bm-ledge);
+}
+[data-mode="dark"] .chamber { border-color: #55676b; }
+.emitter { position: absolute; left: 50%; top: 0; width: 120px; height: 58px; margin-left: -60px; border-radius: 0 0 50% 50% / 0 0 30% 30%; background: linear-gradient(90deg, #2b3336, #56626a 45%, #2b3336); box-shadow: 0 6px 0 #11171a; }
+.emitter::after { content: ""; position: absolute; left: 36px; right: 36px; bottom: -6px; height: 10px; border-radius: 50%; background: radial-gradient(#fff6c8, #ffb627 70%); box-shadow: 0 0 18px #ffb627; }
+.guide { position: absolute; left: 50%; top: 66px; bottom: 150px; width: 2px; margin-left: -1px; background: repeating-linear-gradient(to bottom, rgb(255 182 39 / .6) 0 6px, transparent 6px 12px); }
+.sample { position: absolute; left: 22px; right: 22px; bottom: 74px; padding: 14px; border-radius: 4px; background: rgb(14 20 22 / .9); box-shadow: inset 0 0 0 1px rgb(169 214 58 / .5), 0 0 24px rgb(169 214 58 / .25); text-align: center; color: #eee7d6; }
+.sample .one-tags { display: flex; justify-content: center; gap: 6px; margin-bottom: 8px; }
+.sample .one-title { margin: 0; font: 800 28px/1.05 var(--bm-stencil); letter-spacing: .01em; }
+.cart { position: absolute; left: 40px; right: 40px; bottom: 30px; height: 44px; border-radius: 3px 3px 0 0; background: linear-gradient(#5a6569, #3a4246); box-shadow: inset 0 2px 0 rgb(255 255 255 / .15); }
+.cart::before, .cart::after { content: ""; position: absolute; bottom: -14px; width: 18px; height: 18px; border-radius: 50%; background: #1d2225; box-shadow: inset 0 0 0 4px #5a6569; }
+.cart::before { left: 16px; } .cart::after { right: 16px; }
+.grate { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: repeating-linear-gradient(90deg, #262d31 0 4px, #11171a 4px 10px); }
+.chamber-label { position: absolute; left: 10px; top: 10px; padding: 1px 6px 0; border-radius: 2px; background: #262d31; color: #f2c12e; font: 700 13px/18px var(--bm-stencil); letter-spacing: .05em; }
+.one-actions { display: grid; gap: 10px; }
+.one-actions button { min-height: 52px; font-size: 18px; }
+.one-actions .hint { margin: -4px 0 2px; color: var(--text-muted); font-size: 13px; text-align: center; }
+
+/* ---------------------------------------------------------------- 8. the security log */
+.log { border: 3px solid #3a4246; border-radius: 4px; background: #0e1416; color: #eee7d6; box-shadow: inset 0 2px 6px #000, 0 3px 0 var(--bm-ledge); }
+[data-mode="dark"] .log { border-color: #4a5b5f; }
+.log-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid #2b3a3d; }
+.log-head b { padding: 2px 8px 0; border-radius: 2px; background: #d8ccb0; color: #1d2225; font-size: 14px; font-weight: 800; }
+.log-head span { display: inline-flex; align-items: center; gap: 6px; color: #a6b2ad; font-size: 12px; font-weight: 700; }
+.log-head span i { width: 8px; height: 8px; border-radius: 50%; background: #e0402a; box-shadow: 0 0 6px #e0402a; }
+.entry { display: grid; grid-template-columns: 48px 1fr; gap: 2px 10px; padding: 10px 12px; border-bottom: 1px dashed #2b3a3d; }
+.entry:last-child { border-bottom: 0; }
+.entry time { color: var(--bm-amber); font: 800 14px/1.4 var(--font-display); font-variant-numeric: tabular-nums; }
+.entry .no { display: block; color: #6f7d79; font-size: 11px; font-weight: 700; }
+.entry .txt { font-size: 14.5px; line-height: 1.35; }
+.entry .who { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; font-size: 13px; font-weight: 700; color: #a6b2ad; }
+.entry .who i { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 9px; font-weight: 800; }
+.entry .acts { display: flex; gap: 6px; margin-top: 6px; }
+.entry .acts button { padding: 3px 9px; border: 1px solid #3e5054; border-radius: 3px; color: #eee7d6; font-size: 12px; font-weight: 700; background: #151d20; }
+
+/* ---------------------------------------------------------------- 9. the breaker panel */
+.panel-box { padding: 12px; border-radius: 4px; background: linear-gradient(#c9c3b2, #bdb6a3); box-shadow: inset 0 0 0 2px #8c8574, inset 0 3px 6px rgb(0 0 0 / .15), 0 3px 0 var(--bm-ledge); }
+[data-mode="dark"] .panel-box { background: linear-gradient(#232d30, #1a2224); box-shadow: inset 0 0 0 2px #3e5054, inset 0 3px 6px rgb(0 0 0 / .4); }
+.breaker { display: grid; grid-template-columns: 1fr 50px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgb(0 0 0 / .15); }
+[data-mode="dark"] .breaker { border-color: rgb(255 255 255 / .06); }
+.breaker:last-child { border-bottom: 0; }
+.breaker b { display: inline-block; padding: 2px 8px 1px; border-radius: 2px; background: #262d31; color: #efeadc; font-size: 14px; font-weight: 800; }
+[data-mode="dark"] .breaker b { background: #d8ccb0; color: #1d2225; }
+.breaker p { margin: 4px 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.35; }
+.breaker .seg { display: inline-flex; gap: 2px; margin-top: 6px; padding: 2px; border-radius: 4px; background: rgb(0 0 0 / .12); font-size: 12px; font-weight: 700; }
+.breaker .seg span { padding: 3px 8px; border-radius: 3px; color: var(--text-muted); }
+.breaker .seg span.on { background: var(--surface); color: var(--text); box-shadow: inset 0 -1px 0 rgb(0 0 0 / .2); }
+.switch { position: relative; justify-self: end; width: 40px; height: 66px; border-radius: 4px; background: linear-gradient(#262d31, #11171a); box-shadow: inset 0 0 0 2px #000, 0 2px 0 rgb(0 0 0 / .3); }
+.switch .pilot { position: absolute; left: 50%; top: 5px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #3b321a; }
+.switch .lever { position: absolute; left: 7px; right: 7px; height: 24px; border-radius: 3px; background: linear-gradient(#e6e1d3, #a7a08e); box-shadow: 0 2px 0 #000; bottom: 7px; }
+.switch.on .lever { bottom: auto; top: 18px; background: linear-gradient(#ffd77a, #c98d0a); }
+.switch.on .pilot { background: var(--bm-amber); box-shadow: 0 0 8px var(--bm-amber); }
+.switch .lbl { position: absolute; left: 0; right: 0; bottom: -16px; text-align: center; color: var(--text-muted); font-size: 10px; font-weight: 800; }
+
+/* ---------------------------------------------------------------- 10. the suit status */
+.suit { padding: 14px; border: 3px solid #3a4246; border-radius: 4px; background: radial-gradient(120% 90% at 50% 0%, #1c2427, #0e1416); color: #eee7d6; box-shadow: inset 0 3px 6px rgb(0 0 0 / .6), 0 3px 0 var(--bm-ledge); }
+[data-mode="dark"] .suit { border-color: #4a5b5f; }
+.suit-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.suit-head b { font-size: 16px; font-weight: 800; }
+.suit-head span { color: #a6b2ad; font-size: 12px; font-weight: 700; }
+.hud-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hud { padding: 8px 10px 8px; border-radius: 10px; background: rgb(0 0 0 / .45); box-shadow: inset 0 0 0 1px rgb(255 182 39 / .18); color: var(--bm-amber); }
+.hud.wide { grid-column: 1 / -1; }
+.hud small { display: block; font-size: 12px; font-weight: 700; color: #d8b66a; }
+.hud b { display: block; font: 800 36px/1.05 var(--font-display); font-variant-numeric: tabular-nums; }
+.hud .cells { display: flex; gap: 3px; margin-top: 4px; }
+.hud .cells i { flex: 1; height: 6px; background: rgb(255 182 39 / .16); }
+.hud .cells i.on { background: var(--bm-amber); }
+.hud em { display: block; color: #a6b2ad; font-size: 12px; font-style: normal; font-weight: 600; }
+.suit-log { margin-top: 12px; border-top: 1px solid #2b3a3d; }
+.suit-log div { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; padding: 8px 0; border-bottom: 1px dashed #2b3a3d; font-size: 14px; }
+.suit-log div b { color: var(--bm-amber); font-variant-numeric: tabular-nums; }
+.suit-log div time { color: #a6b2ad; font-size: 12px; font-weight: 700; }
+
+/* ---------------------------------------------------------------- 11. the containment alert */
+.alert {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 20; display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center;
+  padding: 10px 14px 16px; color: #ffffff; font-size: 14px; font-weight: 700; line-height: 1.3;
+  background: repeating-linear-gradient(-45deg, #f2c12e 0 8px, #1d2225 8px 16px) bottom / 100% 6px no-repeat, #98231a;
+  box-shadow: 0 4px 12px rgb(0 0 0 / .3);
+}
+[data-mode="dark"] .alert { background: repeating-linear-gradient(-45deg, #f2c12e 0 8px, #1d2225 8px 16px) bottom / 100% 6px no-repeat, #ff7d62; color: #2a0905; }
+.beacon { position: relative; width: 30px; height: 30px; }
+.beacon::before { content: ""; position: absolute; left: 3px; right: 3px; top: 2px; bottom: 6px; border-radius: 12px 12px 3px 3px; background: radial-gradient(circle at 45% 35%, #ffd2c6, #ff5a3c 55%, #a31d0c); box-shadow: 0 0 12px rgb(255 90 60 / .9); }
+.beacon::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7px; border-radius: 2px; background: #1d2225; }
+.alert .sweep { position: absolute; left: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: conic-gradient(from 20deg, rgb(255 210 190 / .35), transparent 50deg); pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .alert .sweep.play { animation: bm-beacon 1.6s linear infinite; } }
+@keyframes bm-beacon { to { transform: rotate(360deg); } }
+.alert-dim { position: absolute; inset: 0; z-index: 15; background: rgb(152 35 26 / .07); pointer-events: none; }
+
+/* ---------------------------------------------------------------- 12. small extras */
+.all-clear { display: grid; justify-items: start; gap: 8px; padding: 16px; border-radius: 3px; background: radial-gradient(90% 120% at 50% 0%, rgb(255 214 130 / .45), transparent 70%); }
+[data-mode="dark"] .all-clear { background: radial-gradient(90% 120% at 50% 0%, rgb(255 190 80 / .18), transparent 70%); }
+.all-clear .plate { display: inline-flex; align-items: center; gap: 8px; padding: 3px 10px 2px; border-radius: 2px; background: #262d31; color: #efeadc; font-size: 15px; font-weight: 800; }
+.all-clear .plate i { width: 10px; height: 10px; border-radius: 50%; }
+.all-clear .lightbar { width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(#fff6d8, #ffd27a); box-shadow: 0 0 18px rgb(255 214 130 / .9); }
+.all-clear p { color: var(--text-muted); }
+.beer { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 1px; border-radius: 2px; background: #3b321a; color: var(--bm-amber); font-size: 12px; font-weight: 800; }
+[data-mode="light"] .beer { background: #f2dda4; color: #1d2225; }
+.beer svg { width: 14px; height: 14px; }
+.pickup { position: absolute; right: 10px; bottom: 84px; z-index: 12; display: grid; justify-items: end; gap: 6px; }
+.pickup .box { display: grid; grid-template-columns: auto auto; align-items: center; gap: 2px 10px; padding: 8px 14px 8px 12px; border-radius: 10px; background: rgb(10 14 15 / .86); box-shadow: inset 0 0 0 1px rgb(255 182 39 / .3); color: var(--bm-amber); }
+.pickup .box b { grid-row: span 2; font: 800 40px/1 var(--font-display); text-shadow: 0 0 12px rgb(255 182 39 / .5); }
+.pickup .box span { font-size: 13px; font-weight: 800; }
+.pickup .box small { color: #a6b2ad; font-size: 12px; font-weight: 600; }
+.pickup .box.faded { opacity: .45; transform: scale(.94); transform-origin: right; }
+
+.segmented { display: inline-flex; padding: 3px; border-radius: var(--radius-lg); background: var(--surface-sunk); }
+.segmented button { min-height: 36px; padding: 0 14px; border: 0; border-radius: calc(var(--radius-lg) - 3px); background: none; color: var(--text-muted); font-weight: 700; }
+.segmented button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-pressed); }
+
+[data-theme="black-mesa"] { --bm-lambda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 74'%3E%3Cdefs%3E%3Cfilter id='o'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='5.5'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='2.4'/%3E%3C/filter%3E%3C/defs%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg filter='url(%23b)' opacity='.42' stroke-width='15'%3E%3Cpath d='M14 8c6-2 10 0 13 7l19 46'/%3E%3Cpath d='M29 30 13 63'/%3E%3C/g%3E%3Cg filter='url(%23o)' stroke-width='7.5'%3E%3Cpath d='M14 8c6-2 10 0 13 7l19 46'/%3E%3Cpath d='M29 30 13 63'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%23000'%3E%3Crect x='44' y='60' width='2.6' height='11' rx='1.3'/%3E%3Ccircle cx='45.3' cy='71' r='2'/%3E%3Crect x='12' y='62' width='2.2' height='7' rx='1.1'/%3E%3Ccircle cx='13.1' cy='69' r='1.6'/%3E%3Ccircle cx='50' cy='20' r='1'/%3E%3Ccircle cx='7' cy='30' r='.9'/%3E%3Ccircle cx='36' cy='5' r='.8'/%3E%3Ccircle cx='54' cy='48' r='1.1'/%3E%3Ccircle cx='5' cy='52' r='.8'/%3E%3C/g%3E%3C/svg%3E"); }
+
+/* ===================================================== mock frame (not the theme) */
+html { background: #EEE; }
+body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: #222; }
+.frame-head { max-width: 860px; margin: 24px auto 8px; padding: 0 16px; }
+.frame-head h1 { font-size: 22px; margin: 0 0 4px; }
+.frame-head p { margin: 0 0 6px; color: #555; }
+.frame-head button { font: inherit; padding: 6px 12px; margin: 4px 6px 0 0; }
+.board { display: grid; grid-template-columns: repeat(2, 390px); gap: 18px 24px; justify-content: center; padding: 12px 16px 48px; }
+.board .label { margin: 10px 0 6px; font-weight: 600; color: #333; }
+.phone { width: 390px; height: 844px; border-radius: 28px; overflow: hidden; box-shadow: 0 0 0 1px #0002, 0 10px 30px #0002; }
+body.solo .frame-head, body.solo .board .label { display: none; }
+body.solo { background: none; }
+body.solo .board { display: block; padding: 0; }
+body.solo .cell { display: none; }
+body.solo .cell.on { display: block; }
+body.solo .phone { border-radius: 0; box-shadow: none; }
+
+</style>
+</head>
+<body>
+<div class="frame-head">
+  <h1>Black Mesa: places, a mock for Cody</h1>
+  <p>Ideas for giving each page of the Black Mesa theme a place in the facility, as Jet Age did with its boarding pass and lounge. Light on the left, dark on the right, at 390 by 844. Invented people, chores and events.</p>
+  <p>The keycard has a before and an after. Swipe it here:</p>
+  <button type="button" id="play-card">Swipe the card</button>
+</div>
+<div class="board" id="board"></div>
+<script>
+// ---------------------------------------------------------------- helpers
+const PEOPLE = { Alex: "#e4572e", Sam: "#2e86ab", Jo: "#9a7b12" };
+const ICON = {
+  home: '<path d="M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z"/>',
+  chores: '<path d="M5 12.5 9.5 17 19 7.5"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  family: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.4 2.7-6 6-6s6 2.6 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.1c2.9.3 5.4 2.5 5.4 5.9"/>',
+  more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  forward: '<path d="M9 5.5 15.5 12 9 18.5"/>',
+  back: '<path d="M15 5.5 8.5 12 15 18.5"/>',
+  chat: '<path d="M4 5h16v11H10l-6 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>',
+};
+const icon = (n, s = 24) => `<svg class="icon" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true">${ICON[n]}</svg>`;
+const MUG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h7v9H3z" fill="currentColor" opacity=".85"/><path d="M10 6h2.2a1.3 1.3 0 0 1 1.3 1.3v2.4A1.3 1.3 0 0 1 12.2 11H10" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 4c0-1.6 1.2-2 2-1.4.6-1 2.4-1 3 0 .8-.6 2-.2 2 1.4z" fill="#fff8e0"/></svg>';
+const person = (name, sm) => `<span class="person${sm ? " sm" : ""}"><span class="dot" style="background:${PEOPLE[name]}">${name[0]}</span>${name}</span>`;
+const bar = (active) => `<nav class="bottombar" aria-label="Main">
+  ${[["/", "home", "Summary"], ["/chores", "chores", "Chores"], ["/calendar", "calendar", "Calendar"], ["/family", "family", "Family"], ["/more", "more", "More"]]
+    .map(([h, ic, t]) => `<a href="${h}" class="${h === active ? "active" : ""}">${icon(ic)}<span>${t}</span></a>`).join("")}
+  </nav><button type="button" class="chat-fab" aria-label="Chat with Cody">${icon("chat", 24)}</button>`;
+const head = (title, intro = "", actions = "", back = "") => `<header class="page-head"><div>${back ? `<a class="back-link" href="#">${icon("back", 16)}${back}</a>` : ""}<h1>${title}</h1>${intro ? `<p class="intro">${intro}</p>` : ""}</div>${actions}</header>`;
+
+// ---------------------------------------------------------------- 1. keycard
+function keycard(granted) {
+  const lcd = granted ? "<b>Access granted</b><small>Done just now by Alex. +4 pts</small>" : "<b>Swipe to mark done</b><small>Reader locked</small>";
+  return `<div class="page">
+    ${head("Wipe the counters", "", "", "Chores")}
+    <section class="card">
+      <div class="kc${granted ? " granted" : ""}">
+        <div class="keycard">
+          <div class="kc-band"><b>Household access card</b><span class="sector">C</span></div>
+          <span class="kc-slot"></span>
+          <div class="kc-body">
+            <div class="kc-photo" style="background:${PEOPLE.Alex}">A</div>
+            <div class="kc-fields">
+              <div class="wide"><small>Room</small><span class="kc-room">Wipe the counters</span></div>
+              <div><small>Sector</small><span class="code">Kitchen</span></div>
+              <div><small>Cardholder</small><span>Alex</span></div>
+              <div><small>Cycle</small><span>Daily</span></div>
+              <div><small>Clearance</small><span class="kc-level"><i class="on"></i><i class="on"></i><i></i></span></div>
+            </div>
+          </div>
+          <div class="kc-stripe"></div>
+        </div>
+        <button type="button" class="reader" aria-label="Mark &quot;Wipe the counters&quot; done"><span class="led"></span><span class="lcd">${lcd}</span></button>
+      </div>
+      <div class="kc-meta">
+        <span class="tag minimum">Minimum</span>
+        <button type="button" class="tag points-chip${granted ? " muted" : ""}">${granted ? "Paid · again tomorrow" : "4 pts"}</button>
+        <span class="grow">${granted ? "" : "Not done yet"}</span>
+        <button type="button" class="pill">Start</button>
+      </div>
+    </section>
+    <section class="card"><div class="card-head"><h2>Steps</h2></div>
+      <p class="muted small">A short checklist helps with a big chore. Write one, or ask Cody for one.</p>
+      <button type="button" class="secondary">Break it down</button></section>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- 2. charger
+function charger() {
+  const perks = [["Pick the movie", 20, true], ["Skip dishes for a night", 30, true], ["Choose takeout", 50, false]];
+  return `<div class="page">
+    ${head("Perks", "Spend points on something the family agreed on. Cody records it and tells everyone. You handle the perk.", `<div class="chores-actions"><button class="secondary">Past perks</button><button class="secondary">Ask Cody</button><button class="secondary">Add a perk</button></div>`)}
+    <section class="charger">
+      <div class="dial" style="--charge:.84"><div class="read"><b>42</b><small>points</small></div></div>
+      <div><h2>Your points</h2><p>Enough for two perks. Buying one drains the charger by its price.</p><span class="drain">After a movie: 22</span><div class="handle"></div></div>
+    </section>
+    <section class="card"><div class="card-head"><h2>Perks</h2></div>
+      <ul class="lockers">${perks.map(([t, p, ok]) => `<li class="locker"><span class="vents"></span>
+        <span class="tag-plate"><b>${t}</b><small>${p} points</small></span>
+        <span class="lock"><span class="lamp${ok ? " ok" : ""}"></span>${ok ? `<button class="primary">Buy</button>` : `<button class="short" disabled>${p - 42} to go</button>`}</span></li>`).join("")}
+      </ul></section>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- 3. vending
+function vending() {
+  const items = [["A1", "Pick the movie", 20, "#f2c12e"], ["A2", "Skip dishes for a night", 30, "#9ed6ff"], ["B1", "Choose takeout", 50, "#e86a4a"], ["B2", "Late bedtime", 40, "#b2de56"]];
+  return `<div class="page">
+    ${head("Perks", "Spend points on something the family agreed on. Cody records it and tells everyone. You handle the perk.")}
+    <section class="vend">
+      <div class="vend-glass">${items.map(([c, t, p, col]) => `<div class="slot"><span class="coil"></span><span class="item" style="background:${col}">${t.split(" ")[0]}</span>
+        <span class="slot-name">${t}</span><span class="price"><b>${p}</b><i>${c}</i></span></div>`).join("")}</div>
+      <div class="vend-side"><div class="coin"><b>42</b><small>Your points</small></div><div class="keys">${"<i></i>".repeat(9)}</div><button class="primary">Buy A1</button><div class="tray"></div></div>
+    </section>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- 4. departures
+function departures() {
+  const rows = [
+    ["7:30", "School run", "Family", "#9a7b12", "gone", "Departed", true],
+    ["9:00", "Dentist", "Sam", "#2e86ab", "gone", "Departed", true],
+    ["12:00", "Bins out", "Chores", "#c76a14", "now", "Boarding"],
+    ["16:30", "Swim lesson", "Family", "#9a7b12", "ok", "On time"],
+    ["18:00", "Run the dishwasher", "Chores", "#c76a14", "ok", "On time"],
+    ["19:30", "Book club", "Alex", "#e4572e", "ok", "On time"],
+  ];
+  return `<div class="page">
+    ${head("Calendar", "Every calendar shared with Cody. Read-only.", `<div class="segmented"><button aria-selected="true">Today</button><button>Week</button><button>Month</button></div>`)}
+    <section class="board-dep">
+      <div class="dep-head"><b>Departures</b><span>11:52</span></div>
+      <p class="dep-next">Next departure: <b>Bins out</b>, now. Then Swim lesson at 4:30.</p>
+      ${rows.map(([t, w, l, c, s, st, past]) => `<div class="dep-row${past ? " past" : ""}"><time>${t}</time>
+        <span class="what"><b>${w}</b><span class="line"><i style="background:${c}"></i>${l}</span></span><span class="st ${s}">${st}</span></div>`).join("")}
+    </section>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- 5. badges
+function badges() {
+  const ppl = [["Alex", "Kitchen", 4, 5], ["Sam", "Laundry, Nursery", 1, 3], ["Jo", "Garden", 2, 1]];
+  return `<div class="page">
+    ${head("Family", "Who owns what, and what's on each plate.")}
+    <div class="badges">${ppl.map(([n, a, due, done]) => `<article class="badge"><div class="clip"><i></i></div>
+      <div class="photo" style="background:${PEOPLE[n]}">${n[0]}</div><h3>${n}</h3><span class="role">Household staff</span>
+      <span class="areas">${a}</span>
+      <div class="nums"><div><b>${due}</b><small>Due now</small></div><div><b>${done}</b><small>Done this week</small></div></div>
+      <div class="bars"></div></article>`).join("")}</div>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- 6. map
+function areasMap() {
+  const room = (name, who, pct, cls, style, door) => `<div class="room" style="${style}"><span class="door" style="${door}"></span><b>${name}</b>
+    <span class="who"><i style="background:${PEOPLE[who]}">${who[0]}</i>${who}</span><span class="status"><i class="${cls}"></i>${pct}% fresh</span></div>`;
+  return `<div class="page">
+    ${head("Chores", "The rooms and parts of the house. Each one's chores go to its owner.", `<div class="chores-actions"><button class="secondary">Tell Cody</button><button class="secondary">Add an area</button></div>`)}
+    <div class="folder"><div class="folder-tabs" role="tablist"><button role="tab" aria-selected="false">Chores</button><button role="tab" aria-selected="true">Areas</button></div>
+    <section class="card">
+      <div class="map">
+        ${room("Kitchen", "Alex", 82, "lamp-fresh", "left:14px;top:14px;width:178px;height:122px", "right:30px;bottom:-3px")}
+        ${room("Laundry", "Sam", 54, "lamp-mid", "right:14px;top:14px;width:132px;height:122px", "left:30px;bottom:-3px")}
+        <div class="hall"><span>Corridor C</span></div>
+        ${room("Nursery", "Sam", 31, "lamp-low", "left:14px;top:162px;width:150px;height:124px", "left:40px;top:-3px")}
+        ${room("Garden", "Jo", 76, "lamp-fresh", "right:14px;top:162px;width:160px;height:124px", "right:40px;top:-3px")}
+      </div>
+      <div class="map-key"><span><i class="lamp-fresh"></i>Fresh</span><span><i class="lamp-mid"></i>Soon</span><span><i class="lamp-low"></i>Needs a look</span></div>
+    </section></div>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- 7. test chamber
+function chamber() {
+  return `<div class="one-page">
+    <div class="one-top"><button class="ghost icon-button" aria-label="Close">${icon("close", 22)}</button></div>
+    <div class="chamber"><span class="chamber-label">Test chamber C</span><div class="emitter"></div><div class="guide"></div>
+      <div class="sample"><div class="one-tags"><span class="tag minimum">Minimum</span><span class="tag points-chip">4 pts</span></div><h2 class="one-title">Wipe the counters</h2></div>
+      <div class="cart"></div><div class="grate"></div></div>
+    <div class="one-actions"><button class="primary">Done</button><button class="secondary">Not this one</button><button class="secondary">${icon("dice", 18)} Roll the dice</button></div>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- 8. security log
+function securityLog() {
+  const e = [
+    ["1:19", 147, "Sam", 'Sam did "Fold and put away" for 3 points', ["High five", "Undo"]],
+    ["1:19", 146, "Alex", 'Alex did "Run the dishwasher" for 4 points', ["Undo"]],
+    ["1:18", 145, "Alex", '"Wipe the counters" is now part of the minimum evening', ["Undo"]],
+    ["12:40", 144, "Jo", 'Added "Water the plants" for Alex', []],
+  ];
+  return `<div class="page">
+    ${head("History", "Every change, by whom and when. You can undo the latest change to anything.")}
+    <section class="log"><div class="log-head"><b>Tuesday, Dec 8</b><span><i></i>Recording</span></div>
+      ${e.map(([t, n, who, txt, acts]) => `<div class="entry"><span><time>${t}</time><span class="no">Log ${n}</span></span>
+        <div><span class="who"><i style="background:${PEOPLE[who]}">${who[0]}</i>${who}</span><span class="txt">${txt}</span>
+        ${acts.length ? `<div class="acts">${acts.map((a) => `<button>${a}</button>`).join("")}</div>` : ""}</div></div>`).join("")}
+    </section>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- 9. breakers
+function breakers() {
+  const rows = [
+    ["Evening nudge", "One notification with tonight's chores. Nothing is sent if nothing is due.", true, "Family default"],
+    ["Tell me when someone starts a chore", "A notification when someone else starts a chore, so you can join in.", true, "Just me"],
+    ["Tell me when someone high-fives me", "A notification when someone high-fives a chore you did.", false, "Family default"],
+    ["Morning brief by email", "The brief always shows on the summary page. This also emails it.", false, "Family default"],
+  ];
+  return `<div class="page">
+    ${head("Settings", "The family sets a default. Anyone can override it for themselves.")}
+    <section class="panel-box">${rows.map(([t, p, on, who]) => `<div class="breaker"><div><b>${t}</b><p>${p}</p>
+      <span class="seg"><span class="${who === "Family default" ? "on" : ""}">Family default</span><span class="${who === "Just me" ? "on" : ""}">Just me</span></span></div>
+      <span class="switch${on ? " on" : ""}" role="switch" aria-checked="${on}"><span class="pilot"></span><span class="lever"></span></span></div>`).join("")}
+    </section>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- 10. suit status
+function suit() {
+  const cells = (n) => Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("");
+  return `<div class="page">
+    ${head("Me")}
+    <section class="card"><div class="card-head"><h2>Profile</h2></div>
+      <dl class="facts" style="display:grid;gap:8px;margin:0"><div style="display:grid;grid-template-columns:8em 1fr"><dt class="muted">Name</dt><dd style="margin:0">${person("Alex")}</dd></div>
+      <div style="display:grid;grid-template-columns:8em 1fr"><dt class="muted">Areas</dt><dd style="margin:0">Kitchen</dd></div></dl></section>
+    <section class="suit"><div class="suit-head"><b>Suit status</b><span>Wearer: Alex</span></div>
+      <div class="hud-grid">
+        <div class="hud wide"><small>My points</small><b>42</b><div class="cells">${cells(8)}</div></div>
+        <div class="hud"><small>Chores done</small><b>12</b><em>This month</em></div>
+        <div class="hud"><small>Chores done</small><b>87</b><em>All time</em></div>
+        <div class="hud"><small>High fives</small><b>3</b><em>This week</em></div>
+        <div class="hud"><small>Best time</small><b>6:40</b><em>Wipe the counters</em></div>
+      </div>
+      <div class="suit-log"><div><b>+4</b><span>Run the dishwasher</span><time>just now</time></div><div><b>+3</b><span>Wash bottles</span><time>yesterday</time></div><div><b>-20</b><span>Pick the movie</span><time>2 days ago</time></div></div>
+    </section>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- 11 and 12. summary variants
+function summaryBase(inner, title = "Rise and shine, Alex") {
+  return `<div class="page">${head(title)}${inner}</div>`;
+}
+function offline() {
+  const rows = [["Wipe the counters", "Daily", "4 pts"], ["Wash bottles", "Daily", "3 pts"]];
+  return summaryBase(`<section class="card"><div class="card-head"><h2>Yours tonight</h2><span class="tag minimum">Minimum 1 of 2</span></div>
+    <ul class="rows">${rows.map(([t, o, p]) => `<li class="chore due"><button class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7.5"/></svg></button>
+    <div class="chore-main"><a class="chore-title" href="#">${t}</a><span class="chore-meta"><span class="tag">${o}</span><button class="tag points-chip">${p}</button><span>Not done yet</span></span></div>
+    <button class="pill">Start</button><a class="ghost icon-button row-more">${icon("forward", 18)}</a></li>`).join("")}</ul></section>`);
+}
+function extras() {
+  return summaryBase(`<section class="card"><div class="card-head"><h2>Yours tonight</h2></div>
+      <div class="all-clear"><span class="lightbar"></span><span class="plate"><i class="lamp-fresh"></i>All clear</span><p>Nothing on your list. Enjoy the couch.</p></div></section>
+    <section class="card"><div class="card-head"><h2>Recently</h2><a href="#">All history</a></div>
+      <ul class="feed">
+        <li>${person("Sam", true)}<span>Sam did "Fold and put away" for 3 points <span class="beer">${MUG}I owe you a beer</span></span><time>2 min ago</time></li>
+        <li>${person("Alex", true)}<span>Alex did "Wipe the counters" for 4 points</span><time>just now</time></li>
+      </ul></section>`, "Good evening, Alex") + `<div class="pickup"><div class="box faded"><b>+4</b><span>charge</span><small>Run the dishwasher</small></div><div class="box"><b>+3</b><span>charge</span><small>Wipe the counters</small></div></div>`;
+}
+
+// ---------------------------------------------------------------- screens
+const SCREENS = [
+  ["keycard", "Chore page: the keycard, before", () => ({ body: keycard(false), active: "/chores" })],
+  ["keycard-granted", "Chore page: access granted, the card sits in the reader", () => ({ body: keycard(true), active: "/chores" })],
+  ["charger", "Perks: the HEV charging station", () => ({ body: charger(), active: "/more" })],
+  ["vending", "Perks, the other option: the break room machine", () => ({ body: vending(), active: "/more" })],
+  ["departures", "Calendar: the departures board", () => ({ body: departures(), active: "/calendar" })],
+  ["badges", "Family: the personnel directory", () => ({ body: badges(), active: "/family" })],
+  ["map", "Areas: the facility map", () => ({ body: areasMap(), active: "/chores" })],
+  ["chamber", "Just one: the test chamber", () => ({ body: chamber(), active: null, bare: true })],
+  ["log", "History: the security log", () => ({ body: securityLog(), active: "/more" })],
+  ["breakers", "Settings: the breaker panel", () => ({ body: breakers(), active: "/more" })],
+  ["suit", "Me: suit status", () => ({ body: suit(), active: "/more" })],
+  ["offline", "Offline: the containment alert", () => ({ body: offline(), active: "/", over: `<div class="alert-dim"></div><div class="alert" role="status"><span class="beacon"></span><span>Cody isn't reachable. Changes won't save until it's back.</span><span class="sweep play"></span></div>`, top: 64 })],
+  ["extras", "Extras: all clear, a beer, a suit pickup", () => ({ body: extras(), active: "/" })],
+];
+
+const boardEl = document.getElementById("board");
+for (const [id, label, make] of SCREENS) {
+  for (const mode of ["light", "dark"]) {
+    const s = make(mode);
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.dataset.id = `${id}-${mode}`;
+    cell.innerHTML = `<p class="label">${label}, ${mode}</p>
+      <div class="phone"><div class="bm" data-theme="black-mesa" data-mode="${mode}">
+        ${s.bare ? s.body : `<div class="scroller"><main style="${s.top ? `padding-top:${s.top + 16}px` : ""}">${s.body}</main></div>${bar(s.active)}`}
+        ${s.over ?? ""}
+      </div></div>`;
+    boardEl.append(cell);
+  }
+}
+
+document.getElementById("play-card").onclick = () => document.querySelectorAll('.cell[data-id^="keycard-"] .kc').forEach((kc) => {
+  const was = kc.classList.contains("granted");
+  kc.classList.toggle("granted");
+  const lcd = kc.querySelector(".lcd");
+  lcd.innerHTML = was ? "<b>Swipe to mark done</b><small>Reader locked</small>" : "<b>Access granted</b><small>Done just now by Alex. +4 pts</small>";
+});
+
+const solo = new URLSearchParams(location.search).get("solo");
+if (solo) {
+  document.body.classList.add("solo");
+  document.querySelector(`.cell[data-id="${solo}"]`)?.classList.add("on");
+}
+
+</script>
+</body></html>
