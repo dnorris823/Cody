@@ -1,4 +1,5 @@
 import { DEFAULT_THEME, type Mode, type ThemeId } from "../../shared/themes.ts";
+import { NordicWindow } from "./nordic.tsx";
 import type { ThemeTouches } from "./touches.ts";
 
 // Every theme, one entry each. A theme that isn't built yet is null, and the
@@ -31,7 +32,12 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
   garden: null,
 
   // Nordic. A fjord town in winter.
-  nordic: null,
+  // The window sets the status bar to the top of the sky as the day goes on.
+  // These are the afternoon sky's, for the moment before it runs.
+  nordic: {
+    themeColor: { light: "#bcd4e8", dark: "#1a2d42" },
+    touches: { Ambient: NordicWindow },
+  },
 
   // Sunny. A playground and a box of crayons.
   sunny: null,

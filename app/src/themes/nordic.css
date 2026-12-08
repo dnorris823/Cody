@@ -1,0 +1,485 @@
+/* Nordic. A fjord town in winter. Birch, slate and long light.
+
+   The room: the page is a limewashed wall, the top of every page is a window
+   onto the sky, and a birch sill sits under it. One lamp is lit, and it
+   belongs to Cody. The plan, with every value and contrast ratio, is
+   docs/themes/nordic.md.
+
+   The sky follows the time of day. NordicWindow in nordic.tsx sets
+   data-daylight, --nordic-progress and --nordic-moon-shift on <html>. This file
+   draws everything; the hook holds no colours. */
+
+@import "@fontsource-variable/schibsted-grotesk/wght.css";
+
+[data-theme="nordic"] {
+  --canvas: #eceff1; /* Limewash */
+  --surface: #fafbfb; /* Snow */
+  --surface-sunk: #e2e6e8;
+  --text: #1c2731; /* Slate */
+  --text-muted: #4b5864;
+  --line: #cdd3d7; /* Birch grey */
+  --accent: #36566f; /* Fjord */
+  --on-accent: #fafbfb;
+  --accent-soft: #dce5ec;
+  /* Cody's lamp. The token is the deep amber that reads as text and as the
+     spark on a light surface. Filled Cody buttons use the lamp itself, below. */
+  --cody: #7a4a0e;
+  --on-cody: #fafbfb;
+  --cody-soft: #f5e7d3;
+  --good: #2e6b52; /* Spruce */
+  --on-good: #ffffff;
+  --bad: #a3392f;
+  --on-bad: #ffffff;
+  --on-person: #ffffff;
+  --calendar-chores: #5d7c99;
+  --celebrate-1: var(--accent);
+  --celebrate-2: var(--good);
+  --celebrate-3: #c9a86e;
+  --celebrate-4: #8fb0cb;
+  --celebrate-5: #b8c4cf;
+
+  --shadow-pressed: 0 1px 2px rgb(28 39 49 / 0.1);
+  --shadow-float: 0 8px 24px rgb(20 28 36 / 0.18);
+  --shadow-fab: 0 6px 18px rgb(20 28 36 / 0.24);
+  --shadow-sheet: 0 -16px 48px rgb(20 28 36 / 0.22);
+  --shadow-dialog: 0 16px 48px rgb(20 28 36 / 0.24);
+  --shadow-panel: -12px 0 32px rgb(20 28 36 / 0.16);
+  --scrim: rgb(28 39 49 / 0.45);
+
+  /* Type: one grotesque, drawn in Oslo. */
+  --font-body: "Schibsted Grotesk Variable", "Segoe UI", system-ui, sans-serif;
+  --type-h1: 36px;
+  --type-h2: 18px;
+  --leading-body: 1.55;
+
+  /* Corners: barely rounded, like a road sign. No capsules anywhere. Avatars
+     keep --radius-round, because they are people. */
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-pill: 3px;
+
+  /* Low density. Card padding stays 18px on a phone: at 390px the chore text
+     gets exactly its 9rem beside the check, Start and the details arrow. */
+  --space-page: 28px;
+  --space-stack: 16px;
+  --space-card-y: 18px;
+  --space-card-x: 18px;
+  --space-row: 14px;
+
+  /* Slow and quiet. One long ease-out, no overshoot. */
+  --duration-short: 280ms;
+  --duration-medium: 520ms;
+  --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Nordic's own roles. */
+  --nordic-lamp: #d99a45;
+  --nordic-on-lamp: #1c2731;
+  --nordic-control: #7a8792; /* Stone: 3:1 edges for inputs and the check */
+  --nordic-sky-ink: #1c2731;
+  --nordic-sky-muted: #38444f;
+  --nordic-birch-light: #efe4cf;
+  --nordic-sill-shadow: 0 2px 4px rgb(28 39 49 / 0.16);
+  --nordic-wall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.035' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.11  0 0 0 0 0.15  0 0 0 0 0.19  0.12 0 0 0 -0.04'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --nordic-wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='12'%3E%3Crect width='100%25' height='100%25' fill='%23E3D3B6'/%3E%3Cfilter id='g' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.7' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55  0 0 0 0 0.42  0 0 0 0 0.26  0.55 0 0 0 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+
+  /* The sky before the hook runs, and in the picker: afternoon. */
+  --nordic-air-top: #bcd4e8;
+  --nordic-air-low: #e3edf4;
+  --nordic-sun: #fffdf4;
+  --nordic-glow: #ffffffbf;
+  --nordic-moon: transparent;
+  --nordic-moon-dark: transparent;
+  --nordic-clouds-high: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='110' viewBox='0 0 320 110'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23s)' opacity='.92'%3E%3Cg fill='%23DCE6EE'%3E%3Ccircle cx='178.4' cy='68.2' r='10.8'/%3E%3Ccircle cx='192.8' cy='61' r='13.5'/%3E%3Ccircle cx='209' cy='59.2' r='15.3'/%3E%3Ccircle cx='224.3' cy='67.3' r='10.8'/%3E%3Crect x='165.8' y='65.5' width='68.4' height='8.1' rx='3.6'/%3E%3C/g%3E%3Cg fill='%23FFFFFF'%3E%3Ccircle cx='178.4' cy='65.5' r='10.8'/%3E%3Ccircle cx='192.8' cy='58.3' r='13.5'/%3E%3Ccircle cx='209' cy='56.5' r='15.3'/%3E%3Ccircle cx='224.3' cy='64.6' r='10.8'/%3E%3Crect x='167.6' y='62.8' width='64.8' height='7.2' rx='3.6'/%3E%3C/g%3E%3C/g%3E%3Cg filter='url(%23s)' opacity='.92'%3E%3Cg fill='%23DCE6EE'%3E%3Ccircle cx='128.8' cy='24.9' r='6.6'/%3E%3Ccircle cx='137.6' cy='20.5' r='8.3'/%3E%3Ccircle cx='147.5' cy='19.4' r='9.4'/%3E%3Ccircle cx='156.9' cy='24.4' r='6.6'/%3E%3Crect x='121.1' y='23.3' width='41.8' height='5' rx='2.2'/%3E%3C/g%3E%3Cg fill='%23FFFFFF'%3E%3Ccircle cx='128.8' cy='23.3' r='6.6'/%3E%3Ccircle cx='137.6' cy='18.9' r='8.3'/%3E%3Ccircle cx='147.5' cy='17.8' r='9.4'/%3E%3Ccircle cx='156.9' cy='22.7' r='6.6'/%3E%3Crect x='122.2' y='21.6' width='39.6' height='4.4' rx='2.2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --nordic-clouds-low: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='90' viewBox='0 0 320 90'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23s)' opacity='.92'%3E%3Cg fill='%23DCE6EE'%3E%3Ccircle cx='272' cy='66.5' r='9'/%3E%3Ccircle cx='284' cy='60.5' r='11.3'/%3E%3Ccircle cx='297.5' cy='59' r='12.8'/%3E%3Ccircle cx='310.3' cy='65.8' r='9'/%3E%3Crect x='261.5' y='64.3' width='57' height='6.8' rx='3'/%3E%3C/g%3E%3Cg fill='%23FFFFFF'%3E%3Ccircle cx='272' cy='64.3' r='9'/%3E%3Ccircle cx='284' cy='58.3' r='11.3'/%3E%3Ccircle cx='297.5' cy='56.8' r='12.8'/%3E%3Ccircle cx='310.3' cy='63.5' r='9'/%3E%3Crect x='263' y='62' width='54' height='6' rx='3'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --nordic-stars: none;
+  /* Where the sun or moon sits, from the window's right edge and top. It stays
+     in the strip of sky above the title, so it never sits behind text or a
+     button, whatever the page puts in its head. */
+  --nordic-orb-x: calc(100% - 58px);
+  --nordic-orb-y: calc(22px + var(--nordic-progress, 0.5) * 10px);
+}
+
+[data-theme="nordic"][data-mode="dark"] {
+  --canvas: #141c24; /* Polar night */
+  --surface: #1b2530; /* Dusk */
+  --surface-sunk: #232f3c;
+  --text: #e3e9ee; /* Snowlight */
+  --text-muted: #97a6b3;
+  --line: #2f3d4c; /* Ice line */
+  --accent: #94b6d1; /* Blue hour */
+  --on-accent: #141c24;
+  --accent-soft: #22364a;
+  --cody: #e8a94e; /* Window */
+  --on-cody: #141c24;
+  --cody-soft: #3a2e1e;
+  --good: #6dbb97; /* Lichen */
+  --on-good: #141c24;
+  --bad: #ec8c80;
+  --on-bad: #141c24;
+  --calendar-chores: #7f9fbc;
+  --celebrate-3: #b0905c;
+  --celebrate-4: #6f93b2;
+  --celebrate-5: #e3e9ee;
+
+  --shadow-pressed: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.45);
+  --shadow-fab: 0 6px 18px rgb(0 0 0 / 0.5);
+  --shadow-sheet: 0 -16px 48px rgb(5 8 12 / 0.55);
+  --shadow-dialog: 0 16px 48px rgb(5 8 12 / 0.6);
+  --shadow-panel: -12px 0 32px rgb(5 8 12 / 0.45);
+  --scrim: rgb(0 0 0 / 0.55);
+
+  --nordic-lamp: #e8a94e;
+  --nordic-on-lamp: #141c24;
+  --nordic-control: #64768a;
+  --nordic-sky-ink: #e3e9ee;
+  --nordic-sky-muted: #b2bfca;
+  --nordic-birch-light: #5e4f40;
+  --nordic-sill-shadow: 0 2px 5px rgb(0 0 0 / 0.45);
+  --nordic-wall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.035' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.85  0 0 0 0 0.9  0 0 0 0 0.95  0.09 0 0 0 -0.03'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --nordic-wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='12'%3E%3Crect width='100%25' height='100%25' fill='%234B3E31'/%3E%3Cfilter id='g' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.7' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12  0 0 0 0 0.09  0 0 0 0 0.06  0.7 0 0 0 -0.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+
+  --nordic-air-top: #1a2d42;
+  --nordic-air-low: #2a4058;
+  --nordic-sun: #dce5ec;
+  --nordic-glow: #4d6680bf;
+  --nordic-clouds-high: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='110' viewBox='0 0 320 110'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23s)' opacity='.92'%3E%3Cg fill='%232E4156'%3E%3Ccircle cx='178.4' cy='68.2' r='10.8'/%3E%3Ccircle cx='192.8' cy='61' r='13.5'/%3E%3Ccircle cx='209' cy='59.2' r='15.3'/%3E%3Ccircle cx='224.3' cy='67.3' r='10.8'/%3E%3Crect x='165.8' y='65.5' width='68.4' height='8.1' rx='3.6'/%3E%3C/g%3E%3Cg fill='%2333465C'%3E%3Ccircle cx='178.4' cy='65.5' r='10.8'/%3E%3Ccircle cx='192.8' cy='58.3' r='13.5'/%3E%3Ccircle cx='209' cy='56.5' r='15.3'/%3E%3Ccircle cx='224.3' cy='64.6' r='10.8'/%3E%3Crect x='167.6' y='62.8' width='64.8' height='7.2' rx='3.6'/%3E%3C/g%3E%3C/g%3E%3Cg filter='url(%23s)' opacity='.92'%3E%3Cg fill='%232E4156'%3E%3Ccircle cx='128.8' cy='24.9' r='6.6'/%3E%3Ccircle cx='137.6' cy='20.5' r='8.3'/%3E%3Ccircle cx='147.5' cy='19.4' r='9.4'/%3E%3Ccircle cx='156.9' cy='24.4' r='6.6'/%3E%3Crect x='121.1' y='23.3' width='41.8' height='5' rx='2.2'/%3E%3C/g%3E%3Cg fill='%2333465C'%3E%3Ccircle cx='128.8' cy='23.3' r='6.6'/%3E%3Ccircle cx='137.6' cy='18.9' r='8.3'/%3E%3Ccircle cx='147.5' cy='17.8' r='9.4'/%3E%3Ccircle cx='156.9' cy='22.7' r='6.6'/%3E%3Crect x='122.2' y='21.6' width='39.6' height='4.4' rx='2.2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --nordic-clouds-low: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='90' viewBox='0 0 320 90'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23s)' opacity='.92'%3E%3Cg fill='%232E4156'%3E%3Ccircle cx='272' cy='66.5' r='9'/%3E%3Ccircle cx='284' cy='60.5' r='11.3'/%3E%3Ccircle cx='297.5' cy='59' r='12.8'/%3E%3Ccircle cx='310.3' cy='65.8' r='9'/%3E%3Crect x='261.5' y='64.3' width='57' height='6.8' rx='3'/%3E%3C/g%3E%3Cg fill='%2333465C'%3E%3Ccircle cx='272' cy='64.3' r='9'/%3E%3Ccircle cx='284' cy='58.3' r='11.3'/%3E%3Ccircle cx='297.5' cy='56.8' r='12.8'/%3E%3Ccircle cx='310.3' cy='63.5' r='9'/%3E%3Crect x='263' y='62' width='54' height='6' rx='3'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------ the four skies
+
+   Family time: morning 06 to 11, afternoon 11 to 16, evening 16 to 22, night
+   22 to 06. --nordic-progress runs from 0 to 1 through each part, so the sun
+   and moon step along a short arc. */
+
+[data-theme="nordic"][data-daylight="morning"] {
+  --nordic-air-top: #d7e2eb;
+  --nordic-air-low: #f2e4dc;
+  --nordic-sun: #fff6e0;
+  --nordic-glow: #ffe7c4bf;
+  --nordic-moon: transparent;
+  --nordic-clouds-high: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='110' viewBox='0 0 320 110'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23h)' opacity='0.6'%3E%3Cellipse cx='160' cy='32' rx='80' ry='3.6' fill='%23F4D9CB'/%3E%3Cellipse cx='154' cy='30' rx='72' ry='2.8' fill='%23FFFFFF'/%3E%3C/g%3E%3C/svg%3E");
+  --nordic-clouds-low: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='90' viewBox='0 0 320 90'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23h)' opacity='0.85'%3E%3Cellipse cx='230' cy='78' rx='110' ry='3.6' fill='%23F4D9CB'/%3E%3Cellipse cx='224' cy='76' rx='99' ry='2.8' fill='%23FFFFFF'/%3E%3C/g%3E%3Cg filter='url(%23h)' opacity='0.5'%3E%3Cellipse cx='280' cy='38' rx='60' ry='3.6' fill='%23F4D9CB'/%3E%3Cellipse cx='274' cy='36' rx='54' ry='2.8' fill='%23FFFFFF'/%3E%3C/g%3E%3C/svg%3E");
+  --nordic-stars: none;
+  /* A low sun, rising through the morning. */
+  --nordic-orb-x: calc(100% - 52px);
+  --nordic-orb-y: calc(40px - var(--nordic-progress, 0) * 14px);
+}
+[data-theme="nordic"][data-daylight="afternoon"] {
+  --nordic-moon: transparent;
+  --nordic-stars: none;
+}
+[data-theme="nordic"][data-daylight="evening"] {
+  --nordic-air-top: #a9bed7;
+  --nordic-air-low: #cad7e5;
+  --nordic-sun: transparent;
+  --nordic-moon: #f7f5ec;
+  --nordic-moon-dark: #c1d0e1;
+  --nordic-glow: #eef2f8bf;
+  --nordic-clouds-high: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='110' viewBox='0 0 320 110'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23h)' opacity='0.7'%3E%3Cellipse cx='160' cy='30' rx='70' ry='3.6' fill='%23AEBFD3'/%3E%3Cellipse cx='154' cy='28' rx='63' ry='2.8' fill='%23BCCADC'/%3E%3C/g%3E%3C/svg%3E");
+  --nordic-clouds-low: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='90' viewBox='0 0 320 90'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23s)' opacity='.92'%3E%3Cg fill='%23AEBFD3'%3E%3Ccircle cx='198.4' cy='78.2' r='10.8'/%3E%3Ccircle cx='212.8' cy='71' r='13.5'/%3E%3Ccircle cx='229' cy='69.2' r='15.3'/%3E%3Ccircle cx='244.3' cy='77.3' r='10.8'/%3E%3Crect x='185.8' y='75.5' width='68.4' height='8.1' rx='3.6'/%3E%3C/g%3E%3Cg fill='%23BCCADC'%3E%3Ccircle cx='198.4' cy='75.5' r='10.8'/%3E%3Ccircle cx='212.8' cy='68.3' r='13.5'/%3E%3Ccircle cx='229' cy='66.5' r='15.3'/%3E%3Ccircle cx='244.3' cy='74.6' r='10.8'/%3E%3Crect x='187.6' y='72.8' width='64.8' height='7.2' rx='3.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --nordic-stars: none;
+  /* The moon rising through the evening. */
+  --nordic-orb-x: calc(100% - 50px);
+  --nordic-orb-y: calc(40px - var(--nordic-progress, 0) * 14px);
+}
+[data-theme="nordic"][data-daylight="night"] {
+  --nordic-air-top: #afbbca;
+  --nordic-air-low: #c8d1dc;
+  --nordic-sun: transparent;
+  --nordic-moon: #f3f2ec;
+  --nordic-moon-dark: #b4c0ce;
+  --nordic-glow: #e8ecf1bf;
+  --nordic-clouds-high: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='110' viewBox='0 0 320 110'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23h)' opacity='0.7'%3E%3Cellipse cx='244' cy='50' rx='60' ry='3.6' fill='%23B4BFCC'/%3E%3Cellipse cx='238' cy='48' rx='54' ry='2.8' fill='%23BEC8D4'/%3E%3C/g%3E%3C/svg%3E");
+  --nordic-clouds-low: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='90' viewBox='0 0 320 90'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23h)' opacity='0.6'%3E%3Cellipse cx='210' cy='80' rx='110' ry='3.6' fill='%23B4BFCC'/%3E%3Cellipse cx='204' cy='78' rx='99' ry='2.8' fill='%23BEC8D4'/%3E%3C/g%3E%3C/svg%3E");
+  /* No stars: on a light sky they look wrong. */
+  --nordic-stars: none;
+  --nordic-orb-x: calc(100% - 64px);
+  --nordic-orb-y: calc(22px + var(--nordic-progress, 0) * 8px);
+}
+
+[data-theme="nordic"][data-mode="dark"][data-daylight="morning"] {
+  --nordic-air-top: #18212c;
+  --nordic-air-low: #3d3937; /* a warm dawn grey, never purple */
+  --nordic-sun: #f2e6d4;
+  --nordic-glow: #8a7468bf;
+  --nordic-clouds-high: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='110' viewBox='0 0 320 110'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23h)' opacity='0.6'%3E%3Cellipse cx='160' cy='32' rx='80' ry='3.6' fill='%2348403C'/%3E%3Cellipse cx='154' cy='30' rx='72' ry='2.8' fill='%232A313C'/%3E%3C/g%3E%3C/svg%3E");
+  --nordic-clouds-low: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='90' viewBox='0 0 320 90'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23h)' opacity='0.85'%3E%3Cellipse cx='230' cy='78' rx='110' ry='3.6' fill='%2348403C'/%3E%3Cellipse cx='224' cy='76' rx='99' ry='2.8' fill='%232A313C'/%3E%3C/g%3E%3Cg filter='url(%23h)' opacity='0.5'%3E%3Cellipse cx='280' cy='38' rx='60' ry='3.6' fill='%2348403C'/%3E%3Cellipse cx='274' cy='36' rx='54' ry='2.8' fill='%232A313C'/%3E%3C/g%3E%3C/svg%3E");
+}
+[data-theme="nordic"][data-mode="dark"][data-daylight="evening"] {
+  --nordic-air-top: #111d33;
+  --nordic-air-low: #20334f;
+  --nordic-moon: #e4e6dc;
+  --nordic-moon-dark: #1c2d48;
+  --nordic-glow: #3a4d6bbf;
+  --nordic-clouds-high: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='110' viewBox='0 0 320 110'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23h)' opacity='0.7'%3E%3Cellipse cx='160' cy='30' rx='70' ry='3.6' fill='%232A3D58'/%3E%3Cellipse cx='154' cy='28' rx='63' ry='2.8' fill='%23253752'/%3E%3C/g%3E%3C/svg%3E");
+  --nordic-clouds-low: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='90' viewBox='0 0 320 90'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23s)' opacity='.92'%3E%3Cg fill='%232A3D58'%3E%3Ccircle cx='198.4' cy='78.2' r='10.8'/%3E%3Ccircle cx='212.8' cy='71' r='13.5'/%3E%3Ccircle cx='229' cy='69.2' r='15.3'/%3E%3Ccircle cx='244.3' cy='77.3' r='10.8'/%3E%3Crect x='185.8' y='75.5' width='68.4' height='8.1' rx='3.6'/%3E%3C/g%3E%3Cg fill='%23253752'%3E%3Ccircle cx='198.4' cy='75.5' r='10.8'/%3E%3Ccircle cx='212.8' cy='68.3' r='13.5'/%3E%3Ccircle cx='229' cy='66.5' r='15.3'/%3E%3Ccircle cx='244.3' cy='74.6' r='10.8'/%3E%3Crect x='187.6' y='72.8' width='64.8' height='7.2' rx='3.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  --nordic-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='170'%3E%3Cg fill='%23E8EEF5'%3E%3Ccircle cx='0' cy='111.8' r='1.12' opacity='0.50'/%3E%3Ccircle cx='258.9' cy='16.1' r='0.69' opacity='0.55'/%3E%3Ccircle cx='154.6' cy='114.5' r='1.23' opacity='0.65'/%3E%3Ccircle cx='60.4' cy='29.4' r='0.71' opacity='0.67'/%3E%3Ccircle cx='138.7' cy='6.5' r='1.23' opacity='0.52'/%3E%3Ccircle cx='34.1' cy='73.8' r='1.26' opacity='0.68'/%3E%3Ccircle cx='90' cy='107.9' r='0.87' opacity='0.48'/%3E%3Ccircle cx='31.2' cy='86' r='0.94' opacity='0.76'/%3E%3Ccircle cx='121.8' cy='40.3' r='1.04' opacity='0.67'/%3E%3C/g%3E%3C/svg%3E");
+}
+[data-theme="nordic"][data-mode="dark"][data-daylight="night"] {
+  --nordic-air-top: #121b26;
+  --nordic-air-low: #19232f;
+  --nordic-moon: #e4e6dc;
+  --nordic-moon-dark: #141e2a;
+  --nordic-glow: #33445abf;
+  --nordic-clouds-high: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='110' viewBox='0 0 320 110'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23h)' opacity='0.7'%3E%3Cellipse cx='244' cy='50' rx='60' ry='3.6' fill='%23283545'/%3E%3Cellipse cx='238' cy='48' rx='54' ry='2.8' fill='%23222E3B'/%3E%3C/g%3E%3C/svg%3E");
+  --nordic-clouds-low: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='90' viewBox='0 0 320 90'%3E%3Cdefs%3E%3Cfilter id='s' x='-20%25' y='-40%25' width='140%25' height='180%25'%3E%3CfeGaussianBlur stdDeviation='1.4'/%3E%3C/filter%3E%3Cfilter id='h' x='-10%25' y='-200%25' width='120%25' height='500%25'%3E%3CfeGaussianBlur stdDeviation='1.8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23h)' opacity='0.6'%3E%3Cellipse cx='210' cy='80' rx='110' ry='3.6' fill='%23283545'/%3E%3Cellipse cx='204' cy='78' rx='99' ry='2.8' fill='%23222E3B'/%3E%3C/g%3E%3C/svg%3E");
+  --nordic-stars: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='170'%3E%3Cg fill='%23E8EEF5'%3E%3Ccircle cx='0' cy='76' r='0.75' opacity='0.37'/%3E%3Ccircle cx='335.6' cy='69.5' r='0.91' opacity='0.58'/%3E%3Ccircle cx='184.2' cy='47.9' r='0.67' opacity='0.71'/%3E%3Ccircle cx='54.8' cy='64.6' r='0.97' opacity='0.76'/%3E%3Ccircle cx='149.2' cy='14.4' r='0.67' opacity='0.72'/%3E%3Ccircle cx='231' cy='94.3' r='0.88' opacity='0.47'/%3E%3Ccircle cx='120.1' cy='135.4' r='0.51' opacity='0.45'/%3E%3Ccircle cx='224.6' cy='121.2' r='0.51' opacity='0.54'/%3E%3Ccircle cx='345.9' cy='88.8' r='0.58' opacity='0.66'/%3E%3Ccircle cx='374' cy='54.5' r='1.22' opacity='0.36'/%3E%3Ccircle cx='279.8' cy='137.4' r='1.26' opacity='0.49'/%3E%3Ccircle cx='65' cy='135.9' r='1.26' opacity='0.72'/%3E%3Ccircle cx='389.9' cy='136.1' r='0.85' opacity='0.48'/%3E%3Ccircle cx='240.1' cy='4.1' r='1.26' opacity='0.77'/%3E%3Ccircle cx='137.2' cy='148.6' r='0.50' opacity='0.68'/%3E%3Ccircle cx='371' cy='93.5' r='1.04' opacity='0.60'/%3E%3Ccircle cx='332.7' cy='73.7' r='1.24' opacity='0.85'/%3E%3Ccircle cx='165.9' cy='137.9' r='0.91' opacity='0.46'/%3E%3Ccircle cx='18.7' cy='8.8' r='1.16' opacity='0.40'/%3E%3Ccircle cx='136.8' cy='93.7' r='0.80' opacity='0.59'/%3E%3Ccircle cx='41.3' cy='64.4' r='0.64' opacity='0.64'/%3E%3Ccircle cx='214.8' cy='157.2' r='0.58' opacity='0.84'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------ the wall */
+
+[data-theme="nordic"] .shell {
+  background-image: var(--nordic-wall);
+}
+
+/* ------------------------------------------------------------ the window
+
+   The sky sits on a ::before of the page head. It bleeds over main's padding to
+   the screen edges and the top, so the layout does not move. Layers, top to
+   bottom: the sill's lit edge, the sill, low clouds, high clouds, the moon's
+   dark side, the sun or moon, its glow, stars, the air. */
+
+[data-theme="nordic"] .page-head {
+  position: relative;
+  isolation: isolate;
+  /* Sky above the title for the sun or moon, and below it before the sill. */
+  padding-top: 30px;
+  padding-bottom: 22px;
+  color: var(--nordic-sky-ink);
+  --nordic-bleed-top: 20px;
+  --nordic-bleed-x: var(--gutter);
+}
+[data-theme="nordic"] .page-head::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--nordic-bleed-top)) calc(-1 * var(--nordic-bleed-x)) -9px;
+  box-shadow: var(--nordic-sill-shadow);
+  background-image:
+    linear-gradient(to bottom, var(--nordic-birch-light), var(--nordic-birch-light)),
+    var(--nordic-wood), var(--nordic-clouds-low), var(--nordic-clouds-high),
+    radial-gradient(
+      circle at calc(var(--nordic-orb-x) + var(--nordic-moon-shift, -0.6) * 22px)
+        calc(var(--nordic-orb-y) - 2px),
+      var(--nordic-moon-dark) 0 11px,
+      transparent 11.6px
+    ),
+    radial-gradient(
+      circle at var(--nordic-orb-x) var(--nordic-orb-y),
+      var(--nordic-sun) 0 12px,
+      transparent 12.6px
+    ),
+    radial-gradient(
+      circle at var(--nordic-orb-x) var(--nordic-orb-y),
+      var(--nordic-moon) 0 10.5px,
+      transparent 11.1px
+    ),
+    radial-gradient(
+      circle at var(--nordic-orb-x) var(--nordic-orb-y),
+      var(--nordic-glow),
+      transparent 60px
+    ),
+    var(--nordic-stars), linear-gradient(to bottom, var(--nordic-air-top), var(--nordic-air-low));
+  background-size:
+    100% 1px,
+    360px 9px,
+    320px 90px,
+    320px 110px,
+    auto,
+    auto,
+    auto,
+    auto,
+    390px 170px,
+    auto;
+  background-position:
+    0 calc(100% - 8px),
+    0 100%,
+    right 0 bottom 9px,
+    right 0 top 0,
+    0 0,
+    0 0,
+    0 0,
+    0 0,
+    right 0 top 0,
+    0 0;
+  background-repeat:
+    no-repeat, repeat-x, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat-x,
+    no-repeat;
+}
+@media (min-width: 900px) {
+  [data-theme="nordic"] .page-head {
+    --nordic-bleed-top: 32px;
+    --nordic-bleed-x: 40px;
+  }
+}
+[data-theme="nordic"] .page-head .intro,
+[data-theme="nordic"] .page-head .back-link {
+  color: var(--nordic-sky-muted);
+}
+[data-theme="nordic"] .page-head .back-link:hover {
+  color: var(--nordic-sky-ink);
+}
+
+/* ------------------------------------------------------------ type */
+
+[data-theme="nordic"] h1 {
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+[data-theme="nordic"] h2 {
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+}
+[data-theme="nordic"] .event-sheet-head h2 {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+[data-theme="nordic"] .chore-title {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+[data-theme="nordic"] .form label {
+  font-weight: 500;
+}
+[data-theme="nordic"] :is(.primary, .secondary) {
+  font-size: var(--type-compact);
+  letter-spacing: 0.005em;
+}
+
+/* ------------------------------------------------------------ panes and controls */
+
+/* Control edges reach 3:1. The divider line stays for rules between rows. */
+[data-theme="nordic"]
+  :is(
+    input[type="text"],
+    input:not([type]),
+    input[type="time"],
+    input[type="number"],
+    select,
+    textarea
+  ) {
+  border-color: var(--nordic-control);
+}
+
+/* The done check is a small pane, not a circle. */
+[data-theme="nordic"] .check {
+  border-radius: var(--radius-md);
+  border-width: 1.5px;
+  border-color: var(--nordic-control);
+  transition:
+    background-color var(--duration-short) var(--ease-out),
+    border-color var(--duration-short) var(--ease-out);
+}
+[data-theme="nordic"] .check:hover {
+  border-color: var(--good);
+}
+[data-theme="nordic"] .chore.done .check {
+  border-color: var(--good);
+}
+
+/* The lit lamp. A filled Cody button is the one bright warm thing on screen. */
+[data-theme="nordic"] .cody-button.primary,
+[data-theme="nordic"] .theme-preview-cody {
+  background: var(--nordic-lamp);
+  color: var(--nordic-on-lamp);
+}
+
+/* The shelf: a thin birch rail along the top of the bottom bar. */
+[data-theme="nordic"] .bottombar {
+  border-top: 0;
+}
+[data-theme="nordic"] .bottombar::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0 auto;
+  height: 3px;
+  background: var(--nordic-wood) 0 0 / 360px 100% repeat-x;
+}
+
+/* A sheet's top corners, and on a phone a birch pull to grab. */
+[data-theme="nordic"] .event-sheet {
+  border-radius: 10px 10px 0 0;
+}
+@media (max-width: 719px) {
+  [data-theme="nordic"] .event-sheet-body {
+    padding-top: 26px;
+  }
+  [data-theme="nordic"] .event-sheet::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 40px;
+    height: 5px;
+    margin-left: -20px;
+    border-radius: 3px;
+    background: var(--nordic-wood) 0 0 / 360px 100% repeat-x;
+    box-shadow: inset 0 1px 0 var(--nordic-birch-light);
+  }
+}
+@media (min-width: 720px) {
+  [data-theme="nordic"] .event-sheet {
+    border-radius: 10px;
+  }
+}
+
+/* ------------------------------------------------------------ motion
+
+   Only answers to a person's action. No entrances, no hover lift, no drifting
+   clouds. Less motion turns all of it off; the check still fills at once. */
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="nordic"] .chore.just-done .check svg path {
+    stroke-dasharray: 21;
+    animation: nordic-check-draw 420ms var(--ease-out) both;
+  }
+  [data-theme="nordic"] .event-sheet[open] {
+    animation: nordic-sheet-rise var(--duration-medium) var(--ease-out);
+  }
+  [data-theme="nordic"] .event-sheet[open]::backdrop {
+    animation: nordic-fade var(--duration-medium) var(--ease-out);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 720px) {
+  [data-theme="nordic"] .event-sheet[open] {
+    animation-name: nordic-fade;
+  }
+}
+@keyframes nordic-check-draw {
+  from {
+    stroke-dashoffset: 21;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes nordic-sheet-rise {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes nordic-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
