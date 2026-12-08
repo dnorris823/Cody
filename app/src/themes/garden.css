@@ -1,0 +1,372 @@
+@import "@fontsource/goudy-bookletter-1911/latin-400.css";
+@import "@fontsource/gentium-book-plus/latin-400.css";
+@import "@fontsource/gentium-book-plus/latin-700.css";
+
+/* Garden. A picture book printed in three inks, after Arnold Lobel's Frog and
+   Toad books. The plan, with its references and contrast table, is
+   docs/themes/garden.md.
+
+   The rule: every colour is the black, brown or green plate, a flat tint of
+   one, or two printed over each other. Cody is the one exception, a fourth
+   ink, because Cody is not part of the story. Outlines are pen lines drawn as
+   SVG, used through border-image, because SVG filters do not work on iPhone
+   Safari. A data URI cannot read a CSS variable, so each mode has its own. */
+
+[data-theme="garden"] {
+  /* The page: paper, with the green plate at 12% behind the cards. */
+  --canvas: #eaead7;
+  --surface: #fbf8ee;
+  --surface-sunk: #ebe2d3;
+  /* The black plate. */
+  --text: #2a2620;
+  --text-muted: #646058;
+  /* The brown plate at 38%, for rules and hatching. */
+  --line: #cfbba4;
+  /* Umber, the brown plate at full strength, carries every action. */
+  --accent: #6b4524;
+  --on-accent: #fbf8ee;
+  --accent-soft: #e7dfd2;
+  /* Cody blue, the fourth ink. */
+  --cody: #3e5e8e;
+  --on-cody: #fbf8ee;
+  --cody-soft: #dfe3ea;
+  /* Leaf, the green plate, carries growth: done, fresh, points. */
+  --good: #4a6a22;
+  --on-good: #fbf8ee;
+  /* A red-brown outside the plates, so an error never looks like a button. */
+  --bad: #962f1b;
+  --on-bad: #fbf8ee;
+  --on-person: #fbf8ee;
+  --calendar-chores: var(--good);
+  --celebrate-1: var(--accent);
+  --celebrate-2: var(--good);
+  --celebrate-3: #6e6a2a;
+  --celebrate-4: #b99b7a;
+  --celebrate-5: #4a443a;
+
+  /* No drop shadows. Something that floats gets a pen line around it. */
+  --shadow-pressed: 0 0 0 1px #4a443a;
+  --shadow-float: 0 0 0 1.5px #4a443a;
+  --shadow-fab: 0 0 0 1.5px #4a443a;
+  --shadow-sheet: none;
+  --shadow-dialog: none;
+  --shadow-panel: -1.5px 0 0 #4a443a;
+  --scrim: rgb(42 38 32 / 0.45);
+
+  /* The pen line, the dry stalk and the leaves' overprint. */
+  --garden-outline: #4a443a;
+  --garden-dry: #b99b7a;
+  --garden-olive: #6e6a2a;
+  --garden-hatch: repeating-linear-gradient(-55deg, var(--line) 0 1.3px, transparent 1.3px 4.5px);
+  /* The drawn line: a pen frame, the check, and the sprout. */
+  --garden-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath d='M2.6 4.9C12 4.2 21 5.1 30 4.4S48 3.9 57.2 4.6M55.4 2.8C55.9 12 55.2 21 55.7 30S56.2 47 55.5 57.1M57.3 55.3C48 55.9 39 55.1 30 55.8S12 56.2 2.9 55.4M4.7 57.2C4.1 48 4.9 39 4.4 30S3.9 12 4.6 2.7' fill='none' stroke='%234A443A' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  --garden-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M22 3.6C32.4 3.2 40.7 11.4 40.4 22C40.3 32.5 32.2 40.7 21.8 40.4C11.4 40.3 3.4 32.1 3.6 21.7C3.8 11.5 11.7 3.7 21.2 3.4M19.6 3.9L24.6 3.3' fill='%23FBF8EE' stroke='%234A443A' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  --garden-ring-done: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M22 3.6C32.4 3.2 40.7 11.4 40.4 22C40.3 32.5 32.2 40.7 21.8 40.4C11.4 40.3 3.4 32.1 3.6 21.7C3.8 11.5 11.7 3.7 21.2 3.4M19.6 3.9L24.6 3.3' fill='%234A6A22' stroke='%234A443A' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  --garden-sprout: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='22' viewBox='0 0 17 20'%3E%3Cg stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 20C7 16 7.5 12 8 8.5' fill='none' stroke='%234A6A22' stroke-width='2'/%3E%3Cpath d='M7.6 12C4.5 12.3 1.6 10.5 1 7C4.4 6.8 7.2 8.6 7.6 12Z' fill='%234A6A22' stroke='%234A443A' stroke-width='1.1'/%3E%3Cpath d='M8 8.6C8 5 10.6 2 15.6 1.6C15.6 5.4 12.6 8.4 8 8.6Z' fill='%234A6A22' stroke='%234A443A' stroke-width='1.1'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* Type: an early reader. Big, calm and all serif. */
+  --font-body: "Gentium Book Plus", Georgia, serif;
+  --font-display: "Goudy Bookletter 1911", Georgia, serif;
+  --type-base: 17px;
+  --type-h1: 38px;
+  --type-h2: 23px;
+  --leading-tight: 1.1;
+
+  /* A framed picture is almost square. */
+  --radius-sm: 6px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 7px;
+  --radius-2xl: 10px;
+
+  --density: 1.1;
+  --space-row: 14px;
+  --space-card-y: 20px;
+  /* 20px of side padding pushed a chore row's details arrow onto its own line. */
+  --space-card-x: 16px;
+
+  --duration-short: 140ms;
+  --ease-settle: cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+[data-theme="garden"][data-mode="dark"] {
+  /* The same book read by lamplight: the black plate becomes the paper. */
+  --canvas: #1d1a14;
+  --surface: #28231b;
+  --surface-sunk: #322b21;
+  --text: #efe8d6;
+  --text-muted: #b5ab98;
+  --line: #4a3f31;
+  --accent: #ddb98a;
+  --on-accent: #231c12;
+  --accent-soft: #41382b;
+  --cody: #a2b8f0;
+  --on-cody: #141c30;
+  --cody-soft: #2e3445;
+  --good: #a8c47a;
+  --on-good: #1a2211;
+  --bad: #ee9c96;
+  --on-bad: #231c12;
+  --on-person: #fbf8ee;
+  --celebrate-3: #8e8a4a;
+  --celebrate-4: #6e5f4b;
+  --celebrate-5: #8c806c;
+
+  --shadow-pressed: 0 0 0 1px #8c806c;
+  --shadow-float: 0 0 0 1.5px #8c806c;
+  --shadow-fab: 0 0 0 1.5px #8c806c;
+  --shadow-panel: -1.5px 0 0 #8c806c;
+  --scrim: rgb(0 0 0 / 0.55);
+
+  --garden-outline: #8c806c;
+  --garden-dry: #6e5f4b;
+  --garden-olive: #8e8a4a;
+  --garden-firefly: #e9e07a;
+  --garden-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath d='M2.6 4.9C12 4.2 21 5.1 30 4.4S48 3.9 57.2 4.6M55.4 2.8C55.9 12 55.2 21 55.7 30S56.2 47 55.5 57.1M57.3 55.3C48 55.9 39 55.1 30 55.8S12 56.2 2.9 55.4M4.7 57.2C4.1 48 4.9 39 4.4 30S3.9 12 4.6 2.7' fill='none' stroke='%238C806C' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  --garden-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M22 3.6C32.4 3.2 40.7 11.4 40.4 22C40.3 32.5 32.2 40.7 21.8 40.4C11.4 40.3 3.4 32.1 3.6 21.7C3.8 11.5 11.7 3.7 21.2 3.4M19.6 3.9L24.6 3.3' fill='%2328231B' stroke='%238C806C' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  --garden-ring-done: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M22 3.6C32.4 3.2 40.7 11.4 40.4 22C40.3 32.5 32.2 40.7 21.8 40.4C11.4 40.3 3.4 32.1 3.6 21.7C3.8 11.5 11.7 3.7 21.2 3.4M19.6 3.9L24.6 3.3' fill='%23A8C47A' stroke='%238C806C' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  --garden-sprout: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='22' viewBox='0 0 17 20'%3E%3Cg stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 20C7 16 7.5 12 8 8.5' fill='none' stroke='%23A8C47A' stroke-width='2'/%3E%3Cpath d='M7.6 12C4.5 12.3 1.6 10.5 1 7C4.4 6.8 7.2 8.6 7.6 12Z' fill='%23A8C47A' stroke='%238C806C' stroke-width='1.1'/%3E%3Cpath d='M8 8.6C8 5 10.6 2 15.6 1.6C15.6 5.4 12.6 8.4 8 8.6Z' fill='%23A8C47A' stroke='%238C806C' stroke-width='1.1'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------ type */
+
+[data-theme="garden"] :is(h1, h2, .chore-title, .brand) {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+[data-theme="garden"] .chore-title {
+  font-size: calc(var(--type-base) * 1.18);
+  line-height: var(--leading-tight);
+}
+[data-theme="garden"] :is(.tag, .chore-meta) {
+  font-size: 14px;
+}
+[data-theme="garden"] .tag {
+  font-weight: 400;
+  border-radius: 3px;
+}
+[data-theme="garden"] .points-chip {
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------ the drawn line */
+
+/* A card is a framed picture: four pen strokes that cross past each corner. */
+[data-theme="garden"] .card {
+  border-color: transparent;
+  border-radius: 5px 8px 6px 9px;
+  border-image: var(--garden-frame) 14 / 14px / 3px stretch;
+}
+[data-theme="garden"] .secondary {
+  border-color: transparent;
+  border-image: var(--garden-frame) 14 / 14px / 2px stretch;
+}
+/* The chosen tab is drawn open at the bottom and reaches over the list's top
+   line, so the two read as one piece. */
+[data-theme="garden"] .folder-tabs button[aria-selected="true"] {
+  margin-bottom: -5px;
+  padding-bottom: 4px;
+  border-color: transparent;
+  border-image: var(--garden-frame) 14 / 14px 14px 0 14px / 3px 3px 0 3px stretch;
+}
+/* The sheet: drawn along its top edge on a phone, all round as a dialog. */
+[data-theme="garden"] .event-sheet {
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 10px 0 0;
+  border-image: var(--garden-frame) 14 / 14px 14px 0 14px / 0 stretch;
+}
+@media (min-width: 720px) {
+  [data-theme="garden"] .event-sheet {
+    border-bottom: 1px solid transparent;
+    border-radius: 6px 9px 7px 10px;
+    border-image: var(--garden-frame) 14 / 14px / 0 stretch;
+  }
+}
+/* A primary button is a flat brush fill with no outline. */
+[data-theme="garden"] .primary {
+  border-radius: 6px 9px 7px 10px;
+}
+/* Typing needs a calm box: a plain line, dark enough to find. */
+[data-theme="garden"] :is(input, select, textarea, .pill) {
+  border-color: var(--garden-outline);
+}
+[data-theme="garden"] .bottombar {
+  border-top-color: var(--garden-outline);
+}
+
+/* ------------------------------------------------------------ hatching */
+
+/* Rows are split by a band of short diagonal pen strokes, not a hairline. The
+   width multiplies the row's own top border, so a first row with none stays
+   clear. */
+[data-theme="garden"]
+  :is(.chore, .feed li, .menu a, .setting, .event, .cal-chore, .perk, .area-row, .detail-row) {
+  border-top-width: 4px;
+  border-image: var(--garden-hatch) 4 0 0 0 / 1;
+}
+[data-theme="garden"] .chore-toolbar {
+  border-bottom-width: 4px;
+  border-image: var(--garden-hatch) 0 0 4 0 / 1;
+}
+
+/* ------------------------------------------------------------ the check and its sprout */
+
+[data-theme="garden"] .check {
+  position: relative;
+  border: 0;
+  background: var(--garden-ring) center / 100% no-repeat;
+}
+[data-theme="garden"] .chore.done .check {
+  background: var(--garden-ring-done) center / 100% no-repeat;
+}
+/* Every done chore keeps a seedling growing from its check. */
+[data-theme="garden"] .chore.done .check::after {
+  content: "";
+  position: absolute;
+  top: -17px;
+  right: -6px;
+  width: 19px;
+  height: 22px;
+  background: var(--garden-sprout) no-repeat;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Just done: the stem draws up from the check, then the leaves open. */
+  [data-theme="garden"] .chore.just-done .check::after {
+    animation: garden-sprout 520ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+  }
+}
+@keyframes garden-sprout {
+  from {
+    clip-path: inset(100% 0 0 0);
+    transform: scale(0.6);
+    transform-origin: 35% 100%;
+  }
+  60% {
+    clip-path: inset(30% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: scale(1);
+    transform-origin: 35% 100%;
+  }
+}
+
+/* ------------------------------------------------------------ stems */
+
+/* The track is a band of hatching. The fill is a stem with an inked leaf at
+   its tip. A stale area's stem dries toward the brown plate, never red. */
+[data-theme="garden"] .health-track {
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  border-radius: 0;
+  background: var(--garden-hatch) 0 50% / 100% 5px no-repeat;
+}
+[data-theme="garden"] .health-fill {
+  position: relative;
+  height: 4px;
+  background: color-mix(in oklab, var(--good) calc(var(--health) * 100%), var(--garden-dry));
+  transition: width calc(var(--duration-medium) * 1.75) cubic-bezier(0.33, 0.9, 0.4, 1);
+}
+[data-theme="garden"] .health-fill::after {
+  content: "";
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  width: 9px;
+  height: 14px;
+  border: 1px solid var(--garden-outline);
+  border-radius: 0 100% 0 100%;
+  background: inherit;
+  transform: rotate(50deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="garden"] .health-fill {
+    animation: garden-stem 700ms cubic-bezier(0.33, 0.9, 0.4, 1) both;
+  }
+}
+@keyframes garden-stem {
+  from {
+    clip-path: inset(-12px 100% -12px -12px);
+  }
+  to {
+    clip-path: inset(-12px -12px -12px -12px);
+  }
+}
+
+/* ------------------------------------------------------------ the celebration */
+
+/* Leaves by day, fireflies at night. src/themes/garden.tsx places them and
+   sets each one's timing to fit the celebration's length. */
+.garden-party {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+.garden-leaf {
+  position: absolute;
+  top: -24px;
+  left: var(--x);
+  animation: garden-fall var(--fall) ease-in var(--delay) both;
+}
+.garden-leaf span {
+  display: block;
+  width: 12px;
+  height: 18px;
+  border: 1.2px solid var(--garden-outline);
+  border-radius: 0 100% 0 100%;
+  background: var(--leaf);
+  animation: garden-sway 700ms ease-in-out var(--delay) infinite alternate;
+}
+@keyframes garden-fall {
+  to {
+    transform: translate(var(--drift), 108vh) rotate(var(--spin));
+  }
+}
+@keyframes garden-sway {
+  from {
+    transform: translateX(-8px) rotate(-25deg);
+  }
+  to {
+    transform: translateX(8px) rotate(25deg);
+  }
+}
+.garden-fly {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--garden-firefly);
+  box-shadow: 0 0 8px 3px color-mix(in srgb, var(--garden-firefly) 55%, transparent);
+  opacity: 0;
+  animation:
+    garden-drift var(--life) ease-in-out var(--delay) both,
+    garden-blink var(--life) steps(1) var(--delay) both;
+}
+@keyframes garden-drift {
+  to {
+    transform: translate(var(--drift), -28px);
+  }
+}
+/* Three quick flashes, then dark, like a firefly's burst. */
+@keyframes garden-blink {
+  0%,
+  14%,
+  30%,
+  46%,
+  100% {
+    opacity: 0;
+  }
+  6%,
+  22%,
+  38% {
+    opacity: 1;
+  }
+}
