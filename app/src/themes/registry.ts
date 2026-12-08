@@ -1,5 +1,6 @@
 import { DEFAULT_THEME, type Mode, type ThemeId } from "../../shared/themes.ts";
 import { NordicWindow } from "./nordic.tsx";
+import { GardenCelebration } from "./garden.tsx";
 import type { ThemeTouches } from "./touches.ts";
 
 // Every theme, one entry each. A theme that isn't built yet is null, and the
@@ -28,8 +29,11 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
   // Ink. A family bulletin from a letterpress.
   ink: null,
 
-  // Garden. A vegetable bed and a clay pot.
-  garden: null,
+  // Garden. A picture book printed in three inks, after Arnold Lobel.
+  garden: {
+    themeColor: { light: "#eaead7", dark: "#1d1a14" },
+    touches: { Celebration: GardenCelebration },
+  },
 
   // Nordic. A fjord town in winter.
   // The window sets the status bar to the top of the sky as the day goes on.
