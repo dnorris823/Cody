@@ -30,6 +30,8 @@
     "@fontsource/goudy-bookletter-1911": "^5.3.1",
     "@fontsource/league-gothic": "^5.3.1",
     "@fontsource/libre-caslon-text": "^5.3.1",
+    "@fontsource-variable/baloo-2": "^5.3.1",
+    "@fontsource/andika": "^5.3.1",
     "@hono/node-server": "^2.1.11",
     "hono": "^4.13.23",
     "react": "^19.3.1",
