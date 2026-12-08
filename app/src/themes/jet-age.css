@@ -847,7 +847,11 @@
   letter-spacing: 0.06em;
   color: var(--text-muted);
 }
+/* The window ends at 56px and the stub at 76px, so the 16px gap alone left the
+   text 4px over the perforation. The margin starts it 16px past the
+   perforation, clear of the stub and, once done, of the torn edge. */
 [data-theme="jet-age"] .chore-hero .chore-main {
+  margin-left: 20px;
   padding-top: 2px;
   gap: 8px;
 }
