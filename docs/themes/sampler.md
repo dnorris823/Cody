@@ -68,7 +68,7 @@ inscription.
  ┌───────────────────────────────┐
  │ ⁘⁘ Good evening, ⁘⁘            │  stitched, 2x2 stitches per square
  │    Alex   ✎~~~~ thread hangs  │
- │ ┌ - - - - - - - - - - - - - ┐ │  card edge: a hemstitch line
+ │ ┌ - - - - - - - - - - - - - ┐ │  card edge: a hemstitch line, dropped in round 3
  │ ¦ Yours tonight            ¦ │  stitched in madder red
  │ ¦ ( ) ▦▦▦ ▦▦▦ ▦▦▦▦▦  [Start]¦ │  pending: painted chart squares
  │ ¦ (✓) ××× ××× ×××××  [Start]¦ │  done: cross stitches in green silk
@@ -343,8 +343,9 @@ HUD. Sampler is the only one made of cloth and thread.
 ## Contrast
 
 Computed with the WCAG 2.2 relative luminance formula. Every text pair passes
-AA. Pending chore titles are painted in the muted ink, so they pass at the muted
-ratios below. Done titles are green on aida, 6.93 in light and 8.29 in dark.
+AA. Pending chore titles are painted in a chart ink: `#3D342B` on aida is
+11.08 in light, and `#D8CCB8` on the dark canvas is 10.03. Done titles are green
+on aida, 6.93 in light and 8.29 in dark.
 
 The first draft had gold Cody text at 4.47 on flax. It moved from `#7A5800` to
 `#735300`.
