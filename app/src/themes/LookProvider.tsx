@@ -3,6 +3,7 @@ import type { ResolvedSetting } from "../../shared/settings.ts";
 import type { Appearance, Mode, ThemeId } from "../../shared/themes.ts";
 import { api } from "../lib/api.ts";
 import { useLoad } from "../lib/useLoad.ts";
+import { loadDayBrief } from "./dayBrief.ts";
 import {
   applyLook,
   type Look,
@@ -54,7 +55,9 @@ export function LookProvider({ children }: { children: ReactNode }) {
   return (
     <LookContext.Provider value={active}>
       {children}
-      {Ambient && <Ambient key={theme.id} mode={mode} reducedMotion={reducedMotion} />}
+      {Ambient && (
+        <Ambient key={theme.id} mode={mode} reducedMotion={reducedMotion} loadDay={loadDayBrief} />
+      )}
     </LookContext.Provider>
   );
 }
