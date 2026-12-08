@@ -903,6 +903,29 @@ button:disabled {
   align-items: center;
   gap: 8px;
 }
+/* On a phone a page's actions stay on one line, so content starts on the next.
+   12px side padding fits three two-word labels in every theme, so the rule
+   outranks a theme's button padding. If a future face is wider still, the row
+   scrolls sideways instead of wrapping. The row's padding keeps focus rings
+   and a theme's offset shadow inside the scroller, and the negative margin
+   cancels it. */
+@media (max-width: 719px) {
+  .page-actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .chores-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 6px;
+    margin: -6px;
+  }
+  .page-head .chores-actions > :is(a, button) {
+    flex: none;
+    padding-inline: 12px;
+  }
+}
 .tag.minimum {
   background: var(--accent-soft);
   color: var(--accent);

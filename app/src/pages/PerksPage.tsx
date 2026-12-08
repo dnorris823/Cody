@@ -74,8 +74,13 @@ export function PerksPage() {
           <button type="button" className="secondary" onClick={() => setOpen("past")}>
             Past perks
           </button>
-          <button type="button" className="secondary" onClick={() => setOpen("ask")}>
-            Ask Cody for perks
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setOpen("ask")}
+            aria-label="Ask Cody for perks"
+          >
+            Ask Cody
           </button>
           <button type="button" className="secondary" onClick={() => setOpen("add")}>
             Add a perk
