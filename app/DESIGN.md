@@ -207,6 +207,7 @@ one looks and behaves exactly as it would without it.
 | `loadDay`        | A prop on every `Ambient` touch          | A function that loads the signed-in person's day: first name, chores due now, the minimum evening done and total, and their points. Nothing loads until a theme calls it. Call it again when it needs fresh numbers. |
 | `--timer-left`   | `.timer-clock`, while a tidy runs        | The share of the tidy still to run, from `1` down to `0`. Draw a bar with it, such as `width: calc(var(--timer-left) * 100%)`. Unset when no tidy runs, so give it a fallback: `var(--timer-left, 1)`.               |
 | `late`           | A class on a chore row and on a chore's own page | The chore has waited since before today: due, not flexible, and it fell due on an earlier day. Flexible chores are never late. The app shows nothing for it, so a theme decides whether to mark it, and how gently. |
+| `.tag.area.quiet` | The area tag on a compact chore row, such as on the summary page | The row's area name, hidden by default. Show it with `display: inline-block` when the theme wants the room on short lists, as Jet Age does for its gates. |
 
 ## Contrast
 

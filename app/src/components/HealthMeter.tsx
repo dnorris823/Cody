@@ -1,8 +1,6 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
 import type { AreaWithHealth } from "../../shared/types.ts";
-import { api } from "../lib/api.ts";
-import { useLoad } from "../lib/useLoad.ts";
 import { Card } from "./ui.tsx";
 
 /**
@@ -39,10 +37,12 @@ export function HealthMeter({
   );
 }
 
-/** A small meter for each area that has repeating chores, for the summary page. */
-export function HouseHealth() {
-  const { data } = useLoad(() => api<AreaWithHealth[]>("/areas"));
-  const measured = (data ?? []).filter((a) => a.health !== null);
+/**
+ * A small meter for each area that has repeating chores, for the summary page.
+ * The page loads the areas once and shares them with its chore rows.
+ */
+export function HouseHealth({ areas }: { areas: AreaWithHealth[] | undefined }) {
+  const measured = (areas ?? []).filter((a) => a.health !== null);
   if (measured.length === 0) return null;
   return (
     <Card title="Around the house" aside={<Link to="/chores">Chores</Link>}>
