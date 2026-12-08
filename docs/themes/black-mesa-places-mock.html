@@ -898,6 +898,162 @@
 
 [data-theme="black-mesa"] { --bm-lambda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 74'%3E%3Cdefs%3E%3Cfilter id='o'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeDisplacementMap in='SourceGraphic' scale='5.5'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='2.4'/%3E%3C/filter%3E%3C/defs%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg filter='url(%23b)' opacity='.42' stroke-width='15'%3E%3Cpath d='M14 8c6-2 10 0 13 7l19 46'/%3E%3Cpath d='M29 30 13 63'/%3E%3C/g%3E%3Cg filter='url(%23o)' stroke-width='7.5'%3E%3Cpath d='M14 8c6-2 10 0 13 7l19 46'/%3E%3Cpath d='M29 30 13 63'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%23000'%3E%3Crect x='44' y='60' width='2.6' height='11' rx='1.3'/%3E%3Ccircle cx='45.3' cy='71' r='2'/%3E%3Crect x='12' y='62' width='2.2' height='7' rx='1.1'/%3E%3Ccircle cx='13.1' cy='69' r='1.6'/%3E%3Ccircle cx='50' cy='20' r='1'/%3E%3Ccircle cx='7' cy='30' r='.9'/%3E%3Ccircle cx='36' cy='5' r='.8'/%3E%3Ccircle cx='54' cy='48' r='1.1'/%3E%3Ccircle cx='5' cy='52' r='.8'/%3E%3C/g%3E%3C/svg%3E"); }
 
+/* ================================================================ round 2: the user's notes */
+
+/* ---------------------------------------------------------------- the suit charger, after the wall unit */
+.hev {
+  position: relative; display: grid; grid-template-columns: 96px 1fr; grid-template-rows: auto 1fr; gap: 10px;
+  padding: 12px; border-radius: 6px; color: #1d2225;
+  background: linear-gradient(150deg, #e2a56a, #c98648 45%, #b47538);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / .35), inset 0 -3px 0 rgb(0 0 0 / .25), inset 0 0 0 1px #7a4a20, 0 3px 0 var(--bm-ledge), 0 14px 26px rgb(20 18 10 / .3);
+}
+[data-mode="dark"] .hev { background: linear-gradient(150deg, #c48c58, #a66c38 45%, #8f5c2c); box-shadow: inset 0 2px 0 rgb(255 255 255 / .2), inset 0 0 0 1px #4a2c12, 0 14px 26px rgb(0 0 0 / .55); }
+.hev .rivet { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f0c494, #7a4a20); }
+.hev-plate { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 6px 10px 4px; border-radius: 3px; background: linear-gradient(#b97a3e, #a5682f); box-shadow: inset 0 2px 3px rgb(0 0 0 / .35), 0 1px 0 rgb(255 255 255 / .3); }
+.hev-plate b { font: 800 26px/1 var(--bm-stencil); letter-spacing: .04em; color: #2a1606; text-shadow: 0 1px 0 rgb(255 255 255 / .25); }
+.hev-plate small { color: #3a220c; font-size: 11px; font-weight: 800; }
+.hev-hose { position: relative; border-radius: 4px; background: linear-gradient(#c88649, #b37237); box-shadow: inset 0 0 0 1px #7a4a20, inset 0 2px 4px rgb(0 0 0 / .3); }
+.hev-hose svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hev-right { display: grid; gap: 8px; }
+.hev-screen { padding: 8px 10px; border-radius: 3px; background: radial-gradient(120% 120% at 50% 40%, #0f3a1c, #06180b); box-shadow: inset 0 0 0 2px #3a2410, inset 0 2px 8px #000; }
+.hev-screen b { display: block; color: #7dff8a; font-size: 15px; font-weight: 800; text-shadow: 0 0 8px rgb(125 255 138 / .7); }
+.hev-screen span { display: block; color: #7dff8a; font: 800 34px/1.05 var(--font-display); font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgb(125 255 138 / .7); }
+.hev-screen small { color: #57c763; font-size: 12px; font-weight: 700; }
+.hev-screen.busy b, .hev-screen.busy span { color: #ffcf6b; text-shadow: 0 0 10px rgb(255 182 39 / .7); }
+.hev-screen.busy small { color: #d4a54a; }
+.hev-keys { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; padding: 6px; border-radius: 3px; background: #a86c33; box-shadow: inset 0 1px 3px rgb(0 0 0 / .35); }
+.hev-lights { display: flex; gap: 5px; margin-bottom: 6px; }
+.hev-lights i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .5); }
+.hev-rocker { display: grid; gap: 4px; }
+.hev-rocker i { height: 8px; border-radius: 2px; background: linear-gradient(#ffd77a, #d09412); box-shadow: 0 1px 0 #5a3a10; }
+.hev-pad { display: grid; grid-template-columns: repeat(3, 12px); gap: 3px; }
+.hev-pad i { height: 10px; border-radius: 2px; background: linear-gradient(#f1ece0, #bdb6a3); box-shadow: 0 1px 0 #5a3a10; }
+.hev-cells { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 8px; border-radius: 4px; background: #0b1410; box-shadow: inset 0 0 0 2px #3a2410, inset 0 3px 8px #000; }
+.hev-cells i { height: 44px; border-radius: 4px; background: repeating-linear-gradient(to bottom, #1d3a24 0 4px, #142a1a 4px 7px); box-shadow: inset 0 0 0 1px #000; }
+.hev-cells i.on { background: repeating-linear-gradient(to bottom, #8cff8f 0 4px, #3fb050 4px 7px); box-shadow: inset 0 0 0 1px #000, 0 0 10px rgb(125 255 138 / .55); }
+.hev-cells i.draining { background: repeating-linear-gradient(to bottom, #ffcf6b 0 4px, #c98d0a 4px 7px); box-shadow: inset 0 0 0 1px #000, 0 0 10px rgb(255 182 39 / .6); }
+.dispense { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dispense li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 8px 8px 8px 10px; border-radius: 4px; background: linear-gradient(#d39556, #bb7c40); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), inset 0 0 0 1px #7a4a20, 0 2px 0 var(--bm-ledge); }
+[data-mode="dark"] .dispense li { background: linear-gradient(#b07a46, #94612f); }
+.dispense li.active { box-shadow: inset 0 0 0 2px #ffb627, 0 0 14px rgb(255 182 39 / .45); }
+.dispense b { color: #2a1606; font-size: 15px; font-weight: 800; }
+.dispense .lcd { min-width: 64px; padding: 3px 8px 1px; border-radius: 2px; background: #06180b; color: #7dff8a; text-align: right; font: 800 15px/1.3 var(--font-display); font-variant-numeric: tabular-nums; text-shadow: 0 0 6px rgb(125 255 138 / .6); box-shadow: inset 0 1px 3px #000; }
+.dispense .lcd.short { color: #ff8a70; text-shadow: 0 0 6px rgb(255 120 90 / .5); }
+.dispense .key { min-height: 36px; padding: 0 14px; border: 0; border-radius: 3px; background: linear-gradient(#ffd77a, #d09412); color: #2a1606; font-weight: 800; box-shadow: 0 2px 0 #5a3a10; }
+.dispense .key:disabled { background: linear-gradient(#8c6a44, #6e5232); color: #3a2410; box-shadow: 0 2px 0 #3a2410; opacity: 1; }
+
+/* ---------------------------------------------------------------- the month board */
+.month-board { overflow: hidden; border: 3px solid #3a4246; border-radius: 4px; background: #0e1416; color: #eee7d6; box-shadow: inset 0 2px 6px #000, 0 3px 0 var(--bm-ledge); }
+[data-mode="dark"] .month-board { border-color: #4a5b5f; }
+.mb-nav { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; padding: 8px 6px; background: linear-gradient(#262d31, #1a2023); box-shadow: inset 0 -4px 0 #d9711a, inset 0 -6px 0 #1a2023, inset 0 -8px 0 #3a4246; }
+.mb-nav b { text-align: center; font: 800 22px/1 var(--bm-stencil); letter-spacing: .02em; color: #efeadc; }
+.mb-nav button { height: 32px; border: 1px solid #3e5054; border-radius: 3px; color: #eee7d6; background: #151d20; }
+.mb-nav svg { width: 16px; height: 16px; }
+.mb-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: #1f2a2d; }
+.mb-wd { padding: 6px 0 4px; text-align: center; background: #12191b; color: #8e9c97; font-size: 11px; font-weight: 800; }
+.mb-day { position: relative; display: grid; align-content: start; gap: 3px; min-height: 64px; padding: 4px 3px; background: #0e1416; }
+.mb-day.out { background: #0b1012; }
+.mb-day.out .n { color: #3e4c4f; }
+.mb-day.past .n { color: #6f7d79; }
+.mb-day .n { color: var(--bm-amber); font: 800 13px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.mb-day .ev { height: 5px; border-radius: 3px; }
+.mb-day .more { color: #a6b2ad; font-size: 9.5px; font-weight: 800; }
+.mb-day .chores { display: flex; gap: 2px; }
+.mb-day .chores i { width: 5px; height: 5px; border-radius: 50%; background: #c76a14; }
+.mb-day .chores i.done { background: #a9d63a; }
+.mb-day.today { box-shadow: inset 0 0 0 2px var(--bm-amber); background: #1a1f15; }
+.mb-day.today .n { color: #1c1606; background: var(--bm-amber); justify-self: start; padding: 2px 3px 0; border-radius: 2px; }
+.mb-key { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 8px 10px; border-top: 1px solid #2b3a3d; color: #a6b2ad; font-size: 11.5px; font-weight: 700; }
+.mb-key span { display: inline-flex; align-items: center; gap: 5px; }
+.mb-key i { width: 14px; height: 5px; border-radius: 3px; }
+.mb-key i.dot { width: 6px; height: 6px; border-radius: 50%; }
+
+/* ---------------------------------------------------------------- the map, with many areas */
+.map-many { display: grid; gap: 0; padding: 8px; border-radius: 3px; background-color: #e4dfd2; background-image: linear-gradient(rgb(29 34 37 / .06) 1px, transparent 1px), linear-gradient(90deg, rgb(29 34 37 / .06) 1px, transparent 1px); background-size: 20px 20px; box-shadow: inset 0 0 0 2px #262d31; }
+[data-mode="dark"] .map-many { background-color: #10171a; background-image: linear-gradient(rgb(255 182 39 / .05) 1px, transparent 1px), linear-gradient(90deg, rgb(255 182 39 / .05) 1px, transparent 1px); box-shadow: inset 0 0 0 2px #4a5b5f; }
+.wing { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
+.tile { position: relative; display: grid; gap: 3px; align-content: start; min-height: 74px; padding: 7px 6px 6px; border: 2px solid #262d31; margin: -1px; background: rgb(255 255 255 / .35); }
+[data-mode="dark"] .tile { border-color: #55676b; background: rgb(255 255 255 / .03); }
+.tile b { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 5px 0; border-radius: 2px; background: #262d31; color: #f2c12e; font: 700 13px/17px var(--bm-stencil); letter-spacing: .04em; }
+.tile .row { display: flex; align-items: center; gap: 5px; color: var(--text); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tile .row i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .4); }
+.tile .row em { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 9px; font-weight: 800; }
+.tile.look { background: rgb(242 193 46 / .16); }
+[data-mode="dark"] .tile.look { background: rgb(242 193 46 / .08); }
+.corridor { display: flex; justify-content: space-between; align-items: center; height: 22px; margin: 6px 0; padding: 0 6px; border-top: 2px solid #262d31; border-bottom: 2px solid #262d31; background: linear-gradient(90deg, rgb(217 113 26 / .55) 0 0) left center / 100% 2px no-repeat; background-image: repeating-linear-gradient(90deg, rgb(217 113 26 / .5) 0 8px, transparent 8px 14px); background-size: 100% 2px; background-position: 0 50%; background-repeat: no-repeat; color: var(--text-muted); font-size: 11px; font-weight: 800; }
+[data-mode="dark"] .corridor { border-color: #55676b; }
+.map-summary { display: flex; justify-content: space-between; align-items: center; margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--text-muted); }
+.map-summary b { color: var(--text); }
+
+/* ---------------------------------------------------------------- the facility terminal, late 90s */
+.crt { padding: 14px 14px 10px; border-radius: 14px 14px 10px 10px; background: linear-gradient(#e6e0cf, #cfc8b4); box-shadow: inset 0 2px 0 #fffbef, inset 0 -3px 0 rgb(0 0 0 / .15), 0 3px 0 var(--bm-ledge), 0 14px 26px rgb(20 18 10 / .3); }
+[data-mode="dark"] .crt { background: linear-gradient(#c9c2ae, #ada690); box-shadow: inset 0 2px 0 rgb(255 255 255 / .4), 0 14px 26px rgb(0 0 0 / .55); }
+.crt-glass { padding: 6px; border-radius: 10px / 14px; background: #10171a; box-shadow: inset 0 0 0 2px #8f8975, inset 0 3px 12px #000; }
+.crt-chin { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding: 0 4px; color: #6b6656; font-size: 11px; font-weight: 800; }
+.crt-chin .pwr { display: inline-flex; align-items: center; gap: 6px; }
+.crt-chin .pwr i { width: 8px; height: 8px; border-radius: 50%; background: #7dff8a; box-shadow: 0 0 6px #7dff8a; }
+.crt-chin .vents { width: 60px; height: 8px; background: repeating-linear-gradient(90deg, #a49e89 0 2px, transparent 2px 5px); }
+.w98 { border-radius: 2px; background: #c8c3b6; color: #111; font-size: 13px; box-shadow: inset 1px 1px 0 #f4f1e8, inset -1px -1px 0 #5c5a52, inset 2px 2px 0 #e2ded2, inset -2px -2px 0 #8a877c; padding: 3px; }
+.w98-title { display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 4px 0 6px; background: linear-gradient(90deg, #1d4d57, #2f7380); color: #ffffff; font-size: 12.5px; font-weight: 800; }
+.w98-title .btns { display: flex; gap: 2px; }
+.w98-title .btns i { width: 16px; height: 14px; background: #c8c3b6; box-shadow: inset 1px 1px 0 #f4f1e8, inset -1px -1px 0 #3a3830; color: #111; font-style: normal; font-size: 10px; line-height: 14px; text-align: center; font-weight: 800; }
+.w98-menu { display: flex; gap: 12px; padding: 3px 6px; font-size: 12.5px; }
+.w98-menu span::first-letter { text-decoration: underline; }
+.w98-tools { display: flex; gap: 6px; align-items: center; padding: 4px 4px 6px; border-top: 1px solid #8a877c; box-shadow: inset 0 1px 0 #f4f1e8; }
+.w98-field { flex: 1; height: 24px; padding: 3px 6px; background: #ffffff; color: #6b6656; font-size: 12px; box-shadow: inset 1px 1px 0 #5c5a52, inset -1px -1px 0 #f4f1e8, inset 2px 2px 0 #8a877c; }
+.btn98 { padding: 3px 10px; border: 0; background: #c8c3b6; color: #111; font-size: 12px; font-weight: 700; box-shadow: inset 1px 1px 0 #f4f1e8, inset -1px -1px 0 #3a3830, inset 2px 2px 0 #e2ded2, inset -2px -2px 0 #8a877c; }
+.btn98[disabled] { color: #8a877c; text-shadow: 1px 1px 0 #f4f1e8; }
+.listview { position: relative; margin: 0 2px; background: #ffffff; box-shadow: inset 1px 1px 0 #5c5a52, inset -1px -1px 0 #f4f1e8, inset 2px 2px 0 #8a877c; padding: 2px 18px 2px 2px; }
+.lv-head, .lv-row { display: grid; grid-template-columns: 44px 52px 1fr; }
+.lv-head span { padding: 2px 5px; background: #c8c3b6; font-size: 11.5px; font-weight: 800; box-shadow: inset 1px 1px 0 #f4f1e8, inset -1px -1px 0 #5c5a52; }
+.lv-row span { padding: 5px 5px; font-size: 12.5px; line-height: 1.3; font-variant-numeric: tabular-nums; border-bottom: 1px dotted #c8c3b6; }
+.lv-row.sel span { background: #1d4d57; color: #ffffff; border-color: #1d4d57; }
+.lv-row .dot { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; vertical-align: 0; }
+.lv-scroll { position: absolute; top: 2px; right: 2px; bottom: 2px; width: 16px; background: repeating-conic-gradient(#c8c3b6 0 25%, #e6e2d7 0 50%) 0 0 / 2px 2px; }
+.lv-scroll i { position: absolute; left: 0; width: 16px; height: 16px; background: #c8c3b6; box-shadow: inset 1px 1px 0 #f4f1e8, inset -1px -1px 0 #3a3830; font-style: normal; font-size: 8px; line-height: 16px; text-align: center; }
+.lv-scroll i.up { top: 0; } .lv-scroll i.down { bottom: 0; } .lv-scroll i.thumb { top: 18px; height: 40px; }
+.w98-acts { display: flex; gap: 6px; padding: 6px 4px 4px; }
+.w98-status { display: grid; grid-template-columns: 1fr auto; gap: 4px; margin-top: 4px; font-size: 11.5px; }
+.w98-status span { padding: 2px 6px; box-shadow: inset 1px 1px 0 #8a877c, inset -1px -1px 0 #f4f1e8; }
+.w98-status .rec { display: inline-flex; align-items: center; gap: 5px; }
+.w98-status .rec i { width: 7px; height: 7px; border-radius: 50%; background: #c0301e; }
+
+/* ---------------------------------------------------------------- Me: a badge, then the suit's own readouts */
+.me-badge { position: relative; display: grid; grid-template-columns: 82px 1fr; gap: 12px; padding: 40px 12px 12px; border-radius: 10px; overflow: hidden; background: linear-gradient(170deg, #f3efe5, #ddd6c5); color: #1d2225; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12), 0 3px 0 #b3ac99, 0 10px 20px rgb(20 18 10 / .25); }
+[data-mode="dark"] .me-badge { background: linear-gradient(170deg, #dcd5c4, #c4bca8); box-shadow: 0 3px 0 #0b1112, 0 10px 20px rgb(0 0 0 / .5); }
+.me-badge .clip { position: absolute; left: 0; right: 0; top: 0; height: 28px; display: grid; place-items: center; background: #262d31; box-shadow: inset 0 -4px 0 #d9711a; }
+.me-badge .clip i { width: 34px; height: 8px; border-radius: 4px; background: #0b0f10; }
+.me-badge .photo { height: 96px; display: grid; place-items: center; border: 3px solid #fffdf6; border-radius: 3px; color: #fff; font: 800 44px/1 var(--font-display); box-shadow: 0 1px 2px rgb(0 0 0 / .3); }
+.me-badge h3 { margin: 0; font: 800 28px/1 var(--bm-stencil); letter-spacing: .02em; }
+.me-badge .role { display: block; margin: 2px 0 6px; color: #5b5c56; font-size: 11px; font-weight: 700; }
+.me-badge dl { display: grid; gap: 3px; margin: 0; font-size: 12.5px; }
+.me-badge dl div { display: grid; grid-template-columns: 82px 1fr; gap: 6px; }
+.me-badge dt { color: #5b5c56; font-weight: 700; }
+.me-badge dd { margin: 0; font-weight: 700; }
+.me-badge .code { padding: 0 5px; border-radius: 2px; background: #262d31; color: #f2c12e; font: 700 13px/17px var(--bm-stencil); letter-spacing: .05em; }
+.me-badge .stripe { grid-column: 1 / -1; height: 14px; margin: 4px -12px -12px; background: linear-gradient(#2a2f31, #15191b); }
+.visor { padding: 16px 14px 12px; border-radius: 6px; background: radial-gradient(120% 90% at 50% 20%, #10181a, #05090a); box-shadow: inset 0 0 0 1px #000, inset 0 0 40px rgb(255 160 0 / .05), 0 3px 0 var(--bm-ledge); }
+.hud1 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; }
+.r1 { display: grid; gap: 2px; color: #ffa000; }
+.r1 .lab { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; opacity: .9; }
+.r1 .lab i { width: 12px; height: 9px; background: repeating-linear-gradient(to bottom, #ffa000 0 2px, transparent 2px 3.5px); }
+.r1 .val { display: flex; align-items: center; gap: 8px; }
+.r1 .val svg { width: 28px; height: 28px; flex: none; filter: drop-shadow(0 0 4px rgb(255 160 0 / .6)); }
+.r1 .num {
+  font: 800 54px/0.9 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: #ffa000;
+  -webkit-mask-image: repeating-linear-gradient(to bottom, #000 0 2px, rgb(0 0 0 / .45) 2px 3px); mask-image: repeating-linear-gradient(to bottom, #000 0 2px, rgb(0 0 0 / .45) 2px 3px);
+  filter: drop-shadow(0 0 6px rgb(255 160 0 / .55));
+}
+.r1 .sub { color: #b87a10; font-size: 11.5px; font-weight: 700; }
+.r1.wide { grid-column: 1 / -1; }
+.r1 .bars { display: flex; gap: 3px; margin-top: 4px; }
+.r1 .bars i { flex: 1; height: 7px; background: rgb(255 160 0 / .14); }
+.r1 .bars i.on { background: #ffa000; box-shadow: 0 0 6px rgb(255 160 0 / .6); }
+.pickups { margin-top: 14px; border-top: 1px solid rgb(255 160 0 / .18); }
+.pickups div { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px dashed rgb(255 160 0 / .14); color: #e9dcc0; font-size: 13.5px; }
+.pickups b { color: #ffa000; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pickups time { color: #8e9c97; font-size: 12px; font-weight: 700; }
+
 /* ===================================================== mock frame (not the theme) */
 html { background: #EEE; }
 body { margin: 0; font: 14px/1.45 system-ui, sans-serif; color: #222; }
@@ -1158,19 +1314,168 @@ function extras() {
       </ul></section>`, "Good evening, Alex") + `<div class="pickup"><div class="box faded"><b>+4</b><span>charge</span><small>Run the dishwasher</small></div><div class="box"><b>+3</b><span>charge</span><small>Wipe the counters</small></div></div>`;
 }
 
+// ================================================================ round 2: the user's notes
+
+// The charger's hose: a reel boss, a coiled cable, a nozzle. Drawn here, after the wall unit's layout.
+const HOSE = `<svg viewBox="0 0 96 240" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <circle cx="48" cy="30" r="20" fill="#a86c33" stroke="#6a3e16" stroke-width="2"/>
+  <circle cx="48" cy="30" r="12" fill="#d8d2c3" stroke="#5a5448" stroke-width="2"/>
+  <path d="M40 30h16M48 22v16" stroke="#5a5448" stroke-width="3"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M48 50 C16 66, 80 86, 48 104 C16 122, 80 142, 48 160 C24 172, 34 192, 54 198" stroke="#14181a" stroke-width="9"/>
+    <path d="M48 50 C16 66, 80 86, 48 104 C16 122, 80 142, 48 160 C24 172, 34 192, 54 198" stroke="#3e464b" stroke-width="5"/>
+    <path d="M47 52 C18 67, 77 86, 46 104 C18 121, 77 141, 46 159" stroke="#6d777c" stroke-width="1.4"/>
+  </g>
+  <rect x="48" y="192" width="24" height="12" rx="3" fill="#8a9296" stroke="#2a2f31" stroke-width="2" transform="rotate(20 60 198)"/>
+  <rect x="68" y="204" width="10" height="7" rx="1" fill="#c9d0d2" stroke="#2a2f31" stroke-width="1.5" transform="rotate(20 73 207)"/>
+</svg>`;
+const rivets = '<i class="rivet" style="left:5px;top:5px"></i><i class="rivet" style="right:5px;top:5px"></i><i class="rivet" style="left:5px;bottom:5px"></i><i class="rivet" style="right:5px;bottom:5px"></i>';
+
+function hevCharger(busy) {
+  const cells = (on, drain) => Array.from({ length: 5 }, (_, i) => `<i class="${i < on ? "on" : i < on + drain ? "draining" : ""}"></i>`).join("");
+  const perks = [["Pick the movie", 20, true], ["Skip dishes for a night", 30, true], ["Choose takeout", 50, false]];
+  return `<div class="page">
+    ${head("Perks", "Spend points on something the family agreed on. Cody records it and tells everyone. You handle the perk.", `<div class="chores-actions"><button class="secondary">Past perks</button><button class="secondary">Ask Cody</button><button class="secondary">Add a perk</button></div>`)}
+    <section class="hev">${rivets}
+      <div class="hev-plate"><b>Suit charger</b><small>Unit D-12</small></div>
+      <div class="hev-hose">${HOSE}</div>
+      <div class="hev-right">
+        <div class="hev-screen${busy ? " busy" : ""}">${busy ? "<b>Dispensing</b><span>22</span><small>Pick the movie, 20 points</small>" : "<b>Charger ready</b><span>42</span><small>Your points</small>"}</div>
+        <div class="hev-keys"><div><div class="hev-lights"><i style="background:${busy ? "#ffb627" : "#7dff8a"}"></i><i style="background:#e0402a"></i><i style="background:#9ed6ff"></i><i style="background:#3a2410"></i></div>
+          <div class="hev-rocker"><i></i><i></i><i></i></div></div><div class="hev-pad">${"<i></i>".repeat(9)}</div></div>
+        <div class="hev-cells">${busy ? cells(2, 2) : cells(4, 0)}</div>
+      </div>
+    </section>
+    <section class="card"><div class="card-head"><h2>Perks</h2></div>
+      <ul class="dispense">${perks.map(([t, p, ok], i) => `<li class="${busy && i === 0 ? "active" : ""}"><b>${t}</b>
+        <span class="lcd${ok ? "" : " short"}">${ok ? p : `${p - 42} to go`}</span>
+        <button class="key"${ok ? "" : " disabled"}>${busy && i === 0 ? "Bought" : "Buy"}</button></li>`).join("")}</ul>
+    </section>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- month
+function monthBoard() {
+  const FAM = "#9a7b12", AL = "#e4572e", SA = "#2e86ab";
+  const ev = { 1: [FAM], 3: [SA], 4: [AL, FAM], 7: [FAM], 8: [FAM, SA, FAM], 10: [AL], 11: [FAM, FAM, SA, AL], 14: [FAM], 15: [SA], 17: [AL, FAM], 18: [FAM], 21: [FAM], 22: [SA, AL], 24: [FAM, FAM], 25: [FAM], 28: [FAM], 31: [AL, FAM] };
+  const today = 8;
+  let cells = "";
+  const days = [30, ...Array.from({ length: 31 }, (_, i) => i + 1), 1, 2, 3];
+  days.forEach((d, i) => {
+    const out = i === 0 || i > 31;
+    const list = out ? [] : ev[d] ?? [];
+    const chores = out ? "" : `<span class="chores">${d < today ? '<i class="done"></i><i class="done"></i>' : d === today ? '<i class="done"></i><i></i><i></i>' : d % 3 === 0 ? "<i></i><i></i>" : "<i></i>"}</span>`;
+    cells += `<div class="mb-day${out ? " out" : ""}${!out && d < today ? " past" : ""}${!out && d === today ? " today" : ""}"><span class="n">${d}</span>
+      ${list.slice(0, 2).map((c) => `<span class="ev" style="background:${c}"></span>`).join("")}${list.length > 2 ? `<span class="more">+${list.length - 2}</span>` : ""}${chores}</div>`;
+  });
+  return `<div class="page">
+    ${head("Calendar", "Every calendar shared with Cody. Read-only.", `<div class="segmented"><button>Today</button><button>Week</button><button aria-selected="true">Month</button></div>`)}
+    <section class="month-board">
+      <div class="mb-nav"><button aria-label="Last month">${icon("back", 16)}</button><b>December 2026</b><button aria-label="Next month">${icon("forward", 16)}</button></div>
+      <div class="mb-grid">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => `<span class="mb-wd">${w}</span>`).join("")}${cells}</div>
+      <div class="mb-key"><span><i style="background:${FAM}"></i>Family</span><span><i style="background:${AL}"></i>Alex</span><span><i style="background:${SA}"></i>Sam</span><span><i class="dot" style="background:#c76a14"></i>Chores due</span><span><i class="dot" style="background:#a9d63a"></i>Done</span></div>
+    </section>
+    <section class="board-dep"><div class="dep-head"><b>Tuesday 8</b><span>3 departures</span></div>
+      <div class="dep-row past"><time>7:30</time><span class="what"><b>School run</b><span class="line"><i style="background:${FAM}"></i>Family</span></span><span class="st gone">Departed</span></div>
+      <div class="dep-row"><time>16:30</time><span class="what"><b>Swim lesson</b><span class="line"><i style="background:${FAM}"></i>Family</span></span><span class="st ok">On time</span></div>
+      <div class="dep-row"><time>19:00</time><span class="what"><b>Parents' evening</b><span class="line"><i style="background:${SA}"></i>Sam</span></span><span class="st ok">On time</span></div>
+    </section>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- many areas
+function mapMany() {
+  const A = [
+    ["Bathroom", "Alex", 18, "low"], ["Garage", "Sam", 24, "low"], ["Car", "Jo", 31, "low"],
+    ["Nursery", "Sam", 46, "mid"], ["Hallway", "Jo", 52, "mid"], ["Laundry", "Sam", 54, "mid"],
+    ["Pantry", "Alex", 66, "mid"], ["Office", "Alex", 71, "fresh"], ["Garden", "Jo", 76, "fresh"],
+    ["Kitchen", "Alex", 82, "fresh"], ["Living room", "Sam", 88, "fresh"], ["Bedroom", "Jo", 93, "fresh"],
+  ];
+  const tile = ([n, who, pct, s]) => `<div class="tile${s === "low" ? " look" : ""}"><b>${n}</b>
+    <span class="row"><em style="background:${PEOPLE[who]}">${who[0]}</em>${who}</span><span class="row"><i class="lamp-${s}"></i>${pct}%</span></div>`;
+  const wings = [];
+  for (let i = 0; i < A.length; i += 6) wings.push(A.slice(i, i + 6));
+  return `<div class="page">
+    ${head("Chores", "The rooms and parts of the house. Each one's chores go to its owner.", `<div class="chores-actions"><button class="secondary">Tell Cody</button><button class="secondary">Add an area</button></div>`)}
+    <div class="folder"><div class="folder-tabs" role="tablist"><button role="tab" aria-selected="false">Chores</button><button role="tab" aria-selected="true">Areas</button></div>
+    <section class="card">
+      <p class="map-summary"><span><b>12 areas</b>, needs a look first</span><span>3 need a look</span></p>
+      <div class="map-many">${wings.map((w, i) => `${i ? `<div class="corridor"><span>Corridor C${i}</span><span>Wing ${i + 1}</span></div>` : ""}<div class="wing">${w.map(tile).join("")}</div>`).join("")}</div>
+      <div class="map-key"><span><i class="lamp-fresh"></i>Fresh</span><span><i class="lamp-mid"></i>Soon</span><span><i class="lamp-low"></i>Needs a look</span></div>
+    </section></div>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- the facility terminal
+function terminal() {
+  const rows = [
+    ["1:19", "Sam", 'Sam did "Fold and put away" for 3 points', true],
+    ["1:19", "Alex", 'Alex did "Run the dishwasher" for 4 points'],
+    ["1:18", "Alex", '"Wipe the counters" is now part of the minimum evening'],
+    ["12:40", "Jo", 'Added "Water the plants" for Alex'],
+    ["9:02", "Sam", 'Sam started a 15-minute tidy'],
+    ["8:15", "Jo", 'Jo did "Feed the cat" for 2 points'],
+  ];
+  return `<div class="page">
+    ${head("History", "Every change, by whom and when. You can undo the latest change to anything.")}
+    <section class="crt"><div class="crt-glass"><div class="w98">
+      <div class="w98-title"><span>Facility log: Sector D</span><span class="btns"><i>_</i><i>□</i><i>×</i></span></div>
+      <div class="w98-menu"><span>File</span><span>Edit</span><span>View</span><span>Log</span></div>
+      <div class="w98-tools"><span class="w98-field">Words in a change, like dishes</span><button class="btn98">Find</button></div>
+      <div class="listview"><div class="lv-head"><span>Time</span><span>Who</span><span>What happened</span></div>
+        ${rows.map(([t, w, e, sel]) => `<div class="lv-row${sel ? " sel" : ""}"><span>${t}</span><span><i class="dot" style="background:${PEOPLE[w]}"></i>${w}</span><span>${e}</span></div>`).join("")}
+        <div class="lv-scroll"><i class="up">▲</i><i class="thumb"></i><i class="down">▼</i></div></div>
+      <div class="w98-acts"><button class="btn98">High five</button><button class="btn98">Undo</button><button class="btn98" disabled>Show more</button></div>
+      <div class="w98-status"><span>Tuesday, Dec 8. 147 entries</span><span class="rec"><i></i>Recording</span></div>
+    </div></div>
+    <div class="crt-chin"><span>Facility terminal</span><span class="vents"></span><span class="pwr"><i></i>Power</span></div></section>
+  </div>`;
+}
+
+// ---------------------------------------------------------------- Me: a badge and the suit's readouts
+const HUDI = {
+  points: '<svg viewBox="0 0 28 28"><rect x="3" y="8" width="20" height="12" rx="2" fill="none" stroke="#ffa000" stroke-width="2.5"/><rect x="23" y="11" width="3" height="6" fill="#ffa000"/><rect x="6" y="11" width="11" height="6" fill="#ffa000"/></svg>',
+  done: '<svg viewBox="0 0 28 28"><rect x="3" y="3" width="22" height="22" rx="3" fill="none" stroke="#ffa000" stroke-width="2.5"/><path d="M8 14.5 12.5 19 20 9" fill="none" stroke="#ffa000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  all: '<svg viewBox="0 0 28 28"><path d="M5 23V9M11 23V5M17 23V12M23 23V7" stroke="#ffa000" stroke-width="3.5" stroke-linecap="round"/></svg>',
+  five: '<svg viewBox="0 0 28 28"><path d="M8 15V7.5a1.8 1.8 0 0 1 3.6 0V13M11.6 12V5.5a1.8 1.8 0 0 1 3.6 0V12M15.2 12V6.5a1.8 1.8 0 0 1 3.6 0V13M18.8 13V9a1.8 1.8 0 0 1 3.6 0v7c0 5-3 8-8 8s-7-3-9-7l-1.6-3a1.7 1.7 0 0 1 2.9-1.8L8 15" fill="none" stroke="#ffa000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+function meHud() {
+  const bars = (n) => Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("");
+  const r = (icon, lab, num, sub, wide, extra = "") => `<div class="r1${wide ? " wide" : ""}"><span class="lab"><i></i>${lab}</span><span class="val">${HUDI[icon]}<span class="num">${num}</span></span><span class="sub">${sub}</span>${extra}</div>`;
+  return `<div class="page">
+    ${head("Me")}
+    <section class="me-badge"><span class="clip"><i></i></span>
+      <div class="photo" style="background:${PEOPLE.Alex}">A</div>
+      <div><h3>Alex</h3><span class="role">Household staff</span>
+        <dl><div><dt>Signs in as</dt><dd>alex@example.com</dd></div><div><dt>Areas</dt><dd><span class="code">Kitchen</span></dd></div></dl></div>
+      <span class="stripe"></span></section>
+    <section class="visor"><div class="hud1">
+      ${r("points", "My points", 42, "Spend points", true, `<span class="bars">${bars(8)}</span>`)}
+      ${r("done", "Chores done", 12, "This month")}
+      ${r("all", "Chores done", 87, "All time")}
+      ${r("five", "High fives", 3, "This week")}
+      ${r("done", "Best time", "6:40", "Wipe the counters")}
+    </div>
+    <div class="pickups"><div><b>+4</b><span>Run the dishwasher</span><time>just now</time></div><div><b>+3</b><span>Wash bottles</span><time>yesterday</time></div><div><b>-20</b><span>Pick the movie</span><time>2 days ago</time></div></div>
+    </section>
+  </div>`;
+}
+
 // ---------------------------------------------------------------- screens
 const SCREENS = [
+  ["charger", "Perks: the suit charger, ready", () => ({ body: hevCharger(false), active: "/more" })],
+  ["charger-busy", "Perks: the suit charger, dispensing a perk", () => ({ body: hevCharger(true), active: "/more" })],
+  ["month", "Calendar: the month board", () => ({ body: monthBoard(), active: "/calendar" })],
+  ["departures", "Calendar: today's departures", () => ({ body: departures(), active: "/calendar" })],
+  ["map-many", "Areas: the facility map with twelve areas", () => ({ body: mapMany(), active: "/chores" })],
+  ["map", "Areas: the facility map with four", () => ({ body: areasMap(), active: "/chores" })],
+  ["terminal", "History: the facility terminal", () => ({ body: terminal(), active: "/more" })],
+  ["me", "Me: a badge, then the suit's readouts", () => ({ body: meHud(), active: "/more" })],
   ["keycard", "Chore page: the keycard, before", () => ({ body: keycard(false), active: "/chores" })],
   ["keycard-granted", "Chore page: access granted, the card sits in the reader", () => ({ body: keycard(true), active: "/chores" })],
-  ["charger", "Perks: the HEV charging station", () => ({ body: charger(), active: "/more" })],
-  ["vending", "Perks, the other option: the break room machine", () => ({ body: vending(), active: "/more" })],
-  ["departures", "Calendar: the departures board", () => ({ body: departures(), active: "/calendar" })],
   ["badges", "Family: the personnel directory", () => ({ body: badges(), active: "/family" })],
-  ["map", "Areas: the facility map", () => ({ body: areasMap(), active: "/chores" })],
   ["chamber", "Just one: the test chamber", () => ({ body: chamber(), active: null, bare: true })],
-  ["log", "History: the security log", () => ({ body: securityLog(), active: "/more" })],
   ["breakers", "Settings: the breaker panel", () => ({ body: breakers(), active: "/more" })],
-  ["suit", "Me: suit status", () => ({ body: suit(), active: "/more" })],
   ["offline", "Offline: the containment alert", () => ({ body: offline(), active: "/", over: `<div class="alert-dim"></div><div class="alert" role="status"><span class="beacon"></span><span>Cody isn't reachable. Changes won't save until it's back.</span><span class="sweep play"></span></div>`, top: 64 })],
   ["extras", "Extras: all clear, a beer, a suit pickup", () => ({ body: extras(), active: "/" })],
 ];
