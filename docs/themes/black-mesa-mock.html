@@ -62,7 +62,7 @@
   --bm-stripe: #D9711A;     /* The painted corridor band */
   --bm-lamp: #A9D63A;
   --bm-lamp-hi: #E9FFA6;
-  --bm-lamp-off: #C9C2B0;
+  --bm-lamp-off: #B4BBA0;
   --bm-route: #8E8775;
   --bm-spray: #D9661A;
   --bm-bezel: #3A4246;
@@ -106,7 +106,7 @@
   --bm-glass-deep: #0B1112;
   --bm-glass-line: #2B3A3D;
   --bm-stripe: #8A6420;
-  --bm-lamp-off: #2A3739;
+  --bm-lamp-off: #26352C;
   --bm-route: #34464A;
   --bm-spray: #FF8F3A;
   --bm-bezel: #55676B;
@@ -349,7 +349,7 @@
   box-shadow: inset 0 2px 4px rgb(0 0 0 / .28), 0 0 0 3px var(--surface);
   transition: background-color var(--duration-short) linear, box-shadow var(--duration-short) linear;
 }
-[data-theme="black-mesa"][data-mode="dark"] .check { background: radial-gradient(circle at 50% 38%, #34464A, var(--bm-lamp-off) 70%); }
+[data-theme="black-mesa"][data-mode="dark"] .check { background: radial-gradient(circle at 50% 38%, #34483B, var(--bm-lamp-off) 70%); }
 [data-theme="black-mesa"] .chore.done .check {
   border-color: var(--bm-bezel);
   background: radial-gradient(circle at 50% 36%, var(--bm-lamp-hi), var(--bm-lamp) 58%, #78A21E);
@@ -456,6 +456,22 @@
 [data-theme="black-mesa"] .bottombar a:nth-child(4)::after { content: "A" / ""; }
 [data-theme="black-mesa"] .chat-fab { border: 2px solid #0E1214; }
 [data-theme="black-mesa"][data-mode="dark"] .chat-fab { border-color: #6B4A00; }
+
+/* -- The tidy timer: a suit readout. Large amber numerals over a
+      segmented bar. The bar needs a --left value the component does not set
+      today, so it is listed under new hooks. */
+[data-theme="black-mesa"] .timer-clock {
+  font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+[data-theme="black-mesa"][data-mode="dark"] .timer-clock { color: var(--bm-amber); text-shadow: 0 0 12px rgb(255 182 39 / .35); }
+[data-theme="black-mesa"] .timer-clock::after {
+  content: ""; display: block; height: 8px; margin: 10px 0 8px; width: 230px;
+  background: linear-gradient(90deg, var(--bm-amber) calc(var(--left, 1) * 100%), rgb(255 182 39 / .16) 0);
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px);
+          mask-image: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px);
+}
+[data-theme="black-mesa"] .timer .ghost { font-weight: 700; border: 1.5px solid var(--bm-bezel); border-radius: var(--radius-md); min-height: 40px; padding: 0 16px; }
 
 /* -- Feed */
 [data-theme="black-mesa"] .feed li { border-top-style: dashed; }
@@ -627,9 +643,12 @@ function summary(mode) {
   ];
   return `<div class="page">
     <header class="page-head"><div><h1>${morning ? "Rise and shine, Alex" : "Good evening, Alex"}</h1></div></header>
-    <section class="card"><div class="timer"><div><strong>15-minute tidy</strong>
+    ${morning ? `<section class="card"><div class="timer"><div><strong>15-minute tidy</strong>
       <p class="muted small">Start a timer together. When it ends, you're both done for the night.</p></div>
-      <button type="button" class="primary">Start 15 minutes</button></div></section>
+      <button type="button" class="primary">Start 15 minutes</button></div></section>` :
+    `<section class="card"><div class="timer"><div><div class="timer-clock" role="timer" style="--left:.78">11:42</div>
+      <p class="muted small">Sam started a tidy. Everyone's in until it ends.</p></div>
+      <button type="button" class="ghost">Stop</button></div></section>`}
     <div class="grid two">
       <section class="card">
         <div class="card-head"><h2>Yours tonight</h2><span class="tag minimum">Minimum 1 of 2</span></div>

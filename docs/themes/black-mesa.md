@@ -89,7 +89,7 @@ Theme-private values:
 | Corridor band | `#D9711A` | The painted band under each page title, the active folder tab edge |
 | Hazard yellow | `#F2C12E` | Hazard tape, stencilled room codes, the sector plate |
 | Lamp | `#A9D63A`, highlight `#E9FFA6` | A done check. Decoration on top of `--good`, which stays the text colour |
-| Lamp off | `#C9C2B0` | An undone check |
+| Lamp off | `#B4BBA0`, dark `#26352C` | An undone check: the same lamp, unlit |
 | Route | `#8E8775` | The transit line through a list |
 | Spray | `#D9661A` | The lambda |
 | Field | `#F5F2EA`, edge `#8C8574` | Inputs and selects |
@@ -283,10 +283,11 @@ The contract today is one CSS file, a registry entry, fonts, and three touches. 
 | Sector plates by page | Nothing new. `:has(.bottombar a.active[href="/chores"])` on the shell. It needs `:has()`, which iOS Safari has had since 15.4. On the desktop the bottom bar is hidden, so the selector would also look at `.sidebar a.active`. | |
 | The transit line | Nothing new. It needs `:has()` for one rule that stops a lit stretch where a due chore starts. | |
 | The crowbar | The existing `DoneMark` touch. | |
+| The timer's segmented bar | `TimerCard` sets `--left` on `.timer-clock`, the share of the 15 minutes still to run. One line in a shared component. | CSS can't compute time left from the clock's text. Without it, the bar shows full. |
 | The portal storm | The existing `Celebration` touch. | |
 | A per-theme surprise line set | Not planned. The cheers stay as written. | Themes do not change copy. |
 
-The `greeting` touch is the only shared change. It is small, and other themes could use it.
+The `greeting` touch and the timer's `--left` are the only shared changes. Both are small, and other themes could use them.
 
 ## Review against the ban list and a no-brief default
 
@@ -327,6 +328,7 @@ Each round: render every screen at 390 by 844 in light and dark with headless Ch
 | 2 | The crowbar's hook covered the first letter of the chore title. The boot had a dead empty middle. The Tell Cody sheet carried two buttons and a note that are not in the app. | The crowbar dropped to 64px so the hook ends over the check column. The boot blurs the app behind it and has a small amber reticle at the centre, where the suit's crosshair would be. The extra buttons went. |
 | 3 | The crowbar now clears the title and reads as a crowbar across the lamp. The boot reads well over the blurred app. The big stencil "D" on Summary was cut off by the band and the first card, and looked like a rendering bug. A short page head can't hold a 150px letter. | The big wall letter went. A 30px sector plate now sits on the right end of the corridor band, in hazard yellow on glass, or as an amber outline in dark. It fits every page. The page head got 22px of bottom padding so the plate clears the Chores buttons. |
 | 4 | The first outside critique (below). The celebration was stock forked lightning, and in light mode its green wash buried the list. Dark mode had lost the facility: no band, no plates. Hazard tape on every sheet meant nothing. The boot reticle was generic shooter decoration. The lambda looked like a clean vector. Small amber numerals blurred under their glow. | The celebration became the cascade: beam with coaxial rings, then the sphere. The light wash went from 42% to 16%. Dark mode got the band back, dimmed, and the door plates with amber text. Sheets got a blast-door lip and lost the tape. The reticle went, and the boot now opens with the tram welcome. The lambda's overspray doubled. Meter glow dropped from 10px to 5px. Light cards went to 3px corners. |
+| 5 | Unlit lamps were grey discs and read as radio buttons. The running tidy timer, the most HUD-like number in the app, had no treatment. | Unlit lamps are dim green-grey glass, `#B4BBA0` in light and `#26352C` in dark, so lit and unlit are one lamp. The timer clock is 56px amber numerals over a segmented time bar. The dark Summary shows it mid-tidy. |
 
 ## Outside critiques
 
