@@ -2621,3 +2621,139 @@ textarea.plain-text {
   font-size: var(--type-sm);
   font-weight: 400;
 }
+
+/* ------------------------------------------------------- chat files */
+
+.chat-uploads {
+  display: grid;
+  gap: 6px;
+  padding: 8px var(--gutter) 0;
+  background: var(--surface);
+}
+.upload-list {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 2px;
+  overflow-x: auto;
+  list-style: none;
+}
+.upload {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  padding: 4px 0 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunk);
+}
+.upload.failed {
+  border-color: var(--bad);
+}
+.upload-thumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+.upload-thumb.file {
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+.upload-text {
+  display: grid;
+  min-width: 0;
+}
+.upload-name {
+  overflow: hidden;
+  font-size: var(--type-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.upload-state {
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+.upload.failed .upload-state {
+  color: var(--bad);
+  white-space: normal;
+}
+.chat-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+.message-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+}
+.message-files + p,
+.message-files + ul {
+  margin-top: 8px;
+}
+.file-thumb {
+  display: block;
+  width: 120px;
+  height: 120px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunk);
+}
+.file-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.file-thumb-wait {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--type-sm);
+  text-align: left;
+}
+.file-chip.expired {
+  color: var(--text-muted);
+}
+.file-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-chip-size {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+.file-full {
+  display: block;
+  max-width: 100%;
+  max-height: 65dvh;
+  margin: 0 auto;
+  border-radius: var(--radius-md);
+  object-fit: contain;
+}
+.chat-uploads + .chat-form {
+  border-top: 0;
+  padding-top: 8px;
+}

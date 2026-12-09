@@ -380,6 +380,27 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   ALTER TABLE chat_messages ADD COLUMN effort TEXT;
   ALTER TABLE agent_runs ADD COLUMN effort TEXT;
   `,
+  // Files attached to chat messages (issue 170). Uploaded before the message
+  // is sent, so message_id stays null until then. The bytes live here so a
+  // backup or a move carries them (D15). After 30 days a job clears data and
+  // text and sets expired_at; the row stays so the message keeps the name.
+  // text holds what the model reads from a text or Word file.
+  `
+  CREATE TABLE chat_attachments (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    message_id INTEGER REFERENCES chat_messages(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    data BLOB,
+    text TEXT,
+    created_at TEXT NOT NULL,
+    expired_at TEXT
+  );
+  CREATE INDEX chat_attachments_message ON chat_attachments(message_id);
+  CREATE INDEX chat_attachments_created ON chat_attachments(created_at);
+  `,
 ];
 
 export function openDb(path: string): Db {

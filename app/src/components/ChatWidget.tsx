@@ -7,6 +7,7 @@
 
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
+import { ATTACHMENT_ACCEPT } from "../../shared/attachments.ts";
 import { choiceName } from "../../shared/chatModels.ts";
 import type {
   ChatChoice,
@@ -21,6 +22,7 @@ import { chatTitle } from "../lib/chatTitle.ts";
 import { connection, useOnline } from "../lib/connection.ts";
 import { pages } from "../pages/registry.tsx";
 import { ChatChoiceSheet } from "./ChatChoiceSheet.tsx";
+import { MessageFiles, UploadChips, useUploads } from "./ChatFiles.tsx";
 import { StepsEditor } from "./ChoreSteps.tsx";
 import { Icon } from "./Icon.tsx";
 import { PastChats } from "./PastChats.tsx";
@@ -95,6 +97,7 @@ async function* ask(
   page: string | null,
   conversationId: number | null,
   choice: ChatChoice | null,
+  attachmentIds: number[],
 ): AsyncGenerator<ChatEvent> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   const devUser = getDevUser();
@@ -104,7 +107,7 @@ async function* ask(
     res = await fetch("/api/chat", {
       method: "POST",
       headers,
-      body: JSON.stringify({ text, page, conversationId, ...choice }),
+      body: JSON.stringify({ text, page, conversationId, ...choice, attachmentIds }),
     });
   } catch {
     connection.markOffline();
@@ -161,6 +164,10 @@ export function ChatWidget() {
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const busy = pending !== null;
+  const uploads = useUploads();
+  const picker = useRef<HTMLInputElement>(null);
+  // The names of files on the message being sent, until it is saved.
+  const [pendingFiles, setPendingFiles] = useState<string[]>([]);
 
   useEffect(() => {
     if (!open) return;
@@ -199,17 +206,25 @@ export function ChatWidget() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     const text = draft.trim();
-    if (!text || busy) return;
+    const attachmentIds = uploads.ids;
+    if ((!text && attachmentIds.length === 0) || busy || uploads.uploading) return;
     setDraft("");
     setError(null);
     setPending(text);
+    setPendingFiles(uploads.items.flatMap((u) => (u.saved ? [u.saved.name] : [])));
     setReply("");
     let changed = false;
     let into = state?.conversation?.id ?? null;
     const mine = ++view.current;
     const current = () => view.current === mine;
-    for await (const event of ask(text, page, into, choice)) {
+    let sent = false;
+    for await (const event of ask(text, page, into, choice, attachmentIds)) {
       if (event.type === "conversation") {
+        // The message is saved, and its files now belong to it.
+        if (!sent) {
+          sent = true;
+          uploads.clear();
+        }
         const conversation = event.conversation;
         into = conversation.id;
         // The new chat this message started, or a new title for the open chat.
@@ -244,6 +259,7 @@ export function ChatWidget() {
           setPicked(null);
         }
         setPending(null);
+        setPendingFiles([]);
         setReply("");
         setWorking(null);
         if (changed) notifyChanged();
@@ -257,8 +273,15 @@ export function ChatWidget() {
     if (changed) notifyChanged();
     if (!current()) return;
     setPending(null);
+    setPendingFiles([]);
     setReply("");
     setWorking(null);
+  }
+
+  /** Files from the picker, a paste or a drop. */
+  function attach(files: FileList | File[] | null | undefined) {
+    const list = Array.from(files ?? []);
+    if (list.length > 0) void uploads.add(list);
   }
 
   /** An empty chat. It is saved only once the first message is sent. */
@@ -307,7 +330,18 @@ export function ChatWidget() {
     pending !== null && !(lastSaved?.role === "user" && lastSaved.text === pending);
 
   return (
-    <section className="chat-panel" aria-label="Chat with Cody">
+    <section
+      className="chat-panel"
+      aria-label="Chat with Cody"
+      onDragOver={(e) => {
+        if (state?.enabled && e.dataTransfer.types.includes("Files")) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        if (!state?.enabled || e.dataTransfer.files.length === 0) return;
+        e.preventDefault();
+        attach(e.dataTransfer.files);
+      }}
+    >
       <header className="chat-head">
         <div className="chat-head-title">
           <h2>Cody</h2>
@@ -357,13 +391,17 @@ export function ChatWidget() {
         {state && messages.length === 0 && !busy && <CodyLegend />}
         {messages.map((m) => (
           <div key={m.id} className={`bubble ${m.role}`}>
-            <Formatted text={m.text} />
+            <MessageFiles files={m.attachments} />
+            {m.text && <Formatted text={m.text} />}
             {m.model && <p className="bubble-by">{choiceName(m.model, m.effort)}</p>}
           </div>
         ))}
         {showPending && (
           <div className="bubble user">
-            <Formatted text={pending} />
+            {pendingFiles.length > 0 && (
+              <p className="bubble-by">Sending {pendingFiles.join(", ")}</p>
+            )}
+            {pending && <Formatted text={pending} />}
           </div>
         )}
         {proposals.map((p) => (
@@ -427,6 +465,27 @@ export function ChatWidget() {
         <div className="chat-tools">
           <button
             type="button"
+            className="ghost icon-button"
+            onClick={() => picker.current?.click()}
+            disabled={busy}
+            aria-label="Attach files"
+            title="Attach photos, screenshots, PDFs, text or Word files"
+          >
+            <Icon name="attach" />
+          </button>
+          <input
+            ref={picker}
+            type="file"
+            multiple
+            hidden
+            accept={ATTACHMENT_ACCEPT}
+            onChange={(e) => {
+              attach(e.currentTarget.files);
+              e.currentTarget.value = "";
+            }}
+          />
+          <button
+            type="button"
             className="chat-chip"
             onClick={() => setShowChoice(true)}
             disabled={busy}
@@ -434,6 +493,20 @@ export function ChatWidget() {
           >
             {choiceName(choice.model, choice.effort)}
           </button>
+        </div>
+      )}
+
+      {(uploads.items.length > 0 || uploads.error) && (
+        <div className="chat-uploads">
+          <UploadChips items={uploads.items} onRemove={uploads.remove} />
+          {uploads.error && (
+            <p className="error small" role="alert">
+              {uploads.error}
+            </p>
+          )}
+          <p className="chat-hint">
+            Don't attach passwords or card numbers. Files are deleted after 30 days.
+          </p>
         </div>
       )}
 
@@ -446,6 +519,13 @@ export function ChatWidget() {
           placeholder={state?.enabled === false ? "Chat isn't set up" : "Ask Cody"}
           disabled={state?.enabled === false}
           onChange={(e) => setDraft(e.target.value)}
+          onPaste={(e) => {
+            // A screenshot pasted from the clipboard. Pasted words go in as usual.
+            if (state?.enabled && e.clipboardData.files.length > 0) {
+              e.preventDefault();
+              attach(e.clipboardData.files);
+            }
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
@@ -454,7 +534,12 @@ export function ChatWidget() {
           }}
           aria-label="Message to Cody"
         />
-        <CodyButton type="submit" label="Send" className="send" disabled={busy || !draft.trim()}>
+        <CodyButton
+          type="submit"
+          label="Send"
+          className="send"
+          disabled={busy || uploads.uploading || (!draft.trim() && uploads.ids.length === 0)}
+        >
           <Icon name="send" size={18} />
         </CodyButton>
       </form>

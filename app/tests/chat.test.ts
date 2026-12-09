@@ -289,8 +289,17 @@ describe("buildPrompt", () => {
           createdAt: at,
           model: null,
           effort: null,
+          attachments: [],
         },
-        { id: 2, role: "assistant", text: "Sam does.", createdAt: at, model: null, effort: null },
+        {
+          id: 2,
+          role: "assistant",
+          text: "Sam does.",
+          createdAt: at,
+          model: null,
+          effort: null,
+          attachments: [],
+        },
       ],
       alex,
       "Give them to me",
@@ -431,7 +440,11 @@ describe("answer", () => {
     const calls: string[] = [];
     await collect(answer(deps(fakeQuery({}, calls)), alex, "Who has the bins?", null));
     const chat = latestConversation(db, alex.id) as ChatConversation;
-    await collect(answer(deps(fakeQuery({}, calls)), alex, "Give them to me", null, chat.id));
+    await collect(
+      answer(deps(fakeQuery({}, calls)), alex, "Give them to me", null, {
+        conversationId: chat.id,
+      }),
+    );
     const last = calls.at(-1) ?? "";
     expect(last).toContain("Alex: Who has the bins?");
     expect(last).toContain("Cody: Sam has the bins.");
@@ -449,7 +462,9 @@ describe("answer", () => {
     await collect(answer(deps(fakeQuery()), alex, "Who has the bins?", null));
     expect(listConversations(db, sam.id)).toEqual([]);
     const chat = latestConversation(db, alex.id) as ChatConversation;
-    const events = await collect(answer(deps(fakeQuery()), sam, "Hi", null, chat.id));
+    const events = await collect(
+      answer(deps(fakeQuery()), sam, "Hi", null, { conversationId: chat.id }),
+    );
     expect(events).toEqual([{ type: "error", error: expect.stringMatching(/gone/) }]);
     expect(listChat(db, alex.id, chat.id)).toHaveLength(2);
   });
@@ -459,9 +474,8 @@ describe("model and thinking", () => {
   it("runs on the picked model, and the chat keeps it for the next message", async () => {
     const seen: Array<Record<string, unknown>> = [];
     const first = await collect(
-      answer(deps(fakeQuery({}, [], [], seen)), alex, "Plan the week", null, null, {
-        model: "claude-opus-5-5",
-        effort: "low",
+      answer(deps(fakeQuery({}, [], [], seen)), alex, "Plan the week", null, {
+        choice: { model: "claude-opus-5-5", effort: "low" },
       }),
     );
     expect(seen[0]).toMatchObject({ model: "claude-opus-5-5", effort: "low", maxBudgetUsd: 0.75 });
@@ -471,7 +485,11 @@ describe("model and thinking", () => {
     const chat = latestConversation(db, alex.id) as ChatConversation;
     expect(chat).toMatchObject({ model: "claude-opus-5-5", effort: "low" });
 
-    await collect(answer(deps(fakeQuery({}, [], [], seen)), alex, "And Friday?", null, chat.id));
+    await collect(
+      answer(deps(fakeQuery({}, [], [], seen)), alex, "And Friday?", null, {
+        conversationId: chat.id,
+      }),
+    );
     expect(seen.at(-1)).toMatchObject({ model: "claude-opus-5-5", effort: "low" });
     const run = db
       .prepare("SELECT model, effort FROM agent_runs WHERE kind = 'chat' ORDER BY id DESC")
@@ -527,7 +545,9 @@ describe("chat titles", () => {
 
     // The second message in the same chat doesn't rename it.
     const chat = latestConversation(db, alex.id) as ChatConversation;
-    await collect(answer(deps(fakeQuery({}, calls, models)), alex, "Thanks", null, chat.id));
+    await collect(
+      answer(deps(fakeQuery({}, calls, models)), alex, "Thanks", null, { conversationId: chat.id }),
+    );
     expect(models).toHaveLength(3);
   });
 

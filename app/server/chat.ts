@@ -10,6 +10,7 @@
 
 import { guardWrite } from "../shared/neverStore.ts";
 import type { ChatChoice, ChatConversation, ChatMessage } from "../shared/types.ts";
+import { attachmentsFor, linkAttachments } from "./attachments.ts";
 import { type Db, transaction } from "./db.ts";
 import { NotFoundError } from "./repo.ts";
 
@@ -29,6 +30,7 @@ function toMessage(row: Row): ChatMessage {
     createdAt: row.created_at as string,
     model: (row.model as string | null) ?? null,
     effort: (row.effort as string | null) ?? null,
+    attachments: [],
   };
 }
 
@@ -112,7 +114,13 @@ export function listChat(
        ORDER BY id DESC LIMIT ?`,
     )
     .all(conversationId, userId, limit) as Row[];
-  return rows.reverse().map(toMessage);
+  const messages = rows.reverse().map(toMessage);
+  const files = attachmentsFor(
+    db,
+    messages.map((m) => m.id),
+  );
+  for (const m of messages) m.attachments = files.get(m.id) ?? [];
+  return messages;
 }
 
 /** Start an empty chat. `answer` calls this only once the first message passes the guard. */
@@ -133,6 +141,8 @@ export function saveChatMessage(
   text: string,
   /** On an answer, the model and thinking level that wrote it. */
   by: ChatChoice | null = null,
+  /** Uploads to tie to this message, already checked with `checkUnsent`. */
+  attachmentIds: number[] = [],
 ): ChatMessage {
   guardWrite(text);
   getConversation(db, userId, conversationId);
@@ -147,7 +157,10 @@ export function saveChatMessage(
       )
       .run(conversationId, userId, role, text, at, model, effort);
     db.prepare("UPDATE chat_conversations SET updated_at = ? WHERE id = ?").run(at, conversationId);
-    return { id: Number(result.lastInsertRowid), role, text, createdAt: at, model, effort };
+    const id = Number(result.lastInsertRowid);
+    linkAttachments(db, attachmentIds, id);
+    const attachments = attachmentIds.length > 0 ? (attachmentsFor(db, [id]).get(id) ?? []) : [];
+    return { id, role, text, createdAt: at, model, effort, attachments };
   });
 }
 

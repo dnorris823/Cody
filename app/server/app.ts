@@ -1,6 +1,12 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
+import {
+  ATTACHMENT_MAX_BYTES,
+  ATTACHMENTS_PER_MESSAGE,
+  formatBytes,
+} from "../shared/attachments.ts";
 import { bestTimes, newBest } from "../shared/bestTime.ts";
 import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
 import { CHAT_EFFORT_IDS, CHAT_MODEL_IDS, CHAT_MODELS } from "../shared/chatModels.ts";
@@ -23,6 +29,13 @@ import { answer, defaultChoice, isBusy, type QueryFn } from "./agent/chat.ts";
 import { proposePerks, StockPerksError } from "./agent/stockPerks.ts";
 import { fileProposals, proposeChores, TellCodyError } from "./agent/tellCody.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
+import {
+  AttachmentError,
+  checkUnsent,
+  deleteUnsent,
+  readAttachment,
+  saveAttachment,
+} from "./attachments.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
 import {
   deleteConversation,
@@ -36,6 +49,7 @@ import {
 import type { Config } from "./config.ts";
 import { addDays, localDate, localMidnight } from "./dates.ts";
 import type { Db } from "./db.ts";
+import { DocxError } from "./docx.ts";
 import { timerStarted } from "./evening.ts";
 import { googleFor, tokenPath } from "./google.ts";
 import { highFived } from "./highFives.ts";
@@ -126,7 +140,8 @@ const pushSubscription = z.object({
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
 });
 const chatMessage = z.object({
-  text: z.string().trim().min(1).max(4000),
+  /** May be empty when files are attached. */
+  text: z.string().trim().max(4000),
   /** The page the person is looking at, such as "/chores". */
   page: z.string().max(100).nullable().optional(),
   /** The open chat. Null or missing starts a new one. */
@@ -134,7 +149,10 @@ const chatMessage = z.object({
   /** The model and thinking level for this message. Missing falls back to the chat's, then Settings. */
   model: z.enum(CHAT_MODEL_IDS).optional(),
   effort: z.enum(CHAT_EFFORT_IDS).optional(),
+  /** Files uploaded with POST /chat/attachments, to send with this message. */
+  attachmentIds: z.array(z.number().int().positive()).max(ATTACHMENTS_PER_MESSAGE).default([]),
 });
+const uploadName = z.object({ name: z.string().min(1).max(500) });
 const chatUpdate = z
   .object({
     title: z.string().trim().min(1).max(TITLE_MAX).nullable().optional(),
@@ -239,6 +257,9 @@ export function createApp(
     if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
     if (error instanceof PerkError) return c.json({ error: error.message }, 409);
     if (error instanceof QuestionnaireError) return c.json({ error: error.message }, 409);
+    if (error instanceof AttachmentError || error instanceof DocxError) {
+      return c.json({ error: error.message }, 422);
+    }
     if (error instanceof z.ZodError || error instanceof TypeError) {
       return c.json(
         { error: "That request didn't make sense to Cody.", detail: error.message },
@@ -437,17 +458,57 @@ export function createApp(
     if (isBusy(me.id)) return c.json({ error: "Cody is still answering your last message." }, 409);
     const conversationId = body.conversationId ?? null;
     if (conversationId !== null) getConversation(db, me.id, conversationId);
+    // Refuse a bad file list with a status code, before the stream starts.
+    checkUnsent(db, me.id, body.attachmentIds);
+    if (!body.text && body.attachmentIds.length === 0) {
+      return c.json({ error: "Type a message or attach a file." }, 400);
+    }
     return streamSSE(c, async (stream) => {
       const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
-      const requested = {
+      const choice = {
         ...(body.model ? { model: body.model } : {}),
         ...(body.effort ? { effort: body.effort } : {}),
       };
-      const events = answer(deps, me, body.text, body.page ?? null, conversationId, requested);
+      const events = answer(deps, me, body.text, body.page ?? null, {
+        conversationId,
+        choice,
+        attachmentIds: body.attachmentIds,
+      });
       for await (const event of events) {
         await stream.writeSSE({ data: JSON.stringify(event) });
       }
     });
+  });
+  // One file per request, before the message that carries it. The body is the
+  // file's bytes and the name is in the query, so no multipart parsing.
+  app.post(
+    "/chat/attachments",
+    bodyLimit({
+      maxSize: ATTACHMENT_MAX_BYTES,
+      onError: (c) =>
+        c.json({ error: `Cody takes files up to ${formatBytes(ATTACHMENT_MAX_BYTES)}.` }, 413),
+    }),
+    async (c) => {
+      const { name } = uploadName.parse(c.req.query());
+      const bytes = Buffer.from(await c.req.arrayBuffer());
+      return c.json(saveAttachment(db, c.var.user.id, name, bytes), 201);
+    },
+  );
+  app.get("/chat/attachments/:id", (c) => {
+    const file = readAttachment(db, c.var.user.id, id.parse(c.req.param("id")));
+    const inline = file.type.startsWith("image/") || file.type === "application/pdf";
+    return c.body(new Uint8Array(file.data), 200, {
+      "content-type": file.type.startsWith("text/") ? `${file.type}; charset=utf-8` : file.type,
+      "content-disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+      // A file someone uploaded never runs as a page on Cody's origin.
+      "content-security-policy": "sandbox",
+      "x-content-type-options": "nosniff",
+      "cache-control": "private, max-age=86400",
+    });
+  });
+  app.delete("/chat/attachments/:id", (c) => {
+    deleteUnsent(db, c.var.user.id, id.parse(c.req.param("id")));
+    return c.body(null, 204);
   });
   app.get("/chat/conversations", (c) => {
     const { q } = chatSearch.parse(c.req.query());

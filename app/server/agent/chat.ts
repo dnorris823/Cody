@@ -21,6 +21,7 @@ import {
   type Options,
   query,
   type SDKMessage,
+  type SDKUserMessage,
 } from "@anthropic-ai/claude-agent-sdk";
 import {
   type ChatEffort,
@@ -39,6 +40,7 @@ import type {
   StepProposal,
   User,
 } from "../../shared/types.ts";
+import { AttachmentError, checkUnsent, type ModelFile, modelFiles } from "../attachments.ts";
 import type { Calendar } from "../calendar.ts";
 import {
   CONTEXT_MESSAGES,
@@ -144,10 +146,76 @@ export function systemPrompt(people: User[], me: User, timezone: string, page: s
 }
 
 /** Earlier messages first, then the new one, as one prompt. */
-export function buildPrompt(history: ChatMessage[], me: User, text: string): string {
-  if (history.length === 0) return text;
-  const lines = history.map((m) => `${m.role === "user" ? me.name : "Cody"}: ${m.text}`);
-  return `Earlier in this conversation:\n\n${lines.join("\n\n")}\n\n${me.name}'s new message:\n\n${text}`;
+export function buildPrompt(
+  history: ChatMessage[],
+  me: User,
+  text: string,
+  /** The names of files sent with the new message. */
+  files: string[] = [],
+): string {
+  const named = (names: string[]) => (names.length > 0 ? ` [attached: ${names.join(", ")}]` : "");
+  const message = `${text || "(no words, only files)"}${named(files)}`;
+  if (history.length === 0) return files.length > 0 ? message : text;
+  const lines = history.map(
+    (m) =>
+      `${m.role === "user" ? me.name : "Cody"}: ${m.text}${named(m.attachments.map((a) => a.name))}`,
+  );
+  return `Earlier in this conversation:\n\n${lines.join("\n\n")}\n\n${me.name}'s new message:\n\n${message}`;
+}
+
+/** The API refuses a request over 32 MB. This leaves room for the words. */
+export const REQUEST_MAX_BYTES = 30 * 1024 * 1024;
+
+/**
+ * Which files go with this run. The new message's files always go, or the
+ * run is refused. Earlier files still in the conversation go too, newest
+ * first, while they fit. Returns the reason instead when the new files alone
+ * are too big.
+ */
+export function filesForRun(
+  newFiles: ModelFile[],
+  earlierFiles: ModelFile[],
+  max = REQUEST_MAX_BYTES,
+): { files: ModelFile[]; leftOut: string[] } | { tooBig: string } {
+  let total = newFiles.reduce((sum, f) => sum + f.requestBytes, 0);
+  if (total > max) {
+    const biggest = [...newFiles].sort((a, b) => b.requestBytes - a.requestBytes)[0];
+    return {
+      tooBig: `Those files are too much for one message. Remove ${biggest?.name ?? "a file"} and try again.`,
+    };
+  }
+  const kept: ModelFile[] = [];
+  const leftOut: string[] = [];
+  for (const f of [...earlierFiles].reverse()) {
+    if (total + f.requestBytes <= max) {
+      kept.unshift(f);
+      total += f.requestBytes;
+    } else {
+      leftOut.unshift(f.name);
+    }
+  }
+  return { files: [...kept, ...newFiles], leftOut };
+}
+
+/** One user message with the files first and the words last. */
+export async function* withFiles(files: ModelFile[], text: string): AsyncGenerator<SDKUserMessage> {
+  yield {
+    type: "user",
+    parent_tool_use_id: null,
+    message: {
+      role: "user",
+      content: [...files.flatMap((f) => f.blocks), { type: "text", text }],
+    },
+  };
+}
+
+export interface AnswerOptions {
+  /** The open chat. Null or missing starts a new one. */
+  conversationId?: number | null;
+  /** The model and level picked for this message. Missing parts fall back. */
+  choice?: Partial<ChatChoice>;
+  /** Uploads to send with the message. */
+  attachmentIds?: number[];
 }
 
 /** A model and level that are both on offer. */
@@ -270,11 +338,11 @@ export async function* answer(
   me: User,
   text: string,
   page: string | null,
-  conversationId: number | null = null,
-  /** The model and level picked for this message. Missing parts fall back. */
-  requested: Partial<ChatChoice> = {},
+  options: AnswerOptions = {},
 ): AsyncGenerator<ChatEvent> {
   const { db, config } = deps;
+  const conversationId = options.conversationId ?? null;
+  const attachmentIds = options.attachmentIds ?? [];
   if (!config.anthropicApiKey) {
     yield {
       type: "error",
@@ -296,19 +364,58 @@ export async function* answer(
     }
   }
   const history = conversation ? listChat(db, me.id, conversation.id, CONTEXT_MESSAGES) : [];
-  const choice = pickChoice(requested, conversation, defaultChoice(db, me.id));
+  const choice = pickChoice(options.choice ?? {}, conversation, defaultChoice(db, me.id));
+  let files: ModelFile[] = [];
+  let leftOut: string[] = [];
+  let newNames: string[] = [];
   try {
     // Check before a new chat exists, so a refused message leaves no empty chat.
     guardWrite(text);
+    const attached = checkUnsent(db, me.id, attachmentIds);
+    if (!text.trim() && attached.length === 0) {
+      yield { type: "error", error: "Type a message or attach a file." };
+      return;
+    }
+    const fresh = modelFiles(
+      db,
+      me.id,
+      attached.map((a) => a.id),
+    );
+    const earlier = history.flatMap((m) =>
+      m.attachments.filter((a) => !a.expired).map((a) => a.id),
+    );
+    const picked = filesForRun(fresh, modelFiles(db, me.id, earlier));
+    if ("tooBig" in picked) {
+      yield { type: "error", error: picked.tooBig };
+      return;
+    }
+    ({ files, leftOut } = picked);
+    newNames = attached.map((a) => a.name);
     conversation ??= createConversation(db, me.id);
-    saveChatMessage(db, me.id, conversation.id, "user", text);
+    saveChatMessage(
+      db,
+      me.id,
+      conversation.id,
+      "user",
+      text,
+      null,
+      attached.map((a) => a.id),
+    );
     conversation = setConversationChoice(db, me.id, conversation.id, choice);
   } catch (error) {
     if (error instanceof NeverStoreError) {
       yield { type: "error", error: `Cody didn't send or save that. ${error.message}` };
       return;
     }
+    if (error instanceof AttachmentError) {
+      yield { type: "error", error: error.message };
+      return;
+    }
     throw error;
+  }
+  let words = buildPrompt(history, me, text, newNames);
+  if (leftOut.length > 0) {
+    words += `\n\n(Earlier files left out to keep this message small enough: ${leftOut.join(", ")}.)`;
   }
   const chat: ChatConversation = conversation;
   yield { type: "conversation", conversation: chat };
@@ -327,7 +434,7 @@ export async function* answer(
 
   try {
     const run = (deps.queryFn ?? query)({
-      prompt: buildPrompt(history, me, text),
+      prompt: files.length > 0 ? withFiles(files, words) : words,
       options: chatOptions(
         deps,
         me,
@@ -422,7 +529,8 @@ export async function* answer(
 
   // Name a new chat from its first exchange, once the answer is on screen.
   if (chat.title === null && history.length === 0 && !failure) {
-    const named = await nameConversation(deps, me, chat, text, reply);
+    const question = text.trim() || `(sent ${newNames.join(", ")})`;
+    const named = await nameConversation(deps, me, chat, question, reply);
     if (named) yield { type: "conversation", conversation: named };
   }
 }

@@ -501,6 +501,20 @@ export interface ChatMessage {
   /** On an answer, the model and thinking level that wrote it. Null otherwise. */
   model: string | null;
   effort: string | null;
+  /** Files sent with the message, oldest first. */
+  attachments: ChatAttachment[];
+}
+
+/** A file sent with a chat message. Its contents are deleted after 30 days. */
+export interface ChatAttachment {
+  id: number;
+  name: string;
+  /** The type found from the file's bytes, such as image/png. */
+  type: string;
+  size: number;
+  createdAt: string;
+  /** True once the contents are gone. The name stays. */
+  expired: boolean;
 }
 
 /** A model a chat can use, with the most one answer on it may cost. */
