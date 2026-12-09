@@ -271,6 +271,21 @@ How the proposal run works:
 - The rest of the family gets one push per new set, unless they turned off
   "Tell me about new perks".
 
+## Own a perk, then use it
+
+A perk goes from bought to owned to used. Buying it spends the points, and the
+perk waits under "Your perks" on the Perks page and "My perks" on the Me page.
+Tapping Use tells the rest of the family it's time to honor it. Nobody approves
+a use.
+
+- A purchase is a negative `points` row with reason `perk`. Its `used_at` is
+  null while the perk is owned.
+- Only the owner can use a perk. `perks.usePerk` writes a `perk_use` history
+  entry, which undo reverses.
+- A used perk can't be refunded. Undo the use first, then the purchase.
+- Retiring a perk or changing its price doesn't touch perks people own.
+- The setting "Tell me when someone uses a perk" turns off the push.
+
 ## Break a chore into steps
 
 "Break it down" on a chore opens a step editor. Pick a detail level, and Cody

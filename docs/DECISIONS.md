@@ -22,6 +22,21 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-08 A perk is owned from purchase until its owner uses it
+
+Decision: buying a perk spends the points and gives the buyer an owned perk.
+The owner taps Use when they want it, and Cody tells the rest of the family.
+Nobody approves a use. A used perk can't be refunded until the use is undone.
+Owned perks never expire, and retiring a perk or changing its price leaves
+them alone. Purchases made before this count as used. This amends the store's
+trust rule from issue 102: people still handle the perk, at the time of use
+instead of the time of purchase.
+
+Reason: most perks are offers on sale for a day, a week or a month, so people
+buy before an offer ends and use the perk later. Without an owned state,
+nobody could tell whether a perk was still waiting. Approval would make Cody a
+referee, so the store stays on trust.
+
 ## 2026-12-08 Chat attachments pass the guard where it can read, and expire after 30 days
 
 Decision: a person can attach photos, screenshots, PDFs, text files and Word

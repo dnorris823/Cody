@@ -6,6 +6,10 @@
 // only rows tied to a completion. The store works on trust: Cody records the
 // purchase and tells the family, and people handle the perk.
 //
+// A perk goes from bought to owned to used (issue 174). The buyer owns it
+// until they mark it used, which tells the family it's time to honor it.
+// Nobody approves a use. The purchase row's used_at holds the state.
+//
 // Writes follow the same rule as repo.ts: guard, change, record, in one
 // transaction.
 //
@@ -17,7 +21,7 @@
 
 import { guardWrite, NeverStoreError } from "../shared/neverStore.ts";
 import { sameTask } from "../shared/sameTitle.ts";
-import type { LibraryPerk, Perk, PerkSpan, Purchase } from "../shared/types.ts";
+import type { LibraryPerk, OwnedPerk, Perk, PerkSpan, PerkUse, Purchase } from "../shared/types.ts";
 import { addDays, daysBetween, localDate, localMidnight, weekStart } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 import { type Notifier, notifyUser } from "./push.ts";
@@ -375,16 +379,23 @@ export function buyPerk(
   });
 }
 
-/** Give a purchase's points back by removing its row. Used by undo. */
+/**
+ * Give a purchase's points back by removing its row. Used by undo. A used
+ * perk was honored already, so its points stay spent until the use is undone.
+ */
 export function refundPurchase(db: Db, actor: Actor, purchaseId: number): void {
   transaction(db, () => {
     const row = db
       .prepare(
-        `SELECT p.user_id, p.amount, k.title FROM points p LEFT JOIN perks k ON k.id = p.perk_id
+        `SELECT p.user_id, p.amount, p.used_at, k.title FROM points p
+         LEFT JOIN perks k ON k.id = p.perk_id
          WHERE p.id = ? AND p.reason = 'perk'`,
       )
       .get(purchaseId) as Row | undefined;
     if (!row) throw new NotFoundError(`No purchase ${purchaseId}`);
+    if (row.used_at !== null) {
+      throw new PerkError(`"${row.title as string}" was used. Undo using it first.`);
+    }
     db.prepare("DELETE FROM points WHERE id = ?").run(purchaseId);
     const name = getUser(db, row.user_id as number)?.name ?? "someone";
     recordChange(db, actor, {
@@ -392,6 +403,97 @@ export function refundPurchase(db: Db, actor: Actor, purchaseId: number): void {
       entityId: purchaseId,
       action: "refund",
       summary: `Gave ${name} back ${points(-(row.amount as number))} for "${row.title as string}"`,
+    });
+  });
+}
+
+// ---------------------------------------------------------------- owning and using
+
+/**
+ * One person's perks bought and not used yet, oldest first. A retired perk
+ * still shows, because it was paid for.
+ */
+export function ownedPerks(db: Db, userId: number): OwnedPerk[] {
+  const rows = db
+    .prepare(
+      `SELECT p.id, p.perk_id, p.amount, p.created_at, k.title FROM points p
+       JOIN perks k ON k.id = p.perk_id
+       WHERE p.user_id = ? AND p.reason = 'perk' AND p.used_at IS NULL
+       ORDER BY p.id`,
+    )
+    .all(userId) as Row[];
+  return rows.map((row) => ({
+    id: row.id as number,
+    perkId: row.perk_id as number,
+    title: row.title as string,
+    price: -(row.amount as number),
+    boughtAt: row.created_at as string,
+  }));
+}
+
+interface PurchaseRow {
+  userId: number;
+  title: string;
+  usedAt: string | null;
+}
+
+function getPurchase(db: Db, purchaseId: number): PurchaseRow {
+  const row = db
+    .prepare(
+      `SELECT p.user_id, p.used_at, k.title FROM points p JOIN perks k ON k.id = p.perk_id
+       WHERE p.id = ? AND p.reason = 'perk'`,
+    )
+    .get(purchaseId) as Row | undefined;
+  if (!row) throw new NotFoundError(`No purchase ${purchaseId}`);
+  return {
+    userId: row.user_id as number,
+    title: row.title as string,
+    usedAt: (row.used_at as string | null) ?? null,
+  };
+}
+
+/**
+ * Mark an owned perk used. Only its owner can. The history entry's entity is
+ * perk_use, not purchase, so undoing the use leaves the purchase's own entry
+ * the newest one, and the purchase can still be refunded after that.
+ */
+export function usePerk(db: Db, actor: Actor, purchaseId: number, now = new Date()): PerkUse {
+  return transaction(db, () => {
+    const purchase = getPurchase(db, purchaseId);
+    if (actor.userId !== purchase.userId) {
+      throw new PerkError("Only the person who bought a perk can use it.");
+    }
+    if (purchase.usedAt !== null) throw new PerkError(`"${purchase.title}" was used already.`);
+    const usedAt = now.toISOString();
+    db.prepare("UPDATE points SET used_at = ? WHERE id = ?").run(usedAt, purchaseId);
+    const name = getUser(db, purchase.userId)?.name ?? "Someone";
+    recordChange(
+      db,
+      actor,
+      {
+        entity: "perk_use",
+        entityId: purchaseId,
+        action: "use",
+        summary: `${name} used "${purchase.title}"`,
+      },
+      { usedAt: null },
+      { usedAt },
+    );
+    return { purchaseId, userId: purchase.userId, title: purchase.title, usedAt };
+  });
+}
+
+/** Make a used perk owned again. Used by undo. */
+export function unusePerk(db: Db, actor: Actor, purchaseId: number): void {
+  transaction(db, () => {
+    const purchase = getPurchase(db, purchaseId);
+    db.prepare("UPDATE points SET used_at = NULL WHERE id = ?").run(purchaseId);
+    const name = getUser(db, purchase.userId)?.name ?? "someone";
+    recordChange(db, actor, {
+      entity: "perk_use",
+      entityId: purchaseId,
+      action: "unuse",
+      summary: `"${purchase.title}" is ${name}'s to use again`,
     });
   });
 }
@@ -577,7 +679,11 @@ export function offerDetail(json: string): OfferDetail {
   return JSON.parse(json) as OfferDetail;
 }
 
-function wants(db: Db, userId: number, key: "notifyOnPerkBought" | "notifyOnNewPerks"): boolean {
+function wants(
+  db: Db,
+  userId: number,
+  key: "notifyOnPerkBought" | "notifyOnPerkUsed" | "notifyOnNewPerks",
+): boolean {
   const setting = resolveSettings(db, userId).find((s) => s.key === key);
   return setting?.effective === true;
 }
@@ -616,7 +722,21 @@ export async function perksOffered(
   }
 }
 
-/** Tell everyone but the buyer, so whoever honors the perk knows about it. */
+/** Tell everyone but the owner. The use, not the purchase, is when the family honors a perk. */
+export async function perkUsed(db: Db, notifier: Notifier, use: PerkUse): Promise<void> {
+  const by = getUser(db, use.userId)?.name ?? "Someone";
+  for (const user of listUsers(db)) {
+    if (user.id === use.userId || !wants(db, user.id, "notifyOnPerkUsed")) continue;
+    await notifyUser(db, notifier, user.id, {
+      title: `${by} used: ${use.title}`,
+      body: "Time to honor it.",
+      url: "/perks",
+      tag: `perk-use-${use.purchaseId}`,
+    });
+  }
+}
+
+/** Tell everyone but the buyer, so they know the buyer owns the perk now. */
 export async function perkBought(db: Db, notifier: Notifier, purchase: Purchase): Promise<void> {
   const by = getUser(db, purchase.userId)?.name ?? "Someone";
   for (const user of listUsers(db)) {

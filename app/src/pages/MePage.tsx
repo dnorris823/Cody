@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { Area, Chore, DoneTotals, Points } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
+import { OwnedPerks } from "../components/OwnedPerks.tsx";
 import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -60,6 +61,9 @@ export function MePage() {
               </li>
             ))}
           </ul>
+        </Card>
+        <Card title="My perks" aside={<Link to="/perks">Buy perks</Link>}>
+          <OwnedPerks />
         </Card>
         <Card title="Chores done">
           {/* Totals that only go up. Never a streak or a missed count (see DECISIONS.md). */}

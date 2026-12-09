@@ -58,7 +58,13 @@ export const SETTINGS = {
   } satisfies SettingDef<boolean>,
   notifyOnPerkBought: {
     label: "Tell me when someone buys a perk",
-    help: "A notification when someone else spends points on a perk, so you know to honor it.",
+    help: "A notification when someone else spends points on a perk. They may use it later.",
+    default: true,
+    kind: "boolean",
+  } satisfies SettingDef<boolean>,
+  notifyOnPerkUsed: {
+    label: "Tell me when someone uses a perk",
+    help: "A notification when someone else uses a perk they bought, so you know to honor it.",
     default: true,
     kind: "boolean",
   } satisfies SettingDef<boolean>,

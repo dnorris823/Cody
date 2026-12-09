@@ -4,6 +4,9 @@
 // People handle the perk. Anyone can add, edit or retire a perk, and every
 // change, a purchase included, can be undone from the History page.
 //
+// A bought perk is owned until its owner uses it (issue 174). Using it tells
+// the family it's time to honor it.
+//
 // Offers (issue 138) are on sale only for a day, a week or a month. Cody can
 // propose a set, and Past perks puts an old one on sale again by hand.
 
@@ -23,6 +26,7 @@ import {
 } from "../../shared/points.ts";
 import type { Perk, Points, Purchase } from "../../shared/types.ts";
 import { AskCodyForPerks } from "../components/AskCodyForPerks.tsx";
+import { OwnedPerks } from "../components/OwnedPerks.tsx";
 import { PastPerks } from "../components/PastPerks.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
@@ -68,7 +72,7 @@ export function PerksPage() {
   return (
     <Page
       title="Perks"
-      intro="Spend points on something the family agreed on. Cody records it and tells everyone. You handle the perk."
+      intro="Spend points on something the family agreed on. The perk is yours until you use it. Cody tells everyone when you do."
       actions={
         <div className="chores-actions">
           <button type="button" className="secondary" onClick={() => setOpen("past")}>
@@ -96,10 +100,13 @@ export function PerksPage() {
           </p>
           {bought && (
             <p className="bought" role="status">
-              You bought "{bought.perkTitle}" for {points(bought.price)}. A mistake? Undo it on the
-              History page.
+              You bought "{bought.perkTitle}" for {points(bought.price)}. It waits under Your perks
+              until you use it. A mistake? Undo it on the History page.
             </p>
           )}
+        </Card>
+        <Card title="Your perks">
+          <OwnedPerks />
         </Card>
         <Card title="Perks">
           {data && data.perks.length === 0 && (

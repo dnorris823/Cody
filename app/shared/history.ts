@@ -5,7 +5,7 @@ export const HISTORY_GROUPS = {
   chores: { label: "Chores", entities: ["chore", "chore_step", "session", "high_five"] },
   areas: { label: "Areas", entities: ["area"] },
   notes: { label: "Notes", entities: ["note"] },
-  perks: { label: "Perks and points", entities: ["perk", "offer", "purchase"] },
+  perks: { label: "Perks and points", entities: ["perk", "offer", "purchase", "perk_use"] },
   people: { label: "People and settings", entities: ["user", "setting"] },
   timer: { label: "Tidy timer", entities: ["timer"] },
 } as const;

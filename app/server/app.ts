@@ -61,11 +61,14 @@ import {
   createPerk,
   listPerks,
   offerPerks,
+  ownedPerks,
   PerkError,
   perkBought,
   perkLibrary,
   perksOffered,
+  perkUsed,
   updatePerk,
+  usePerk,
 } from "./perks.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
 import {
@@ -631,6 +634,13 @@ export function createApp(
     const purchase = buyPerk(db, c.var.actor, id.parse(c.req.param("id")), tz);
     later(perkBought(db, notifier, purchase));
     return c.json(purchase, 201);
+  });
+  // Perks the signed-in person bought and hasn't used yet (issue 174).
+  app.get("/perks/owned", (c) => c.json(ownedPerks(db, c.var.user.id)));
+  app.post("/perks/owned/:id/use", (c) => {
+    const use = usePerk(db, c.var.actor, id.parse(c.req.param("id")));
+    later(perkUsed(db, notifier, use));
+    return c.json(use);
   });
 
   app.get("/sessions", (c) => c.json(repo.listOpenSessions(db)));
