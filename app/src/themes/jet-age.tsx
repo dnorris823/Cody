@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { AmbientProps, CelebrationProps, DoneMarkProps } from "./touches.ts";
 
@@ -201,6 +201,137 @@ export function JetAgeCelebration(_props: CelebrationProps) {
   );
 }
 
+// ---------------------------------------------------------------- ambient
+
+/**
+ * Jet Age's Ambient touch: the roof over every page, and the clocks over the
+ * lounge bar on Perks. Each portals into the element it decorates.
+ */
+export function JetAgeAmbient({ reducedMotion }: AmbientProps) {
+  return (
+    <>
+      <JetAgeRoof />
+      <JetAgeLoungeClocks reducedMotion={reducedMotion} />
+    </>
+  );
+}
+
+/**
+ * The element matching `selector`, followed as the app renders. The shell can
+ * mount after the theme does and remount when the session changes, and a
+ * page's header comes and goes with the page.
+ */
+function useHost(selector: string): Element | null {
+  const [host, setHost] = useState<Element | null>(null);
+  useEffect(() => {
+    const find = () => setHost(document.querySelector(selector));
+    find();
+    const observer = new MutationObserver(find);
+    observer.observe(document.getElementById("root") ?? document.body, {
+      childList: true,
+      subtree: true,
+    });
+    return () => observer.disconnect();
+  }, [selector]);
+  return host;
+}
+
+// ---------------------------------------------------------------- the lounge
+
+/** The lounge's world clocks: their cities, and where each hangs on the wall. */
+const LOUNGE_CLOCKS: Array<{ zone: string; x: number }> = [
+  { zone: "Europe/London", x: 296 },
+  { zone: "Europe/Paris", x: 366 },
+  { zone: "Asia/Tokyo", x: 436 },
+  { zone: "America/New_York", x: 506 },
+];
+const CLOCK_Y = 28;
+
+/** The hands' angles, in degrees from twelve, for the time now in `zone`. */
+export function clockAngles(
+  now: Date,
+  zone: string,
+): { hour: number; minute: number; second: number } {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone,
+    hour: "numeric",
+    minute: "numeric",
+    second: "numeric",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const second = part("second");
+  const minute = part("minute") + second / 60;
+  const hour = (part("hour") % 12) + minute / 60;
+  return { hour: hour * 30, minute: minute * 6, second: second * 6 };
+}
+
+/**
+ * The hands of the four clocks over the lounge bar, set to the real time in
+ * London, Paris, Tokyo and New York. The room is a background image in
+ * jet-age.css; this draws only the hands, in the same coordinates, so they
+ * land on its faces. CSS turns them. With less motion they stand still and
+ * move on once a minute.
+ */
+function JetAgeLoungeClocks({ reducedMotion }: { reducedMotion: boolean }) {
+  const host = useHost(".page:has(> .stack > .card > .balance) > .page-head");
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    // Turning hands keep their own time. Still hands need resetting, and so
+    // does anything that slept in a background tab.
+    const reset = () => setNow(new Date());
+    const timer = reducedMotion ? setInterval(reset, 60_000) : undefined;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") reset();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      if (timer) clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [reducedMotion]);
+
+  if (!host) return null;
+  return createPortal(
+    <div className="ja-lounge" aria-hidden="true">
+      <svg
+        viewBox="0 0 800 150"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {LOUNGE_CLOCKS.map(({ zone, x }) => {
+          const angles = clockAngles(now, zone);
+          const hand = (kind: "hour" | "minute" | "second") =>
+            ({
+              "--a": `${angles[kind]}deg`,
+              transformOrigin: `${x}px ${CLOCK_Y}px`,
+            }) as CSSProperties;
+          return (
+            // A new time remounts the hands, so their turn starts from it.
+            <g key={`${zone}-${now.getTime()}`}>
+              <path className="jl-hand jl-hour" style={hand("hour")} d={`M${x} ${CLOCK_Y}v-5.5`} />
+              <path
+                className="jl-hand jl-minute"
+                style={hand("minute")}
+                d={`M${x} ${CLOCK_Y}v-8.5`}
+              />
+              <path
+                className="jl-hand jl-second"
+                style={hand("second")}
+                d={`M${x} ${CLOCK_Y + 2}V${CLOCK_Y - 9}`}
+              />
+              <circle className="jl-cap" cx={x} cy={CLOCK_Y} r="1" />
+            </g>
+          );
+        })}
+      </svg>
+    </div>,
+    host,
+  );
+}
+
 // ---------------------------------------------------------------- the roof
 
 /** Where the slanted mullions of the terminal's glass wall stand. */
@@ -249,22 +380,8 @@ function JetShape({ className }: { className: string }) {
  * It is portalled into `.shell`, so it scrolls away with the page and sits
  * under the offline banner like the rest of the app.
  */
-export function JetAgeRoof(_props: AmbientProps) {
-  const [host, setHost] = useState<Element | null>(null);
-
-  useEffect(() => {
-    const find = () => setHost(document.querySelector(".shell"));
-    find();
-    // The shell can mount after the theme does, and remount when the session
-    // changes. Follow it.
-    const observer = new MutationObserver(find);
-    observer.observe(document.getElementById("root") ?? document.body, {
-      childList: true,
-      subtree: true,
-    });
-    return () => observer.disconnect();
-  }, []);
-
+function JetAgeRoof() {
+  const host = useHost(".shell");
   if (!host) return null;
   return createPortal(
     <div className="ja-roof" aria-hidden="true">
