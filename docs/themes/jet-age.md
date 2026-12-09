@@ -490,10 +490,10 @@ After Black Mesa turned each of its pages into a place in the facility, Jet Age 
 | History | The captain's logbook: ruled lines, a red double margin, and each entry's time down the left of it. | Cards on the page that holds `.history-search` |
 | Notes | Airmail. Each note is an envelope with the red and blue chevron border, a stamp and "By air mail". A sensitive note gets a red rubber stamp. The open note is an aerogramme, the pale blue letter that folds into its own envelope. | `.notes .note-link`, and the card holding `#note-body` |
 | Just one | Cleared for takeoff. The chore waits at the end of a runway under open sky, with the clearance on a flap over its name. At night the runway is lit. | `.one`, `.one-body` and `.one-card` |
-| Offline | Fogged in. The banner is weather grey and reads "Grounded by weather" before the app's own words. Fog drifts across the roof, and no jet flies. The fog stays still with less motion. | `.offline`, and `:has(.offline)` on the roof |
+| Offline | Fogged in. The banner is weather grey and reads "Grounded by weather" before the app's own words. Fog drifts across the roof, and no jet takes off. The fog stays still with less motion. | `.offline`, and `:has(.offline)` on `.ja-roof` |
 | Summary, nothing due | The board's last flap reads "All flights departed", with its green lamp. | `.empty` in the card holding `.rows`, on the page that holds `.wins` |
 | High fives | Junior wings, the pin a stewardess gave a child on board, beside the tag. | `.tag.high-five` |
-| Every page, on a phone | The flyby. Every two and a half minutes a jet climbs across the sky under the roof, trailing a contrail. At night it is only its lights. It never moves with less motion. | `.shell::before` |
+| Every page | The takeoff. See "The roof" below, which replaced the first CSS-only flyby. | `.ja-roof .jr-flyby` |
 
 Paper places stay paper in dark mode: the tags, the card, the envelopes and the aerogramme. Each sets its own text tokens and `color-scheme: light`, so native controls such as the time picker stay readable. The stock is a shade darker at night so it doesn't glare.
 
@@ -543,3 +543,54 @@ On a throwaway database at 390 by 844, with invented notes and a fake calendar.
 The screenshots are in [jet-age/places/](jet-age/places/). `dark.png` holds eight places at night.
 
 `npm test` and `npm run check` pass. Biome's `noDescendingSpecificity` warnings in `jet-age.css` went from 26 to 41. They are warnings of the same kind as before. Each place's rules sit together in one block, and splitting them up by specificity to quiet the linter would scatter each place across the file.
+
+## The roof, the lounge and the Me card
+
+A second round after the places, from the user's review of the live app.
+
+### The roof
+
+The first roof was one small background image: a shell, five mullions, sky and an apron. The new roof is a scene, drawn as SVG by `JetAgeRoof` in `app/src/themes/jet-age.tsx`. It is the theme's `Ambient` touch. It portals into `.shell`, so it scrolls away with the page and sits under the offline banner. Its colours and loops are the "terminal, under its roof" section of `jet-age.css`, as `--jr-*` properties.
+
+The scene is 1600 by 96 units and is cut from the middle, so a phone sees the centre 425 units and a desktop sees most of it.
+
+| Part | By day | At night |
+|---|---|---|
+| Sky | Clouds drift across, one loop every 4 minutes | Stars twinkle, a moon, dark clouds drift |
+| The far side | Hills, a hangar, the runway | The runway's edge lights |
+| The tower | A flared glass cab | The cab is lit. The beacon on its roof flashes green, then white, as an airport beacon does. |
+| The windsock | Swings in the wind | The same |
+| The jet at its gate | White, the red cheatline, airstairs at the door | Its cabin windows are lit and its tail beacon blinks red |
+| The apron | A baggage tug with three carts crosses, one loop every 52 seconds | The same |
+| The takeoff | Every 46 seconds a jet rolls down the far runway, rotates and climbs out under the roof's edge, trailing a contrail | Only its lights |
+| Offline | Fog rolls across the field and nothing takes off | The same, in grey |
+
+With less motion nothing moves: the tug waits by the jet, the takeoff never shows and the beacon stays green. The SVG carries `aria-hidden`, so screen readers skip it. On a desktop it starts at the sidebar's edge.
+
+### The lounge
+
+Perks is the airline's members' lounge, about 1962.
+
+| Part | What it is | How the CSS finds it |
+|---|---|---|
+| The plaque | A brass plate over the title: "Skylark Club · Members' lounge" | `h1::before` on the page that holds the balance card in its `.stack` |
+| The room | An illustration under the title and the buttons: teak panelling, a starburst clock, a lounge chair and ottoman after the Eameses, a tulip side table with a cocktail, a picture window onto a jet at its gate, a teak credenza, a globe lamp, a rubber plant and a low sofa. In the evening the panelling darkens, the lamp glows and the field outside is lit. | `.page-head::after` on the same page |
+| The carpet | A quiet dotted lattice under the whole page | `.shell:has(...)` |
+| The menu | The perks for sale are the lounge's menu card: cream stock in a fine red double frame, "Lounge service" by the title, and a dotted leader from each perk to its price | `.card` holding a perk with a Buy button |
+
+The membership card is the club card, as before.
+
+### The Me card
+
+On Me the club card also holds the points statement. "Skylark Club" sat at the top right over "Spend points", and the cheatlines ran along the bottom through the statement. On Me the cheatlines now run under the balance, "Skylark Club" sits beside the balance, and the statement reads below. The Perks page card is unchanged.
+
+### Departures
+
+| Asked for | Built | Why |
+|---|---|---|
+| The "Duty free" sign on the perks list | "Lounge service", on the card of perks for sale only | The old sign also landed on "Your perks", because bought perks use the same row. Scoping it to rows with a Buy button fixes that. |
+| A first try at the carpet as a checkerboard | A dotted lattice | The checkerboard read as a transparent image, not a carpet. |
+
+### Checked
+
+On a throwaway database, at 390 by 844 in light and dark, and at 1280 wide. With less motion, no part of the roof animates in either mode. With motion, the day runs four loops and the night seven. `npm test` passes 1079 tests and `npm run check` exits 0. Biome's `noDescendingSpecificity` warnings in `jet-age.css` went from 41 to 45. Screenshots are in [jet-age/lounge/](jet-age/lounge/).

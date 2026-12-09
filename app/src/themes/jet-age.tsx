@@ -1,4 +1,6 @@
-import type { CelebrationProps, DoneMarkProps } from "./touches.ts";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import type { AmbientProps, CelebrationProps, DoneMarkProps } from "./touches.ts";
 
 // Jet Age's touches. The plan is docs/themes/jet-age.md. Every colour, shape
 // and timing lives in jet-age.css. These components only supply markup that
@@ -196,5 +198,221 @@ export function JetAgeCelebration(_props: CelebrationProps) {
         </text>
       </svg>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- the roof
+
+/** Where the slanted mullions of the terminal's glass wall stand. */
+const MULLIONS = Array.from({ length: 15 }, (_, i) => 40 + i * 110);
+/** Clouds in one 1600-wide sky. A copy one sky to the left makes the drift seamless. */
+const CLOUDS: Array<[number, number, number]> = [
+  [120, 40, 1],
+  [430, 34, 0.8],
+  [690, 44, 1.15],
+  [1010, 36, 0.9],
+  [1290, 44, 1.05],
+];
+const STARS: Array<[number, number]> = [
+  [612, 42],
+  [668, 30],
+  [742, 50],
+  [818, 34],
+  [872, 46],
+  [966, 40],
+  [1024, 30],
+  [540, 52],
+  [1110, 46],
+  [1180, 34],
+  [460, 44],
+  [1260, 40],
+];
+
+/** A small jet in side view, nose to the right, about 30 units long. */
+function JetShape({ className }: { className: string }) {
+  return (
+    <path
+      className={className}
+      d="M2 6.5h22c3 0 6 1 7 2-1 1-4 2-7 2H5L1 9zM3 6.5 0 1h2l6 5.5zM11 8.5l7-6h2l-4 6zM12 9.5l5 4h-2l-6-4z"
+    />
+  );
+}
+
+/**
+ * The view out of the Flight Center's glass, at the top of every page. A
+ * concrete shell and slanted mullions frame the sky, a tower, a hangar, a jet
+ * at its gate and the far runway. Clouds drift, a baggage train crosses the
+ * apron, the windsock swings, and now and then a jet takes off. At night the
+ * tower is lit, its beacon turns, and the runway lights show. jet-age.css
+ * holds every colour and every loop, and stops them all with less motion.
+ *
+ * It is portalled into `.shell`, so it scrolls away with the page and sits
+ * under the offline banner like the rest of the app.
+ */
+export function JetAgeRoof(_props: AmbientProps) {
+  const [host, setHost] = useState<Element | null>(null);
+
+  useEffect(() => {
+    const find = () => setHost(document.querySelector(".shell"));
+    find();
+    // The shell can mount after the theme does, and remount when the session
+    // changes. Follow it.
+    const observer = new MutationObserver(find);
+    observer.observe(document.getElementById("root") ?? document.body, {
+      childList: true,
+      subtree: true,
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  if (!host) return null;
+  return createPortal(
+    <div className="ja-roof" aria-hidden="true">
+      <svg
+        viewBox="0 0 1600 96"
+        preserveAspectRatio="xMidYMax slice"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <defs>
+          <linearGradient id="ja-roof-sky" x2="0" y2="1">
+            <stop className="jr-sky-top" offset="0" />
+            <stop className="jr-sky-low" offset="1" />
+          </linearGradient>
+          <symbol id="ja-roof-cloud" viewBox="0 0 60 16" overflow="visible">
+            <path d="M6 16C1 16 0 11 5 10c0-5 7-7 11-3 2-6 13-7 16-1 4-3 11-1 11 4 6-1 9 6 2 6z" />
+          </symbol>
+          <pattern id="ja-roof-lights" width="16" height="4" patternUnits="userSpaceOnUse">
+            <circle className="jr-runway-light" cx="4" cy="2" r="0.9" />
+          </pattern>
+        </defs>
+
+        <rect width="1600" height="96" fill="url(#ja-roof-sky)" />
+        <g className="jr-stars">
+          {STARS.map(([x, y]) => (
+            <circle key={`${x}-${y}`} className="jr-star" cx={x} cy={y} r="0.8" />
+          ))}
+        </g>
+        <circle className="jr-sun" cx="780" cy="40" r="7" />
+        <g className="jr-clouds">
+          {[0, -1600].map((shift) =>
+            CLOUDS.map(([x, y, scale]) => (
+              <use
+                key={`${shift}-${x}`}
+                href="#ja-roof-cloud"
+                x={x + shift}
+                y={y}
+                width={60 * scale}
+                height={16 * scale}
+              />
+            )),
+          )}
+        </g>
+
+        {/* The far side of the field: hills, the runway and its lights. */}
+        <path
+          className="jr-hills"
+          d="M0 58c60-5 120-5 180-2 80-6 150-7 230-1 70-4 150-5 230 0 90-6 170-5 260 0 80-5 160-6 240-1 90-5 170-4 260 0 70-4 140-3 200 0V62H0z"
+        />
+        <rect className="jr-runway" y="58" width="1600" height="3" />
+        <rect className="jr-lights" y="57.5" width="1600" height="4" fill="url(#ja-roof-lights)" />
+
+        {/* The hangar. */}
+        <path className="jr-hangar" d="M556 62V49q52-13 104 0v13z" />
+        <path className="jr-hangar-door" d="M572 62v-9h72v9" />
+        <path className="jr-hangar-ribs" d="M584 53v9M596 53v9M608 53v9M620 53v9M632 53v9" />
+
+        {/* The tower: a shaft, a flared glass cab, and the beacon on its roof. */}
+        <rect className="jr-tower" x="924" y="40" width="12" height="22" />
+        <path className="jr-tower" d="M914 30h32l-4 10h-24z" />
+        <rect className="jr-tower-glass" x="917" y="32" width="26" height="5" />
+        <path className="jr-tower-cap" d="M912 30h36l-4-3h-28z" />
+        <circle className="jr-beacon" cx="930" cy="25.5" r="1.7" />
+
+        {/* The windsock. */}
+        <path className="jr-pole" d="M990 62V46" />
+        <g className="jr-sock">
+          <path className="jr-sock-white" d="M990 46l14 1.5v3L990 52z" />
+          <path className="jr-sock-orange" d="M990 46l4.7.5v5L990 52zM999.3 47v5l4.7-.5v-3z" />
+        </g>
+
+        {/* The apron. */}
+        <rect className="jr-apron" y="62" width="1600" height="34" />
+        <path className="jr-apron-edge" d="M0 62.5h1600" />
+        <path className="jr-taxi" d="M0 90h1600" />
+        <path className="jr-stand" d="M860 90c-30-2-60-4-80-4" />
+
+        {/* A jet at its gate, with the airstair truck at its door. */}
+        <g className="jr-parked" transform="translate(700 58)">
+          <path className="jr-body" d="M14 12h138c10 0 16 3 18 5-2 2-8 4-18 4H22l-12-5z" />
+          <path className="jr-fin" d="M14 12 4 0h10l18 12z" />
+          <path className="jr-tailplane" d="M12 14 0 11.5l3 4z" />
+          <path className="jr-cheat" d="M20 16.5h134" />
+          <path className="jr-windows" d="M30 14h118" />
+          <path className="jr-cockpit" d="M157 13.5l6 1.2v1.2h-6.5z" />
+          <path className="jr-fin-stripe" d="M8 4.5h7.5l3 2.5H10z" />
+          <path className="jr-wing" d="M66 19.5h46" />
+          <rect className="jr-engine" x="70" y="21" width="15" height="3.5" rx="1.7" />
+          <rect className="jr-engine" x="92" y="21" width="15" height="3.5" rx="1.7" />
+          <path className="jr-gear" d="M40 21v5M98 23v3M150 21v5" />
+          <circle className="jr-wheel" cx="40" cy="27" r="1.8" />
+          <circle className="jr-wheel" cx="98" cy="27" r="1.8" />
+          <circle className="jr-wheel" cx="150" cy="27" r="1.8" />
+          <circle className="jr-strobe" cx="6" cy="1" r="1.3" />
+          <path className="jr-stairs" d="M138 13l14 14h6l-14-14z" />
+          <path className="jr-steps" d="M141 16h5M144 19h5M147 22h5M150 25h5" />
+          <rect className="jr-truck" x="146" y="25" width="18" height="3" rx="1" />
+        </g>
+
+        {/* The baggage train: a tug and three carts. */}
+        <g className="jr-tug">
+          <rect className="jr-tug-body" x="0" y="82" width="9" height="5" rx="1" />
+          <rect className="jr-tug-cab" x="5" y="79" width="4" height="4" rx="0.5" />
+          <path className="jr-tug-bar" d="M-2 85h2M-13 85h2M-24 85h2" />
+          {[-11, -22, -33].map((x) => (
+            <g key={x}>
+              <rect className="jr-cart" x={x} y="84" width="9" height="3" />
+              <rect className="jr-bag-a" x={x + 1} y="81" width="3.5" height="3" />
+              <rect className="jr-bag-b" x={x + 4.5} y="82" width="3.5" height="2" />
+            </g>
+          ))}
+          <circle className="jr-wheel" cx="2.5" cy="87.5" r="1.2" />
+          <circle className="jr-wheel" cx="7" cy="87.5" r="1.2" />
+        </g>
+
+        {/* Now and then a jet rolls down the far runway and climbs away. */}
+        <g className="jr-flyby">
+          <path className="jr-contrail" d="M-90 6.5H0" />
+          <JetShape className="jr-flyby-jet" />
+          <circle className="jr-nav-red" cx="15" cy="2.5" r="0.9" />
+          <circle className="jr-nav-white" cx="1" cy="6" r="0.9" />
+        </g>
+
+        {/* Offline: fog rolls in. */}
+        <g className="jr-fog">
+          <rect className="jr-fog-wash" width="1600" height="96" />
+          <g className="jr-fog-drift">
+            {[0, -1600].map((shift) => (
+              <g key={shift}>
+                <ellipse className="jr-fog-bank" cx={300 + shift} cy="56" rx="260" ry="22" />
+                <ellipse className="jr-fog-bank" cx={900 + shift} cy="48" rx="320" ry="26" />
+                <ellipse className="jr-fog-bank" cx={1450 + shift} cy="58" rx="240" ry="20" />
+              </g>
+            ))}
+          </g>
+        </g>
+
+        {/* The glass wall's frame, then the concrete shell over everything. */}
+        <g className="jr-mullions">
+          {MULLIONS.map((x) => (
+            <path key={x} d={`M${x + 5} 0 ${x - 5} 96`} />
+          ))}
+        </g>
+        <rect className="jr-sill" y="93" width="1600" height="3" />
+        <path className="jr-shell-shade" d="M0 0h1600v12C1200 17 600 32 0 50z" />
+        <path className="jr-shell" d="M0 0h1600v8C1200 13 600 28 0 46z" />
+      </svg>
+    </div>,
+    host,
   );
 }

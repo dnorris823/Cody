@@ -409,10 +409,13 @@ where Black Mesa is a lab.
   pages are places a traveller handled: baggage tags for areas, a seat map
   for the family, a suitcase of labels on Me, a punched reservation card for
   Settings, airmail for notes, a timetable and a wall calendar, a logbook for
-  History and a runway for Just one.
+  History, a runway for Just one, and a members' lounge for Perks.
 - Motion: the board's status flap flips from Boarding to Departed, the window
   shade rolls up, and the stub tears off and the pass is stamped Boarded.
-  Nothing moves on open.
+  Nothing moves on open. The roof over every page is a live scene: clouds
+  drift, a baggage train crosses, the windsock swings and now and then a jet
+  takes off. At night the tower's beacon turns. All of it stops with less
+  motion.
 - Special touch: a jet crosses on a contrail arc and a luggage label slaps
   onto a case. A seat-belt sign marks a chore that has waited since before
   today, and the morning greeting comes from the flight deck.
