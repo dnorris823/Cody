@@ -9,7 +9,7 @@
 // also takes the person's id, and treats someone else's chat as missing.
 
 import { guardWrite } from "../shared/neverStore.ts";
-import type { ChatConversation, ChatMessage } from "../shared/types.ts";
+import type { ChatChoice, ChatConversation, ChatMessage } from "../shared/types.ts";
 import { type Db, transaction } from "./db.ts";
 import { NotFoundError } from "./repo.ts";
 
@@ -27,6 +27,8 @@ function toMessage(row: Row): ChatMessage {
     role: row.role as ChatMessage["role"],
     text: row.text as string,
     createdAt: row.created_at as string,
+    model: (row.model as string | null) ?? null,
+    effort: (row.effort as string | null) ?? null,
   };
 }
 
@@ -37,6 +39,8 @@ function toConversation(row: Row): ChatConversation {
     pinned: row.pinned === 1,
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
+    model: (row.model as string | null) ?? null,
+    effort: (row.effort as string | null) ?? null,
   };
 }
 
@@ -127,20 +131,40 @@ export function saveChatMessage(
   conversationId: number,
   role: ChatMessage["role"],
   text: string,
+  /** On an answer, the model and thinking level that wrote it. */
+  by: ChatChoice | null = null,
 ): ChatMessage {
   guardWrite(text);
   getConversation(db, userId, conversationId);
   const at = new Date().toISOString();
+  const model = by?.model ?? null;
+  const effort = by?.effort ?? null;
   return transaction(db, () => {
     const result = db
       .prepare(
-        `INSERT INTO chat_messages (conversation_id, user_id, role, text, created_at)
-         VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO chat_messages (conversation_id, user_id, role, text, created_at, model, effort)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(conversationId, userId, role, text, at);
+      .run(conversationId, userId, role, text, at, model, effort);
     db.prepare("UPDATE chat_conversations SET updated_at = ? WHERE id = ?").run(at, conversationId);
-    return { id: Number(result.lastInsertRowid), role, text, createdAt: at };
+    return { id: Number(result.lastInsertRowid), role, text, createdAt: at, model, effort };
   });
+}
+
+/** Remember the model and thinking level a chat runs on, for its next message on. */
+export function setConversationChoice(
+  db: Db,
+  userId: number,
+  id: number,
+  choice: ChatChoice,
+): ChatConversation {
+  getConversation(db, userId, id);
+  db.prepare("UPDATE chat_conversations SET model = ?, effort = ? WHERE id = ?").run(
+    choice.model,
+    choice.effort,
+    id,
+  );
+  return getConversation(db, userId, id);
 }
 
 /** Rename or pin a chat. A title passes the guard first. Null clears the title. */
@@ -176,6 +200,8 @@ export interface AgentRun {
   userId: number | null;
   kind: string;
   model: string;
+  /** The thinking level, on a chat run. */
+  effort?: string | null;
   startedAt: string;
   durationMs: number;
   turns: number;
@@ -189,13 +215,14 @@ export interface AgentRun {
 /** Record what one agent run cost. Issue 38 reads these after the first month. */
 export function recordRun(db: Db, run: AgentRun): void {
   db.prepare(
-    `INSERT INTO agent_runs (user_id, kind, model, started_at, duration_ms, turns,
+    `INSERT INTO agent_runs (user_id, kind, model, effort, started_at, duration_ms, turns,
        input_tokens, output_tokens, cost_usd, outcome, error)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     run.userId,
     run.kind,
     run.model,
+    run.effort ?? null,
     run.startedAt,
     run.durationMs,
     run.turns,

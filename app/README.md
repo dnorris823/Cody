@@ -174,8 +174,15 @@ The round button on every page opens a chat with Cody. Cody answers from the
 family's data and can add, assign and finish chores and edit notes. Every
 change it makes shows on the History page, marked as Cody, and can be undone.
 
-Chat needs `CODY_ANTHROPIC_API_KEY` in `.env`. `CODY_CHAT_MODEL` picks the
-model and defaults to `claude-sonnet-5-5`.
+Chat needs `CODY_ANTHROPIC_API_KEY` in `.env`. Each chat runs on Haiku, Sonnet
+or Opus, with thinking off or at a level from low to max. The chip above the
+message box changes it, and Settings holds the default for a new chat. The
+models and levels are in `shared/chatModels.ts`. `CODY_CHAT_MODEL` picks the
+model for Tell Cody, break down and perks, and defaults to `claude-sonnet-5-5`.
+
+The history button in the chat header lists past chats. Search finds a chat by
+any word in it, and each one can be reopened, renamed, pinned or deleted. Each
+person sees only their own chats.
 
 The agent is the Claude Agent SDK, locked down in `server/agent/chat.ts`:
 
@@ -183,7 +190,9 @@ The agent is the Claude Agent SDK, locked down in `server/agent/chat.ts`:
   `server/agent/tools.ts`, which write through `repo.ts` like the app does.
 - No settings files, and a subprocess environment with the API key and none
   of the server's other secrets.
-- At most 10 turns and $0.25 per question, and a 2-minute timeout.
+- At most 10 turns per question. A cap per model of $0.10 on Haiku, $0.25 on
+  Sonnet and $0.75 on Opus, set with `CODY_CHAT_BUDGET_HAIKU`, `_SONNET` and
+  `_OPUS`. A timeout of 2 minutes, rising to 5 at the highest thinking level.
 - Each question's cost goes into the `agent_runs` table.
 
 Messages pass the never-store guard before they are saved or sent. The

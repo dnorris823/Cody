@@ -1,6 +1,12 @@
 // Every behavior is a setting. The family sets a default, and each person can
 // override it. A new setting is one entry here.
 
+import {
+  CHAT_EFFORTS,
+  CHAT_MODELS,
+  DEFAULT_CHAT_EFFORT,
+  DEFAULT_CHAT_MODEL,
+} from "./chatModels.ts";
 import { APPEARANCES, DEFAULT_THEME, THEMES } from "./themes.ts";
 
 export interface SettingChoice {
@@ -75,6 +81,20 @@ export const SETTINGS = {
     default: true,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
+  chatModel: {
+    label: "Chat model",
+    help: "The model a new chat starts on. You can change it in any chat. Bigger models cost more.",
+    default: DEFAULT_CHAT_MODEL,
+    kind: "choice",
+    choices: CHAT_MODELS,
+  } satisfies SettingDef<string>,
+  chatEffort: {
+    label: "Chat thinking",
+    help: "How long Cody thinks before a new chat's answers. More thinking is slower and costs more.",
+    default: DEFAULT_CHAT_EFFORT,
+    kind: "choice",
+    choices: CHAT_EFFORTS,
+  } satisfies SettingDef<string>,
   theme: {
     label: "Theme",
     help: "Colour, type, shape and motion. Each theme has a light and a dark version.",

@@ -7,9 +7,10 @@ import {
   answer,
   buildPrompt,
   chatOptions,
-  MAX_BUDGET_USD,
   MAX_TURNS,
+  pickChoice,
   type QueryFn,
+  type ValidChoice,
 } from "../server/agent/chat.ts";
 import { cleanTitle, TITLE_MODEL } from "../server/agent/title.ts";
 import { codyTools } from "../server/agent/tools.ts";
@@ -201,11 +202,13 @@ describe("Cody's tools", () => {
 });
 
 describe("the agent's options", () => {
-  const options = () =>
+  const sonnetHigh: ValidChoice = { model: "claude-sonnet-5-5", effort: "high" };
+  const options = (choice: ValidChoice = sonnetHigh) =>
     chatOptions(
       { db, config, notifier: memoryNotifier(), calendar },
       alex,
       "Chores",
+      choice,
       () => {},
       new AbortController(),
     );
@@ -218,11 +221,23 @@ describe("the agent's options", () => {
     expect(o.allowedTools).toBeUndefined();
   });
 
-  it("bound every run", () => {
+  it("bound every run with the chosen model's cap", () => {
     const o = options();
     expect(o.maxTurns).toBe(MAX_TURNS);
-    expect(o.maxBudgetUsd).toBe(MAX_BUDGET_USD);
+    expect(o.maxBudgetUsd).toBe(0.25);
     expect(o.model).toBe("claude-sonnet-5-5");
+    expect(o.effort).toBe("high");
+    expect(o.thinking).toBeUndefined();
+    const opus = options({ model: "claude-opus-5-5", effort: "max" });
+    expect(opus.maxBudgetUsd).toBe(0.75);
+    expect(opus.effort).toBe("max");
+    expect(options({ model: "claude-haiku-5-5", effort: "low" }).maxBudgetUsd).toBe(0.1);
+  });
+
+  it("turn thinking off instead of sending an effort level", () => {
+    const o = options({ model: "claude-haiku-5-5", effort: "off" });
+    expect(o.thinking).toEqual({ type: "disabled" });
+    expect(o.effort).toBeUndefined();
   });
 
   it("refuse any tool that isn't Cody's", async () => {
@@ -267,8 +282,15 @@ describe("buildPrompt", () => {
     const at = new Date().toISOString();
     const prompt = buildPrompt(
       [
-        { id: 1, role: "user", text: "Who has the bins?", createdAt: at },
-        { id: 2, role: "assistant", text: "Sam does.", createdAt: at },
+        {
+          id: 1,
+          role: "user",
+          text: "Who has the bins?",
+          createdAt: at,
+          model: null,
+          effort: null,
+        },
+        { id: 2, role: "assistant", text: "Sam does.", createdAt: at, model: null, effort: null },
       ],
       alex,
       "Give them to me",
@@ -284,10 +306,12 @@ function fakeQuery(
   script: { text?: string[]; subtype?: string; cost?: number; fail?: boolean } = {},
   calls: string[] = [],
   models: string[] = [],
+  seen: Array<Record<string, unknown>> = [],
 ): QueryFn {
   return ((params: { prompt: string; options?: { model?: string } }) => {
     calls.push(params.prompt);
     models.push(params.options?.model ?? "");
+    seen.push((params.options ?? {}) as Record<string, unknown>);
     const text = script.text ?? ["Sam has ", "the bins."];
     return (async function* () {
       if (script.fail) throw new Error("network down");
@@ -428,6 +452,53 @@ describe("answer", () => {
     const events = await collect(answer(deps(fakeQuery()), sam, "Hi", null, chat.id));
     expect(events).toEqual([{ type: "error", error: expect.stringMatching(/gone/) }]);
     expect(listChat(db, alex.id, chat.id)).toHaveLength(2);
+  });
+});
+
+describe("model and thinking", () => {
+  it("runs on the picked model, and the chat keeps it for the next message", async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const first = await collect(
+      answer(deps(fakeQuery({}, [], [], seen)), alex, "Plan the week", null, null, {
+        model: "claude-opus-5-5",
+        effort: "low",
+      }),
+    );
+    expect(seen[0]).toMatchObject({ model: "claude-opus-5-5", effort: "low", maxBudgetUsd: 0.75 });
+    expect(first.find((e) => e.type === "done")).toMatchObject({
+      message: { model: "claude-opus-5-5", effort: "low" },
+    });
+    const chat = latestConversation(db, alex.id) as ChatConversation;
+    expect(chat).toMatchObject({ model: "claude-opus-5-5", effort: "low" });
+
+    await collect(answer(deps(fakeQuery({}, [], [], seen)), alex, "And Friday?", null, chat.id));
+    expect(seen.at(-1)).toMatchObject({ model: "claude-opus-5-5", effort: "low" });
+    const run = db
+      .prepare("SELECT model, effort FROM agent_runs WHERE kind = 'chat' ORDER BY id DESC")
+      .get() as Record<string, unknown>;
+    expect(run).toEqual({ model: "claude-opus-5-5", effort: "low" });
+  });
+
+  it("starts a new chat on the person's default from Settings", async () => {
+    repo.setSetting(db, system, { userId: null }, "chatModel", "claude-haiku-5-5");
+    repo.setSetting(db, system, { userId: alex.id }, "chatEffort", "off");
+    const seen: Array<Record<string, unknown>> = [];
+    await collect(answer(deps(fakeQuery({}, [], [], seen)), alex, "Hi", null));
+    expect(seen[0]).toMatchObject({ model: "claude-haiku-5-5", thinking: { type: "disabled" } });
+    await collect(answer(deps(fakeQuery({}, [], [], seen)), sam, "Hi", null));
+    expect(seen.at(-2)).toMatchObject({ model: "claude-haiku-5-5", effort: "high" });
+  });
+
+  it("falls through anything not on offer", () => {
+    const fallback: ValidChoice = { model: "claude-sonnet-5-5", effort: "high" };
+    const old = { model: "claude-opus-5-5", effort: "medium" } as ChatConversation;
+    expect(pickChoice({ model: "gpt-9" }, old, fallback)).toEqual({
+      model: "claude-opus-5-5",
+      effort: "medium",
+    });
+    expect(
+      pickChoice({}, { model: "retired", effort: null } as ChatConversation, fallback),
+    ).toEqual(fallback);
   });
 });
 
@@ -630,6 +701,23 @@ describe("the chat routes", () => {
     ).toBe(404);
     expect(await (await call("/api/chat/conversations?q=birthday")).json()).toEqual([]);
     expect(listChat(db, sam.id, theirs.id)).toHaveLength(1);
+  });
+
+  it("refuses a model that isn't on offer", async () => {
+    const res = await app(fakeQuery())("/api/chat", "POST", { text: "Hi", model: "gpt-9" });
+    expect(res.status).toBe(400);
+    const effort = await app(fakeQuery())("/api/chat", "POST", { text: "Hi", effort: "huge" });
+    expect(effort.status).toBe(400);
+  });
+
+  it("offers each model with its cap, and the person's default", async () => {
+    const state = (await (await app(fakeQuery())("/api/chat")).json()) as ChatState;
+    expect(state.models.map((m) => [m.label, m.capUsd])).toEqual([
+      ["Haiku", 0.1],
+      ["Sonnet", 0.25],
+      ["Opus", 0.75],
+    ]);
+    expect(state.defaults).toEqual({ model: "claude-sonnet-5-5", effort: "high" });
   });
 
   it("reports whether chat is set up", async () => {

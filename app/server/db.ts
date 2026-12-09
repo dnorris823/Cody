@@ -370,6 +370,16 @@ export const MIGRATIONS: Array<string | Rebuild> = [
     DROP TABLE chat_state;
     `,
   },
+  // The model and thinking level of each chat (issue 170). Null on a chat
+  // means it has not sent a message since this migration, so it takes the
+  // person's default. On an answer, the model and level that wrote it.
+  `
+  ALTER TABLE chat_conversations ADD COLUMN model TEXT;
+  ALTER TABLE chat_conversations ADD COLUMN effort TEXT;
+  ALTER TABLE chat_messages ADD COLUMN model TEXT;
+  ALTER TABLE chat_messages ADD COLUMN effort TEXT;
+  ALTER TABLE agent_runs ADD COLUMN effort TEXT;
+  `,
 ];
 
 export function openDb(path: string): Db {

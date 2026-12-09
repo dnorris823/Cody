@@ -7,7 +7,9 @@
 
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
+import { choiceName } from "../../shared/chatModels.ts";
 import type {
+  ChatChoice,
   ChatConversation,
   ChatEvent,
   ChatMessage,
@@ -18,6 +20,7 @@ import { api, getDevUser, notifyChanged } from "../lib/api.ts";
 import { chatTitle } from "../lib/chatTitle.ts";
 import { connection, useOnline } from "../lib/connection.ts";
 import { pages } from "../pages/registry.tsx";
+import { ChatChoiceSheet } from "./ChatChoiceSheet.tsx";
 import { StepsEditor } from "./ChoreSteps.tsx";
 import { Icon } from "./Icon.tsx";
 import { PastChats } from "./PastChats.tsx";
@@ -91,6 +94,7 @@ async function* ask(
   text: string,
   page: string | null,
   conversationId: number | null,
+  choice: ChatChoice | null,
 ): AsyncGenerator<ChatEvent> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   const devUser = getDevUser();
@@ -100,7 +104,7 @@ async function* ask(
     res = await fetch("/api/chat", {
       method: "POST",
       headers,
-      body: JSON.stringify({ text, page, conversationId }),
+      body: JSON.stringify({ text, page, conversationId, ...choice }),
     });
   } catch {
     connection.markOffline();
@@ -144,6 +148,10 @@ export function ChatWidget() {
   // Steps Cody proposed in this conversation, waiting for the person to save or dismiss.
   const [proposals, setProposals] = useState<Array<StepProposal & { key: number }>>([]);
   const [showPast, setShowPast] = useState(false);
+  const [showChoice, setShowChoice] = useState(false);
+  // A model or thinking level picked for the next message. Null keeps what the
+  // open chat ran on last, or the person's default for a new chat.
+  const [picked, setPicked] = useState<ChatChoice | null>(null);
   // Opening the panel the first time loads the chat used last. After that the
   // panel keeps whatever chat the person moved to, including a new empty one.
   const loaded = useRef(false);
@@ -179,6 +187,14 @@ export function ChatWidget() {
   if (!online && !open) return null;
 
   const page = pages.find((p) => p.path === location.pathname)?.title ?? null;
+  const choice: ChatChoice | null =
+    picked ??
+    (state
+      ? {
+          model: state.conversation?.model ?? state.defaults.model,
+          effort: state.conversation?.effort ?? state.defaults.effort,
+        }
+      : null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -192,7 +208,7 @@ export function ChatWidget() {
     let into = state?.conversation?.id ?? null;
     const mine = ++view.current;
     const current = () => view.current === mine;
-    for await (const event of ask(text, page, into)) {
+    for await (const event of ask(text, page, into, choice)) {
       if (event.type === "conversation") {
         const conversation = event.conversation;
         into = conversation.id;
@@ -222,7 +238,11 @@ export function ChatWidget() {
             ? null
             : await api<ChatState>(`/chat/conversations/${into}`).catch(() => null);
         if (!current()) continue;
-        if (saved) setState(saved);
+        // The chat now remembers the choice, so the pick is no longer needed.
+        if (saved) {
+          setState(saved);
+          setPicked(null);
+        }
         setPending(null);
         setReply("");
         setWorking(null);
@@ -244,6 +264,7 @@ export function ChatWidget() {
   /** An empty chat. It is saved only once the first message is sent. */
   function startOver() {
     view.current++;
+    setPicked(null);
     setProposals([]);
     setState((s) => (s ? { ...s, conversation: null, messages: [] } : s));
     setError(null);
@@ -253,6 +274,7 @@ export function ChatWidget() {
   async function openChat(chat: ChatConversation) {
     const mine = ++view.current;
     setShowPast(false);
+    setPicked(null);
     setError(null);
     setProposals([]);
     try {
@@ -336,6 +358,7 @@ export function ChatWidget() {
         {messages.map((m) => (
           <div key={m.id} className={`bubble ${m.role}`}>
             <Formatted text={m.text} />
+            {m.model && <p className="bubble-by">{choiceName(m.model, m.effort)}</p>}
           </div>
         ))}
         {showPending && (
@@ -386,6 +409,32 @@ export function ChatWidget() {
           }}
           onClose={() => setShowPast(false)}
         />
+      )}
+
+      {showChoice && state && choice && (
+        <ChatChoiceSheet
+          models={state.models}
+          value={choice}
+          onChange={setPicked}
+          onClose={() => {
+            setShowChoice(false);
+            input.current?.focus();
+          }}
+        />
+      )}
+
+      {state?.enabled && choice && (
+        <div className="chat-tools">
+          <button
+            type="button"
+            className="chat-chip"
+            onClick={() => setShowChoice(true)}
+            disabled={busy}
+            aria-label={`Model and thinking: ${choiceName(choice.model, choice.effort)}. Change`}
+          >
+            {choiceName(choice.model, choice.effort)}
+          </button>
+        </div>
       )}
 
       <form className="chat-form" onSubmit={submit}>

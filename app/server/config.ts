@@ -1,4 +1,5 @@
 import { env } from "node:process";
+import type { ChatModelId } from "../shared/chatModels.ts";
 
 export interface Config {
   port: number;
@@ -25,8 +26,19 @@ export interface Config {
   googleClient: { clientId: string; clientSecret: string } | null;
   /** The key Cody's agent uses, from the Cody workspace. Null turns chat off. */
   anthropicApiKey: string | null;
-  /** The model chat runs on. */
+  /** The model Cody's other runs use: Tell Cody, break down and perks. */
   chatModel: string;
+  /**
+   * The most one chat answer may cost on each model, in dollars. The run
+   * stops when it reaches this. CLAUDE.md: bound the spend.
+   */
+  chatBudgets: Record<ChatModelId, number>;
+}
+
+/** A positive dollar amount from the environment, or the fallback. */
+function dollars(value: string | undefined, fallback: number): number {
+  const n = Number(value);
+  return value && Number.isFinite(n) && n > 0 ? n : fallback;
 }
 
 export function loadConfig(): Config {
@@ -44,5 +56,10 @@ export function loadConfig(): Config {
         : null,
     anthropicApiKey: env.CODY_ANTHROPIC_API_KEY || null,
     chatModel: env.CODY_CHAT_MODEL ?? "claude-sonnet-5-5",
+    chatBudgets: {
+      "claude-haiku-5-5": dollars(env.CODY_CHAT_BUDGET_HAIKU, 0.1),
+      "claude-sonnet-5-5": dollars(env.CODY_CHAT_BUDGET_SONNET, 0.25),
+      "claude-opus-5-5": dollars(env.CODY_CHAT_BUDGET_OPUS, 0.75),
+    },
   };
 }

@@ -498,6 +498,23 @@ export interface ChatMessage {
   role: "user" | "assistant";
   text: string;
   createdAt: string;
+  /** On an answer, the model and thinking level that wrote it. Null otherwise. */
+  model: string | null;
+  effort: string | null;
+}
+
+/** A model a chat can use, with the most one answer on it may cost. */
+export interface ChatModelOption {
+  value: string;
+  label: string;
+  help: string;
+  capUsd: number;
+}
+
+/** A model and thinking level together. */
+export interface ChatChoice {
+  model: string;
+  effort: string;
 }
 
 /** One of a person's chats with Cody. Each person sees only their own. */
@@ -509,6 +526,9 @@ export interface ChatConversation {
   createdAt: string;
   /** When the last message was sent. */
   updatedAt: string;
+  /** What the chat last ran on. Null until its first message since issue 170. */
+  model: string | null;
+  effort: string | null;
 }
 
 export interface ChatState {
@@ -518,6 +538,10 @@ export interface ChatState {
   conversation: ChatConversation | null;
   /** The open chat's messages, oldest first. */
   messages: ChatMessage[];
+  /** The models on offer and what each answer may cost. */
+  models: ChatModelOption[];
+  /** The person's default for a new chat, from Settings. */
+  defaults: ChatChoice;
 }
 
 /** What `POST /chat` streams, one server-sent event at a time. */

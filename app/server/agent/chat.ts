@@ -22,8 +22,17 @@ import {
   query,
   type SDKMessage,
 } from "@anthropic-ai/claude-agent-sdk";
+import {
+  type ChatEffort,
+  type ChatModelId,
+  DEFAULT_CHAT_EFFORT,
+  DEFAULT_CHAT_MODEL,
+  isChatEffort,
+  isChatModel,
+} from "../../shared/chatModels.ts";
 import { guardWrite, NeverStoreError } from "../../shared/neverStore.ts";
 import type {
+  ChatChoice,
   ChatConversation,
   ChatEvent,
   ChatMessage,
@@ -38,18 +47,27 @@ import {
   listChat,
   recordRun,
   saveChatMessage,
+  setConversationChoice,
 } from "../chat.ts";
 import type { Config } from "../config.ts";
 import type { Db } from "../db.ts";
 import type { Notifier } from "../push.ts";
-import { listUsers } from "../repo.ts";
+import { listUsers, resolveSettings } from "../repo.ts";
 import { nameConversation } from "./title.ts";
 import { codyServer, SERVER_NAME, toolNames } from "./tools.ts";
 
-/** Hard limits on every run. CLAUDE.md: bound the spend. */
+/** Hard limits on every run. CLAUDE.md: bound the spend. The dollar cap is per model, in config. */
 export const MAX_TURNS = 10;
-export const MAX_BUDGET_USD = 0.25;
-const TIMEOUT_MS = 120_000;
+
+/** More thinking takes longer, so the deadline grows with the level. */
+const TIMEOUT_MS: Record<ChatEffort, number> = {
+  off: 120_000,
+  low: 120_000,
+  medium: 120_000,
+  high: 180_000,
+  xhigh: 240_000,
+  max: 300_000,
+};
 
 export type QueryFn = typeof query;
 
@@ -132,10 +150,47 @@ export function buildPrompt(history: ChatMessage[], me: User, text: string): str
   return `Earlier in this conversation:\n\n${lines.join("\n\n")}\n\n${me.name}'s new message:\n\n${text}`;
 }
 
+/** A model and level that are both on offer. */
+export interface ValidChoice {
+  model: ChatModelId;
+  effort: ChatEffort;
+}
+
+/** The person's default for a new chat, from Settings. */
+export function defaultChoice(db: Db, userId: number): ValidChoice {
+  const settings = resolveSettings(db, userId);
+  const model = settings.find((s) => s.key === "chatModel")?.effective;
+  const effort = settings.find((s) => s.key === "chatEffort")?.effective;
+  return {
+    model: isChatModel(model) ? model : DEFAULT_CHAT_MODEL,
+    effort: isChatEffort(effort) ? effort : DEFAULT_CHAT_EFFORT,
+  };
+}
+
+/**
+ * What this message runs on: what the person picked, else what the chat ran
+ * on last, else their default. Anything not on offer falls through.
+ */
+export function pickChoice(
+  requested: Partial<ChatChoice>,
+  conversation: ChatConversation | null,
+  fallback: ValidChoice,
+): ValidChoice {
+  const model = [requested.model, conversation?.model].find(isChatModel) ?? fallback.model;
+  const effort = [requested.effort, conversation?.effort].find(isChatEffort) ?? fallback.effort;
+  return { model, effort };
+}
+
+/** Off turns thinking off. Any other level is the SDK's effort, with adaptive thinking. */
+export function thinkingOptions(effort: ChatEffort): Pick<Options, "thinking" | "effort"> {
+  return effort === "off" ? { thinking: { type: "disabled" } } : { effort };
+}
+
 export function chatOptions(
   deps: ChatDeps,
   me: User,
   page: string | null,
+  choice: ValidChoice,
   onTool: (name: string) => void,
   abortController: AbortController,
   onSteps?: (proposal: StepProposal) => void,
@@ -152,10 +207,11 @@ export function chatOptions(
   });
   return {
     ...lockedDown(config, server, toolNames(tools), abortController),
-    model: config.chatModel,
+    model: choice.model,
+    ...thinkingOptions(choice.effort),
     systemPrompt: systemPrompt(listUsers(db), me, config.timezone, page),
     maxTurns: MAX_TURNS,
-    maxBudgetUsd: MAX_BUDGET_USD,
+    maxBudgetUsd: config.chatBudgets[choice.model],
     includePartialMessages: true,
   };
 }
@@ -215,6 +271,8 @@ export async function* answer(
   text: string,
   page: string | null,
   conversationId: number | null = null,
+  /** The model and level picked for this message. Missing parts fall back. */
+  requested: Partial<ChatChoice> = {},
 ): AsyncGenerator<ChatEvent> {
   const { db, config } = deps;
   if (!config.anthropicApiKey) {
@@ -238,11 +296,13 @@ export async function* answer(
     }
   }
   const history = conversation ? listChat(db, me.id, conversation.id, CONTEXT_MESSAGES) : [];
+  const choice = pickChoice(requested, conversation, defaultChoice(db, me.id));
   try {
     // Check before a new chat exists, so a refused message leaves no empty chat.
     guardWrite(text);
     conversation ??= createConversation(db, me.id);
     saveChatMessage(db, me.id, conversation.id, "user", text);
+    conversation = setConversationChoice(db, me.id, conversation.id, choice);
   } catch (error) {
     if (error instanceof NeverStoreError) {
       yield { type: "error", error: `Cody didn't send or save that. ${error.message}` };
@@ -256,7 +316,7 @@ export async function* answer(
   busy.add(me.id);
   const started = Date.now();
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS[choice.effort]);
   const tools: string[] = [];
   const proposals: StepProposal[] = [];
   const parts: string[] = [];
@@ -272,6 +332,7 @@ export async function* answer(
         deps,
         me,
         page,
+        choice,
         (name) => tools.push(name),
         abort,
         (proposal) => proposals.push(proposal),
@@ -321,7 +382,8 @@ export async function* answer(
     recordRun(db, {
       userId: me.id,
       kind: "chat",
-      model: config.chatModel,
+      model: choice.model,
+      effort: choice.effort,
       startedAt: new Date(started).toISOString(),
       durationMs: Date.now() - started,
       turns: usage.turns,
@@ -342,7 +404,7 @@ export async function* answer(
 
   let saved: ChatMessage;
   try {
-    saved = saveChatMessage(db, me.id, chat.id, "assistant", reply);
+    saved = saveChatMessage(db, me.id, chat.id, "assistant", reply, choice);
   } catch (error) {
     if (!(error instanceof NeverStoreError)) throw error;
     // The answer itself held something the guard refuses. Keep a placeholder.
@@ -353,6 +415,7 @@ export async function* answer(
       chat.id,
       "assistant",
       "Cody's answer contained something it never stores, so it was withheld.",
+      choice,
     );
   }
   yield { type: "done", message: saved };
