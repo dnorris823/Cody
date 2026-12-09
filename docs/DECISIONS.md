@@ -22,6 +22,20 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-08 The Family page shows how the work splits, not who lives here
+
+Decision: the Family page shows each person's share of the weekly chore time
+and the owner of each area. It dropped the card per person, the "Due now"
+count, "Done this week" and the Tidying now banner. A chore's weekly time is
+its estimate times how often it comes up in a week. A chore with no estimate
+counts as 10 minutes, and the page says how many chores that covers. The rule
+lives in `shared/load.ts`.
+
+Reason: every fact on the old page showed on another page too, apart from
+"Due now". That count is a missed count, which the 2026-12-06 decision bans.
+A family argues about whether the work is fair, not about who is in it, so the
+page in the bottom bar answers that.
+
 ## 2026-12-08 A perk is owned from purchase until its owner uses it
 
 Decision: buying a perk spends the points and gives the buyer an owned perk.
