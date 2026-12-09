@@ -19,6 +19,7 @@ export const testConfig: Config = {
   googleClient: null,
   anthropicApiKey: null,
   chatModel: "claude-sonnet-5-5",
+  chatBudgets: { "claude-haiku-5-5": 0.1, "claude-sonnet-5-5": 0.25, "claude-opus-5-5": 0.75 },
 };
 
 export function makeApp() {

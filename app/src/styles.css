@@ -2541,3 +2541,83 @@ textarea.plain-text {
 .chat-rename input {
   flex: 1 1 12rem;
 }
+
+/* ------------------------------------------------ model and thinking */
+
+.chat-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--gutter) 0;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.chat-tools + .chat-form {
+  border-top: 0;
+  padding-top: 8px;
+}
+.chat-chip {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunk);
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+.chat-chip:hover:not(:disabled) {
+  color: var(--text);
+}
+.bubble-by {
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+.choice-group {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choice-group legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.choice-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.choice-option input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+.choice-option:has(input:checked) {
+  background: var(--accent-soft);
+}
+.choice-text {
+  display: grid;
+  gap: 2px;
+}
+.choice-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-weight: 600;
+}
+.choice-cap,
+.choice-help {
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+  font-weight: 400;
+}

@@ -3,6 +3,7 @@ import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { bestTimes, newBest } from "../shared/bestTime.ts";
 import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
+import { CHAT_EFFORT_IDS, CHAT_MODEL_IDS, CHAT_MODELS } from "../shared/chatModels.ts";
 import { TYPED_MAX } from "../shared/estimate.ts";
 import { HISTORY_GROUPS, HISTORY_MAX, WHEN_DAYS } from "../shared/history.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
@@ -18,7 +19,7 @@ import {
   type User,
 } from "../shared/types.ts";
 import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
-import { answer, isBusy, type QueryFn } from "./agent/chat.ts";
+import { answer, defaultChoice, isBusy, type QueryFn } from "./agent/chat.ts";
 import { proposePerks, StockPerksError } from "./agent/stockPerks.ts";
 import { fileProposals, proposeChores, TellCodyError } from "./agent/tellCody.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
@@ -130,6 +131,9 @@ const chatMessage = z.object({
   page: z.string().max(100).nullable().optional(),
   /** The open chat. Null or missing starts a new one. */
   conversationId: z.number().int().positive().nullable().optional(),
+  /** The model and thinking level for this message. Missing falls back to the chat's, then Settings. */
+  model: z.enum(CHAT_MODEL_IDS).optional(),
+  effort: z.enum(CHAT_EFFORT_IDS).optional(),
 });
 const chatUpdate = z
   .object({
@@ -421,6 +425,8 @@ export function createApp(
       enabled: config.anthropicApiKey !== null,
       conversation,
       messages: conversation ? listChat(db, userId, conversation.id) : [],
+      models: CHAT_MODELS.map((m) => ({ ...m, capUsd: config.chatBudgets[m.value] })),
+      defaults: defaultChoice(db, userId),
     };
   };
   /** The chat the person used last. */
@@ -433,7 +439,12 @@ export function createApp(
     if (conversationId !== null) getConversation(db, me.id, conversationId);
     return streamSSE(c, async (stream) => {
       const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
-      for await (const event of answer(deps, me, body.text, body.page ?? null, conversationId)) {
+      const requested = {
+        ...(body.model ? { model: body.model } : {}),
+        ...(body.effort ? { effort: body.effort } : {}),
+      };
+      const events = answer(deps, me, body.text, body.page ?? null, conversationId, requested);
+      for await (const event of events) {
         await stream.writeSSE({ data: JSON.stringify(event) });
       }
     });
