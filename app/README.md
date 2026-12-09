@@ -180,6 +180,13 @@ message box changes it, and Settings holds the default for a new chat. The
 models and levels are in `shared/chatModels.ts`. `CODY_CHAT_MODEL` picks the
 model for Tell Cody, break down and perks, and defaults to `claude-sonnet-5-5`.
 
+The paperclip attaches photos, screenshots, PDFs, text files and Word files,
+up to 25 MB each and 10 per message. A screenshot can also be pasted, and on a
+computer files can be dropped on the panel. Photos shrink in the browser before
+upload. The words of a text or Word file pass the never-store guard. Images and
+PDFs can't be checked, so every file's contents are deleted after 30 days by
+the `expire-chat-files` job. See `docs/DECISIONS.md`.
+
 The history button in the chat header lists past chats. Search finds a chat by
 any word in it, and each one can be reopened, renamed, pinned or deleted. Each
 person sees only their own chats.
