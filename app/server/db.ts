@@ -309,6 +309,67 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   `
   ALTER TABLE areas ADD COLUMN description TEXT NOT NULL DEFAULT '';
   `,
+  // Past chats (issue 170). Each message belongs to one conversation. Before
+  // this, chat_state held only the time of each person's latest "New chat", so
+  // the earlier boundaries are gone. Existing messages split at that time and
+  // at any gap of more than 6 hours (0.25 days). A null title shows the date.
+  // Rebuilt so conversation_id can be NOT NULL.
+  {
+    rebuild: `
+    CREATE TABLE chat_conversations (
+      id INTEGER PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      title TEXT,
+      pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX chat_conversations_user ON chat_conversations(user_id, updated_at);
+
+    CREATE TEMP TABLE chat_split AS
+      WITH marked AS (
+        SELECT m.id, m.user_id, m.created_at,
+          CASE
+            WHEN LAG(m.created_at) OVER w IS NULL THEN 1
+            WHEN julianday(m.created_at) - julianday(LAG(m.created_at) OVER w) > 0.25 THEN 1
+            WHEN s.started_at > LAG(m.created_at) OVER w AND s.started_at <= m.created_at THEN 1
+            ELSE 0
+          END AS starts
+        FROM chat_messages m LEFT JOIN chat_state s ON s.user_id = m.user_id
+        WINDOW w AS (PARTITION BY m.user_id ORDER BY m.id)
+      )
+      SELECT id, user_id, SUM(starts) OVER (PARTITION BY user_id ORDER BY id) AS grp
+      FROM marked;
+    CREATE TEMP TABLE chat_groups AS
+      SELECT ROW_NUMBER() OVER (ORDER BY MIN(s.id)) AS conversation_id, s.user_id, s.grp,
+        MIN(m.created_at) AS created_at, MAX(m.created_at) AS updated_at
+      FROM chat_split s JOIN chat_messages m ON m.id = s.id
+      GROUP BY s.user_id, s.grp;
+    INSERT INTO chat_conversations (id, user_id, title, pinned, created_at, updated_at)
+      SELECT conversation_id, user_id, NULL, 0, created_at, updated_at FROM chat_groups;
+
+    CREATE TABLE chat_messages_new (
+      id INTEGER PRIMARY KEY,
+      conversation_id INTEGER NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+      text TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    INSERT INTO chat_messages_new (id, conversation_id, user_id, role, text, created_at)
+      SELECT m.id, g.conversation_id, m.user_id, m.role, m.text, m.created_at
+      FROM chat_messages m
+      JOIN chat_split s ON s.id = m.id
+      JOIN chat_groups g ON g.user_id = s.user_id AND g.grp = s.grp;
+    DROP TABLE chat_messages;
+    ALTER TABLE chat_messages_new RENAME TO chat_messages;
+    CREATE INDEX chat_messages_conversation ON chat_messages(conversation_id, id);
+
+    DROP TABLE chat_split;
+    DROP TABLE chat_groups;
+    DROP TABLE chat_state;
+    `,
+  },
 ];
 
 export function openDb(path: string): Db {

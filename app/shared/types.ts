@@ -500,15 +500,30 @@ export interface ChatMessage {
   createdAt: string;
 }
 
+/** One of a person's chats with Cody. Each person sees only their own. */
+export interface ChatConversation {
+  id: number;
+  /** Cody's short title, or the person's. Null until one exists: show the date. */
+  title: string | null;
+  pinned: boolean;
+  createdAt: string;
+  /** When the last message was sent. */
+  updatedAt: string;
+}
+
 export interface ChatState {
   /** False until an Anthropic API key is set on the server. */
   enabled: boolean;
-  /** The current conversation, oldest first. */
+  /** The open chat. Null for a new chat with no messages yet. */
+  conversation: ChatConversation | null;
+  /** The open chat's messages, oldest first. */
   messages: ChatMessage[];
 }
 
 /** What `POST /chat` streams, one server-sent event at a time. */
 export type ChatEvent =
+  /** The chat the message went into. Sent first, and again when Cody names it. */
+  | { type: "conversation"; conversation: ChatConversation }
   | { type: "text"; text: string }
   | { type: "tool"; name: string }
   /** Cody proposed steps for a chore. The chat shows them for the person to save. */

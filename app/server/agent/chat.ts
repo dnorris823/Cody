@@ -22,14 +22,28 @@ import {
   query,
   type SDKMessage,
 } from "@anthropic-ai/claude-agent-sdk";
-import { NeverStoreError } from "../../shared/neverStore.ts";
-import type { ChatEvent, ChatMessage, StepProposal, User } from "../../shared/types.ts";
+import { guardWrite, NeverStoreError } from "../../shared/neverStore.ts";
+import type {
+  ChatConversation,
+  ChatEvent,
+  ChatMessage,
+  StepProposal,
+  User,
+} from "../../shared/types.ts";
 import type { Calendar } from "../calendar.ts";
-import { CONTEXT_MESSAGES, listChat, recordRun, saveChatMessage } from "../chat.ts";
+import {
+  CONTEXT_MESSAGES,
+  createConversation,
+  findConversation,
+  listChat,
+  recordRun,
+  saveChatMessage,
+} from "../chat.ts";
 import type { Config } from "../config.ts";
 import type { Db } from "../db.ts";
 import type { Notifier } from "../push.ts";
 import { listUsers } from "../repo.ts";
+import { nameConversation } from "./title.ts";
 import { codyServer, SERVER_NAME, toolNames } from "./tools.ts";
 
 /** Hard limits on every run. CLAUDE.md: bound the spend. */
@@ -191,13 +205,16 @@ const FAILURES: Record<string, string> = {
 
 /**
  * Answer one message, streaming as it goes. Saves the person's message first,
- * then Cody's answer, and records the run's cost either way.
+ * then Cody's answer, and records the run's cost either way. A null
+ * `conversationId` starts a new chat once the message passes the guard, and
+ * Cody names it after the first answer.
  */
 export async function* answer(
   deps: ChatDeps,
   me: User,
   text: string,
   page: string | null,
+  conversationId: number | null = null,
 ): AsyncGenerator<ChatEvent> {
   const { db, config } = deps;
   if (!config.anthropicApiKey) {
@@ -212,9 +229,20 @@ export async function* answer(
     return;
   }
 
-  const history = listChat(db, me.id, CONTEXT_MESSAGES);
+  let conversation: ChatConversation | null = null;
+  if (conversationId !== null) {
+    conversation = findConversation(db, me.id, conversationId);
+    if (!conversation) {
+      yield { type: "error", error: "That chat is gone. Start a new one." };
+      return;
+    }
+  }
+  const history = conversation ? listChat(db, me.id, conversation.id, CONTEXT_MESSAGES) : [];
   try {
-    saveChatMessage(db, me.id, "user", text);
+    // Check before a new chat exists, so a refused message leaves no empty chat.
+    guardWrite(text);
+    conversation ??= createConversation(db, me.id);
+    saveChatMessage(db, me.id, conversation.id, "user", text);
   } catch (error) {
     if (error instanceof NeverStoreError) {
       yield { type: "error", error: `Cody didn't send or save that. ${error.message}` };
@@ -222,6 +250,8 @@ export async function* answer(
     }
     throw error;
   }
+  const chat: ChatConversation = conversation;
+  yield { type: "conversation", conversation: chat };
 
   busy.add(me.id);
   const started = Date.now();
@@ -310,19 +340,26 @@ export async function* answer(
   if (failure) reply = reply ? `${reply}\n\n${failure}` : failure;
   if (!reply) reply = "Cody had nothing to say to that.";
 
+  let saved: ChatMessage;
   try {
-    yield { type: "done", message: saveChatMessage(db, me.id, "assistant", reply) };
+    saved = saveChatMessage(db, me.id, chat.id, "assistant", reply);
   } catch (error) {
     if (!(error instanceof NeverStoreError)) throw error;
     // The answer itself held something the guard refuses. Keep a placeholder.
-    yield {
-      type: "done",
-      message: saveChatMessage(
-        db,
-        me.id,
-        "assistant",
-        "Cody's answer contained something it never stores, so it was withheld.",
-      ),
-    };
+    failure = "withheld";
+    saved = saveChatMessage(
+      db,
+      me.id,
+      chat.id,
+      "assistant",
+      "Cody's answer contained something it never stores, so it was withheld.",
+    );
+  }
+  yield { type: "done", message: saved };
+
+  // Name a new chat from its first exchange, once the answer is on screen.
+  if (chat.title === null && history.length === 0 && !failure) {
+    const named = await nameConversation(deps, me, chat, text, reply);
+    if (named) yield { type: "conversation", conversation: named };
   }
 }

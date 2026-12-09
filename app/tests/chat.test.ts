@@ -1,6 +1,7 @@
 // Chat with Cody, with a fake Agent SDK. CI never calls the API.
 // Invented people and chores. No real family data in this repository.
 
+import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   answer,
@@ -10,16 +11,29 @@ import {
   MAX_TURNS,
   type QueryFn,
 } from "../server/agent/chat.ts";
+import { cleanTitle, TITLE_MODEL } from "../server/agent/title.ts";
 import { codyTools } from "../server/agent/tools.ts";
 import { createApp } from "../server/app.ts";
 import type { Calendar } from "../server/calendar.ts";
-import { listChat } from "../server/chat.ts";
+import {
+  createConversation,
+  latestConversation,
+  listChat,
+  listConversations,
+  saveChatMessage,
+} from "../server/chat.ts";
 import type { Config } from "../server/config.ts";
-import { type Db, openDb } from "../server/db.ts";
+import { type Db, MIGRATIONS, migrate, openDb } from "../server/db.ts";
 import { createNote } from "../server/notes.ts";
 import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
-import type { CalendarEvent, ChatEvent, ChatState, User } from "../shared/types.ts";
+import type {
+  CalendarEvent,
+  ChatConversation,
+  ChatEvent,
+  ChatState,
+  User,
+} from "../shared/types.ts";
 import { testConfig } from "./helpers.ts";
 
 const TZ = "America/Los_Angeles";
@@ -269,9 +283,11 @@ describe("buildPrompt", () => {
 function fakeQuery(
   script: { text?: string[]; subtype?: string; cost?: number; fail?: boolean } = {},
   calls: string[] = [],
+  models: string[] = [],
 ): QueryFn {
-  return ((params: { prompt: string }) => {
+  return ((params: { prompt: string; options?: { model?: string } }) => {
     calls.push(params.prompt);
+    models.push(params.options?.model ?? "");
     const text = script.text ?? ["Sam has ", "the bins."];
     return (async function* () {
       if (script.fail) throw new Error("network down");
@@ -319,9 +335,15 @@ describe("answer", () => {
     expect(
       events.filter((e) => e.type === "text").map((e) => (e as { text: string }).text),
     ).toEqual(["Sam has ", "the bins."]);
-    expect(events.at(-1)).toMatchObject({ type: "done", message: { text: "Sam has the bins." } });
-    expect(listChat(db, alex.id).map((m) => m.role)).toEqual(["user", "assistant"]);
-    const run = db.prepare("SELECT * FROM agent_runs").get() as Record<string, unknown>;
+    expect(events.find((e) => e.type === "done")).toMatchObject({
+      message: { text: "Sam has the bins." },
+    });
+    const chat = latestConversation(db, alex.id) as ChatConversation;
+    expect(listChat(db, alex.id, chat.id).map((m) => m.role)).toEqual(["user", "assistant"]);
+    const run = db.prepare("SELECT * FROM agent_runs WHERE kind = 'chat'").get() as Record<
+      string,
+      unknown
+    >;
     expect(run).toMatchObject({
       kind: "chat",
       turns: 2,
@@ -340,7 +362,8 @@ describe("answer", () => {
       { type: "error", error: expect.stringMatching(/didn't send or save/) },
     ]);
     expect(calls).toEqual([]);
-    expect(listChat(db, alex.id)).toEqual([]);
+    // No empty chat is left behind either.
+    expect(listConversations(db, alex.id)).toEqual([]);
   });
 
   it("says chat isn't set up when there is no key", async () => {
@@ -366,7 +389,9 @@ describe("answer", () => {
       type: "done",
       message: { text: expect.stringMatching(/more steps/) },
     });
-    const run = db.prepare("SELECT outcome FROM agent_runs").get() as { outcome: string };
+    const run = db.prepare("SELECT outcome FROM agent_runs WHERE kind = 'chat'").get() as {
+      outcome: string;
+    };
     expect(run.outcome).toBe("error_max_turns");
   });
 
@@ -378,17 +403,135 @@ describe("answer", () => {
     });
   });
 
-  it("rereads the earlier conversation with each new question", async () => {
+  it("rereads the earlier messages of the same chat with each new question", async () => {
     const calls: string[] = [];
     await collect(answer(deps(fakeQuery({}, calls)), alex, "Who has the bins?", null));
-    await collect(answer(deps(fakeQuery({}, calls)), alex, "Give them to me", null));
-    expect(calls[1]).toContain("Alex: Who has the bins?");
-    expect(calls[1]).toContain("Cody: Sam has the bins.");
+    const chat = latestConversation(db, alex.id) as ChatConversation;
+    await collect(answer(deps(fakeQuery({}, calls)), alex, "Give them to me", null, chat.id));
+    const last = calls.at(-1) ?? "";
+    expect(last).toContain("Alex: Who has the bins?");
+    expect(last).toContain("Cody: Sam has the bins.");
   });
 
-  it("keeps each person's conversation to themselves", async () => {
+  it("starts a new chat with no memory of the last one", async () => {
+    const calls: string[] = [];
+    await collect(answer(deps(fakeQuery({}, calls)), alex, "Who has the bins?", null));
+    await collect(answer(deps(fakeQuery({}, calls)), alex, "Hello", null));
+    expect(calls.at(-2)).toBe("Hello");
+    expect(listConversations(db, alex.id)).toHaveLength(2);
+  });
+
+  it("keeps each person's chats to themselves", async () => {
     await collect(answer(deps(fakeQuery()), alex, "Who has the bins?", null));
-    expect(listChat(db, sam.id)).toEqual([]);
+    expect(listConversations(db, sam.id)).toEqual([]);
+    const chat = latestConversation(db, alex.id) as ChatConversation;
+    const events = await collect(answer(deps(fakeQuery()), sam, "Hi", null, chat.id));
+    expect(events).toEqual([{ type: "error", error: expect.stringMatching(/gone/) }]);
+    expect(listChat(db, alex.id, chat.id)).toHaveLength(2);
+  });
+});
+
+describe("chat titles", () => {
+  it("names a new chat once, with the small model, after the answer", async () => {
+    const calls: string[] = [];
+    const models: string[] = [];
+    const events = await collect(
+      answer(deps(fakeQuery({}, calls, models)), alex, "Who has the bins?", null),
+    );
+    expect(events.map((e) => e.type)).toEqual([
+      "conversation",
+      "text",
+      "text",
+      "done",
+      "conversation",
+    ]);
+    expect(events.at(-1)).toMatchObject({ conversation: { title: "Sam has the bins" } });
+    expect(models).toEqual(["claude-sonnet-5-5", TITLE_MODEL]);
+    expect(calls[1]).toContain("Alex: Who has the bins?");
+    const run = db.prepare("SELECT * FROM agent_runs WHERE kind = 'title'").get() as Record<
+      string,
+      unknown
+    >;
+    expect(run).toMatchObject({ model: TITLE_MODEL, outcome: "success" });
+
+    // The second message in the same chat doesn't rename it.
+    const chat = latestConversation(db, alex.id) as ChatConversation;
+    await collect(answer(deps(fakeQuery({}, calls, models)), alex, "Thanks", null, chat.id));
+    expect(models).toHaveLength(3);
+  });
+
+  it("keeps the date title when the answer failed", async () => {
+    const models: string[] = [];
+    await collect(answer(deps(fakeQuery({ fail: true }, [], models)), alex, "Hi", null));
+    expect(models).toHaveLength(1);
+    expect(latestConversation(db, alex.id)?.title).toBeNull();
+  });
+
+  it("refuses a title holding a card number", async () => {
+    const chat = createConversation(db, alex.id);
+    saveChatMessage(db, alex.id, chat.id, "user", "Hi");
+    const { nameConversation } = await import("../server/agent/title.ts");
+    const named = await nameConversation(
+      deps(fakeQuery({ text: ["Card 4111 1111 1111 1111"] })),
+      alex,
+      chat,
+      "Hi",
+      "Hello",
+    );
+    expect(named).toBeNull();
+    expect(latestConversation(db, alex.id)?.title).toBeNull();
+    const run = db.prepare("SELECT outcome FROM agent_runs WHERE kind = 'title'").get() as {
+      outcome: string;
+    };
+    expect(run.outcome).toBe("refused");
+  });
+
+  it("cleans quotes, a label and a full stop", () => {
+    expect(cleanTitle('Title: "Bins on Tuesday."')).toBe("Bins on Tuesday");
+    expect(cleanTitle("  \n")).toBeNull();
+    expect(cleanTitle("x".repeat(200))).toHaveLength(80);
+  });
+});
+
+describe("the past chats migration", () => {
+  const index = MIGRATIONS.findIndex(
+    (m) => typeof m !== "string" && m.rebuild.includes("chat_conversations"),
+  );
+
+  it("splits old messages at the last New chat and at gaps over 6 hours", () => {
+    const old = new DatabaseSync(":memory:");
+    old.exec("PRAGMA foreign_keys = ON");
+    migrate(old, index);
+    old.exec(`
+      INSERT INTO users (id, name, created_at) VALUES (1, 'Alex', 'x'), (2, 'Sam', 'x');
+      INSERT INTO chat_messages (id, user_id, role, text, created_at) VALUES
+        (1, 1, 'user', 'Who has the bins?', '2026-12-01T10:00:00.000Z'),
+        (2, 1, 'assistant', 'Sam does.', '2026-12-01T10:00:05.000Z'),
+        (3, 2, 'user', 'Hi', '2026-12-01T11:00:00.000Z'),
+        (4, 1, 'user', 'And the dishes?', '2026-12-01T12:00:00.000Z'),
+        (5, 1, 'assistant', 'You do.', '2026-12-01T12:00:05.000Z'),
+        (6, 1, 'user', 'Next day', '2026-12-02T09:00:00.000Z'),
+        (7, 1, 'assistant', 'Morning.', '2026-12-02T09:00:05.000Z'),
+        (8, 2, 'assistant', 'Hello', '2026-12-01T11:00:05.000Z');
+      INSERT INTO chat_state (user_id, started_at) VALUES (1, '2026-12-01T11:30:00.000Z');
+    `);
+    migrate(old);
+
+    const chats = old.prepare("SELECT * FROM chat_conversations ORDER BY id").all() as Array<
+      Record<string, unknown>
+    >;
+    expect(chats.map((c) => [c.user_id, c.title, c.created_at, c.updated_at])).toEqual([
+      [1, null, "2026-12-01T10:00:00.000Z", "2026-12-01T10:00:05.000Z"],
+      [2, null, "2026-12-01T11:00:00.000Z", "2026-12-01T11:00:05.000Z"],
+      [1, null, "2026-12-01T12:00:00.000Z", "2026-12-01T12:00:05.000Z"],
+      [1, null, "2026-12-02T09:00:00.000Z", "2026-12-02T09:00:05.000Z"],
+    ]);
+    const byMessage = old
+      .prepare("SELECT id, conversation_id FROM chat_messages ORDER BY id")
+      .all() as Array<{ id: number; conversation_id: number }>;
+    expect(byMessage.map((m) => m.conversation_id)).toEqual([1, 1, 2, 3, 3, 4, 4, 2]);
+    const state = old.prepare("SELECT name FROM sqlite_master WHERE name = 'chat_state'").get();
+    expect(state).toBeUndefined();
   });
 });
 
@@ -414,7 +557,79 @@ describe("the chat routes", () => {
       .split("\n\n")
       .filter((f) => f.startsWith("data:"))
       .map((f) => JSON.parse(f.slice(5)) as ChatEvent);
-    expect(events.at(-1)?.type).toBe("done");
+    expect(events.map((e) => e.type)).toContain("done");
+  });
+
+  it("puts a new chat's id in the stream and continues it", async () => {
+    const call = app(fakeQuery());
+    const first = await (await call("/api/chat", "POST", { text: "Who has the bins?" })).text();
+    const opened = JSON.parse(first.split("\n\n")[0]?.slice(5) ?? "{}") as ChatEvent;
+    expect(opened.type).toBe("conversation");
+    const id = (opened as { conversation: ChatConversation }).conversation.id;
+    await (await call("/api/chat", "POST", { text: "Thanks", conversationId: id })).text();
+    const state = (await (await call(`/api/chat/conversations/${id}`)).json()) as ChatState;
+    expect(state.messages.map((m) => m.text)).toEqual([
+      "Who has the bins?",
+      "Sam has the bins.",
+      "Thanks",
+      "Sam has the bins.",
+    ]);
+    // GET /chat opens the chat used last.
+    const latest = (await (await call("/api/chat")).json()) as ChatState;
+    expect(latest.conversation?.id).toBe(id);
+  });
+
+  it("lists, searches, renames, pins and deletes a person's chats", async () => {
+    const call = app(fakeQuery());
+    const bins = createConversation(db, alex.id);
+    saveChatMessage(db, alex.id, bins.id, "user", "Who has the bins?");
+    const dentist = createConversation(db, alex.id);
+    saveChatMessage(db, alex.id, dentist.id, "user", "When is the 100% dentist_visit?");
+    const titles = async (q = "") =>
+      (
+        (await (
+          await call(`/api/chat/conversations?q=${encodeURIComponent(q)}`)
+        ).json()) as ChatConversation[]
+      ).map((c) => c.id);
+    expect(await titles()).toEqual([dentist.id, bins.id]);
+    expect(await titles("BINS")).toEqual([bins.id]);
+    // % and _ match themselves, not any text.
+    expect(await titles("100%")).toEqual([dentist.id]);
+    expect(await titles("t_e")).toEqual([]);
+
+    const renamed = await call(`/api/chat/conversations/${bins.id}`, "PATCH", {
+      title: "  Bin day  ",
+    });
+    expect(((await renamed.json()) as ChatConversation).title).toBe("Bin day");
+    expect(await titles("bin day")).toEqual([bins.id]);
+
+    await call(`/api/chat/conversations/${bins.id}`, "PATCH", { pinned: true });
+    expect(await titles()).toEqual([bins.id, dentist.id]);
+
+    const refused = await call(`/api/chat/conversations/${bins.id}`, "PATCH", {
+      title: "password: hunter22",
+    });
+    expect(refused.status).toBe(422);
+
+    expect((await call(`/api/chat/conversations/${bins.id}`, "DELETE")).status).toBe(204);
+    expect(await titles()).toEqual([dentist.id]);
+    const left = db.prepare("SELECT COUNT(*) AS n FROM chat_messages").get() as { n: number };
+    expect(left.n).toBe(1);
+  });
+
+  it("answers 404 for someone else's chat", async () => {
+    const theirs = createConversation(db, sam.id);
+    saveChatMessage(db, sam.id, theirs.id, "user", "A secret plan for Alex's birthday");
+    const call = app(fakeQuery());
+    const path = `/api/chat/conversations/${theirs.id}`;
+    expect((await call(path)).status).toBe(404);
+    expect((await call(path, "PATCH", { title: "Mine now" })).status).toBe(404);
+    expect((await call(path, "DELETE")).status).toBe(404);
+    expect(
+      (await call("/api/chat", "POST", { text: "Hi", conversationId: theirs.id })).status,
+    ).toBe(404);
+    expect(await (await call("/api/chat/conversations?q=birthday")).json()).toEqual([]);
+    expect(listChat(db, sam.id, theirs.id)).toHaveLength(1);
   });
 
   it("reports whether chat is set up", async () => {
@@ -424,17 +639,6 @@ describe("the chat routes", () => {
     expect(off.enabled).toBe(false);
     const on = (await (await app(fakeQuery())("/api/chat")).json()) as ChatState;
     expect(on.enabled).toBe(true);
-  });
-
-  it("starts a new conversation without deleting the old one", async () => {
-    const call = app(fakeQuery());
-    await (await call("/api/chat", "POST", { text: "Who has the bins?" })).text();
-    await new Promise((r) => setTimeout(r, 5));
-    expect((await call("/api/chat", "DELETE")).status).toBe(204);
-    const state = (await (await call("/api/chat")).json()) as ChatState;
-    expect(state.messages).toEqual([]);
-    const kept = db.prepare("SELECT COUNT(*) AS n FROM chat_messages").get() as { n: number };
-    expect(kept.n).toBe(2);
   });
 
   it("refuses an empty message", async () => {
