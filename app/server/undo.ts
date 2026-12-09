@@ -12,6 +12,7 @@ import {
   offerDetail,
   refundPurchase,
   restorePerk,
+  unusePerk,
   updatePerk,
   withdrawOffer,
 } from "./perks.ts";
@@ -151,6 +152,9 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
       }
       case "purchase:buy":
         refundPurchase(db, actor, id);
+        break;
+      case "perk_use:use":
+        unusePerk(db, actor, id);
         break;
       case "note:update": {
         const before = parse<Note>(row.before);

@@ -385,6 +385,26 @@ export interface Purchase {
   createdAt: string;
 }
 
+/**
+ * A perk a person bought and hasn't used yet (issue 174). `id` is the
+ * purchase. `price` is what they paid, even if the perk costs more now.
+ */
+export interface OwnedPerk {
+  id: number;
+  perkId: number;
+  title: string;
+  price: number;
+  boughtAt: string;
+}
+
+/** A person using a perk they own. */
+export interface PerkUse {
+  purchaseId: number;
+  userId: number;
+  title: string;
+  usedAt: string;
+}
+
 export interface Points {
   balances: PointBalance[];
   /** The asking person's newest rows, newest first. */

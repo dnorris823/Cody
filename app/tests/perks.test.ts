@@ -1,8 +1,10 @@
+import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
 import { addDays, localDate } from "../server/dates.ts";
-import { balanceOf, buyPerk, createPerk } from "../server/perks.ts";
+import { MIGRATIONS, migrate } from "../server/db.ts";
+import { balanceOf, buyPerk, createPerk, ownedPerks } from "../server/perks.ts";
 import * as repo from "../server/repo.ts";
-import type { Chore, HistoryEntry, Perk, Points, Purchase } from "../shared/types.ts";
+import type { Chore, HistoryEntry, OwnedPerk, Perk, Points, Purchase } from "../shared/types.ts";
 import { makeApp } from "./helpers.ts";
 
 const tz = "America/Los_Angeles";
@@ -270,5 +272,131 @@ describe("spending and bounties", () => {
     await t.request(t.alex, `/api/history/${completion.id}/undo`, "POST");
     expect(await balance(t.alex)).toBe(-7);
     expect((await buy(t.alex, movie)).status).toBe(409);
+  });
+});
+
+describe("owning and using a perk", () => {
+  const owned = (user: Person) => t.json<OwnedPerk[]>(t.request(user, "/api/perks/owned"));
+  const use = (user: Person, purchaseId: number) =>
+    t.request(user, `/api/perks/owned/${purchaseId}/use`, "POST");
+  const bought = async (user: Person, perk: Perk) => t.json<Purchase>(buy(user, perk));
+
+  it("keeps a bought perk owned until its owner uses it", async () => {
+    earn(t.alex, 50);
+    const movie = await addPerk("Pick the movie", 20);
+    const takeout = await addPerk("Choose takeout", 25);
+    const first = await bought(t.alex, movie);
+    await bought(t.alex, takeout);
+    expect((await owned(t.alex)).map((p) => [p.title, p.price])).toEqual([
+      ["Pick the movie", 20],
+      ["Choose takeout", 25],
+    ]);
+    expect(await owned(t.sam)).toEqual([]);
+
+    expect((await use(t.alex, first.id)).status).toBe(200);
+    expect((await owned(t.alex)).map((p) => p.title)).toEqual(["Choose takeout"]);
+    expect((await latest()).summary).toBe('Alex used "Pick the movie"');
+    expect(await balance(t.alex)).toBe(5);
+  });
+
+  it("lets only the owner use a perk, and only once", async () => {
+    earn(t.alex, 20);
+    const purchase = await bought(t.alex, await addPerk("Pick the movie", 20));
+    expect((await use(t.sam, purchase.id)).status).toBe(409);
+    expect((await use(t.alex, purchase.id)).status).toBe(200);
+    expect((await use(t.alex, purchase.id)).status).toBe(409);
+    expect((await use(t.alex, 9999)).status).toBe(404);
+  });
+
+  it("keeps an owned perk after the perk is retired or repriced", async () => {
+    earn(t.alex, 20);
+    const movie = await addPerk("Pick the movie", 20);
+    await bought(t.alex, movie);
+    await t.request(t.sam, `/api/perks/${movie.id}`, "PATCH", { price: 40 });
+    await t.request(t.sam, `/api/perks/${movie.id}`, "DELETE");
+    expect((await owned(t.alex)).map((p) => [p.title, p.price])).toEqual([["Pick the movie", 20]]);
+  });
+
+  it("makes the perk owned again when the use is undone", async () => {
+    earn(t.alex, 20);
+    await bought(t.alex, await addPerk("Pick the movie", 20));
+    const [perk] = await owned(t.alex);
+    await use(t.alex, perk?.id as number);
+    expect((await undoLatest()).status).toBe(200);
+    expect((await latest()).summary).toBe('Undid: Alex used "Pick the movie"');
+    expect((await owned(t.alex)).map((p) => p.title)).toEqual(["Pick the movie"]);
+  });
+
+  it("won't refund a used perk until the use is undone", async () => {
+    earn(t.alex, 20);
+    const purchase = await bought(t.alex, await addPerk("Pick the movie", 20));
+    const buyEntry = await latest();
+    await use(t.alex, purchase.id);
+    const useEntry = await latest();
+
+    const entry = (await history()).find((h) => h.id === buyEntry.id);
+    expect(entry?.undoable).toBe(false);
+    const refused = await t.request(t.alex, `/api/history/${buyEntry.id}/undo`, "POST");
+    expect(refused.status).toBe(409);
+    expect(await balance(t.alex)).toBe(0);
+
+    await t.request(t.alex, `/api/history/${useEntry.id}/undo`, "POST");
+    expect((await history()).find((h) => h.id === buyEntry.id)?.undoable).toBe(true);
+    expect((await t.request(t.alex, `/api/history/${buyEntry.id}/undo`, "POST")).status).toBe(200);
+    expect(await balance(t.alex)).toBe(20);
+    expect(await owned(t.alex)).toEqual([]);
+  });
+
+  it("tells the rest of the family when a perk is used, unless they turned it off", async () => {
+    const pat = repo.createUser(t.db, { userId: null, via: "system" }, { name: "Pat" });
+    for (const user of [t.alex, t.sam, pat]) {
+      t.db
+        .prepare(
+          "INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, 'k', 'a', ?)",
+        )
+        .run(user.id, `https://push.example.com/${user.name}`, new Date().toISOString());
+    }
+    repo.setSetting(
+      t.db,
+      { userId: pat.id, via: "app" },
+      { userId: pat.id },
+      "notifyOnPerkUsed",
+      false,
+    );
+    earn(t.alex, 20);
+    const purchase = await bought(t.alex, await addPerk("Pick the movie", 20));
+    await t.settle();
+    t.notifier.sent.length = 0;
+    await use(t.alex, purchase.id);
+    await t.settle();
+    expect(t.notifier.sent).toEqual([
+      {
+        endpoint: "https://push.example.com/Sam",
+        message: expect.objectContaining({ title: "Alex used: Pick the movie", url: "/perks" }),
+      },
+    ]);
+  });
+});
+
+describe("the owned perks migration", () => {
+  it("counts purchases made before it as used, and leaves earnings alone", () => {
+    const index = MIGRATIONS.findIndex((m) => typeof m === "string" && m.includes("used_at"));
+    expect(index).toBeGreaterThan(0);
+    const db = new DatabaseSync(":memory:");
+    db.exec("PRAGMA foreign_keys = ON");
+    migrate(db, index);
+    db.exec(`
+      INSERT INTO users (id, name, created_at) VALUES (1, 'Alex', 'x');
+      INSERT INTO perks (id, title, price, created_at) VALUES (1, 'Pick the movie', 20, 'x');
+      INSERT INTO points (id, user_id, amount, reason, perk_id, created_at)
+        VALUES (1, 1, 30, 'bounty', NULL, '2026-02-01'), (2, 1, -20, 'perk', 1, '2026-02-02');
+    `);
+    migrate(db, index + 1);
+    const rows = db.prepare("SELECT id, used_at FROM points ORDER BY id").all();
+    expect(rows).toEqual([
+      { id: 1, used_at: null },
+      { id: 2, used_at: "2026-02-02" },
+    ]);
+    expect(ownedPerks(db, 1)).toEqual([]);
   });
 });

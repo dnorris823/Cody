@@ -401,6 +401,13 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   CREATE INDEX chat_attachments_message ON chat_attachments(message_id);
   CREATE INDEX chat_attachments_created ON chat_attachments(created_at);
   `,
+  // A perk is owned from its purchase until its owner uses it (issue 174).
+  // used_at is null while the perk is owned, and only purchase rows set it.
+  // Purchases from before this count as used, because people handled them.
+  `
+  ALTER TABLE points ADD COLUMN used_at TEXT;
+  UPDATE points SET used_at = created_at WHERE reason = 'perk';
+  `,
 ];
 
 export function openDb(path: string): Db {

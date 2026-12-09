@@ -902,7 +902,10 @@ export function listHistory(
                       WHERE f.completion_id = k.id AND f.from_user_id = ?) AS hf_mine,
               NOT EXISTS (SELECT 1 FROM history n
                           WHERE n.entity = h.entity AND n.entity_id IS h.entity_id
-                            AND n.id > h.id) AS is_newest
+                            AND n.id > h.id) AS is_newest,
+              EXISTS (SELECT 1 FROM points u
+                      WHERE h.entity = 'purchase' AND u.id = h.entity_id
+                        AND u.used_at IS NOT NULL) AS purchase_used
        FROM history h
        LEFT JOIN completions k
          ON h.entity = 'chore' AND h.action = 'complete' AND h.after IS NOT NULL
@@ -927,6 +930,8 @@ export function listHistory(
       undoable:
         newest &&
         !undone &&
+        // A used perk can't be refunded until its use is undone (issue 174).
+        row.purchase_used !== 1 &&
         isUndoable(row.entity as string, row.action as string) &&
         // Undo needs the old state, or for a completion, which one to remove.
         (row.action === "create" || row.action === "archive" || hasDetail(row)),
@@ -957,6 +962,7 @@ const UNDOABLE = new Set([
   "perk:update",
   "perk:archive",
   "purchase:buy",
+  "perk_use:use",
   "offer:create",
 ]);
 
