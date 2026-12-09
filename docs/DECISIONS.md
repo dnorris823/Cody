@@ -22,6 +22,19 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-09 Voice typing uses the browser's own speech service
+
+Decision: the chat box's microphone button uses the browser's Web Speech API.
+On Android, Chrome sends the audio to Google. On iPhone, Safari sends it to
+Apple. The words land in the text box, and the person reads them before
+sending. Cody never receives or stores the audio. A browser without the API
+shows no microphone button.
+
+Reason: it costs nothing, and it is the same service the phone keyboard's
+microphone key already uses, so it adds no new place for family words to go.
+A paid transcription API, or a model on the server, would add a cost or a
+second copy of the audio.
+
 ## 2026-12-08 The Family page's Tonight card uses chores only
 
 Decision: the Tonight card shows each person's due chores, their estimated

@@ -1,14 +1,16 @@
-// Chat with Cody, floating over every page (issues 28 and 170).
+// Chat with Cody, floating over every page (issues 28, 170 and 184).
 //
 // Closed, it is a round button. Open, it covers the screen on a phone and is a
 // side panel on a computer. The conversation stays put while you move between
 // pages, and each message tells Cody which page you are looking at. The
-// history button lists past chats, and any of them can be reopened.
+// history button lists past chats, and any of them can be reopened. The
+// message box is one rounded composer: the words on top, then the attach,
+// model, voice and send buttons in a row under them.
 
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { ATTACHMENT_ACCEPT } from "../../shared/attachments.ts";
-import { choiceName } from "../../shared/chatModels.ts";
+import { choiceName, choiceParts } from "../../shared/chatModels.ts";
 import type {
   ChatChoice,
   ChatConversation,
@@ -20,6 +22,7 @@ import type {
 import { api, getDevUser, notifyChanged } from "../lib/api.ts";
 import { chatTitle } from "../lib/chatTitle.ts";
 import { connection, useOnline } from "../lib/connection.ts";
+import { useDictation } from "../lib/dictation.ts";
 import { pages } from "../pages/registry.tsx";
 import { ChatChoiceSheet } from "./ChatChoiceSheet.tsx";
 import { MessageFiles, UploadChips, useUploads } from "./ChatFiles.tsx";
@@ -168,6 +171,7 @@ export function ChatWidget() {
   const picker = useRef<HTMLInputElement>(null);
   // The names of files on the message being sent, until it is saved.
   const [pendingFiles, setPendingFiles] = useState<string[]>([]);
+  const dictation = useDictation(setDraft);
 
   useEffect(() => {
     if (!open) return;
@@ -208,6 +212,7 @@ export function ChatWidget() {
     const text = draft.trim();
     const attachmentIds = uploads.ids;
     if ((!text && attachmentIds.length === 0) || busy || uploads.uploading) return;
+    dictation.stop();
     setDraft("");
     setError(null);
     setPending(text);
@@ -359,11 +364,13 @@ export function ChatWidget() {
         </button>
         <button
           type="button"
-          className="ghost small"
+          className="ghost icon-button"
           onClick={startOver}
           disabled={busy || conversation === null}
+          aria-label="New chat"
+          title="New chat"
         >
-          New chat
+          <Icon name="compose" />
         </button>
         <button
           type="button"
@@ -383,12 +390,15 @@ export function ChatWidget() {
           </p>
         )}
         {state?.enabled && messages.length === 0 && !busy && (
-          <p className="chat-note">
-            Ask about chores, the calendar or anything in Cody's notes. Cody can add and reassign
-            chores, and every change shows on the History page.
-          </p>
+          <div className="chat-empty">
+            <h3>What can Cody help with?</h3>
+            <p className="chat-empty-help">
+              Ask about chores, the calendar or anything in Cody's notes. Cody can add and reassign
+              chores, and every change shows on the History page.
+            </p>
+            <CodyLegend />
+          </div>
         )}
-        {state && messages.length === 0 && !busy && <CodyLegend />}
         {messages.map((m) => (
           <div key={m.id} className={`bubble ${m.role}`}>
             <MessageFiles files={m.attachments} />
@@ -461,62 +471,33 @@ export function ChatWidget() {
         />
       )}
 
-      {state?.enabled && choice && (
-        <div className="chat-tools">
-          <button
-            type="button"
-            className="ghost icon-button"
-            onClick={() => picker.current?.click()}
-            disabled={busy}
-            aria-label="Attach files"
-            title="Attach photos, screenshots, PDFs, text or Word files"
-          >
-            <Icon name="attach" />
-          </button>
-          <input
-            ref={picker}
-            type="file"
-            multiple
-            hidden
-            accept={ATTACHMENT_ACCEPT}
-            onChange={(e) => {
-              attach(e.currentTarget.files);
-              e.currentTarget.value = "";
-            }}
-          />
-          <button
-            type="button"
-            className="chat-chip"
-            onClick={() => setShowChoice(true)}
-            disabled={busy}
-            aria-label={`Model and thinking: ${choiceName(choice.model, choice.effort)}. Change`}
-          >
-            {choiceName(choice.model, choice.effort)}
-          </button>
-        </div>
-      )}
-
-      {(uploads.items.length > 0 || uploads.error) && (
-        <div className="chat-uploads">
-          <UploadChips items={uploads.items} onRemove={uploads.remove} />
-          {uploads.error && (
-            <p className="error small" role="alert">
-              {uploads.error}
+      <form className={`chat-composer${state?.enabled === false ? " off" : ""}`} onSubmit={submit}>
+        {(uploads.items.length > 0 || uploads.error) && (
+          <div className="chat-uploads">
+            <UploadChips items={uploads.items} onRemove={uploads.remove} />
+            {uploads.error && (
+              <p className="error small" role="alert">
+                {uploads.error}
+              </p>
+            )}
+            <p className="chat-hint">
+              Don't attach passwords or card numbers. Files are deleted after 30 days.
             </p>
-          )}
-          <p className="chat-hint">
-            Don't attach passwords or card numbers. Files are deleted after 30 days.
-          </p>
-        </div>
-      )}
-
-      <form className="chat-form" onSubmit={submit}>
+          </div>
+        )}
         <textarea
           ref={input}
-          rows={1}
+          className="composer-input"
+          rows={2}
           value={draft}
           maxLength={4000}
-          placeholder={state?.enabled === false ? "Chat isn't set up" : "Ask Cody"}
+          placeholder={
+            state?.enabled === false
+              ? "Chat isn't set up"
+              : dictation.listening
+                ? "Listening…"
+                : "Ask Cody anything"
+          }
           disabled={state?.enabled === false}
           onChange={(e) => setDraft(e.target.value)}
           onPaste={(e) => {
@@ -534,14 +515,77 @@ export function ChatWidget() {
           }}
           aria-label="Message to Cody"
         />
-        <CodyButton
-          type="submit"
-          label="Send"
-          className="send"
-          disabled={busy || uploads.uploading || (!draft.trim() && uploads.ids.length === 0)}
-        >
-          <Icon name="send" size={18} />
-        </CodyButton>
+        {dictation.error && (
+          <p className="error small composer-error" role="alert">
+            {dictation.error}
+          </p>
+        )}
+        {state?.enabled && choice && (
+          <div className="composer-bar">
+            <button
+              type="button"
+              className="ghost composer-icon"
+              onClick={() => picker.current?.click()}
+              disabled={busy}
+              aria-label="Attach files"
+              title="Attach photos, screenshots, PDFs, text or Word files"
+            >
+              <Icon name="attach" size={20} />
+            </button>
+            <input
+              ref={picker}
+              type="file"
+              multiple
+              hidden
+              accept={ATTACHMENT_ACCEPT}
+              onChange={(e) => {
+                attach(e.currentTarget.files);
+                e.currentTarget.value = "";
+              }}
+            />
+            <span className="composer-gap" />
+            <button
+              type="button"
+              className="ghost composer-model"
+              onClick={() => setShowChoice(true)}
+              disabled={busy}
+              aria-label={`Model and thinking: ${choiceName(choice.model, choice.effort)}. Change`}
+              title="Model and thinking"
+            >
+              <strong>{choiceParts(choice.model, choice.effort).model}</strong>
+              <span className="composer-thinking">
+                {choiceParts(choice.model, choice.effort).thinking}
+              </span>
+            </button>
+            {dictation.supported && (
+              <button
+                type="button"
+                className={`ghost composer-icon${dictation.listening ? " listening" : ""}`}
+                onClick={() =>
+                  dictation.listening ? dictation.stop() : dictation.start(draft.trim())
+                }
+                disabled={busy}
+                aria-pressed={dictation.listening}
+                aria-label={dictation.listening ? "Stop voice typing" : "Voice typing"}
+                title={
+                  dictation.listening
+                    ? "Stop voice typing"
+                    : "Voice typing. Your browser's speech service turns it into words."
+                }
+              >
+                <Icon name={dictation.listening ? "stop" : "mic"} size={20} />
+              </button>
+            )}
+            <CodyButton
+              type="submit"
+              label="Send"
+              className="composer-send"
+              disabled={busy || uploads.uploading || (!draft.trim() && uploads.ids.length === 0)}
+            >
+              <Icon name="up" size={18} />
+            </CodyButton>
+          </div>
+        )}
       </form>
     </section>
   );

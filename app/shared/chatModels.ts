@@ -53,6 +53,18 @@ export function isChatEffort(value: unknown): value is ChatEffort {
   return CHAT_EFFORTS.some((e) => e.value === value);
 }
 
+/** "Sonnet" and "High" for the chat box's model chip (issue 184). */
+export function choiceParts(
+  model: string | null,
+  effort: string | null,
+): { model: string; thinking: string } {
+  const e = CHAT_EFFORTS.find((x) => x.value === effort);
+  return {
+    model: CHAT_MODELS.find((x) => x.value === model)?.label ?? model ?? "",
+    thinking: !e ? (effort ?? "") : e.value === "off" ? "No thinking" : e.label,
+  };
+}
+
 /** "Sonnet, high thinking". DESIGN.md bans meta strings joined with middle dots. */
 export function choiceName(model: string | null, effort: string | null): string {
   const m = CHAT_MODELS.find((x) => x.value === model)?.label ?? model ?? "";
