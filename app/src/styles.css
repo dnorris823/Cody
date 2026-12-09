@@ -1755,36 +1755,98 @@ textarea {
   color: var(--text-muted);
   font-size: var(--type-md);
 }
-.chat-form {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--line);
+/* One rounded box for the message: the words on top, the buttons under them
+   (issue 184). */
+.chat-composer {
+  display: grid;
+  gap: 4px;
+  margin: 0 var(--gutter) calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2xl);
   background: var(--surface);
 }
-.chat-form textarea {
-  flex: 1;
-  min-height: 44px;
+.chat-composer:focus-within {
+  border-color: var(--accent);
+}
+.chat-composer.off {
+  opacity: 0.6;
+}
+/* Themes style every text area. Inside the composer the box is the frame, so
+   the text area stays bare in every theme. */
+.chat-panel .chat-composer textarea.composer-input {
+  min-height: 48px;
+  border-radius: 0;
+  box-shadow: none;
   max-height: 160px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--canvas);
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
   font: inherit;
   font-size: var(--type-input);
   color: inherit;
   resize: none;
   field-sizing: content;
 }
-.chat-form textarea:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.chat-panel .chat-composer textarea.composer-input:focus-visible {
+  outline: none;
 }
-.chat-form .send {
-  gap: 2px;
-  min-width: 44px;
+.composer-error {
+  margin: 0 8px;
+}
+.composer-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.composer-gap {
+  flex: 1;
+}
+.composer-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--radius-round);
+  color: var(--text-muted);
+}
+.composer-icon:hover:not(:disabled) {
+  color: var(--text);
+}
+.composer-icon.listening {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .composer-icon.listening {
+    animation: composer-listen 1.4s var(--ease-standard) infinite;
+  }
+}
+@keyframes composer-listen {
+  50% {
+    box-shadow: 0 0 0 5px var(--accent-soft);
+  }
+}
+.composer-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
   padding: 0 10px;
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-size: var(--type-md);
+}
+.composer-thinking {
+  color: var(--text-muted);
+}
+.composer-send {
+  gap: 2px;
+  min-width: 60px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
 }
 @media (min-width: 900px) {
   .chat-fab {
@@ -2670,30 +2732,6 @@ textarea.plain-text {
 
 /* ------------------------------------------------ model and thinking */
 
-.chat-tools {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px var(--gutter) 0;
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-}
-.chat-tools + .chat-form {
-  border-top: 0;
-  padding-top: 8px;
-}
-.chat-chip {
-  min-height: 32px;
-  padding: 4px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--surface-sunk);
-  color: var(--text-muted);
-  font-size: var(--type-sm);
-}
-.chat-chip:hover:not(:disabled) {
-  color: var(--text);
-}
 .bubble-by {
   color: var(--text-muted);
   font-size: var(--type-xs);
@@ -2753,8 +2791,29 @@ textarea.plain-text {
 .chat-uploads {
   display: grid;
   gap: 6px;
-  padding: 8px var(--gutter) 0;
-  background: var(--surface);
+  padding: 0 0 4px;
+}
+.chat-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: auto 0;
+  padding: 24px 8px;
+  text-align: center;
+}
+.chat-empty h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--type-xl);
+  line-height: var(--leading-tight);
+}
+.chat-empty .cody-legend {
+  justify-content: center;
+}
+.chat-empty-help {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-md);
 }
 .upload-list {
   display: flex;
@@ -2878,8 +2937,4 @@ textarea.plain-text {
   margin: 0 auto;
   border-radius: var(--radius-md);
   object-fit: contain;
-}
-.chat-uploads + .chat-form {
-  border-top: 0;
-  padding-top: 8px;
 }
