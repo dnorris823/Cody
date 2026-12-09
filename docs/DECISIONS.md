@@ -22,6 +22,26 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-08 Chat attachments pass the guard where it can read, and expire after 30 days
+
+Decision: a person can attach photos, screenshots, PDFs, text files and Word
+files to a chat message, up to 25 MB each and 10 per message. The server
+finds each file's type from its bytes. The words of a text or Word file pass
+`guardWrite` before anything is saved, and a refused file is not stored. The
+guard can't read an image or a PDF, so those are stored unchecked. A daily
+job deletes every file's contents 30 days after upload, and the message keeps
+the file's name. Files live in SQLite with the rest of the family's data, so
+the encrypted backup holds them until then. The composer warns against
+attaching passwords or card numbers.
+
+Reason: the family asked for attachments, and a photo of a school letter or
+a screenshot of a schedule is the main use. Refusing images and PDFs would
+remove that use. Keeping them for 30 days lets a person reopen a recent chat
+and still see the file. The expiry limits how long a photo of a card or a
+document could sit on the rented server and in backups. Dominic chose this
+on 2026-12-08 in [Chat: pick the model and reasoning, attach files, reopen
+past chats](https://github.com/dnorris823/Cody/issues/170).
+
 ## 2026-12-07 Themes are one CSS file and one registry entry each
 
 Decision: a theme is `app/src/themes/<id>.css` plus its entry in
