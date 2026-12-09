@@ -88,6 +88,33 @@ export interface Chore {
   estimateSource: EstimateSource | null;
   /** The guess a person typed, kept even once a learned estimate replaces it. */
   typedEstimateMinutes: number | null;
+  /**
+   * The chore's open handoff, asked or accepted (issue 177). While one is
+   * accepted, `effectiveAssigneeId` is the person who took it.
+   */
+  handoff: ChoreHandoff | null;
+}
+
+/** Where a handoff is. Asked and accepted are open. The rest are closed. */
+export type HandoffState = "asked" | "accepted" | "declined" | "cancelled" | "returned" | "done";
+
+/** A chore's open handoff, as the chore carries it. */
+export interface ChoreHandoff {
+  id: number;
+  fromId: number | null;
+  toId: number | null;
+  state: "asked" | "accepted";
+}
+
+/** One person asking another to take one chore for one round (issue 177). */
+export interface Handoff {
+  id: number;
+  choreId: number;
+  choreTitle: string;
+  fromId: number | null;
+  toId: number | null;
+  state: HandoffState;
+  askedAt: string;
 }
 
 /** One item on a chore's checklist. */

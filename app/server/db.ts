@@ -408,6 +408,23 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   ALTER TABLE points ADD COLUMN used_at TEXT;
   UPDATE points SET used_at = created_at WHERE reason = 'perk';
   `,
+  // One person asks another to take one chore for one round (issue 177).
+  // Asked and accepted are open. The partial index allows one open handoff
+  // per chore, so two asks at once can't both land.
+  `
+  CREATE TABLE handoffs (
+    id INTEGER PRIMARY KEY,
+    chore_id INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+    from_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    to_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    state TEXT NOT NULL
+      CHECK (state IN ('asked', 'accepted', 'declined', 'cancelled', 'returned', 'done')),
+    asked_at TEXT NOT NULL,
+    answered_at TEXT,
+    closed_at TEXT
+  );
+  CREATE UNIQUE INDEX handoffs_open ON handoffs(chore_id) WHERE state IN ('asked', 'accepted');
+  `,
 ];
 
 export function openDb(path: string): Db {

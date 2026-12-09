@@ -286,6 +286,29 @@ a use.
 - Retiring a perk or changing its price doesn't touch perks people own.
 - The setting "Tell me when someone uses a perk" turns off the push.
 
+## Hand a chore to someone for one round
+
+"Ask for a hand" on the Family page asks someone else to take one of your
+chores this time. They answer from the push, the Summary page or the Family
+page. If they take it, it's theirs until someone marks it done, and then it
+goes back to you.
+
+- A row in `handoffs` is asked, accepted, declined, cancelled, returned or
+  done. Asked and accepted are open, and a partial unique index allows one
+  open handoff per chore.
+- Only the person who carries the chore can ask. Only the person asked can
+  answer. The asker can cancel before an answer, and the taker can give it
+  back.
+- While a handoff is accepted, `effectiveAssigneeId` is the taker. So the
+  chore shows on their Summary, in their evening reminder and in their
+  on-time points. The weekly split on the Family page ignores it.
+- `completeChore` closes an open handoff, and undoing the completion reopens
+  it.
+- `server/handoffs.ts` writes each step with a history entry. Each step has
+  its own reverse, so none is in `isUndoable`.
+- The ask's push has "Take it" and "Not this time" buttons. Every handoff push
+  follows the "Tell me when I'm assigned a chore" setting.
+
 ## Break a chore into steps
 
 "Break it down" on a chore opens a step editor. Pick a detail level, and Cody

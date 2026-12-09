@@ -22,6 +22,20 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-08 A handoff moves one round of a chore, and the other person says yes first
+
+Decision: a person can ask someone else to take one chore for one round. The
+other person takes it or passes. A taken chore is theirs until someone marks
+it done, then it goes back. Only the person who carries the chore can ask,
+and a chore has one open handoff at most. Pinning a chore and changing an
+area's owner stay the way to move a chore for good.
+
+Reason: "can you do the dishes tonight" happened by text, and doing it in
+Cody meant pinning the chore and remembering to unpin it. The round ends when
+the chore is done, not at midnight, so a chore someone took never drops back
+on the asker unannounced. Asking first keeps Cody from handing work to
+someone who never agreed to it.
+
 ## 2026-12-08 The Family page shows how the work splits, not who lives here
 
 Decision: the Family page shows each person's share of the weekly chore time

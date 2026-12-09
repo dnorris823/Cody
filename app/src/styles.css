@@ -686,6 +686,33 @@ main {
   color: var(--text);
 }
 
+/* A handoff (issue 177): who, the chore, and the buttons to answer it. */
+.handoff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: var(--space-row) 0;
+  border-top: 1px solid var(--line);
+}
+.handoff:first-child {
+  border-top: 0;
+}
+.handoff-main {
+  display: grid;
+  flex: 1 1 10rem;
+  gap: 2px;
+  min-width: 0;
+}
+.handoff-title {
+  font-weight: 600;
+}
+.handoff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* Points: the summary's balances and the Me page's total. */
 .wins.points li {
   grid-template-columns: max-content 1fr 4ch;
