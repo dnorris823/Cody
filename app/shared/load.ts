@@ -141,3 +141,54 @@ export function wholePercents(shares: readonly number[]): number[] {
   }
   return floors;
 }
+
+export interface Plate {
+  /** A person's id, or null for due chores nobody carries. */
+  userId: number | null;
+  /** Their due chores, minimum-evening ones first, then by title. */
+  due: Chore[];
+  /** The estimated time of the due chores, with GUESS_MINUTES for any without one. */
+  minutes: number;
+  /** Due chores counted at GUESS_MINUTES. */
+  guessed: number;
+  /** Chores this person finished today. Always 0 for the "Anyone" plate. */
+  doneToday: number;
+}
+
+/**
+ * What is on each person's plate tonight (issue 178), from chores only. A
+ * handed-off chore sits with whoever took it, through effectiveAssigneeId.
+ * `isToday` says whether an instant falls on today in the family's day.
+ */
+export function tonight(
+  chores: readonly Chore[],
+  userIds: readonly number[],
+  isToday: (iso: string) => boolean,
+): Plate[] {
+  const plate = (userId: number | null): Plate => ({
+    userId,
+    due: [],
+    minutes: 0,
+    guessed: 0,
+    doneToday: 0,
+  });
+  const plates = new Map<number | null, Plate>(userIds.map((id) => [id, plate(id)]));
+  for (const chore of chores) {
+    if (chore.lastDoneAt !== null && chore.lastDoneBy !== null && isToday(chore.lastDoneAt)) {
+      const by = plates.get(chore.lastDoneBy);
+      if (by) by.doneToday++;
+    }
+    if (!chore.due) continue;
+    const owner = chore.effectiveAssigneeId;
+    const key = owner !== null && plates.has(owner) ? owner : null;
+    const p = plates.get(key) ?? plate(null);
+    p.due.push(chore);
+    p.minutes += chore.estimateMinutes ?? GUESS_MINUTES;
+    if (chore.estimateMinutes === null) p.guessed++;
+    plates.set(key, p);
+  }
+  for (const p of plates.values()) {
+    p.due.sort((a, b) => Number(b.minimum) - Number(a.minimum) || a.title.localeCompare(b.title));
+  }
+  return [...plates.values()];
+}

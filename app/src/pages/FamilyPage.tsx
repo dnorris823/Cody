@@ -1,14 +1,25 @@
-// How the chore work splits across the family (issue 176). The page answers
-// one question: is the work split fairly? It never ranks people, and it never
-// counts what someone hasn't done yet (see DECISIONS.md).
+// The family's chores side by side: what is on each plate tonight (issue
+// 178), and how the week splits (issue 176). It never ranks people, and it
+// never shows how late a chore is (see DECISIONS.md). Calendar events stay
+// out, because Cody can't tell whose event is whose.
 
 import { Link } from "react-router";
-import { GUESS_MINUTES, type Share, split, weeklyLabel, wholePercents } from "../../shared/load.ts";
+import { minutesLabel } from "../../shared/estimate.ts";
+import {
+  GUESS_MINUTES,
+  type Plate,
+  type Share,
+  split,
+  tonight,
+  weeklyLabel,
+  wholePercents,
+} from "../../shared/load.ts";
 import type { Area, Chore } from "../../shared/types.ts";
 import { OwnerPicker } from "../components/ChoreForms.tsx";
 import { AskForHand, OpenHandoffs } from "../components/Handoffs.tsx";
 import { Card, Empty, ErrorNote, Page, Person } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
+import { todayHere } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 
@@ -31,13 +42,24 @@ export function FamilyPage() {
   return (
     <Page
       title="Family"
-      intro="How the week's chores split, who owns each area, and who is covering for whom."
+      intro="What's on each plate tonight, how the week splits, and who owns each area."
       actions={<AskForHand />}
     >
       <ErrorNote error={error} />
       <OpenHandoffs />
       {data && result && (
         <>
+          <Card title="Tonight">
+            <ul className="plates">
+              {tonight(
+                data.chores,
+                users.map((u) => u.id),
+                (iso) => todayHere(new Date(iso)) === todayHere(),
+              ).map((plate) => (
+                <PlateRow key={plate.userId ?? "anyone"} plate={plate} />
+              ))}
+            </ul>
+          </Card>
           <Card title="The split">
             {result.totalMinutes === 0 ? (
               <Empty>No repeating chores yet, so there is nothing to split.</Empty>
@@ -126,5 +148,36 @@ function SplitBar({ shares }: { shares: Share[] }) {
         ))}
       </ul>
     </>
+  );
+}
+
+/** One person's evening: what's left, roughly how long, and what they already did. */
+function PlateRow({ plate }: { plate: Plate }) {
+  const { userById } = useSession();
+  const left =
+    plate.due.length === 0
+      ? "Nothing left tonight"
+      : `${plural(plate.due.length, "chore")}, about ${minutesLabel(plate.minutes)}`;
+  return (
+    <li className="plate">
+      <div className="plate-head">
+        {plate.userId === null ? (
+          <span className="person sm muted">Anyone</span>
+        ) : (
+          <Person user={userById(plate.userId)} size="sm" />
+        )}
+        <span className="muted small">{left}</span>
+        {plate.doneToday > 0 && <span className="tag fresh">{plate.doneToday} done today</span>}
+      </div>
+      {plate.due.length > 0 && (
+        <ul className="plate-chores">
+          {plate.due.map((c) => (
+            <li key={c.id}>
+              <Link to={`/chores/${c.id}`}>{c.title}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
   );
 }
