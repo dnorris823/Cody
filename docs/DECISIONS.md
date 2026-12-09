@@ -22,6 +22,17 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-08 The Family page's Tonight card uses chores only
+
+Decision: the Tonight card shows each person's due chores, their estimated
+time and how many chores they finished today. Calendar events stay out of it.
+Revisit this if the family's calendars ever split by person.
+
+Reason: Cody can't tell whose event is whose. Both fixes, one calendar per
+person or matching invite emails, make someone decide who each event belongs
+to. That is a chore of its own. The card also never shows how late a chore is,
+so it shows what is left tonight without becoming a missed count.
+
 ## 2026-12-08 A handoff moves one round of a chore, and the other person says yes first
 
 Decision: a person can ask someone else to take one chore for one round. The

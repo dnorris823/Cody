@@ -6,6 +6,7 @@ import {
   split,
   standingCarrier,
   timesPerWeek,
+  tonight,
   weeklyLabel,
   weeklyMinutes,
   wholePercents,
@@ -23,6 +24,10 @@ function chore(fields: Partial<Chore>): Chore {
     cadence: "weekly",
     everyDays: null,
     estimateMinutes: 10,
+    due: false,
+    minimum: false,
+    lastDoneAt: null,
+    lastDoneBy: null,
     ...fields,
   } as Chore;
 }
@@ -158,5 +163,65 @@ describe("wholePercents", () => {
     expect(wholePercents([0.625, 0.375])).toEqual([63, 37]);
     expect(wholePercents([1 / 3, 1 / 3, 1 / 3])).toEqual([34, 33, 33]);
     expect(wholePercents([0, 0])).toEqual([0, 0]);
+  });
+});
+
+describe("tonight", () => {
+  const today = (iso: string) => iso.startsWith("2026-12-08");
+
+  it("puts each due chore on its person's plate with the time", () => {
+    const plates = tonight(
+      [
+        chore({ title: "Dishes", due: true, effectiveAssigneeId: 1, estimateMinutes: 15 }),
+        chore({ title: "Bins", due: true, effectiveAssigneeId: 1, estimateMinutes: null }),
+        chore({ title: "Laundry", due: false, effectiveAssigneeId: 2, estimateMinutes: 30 }),
+      ],
+      [1, 2],
+      today,
+    );
+    expect(plates.map((p) => p.userId)).toEqual([1, 2]);
+    expect(plates[0]).toMatchObject({ minutes: 15 + GUESS_MINUTES, guessed: 1 });
+    expect(plates[0]?.due.map((c) => c.title)).toEqual(["Bins", "Dishes"]);
+    expect(plates[1]).toMatchObject({ due: [], minutes: 0 });
+  });
+
+  it("puts minimum-evening chores first", () => {
+    const [plate] = tonight(
+      [
+        chore({ title: "Alpha", due: true, effectiveAssigneeId: 1 }),
+        chore({ title: "Zulu", due: true, effectiveAssigneeId: 1, minimum: true }),
+      ],
+      [1],
+      today,
+    );
+    expect(plate?.due.map((c) => c.title)).toEqual(["Zulu", "Alpha"]);
+  });
+
+  it("puts a handed-off chore with whoever took it", () => {
+    const plates = tonight(
+      [chore({ due: true, assigneeId: 1, effectiveAssigneeId: 2 })],
+      [1, 2],
+      today,
+    );
+    expect(plates[0]?.due).toHaveLength(0);
+    expect(plates[1]?.due).toHaveLength(1);
+  });
+
+  it("adds an Anyone plate only for due chores nobody carries", () => {
+    expect(tonight([chore({ due: false })], [1], today)).toHaveLength(1);
+    const plates = tonight([chore({ due: true, effectiveAssigneeId: null })], [1], today);
+    expect(plates.map((p) => p.userId)).toEqual([1, null]);
+  });
+
+  it("counts what each person finished today", () => {
+    const plates = tonight(
+      [
+        chore({ due: false, lastDoneBy: 2, lastDoneAt: "2026-12-08T18:00:00Z" }),
+        chore({ due: false, lastDoneBy: 2, lastDoneAt: "2026-12-07T18:00:00Z" }),
+      ],
+      [1, 2],
+      today,
+    );
+    expect(plates.map((p) => p.doneToday)).toEqual([0, 1]);
   });
 });
