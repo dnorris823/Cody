@@ -405,7 +405,11 @@ where Black Mesa is a lab.
 - Type: Jost, after Futura, for everything. Sofia Sans Extra Condensed for the
   departures board only. No monospace.
 - Shape: Summary's "Yours tonight" is a split-flap board. Every check is a
-  cabin window. A chore's page is a boarding pass with a stub.
+  cabin window. A chore's page is a boarding pass with a stub. The other
+  pages are places a traveller handled: baggage tags for areas, a seat map
+  for the family, a suitcase of labels on Me, a punched reservation card for
+  Settings, airmail for notes, a timetable and a wall calendar, a logbook for
+  History and a runway for Just one.
 - Motion: the board's status flap flips from Boarding to Departed, the window
   shade rolls up, and the stub tears off and the pass is stamped Boarded.
   Nothing moves on open.
@@ -413,6 +417,6 @@ where Black Mesa is a lab.
   onto a case. A seat-belt sign marks a chore that has waited since before
   today, and the morning greeting comes from the flight deck.
 
-Built. The plan, the mock and twelve rounds of critique are in
+Built. The plan, the mock, twelve rounds of critique and the places are in
 `docs/themes/jet-age.md`. It added the `late` class and `.tag.area.quiet` to
 the shared hooks above.

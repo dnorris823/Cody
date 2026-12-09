@@ -474,3 +474,72 @@ The theme is `app/src/themes/jet-age.css`, `app/src/themes/jet-age.tsx` and its 
 Reduced motion, checked in the real app: marking a late chore done on its page runs no animations, mounts no tear and no celebration, and shows the Boarded stamp at once. Both durations resolve to 0.
 
 `npm run check` passes. Biome reports 26 `noDescendingSpecificity` warnings in `jet-age.css`. They are warnings, not errors. The rule order is what the screenshot rounds tuned, and reordering it to quiet the linter would risk changing what each rule wins.
+
+## Places
+
+After Black Mesa turned each of its pages into a place in the facility, Jet Age did the same for the pages its first build left plain. Each place is something a traveller of about 1958 to 1965 saw or handled. None of them repeats a Black Mesa place: no floor plans, badges, gauges, switch panels, screens or alarms. Everything is CSS over the app's own markup, in the "places" section at the end of `app/src/themes/jet-age.css`. The artwork is SVG drawn for Cody and stored as data URIs in `--ja-*` properties. No airline's marks or liveries.
+
+| Page | Place | How the CSS finds it |
+|---|---|---|
+| Areas | Baggage tags. Each area is a paper tag with an eyelet and a red band. The area is the destination under "To", and the owner is under "Passenger". | `.area-list .area-row` |
+| Family, tonight | A seat map. The cabin has a rounded nose with the flight deck's windows and windows along both walls. Each person has a row, numbered from the front, and their dot is their seat, with a white cloth over the headrest. | `.plates` and `.plate` |
+| Me, the totals | A hard suitcase with a handle and two latches. Each number is a label stuck on the case: an oval hotel label, a square airline label and a round one. | `.card:has(> .totals)` |
+| Settings | A punched reservation card: manila stock, a clipped corner, faint printed columns, "Reservation card" and "Do not fold". An on-off setting is a printed slot when off and a punched hole when on. | `.card:has(> .settings)` |
+| Calendar, today and week | The pocket timetable: the blue header band, times in the board's narrow figures down a ruled column, and every other line tinted. | `.page:has(> .cal-nav) .stack > .card`, and `.rows.events` |
+| Calendar, month | The airline's wall calendar: an invented travel poster of a coast at sunset with a jet climbing over it, a nail hole, red weekday names, and today ringed in red pen. | `.month` |
+| History | The captain's logbook: ruled lines, a red double margin, and each entry's time down the left of it. | Cards on the page that holds `.history-search` |
+| Notes | Airmail. Each note is an envelope with the red and blue chevron border, a stamp and "By air mail". A sensitive note gets a red rubber stamp. The open note is an aerogramme, the pale blue letter that folds into its own envelope. | `.notes .note-link`, and the card holding `#note-body` |
+| Just one | Cleared for takeoff. The chore waits at the end of a runway under open sky, with the clearance on a flap over its name. At night the runway is lit. | `.one`, `.one-body` and `.one-card` |
+| Offline | Fogged in. The banner is weather grey and reads "Grounded by weather" before the app's own words. Fog drifts across the roof, and no jet flies. The fog stays still with less motion. | `.offline`, and `:has(.offline)` on the roof |
+| Summary, nothing due | The board's last flap reads "All flights departed", with its green lamp. | `.empty` in the card holding `.rows`, on the page that holds `.wins` |
+| High fives | Junior wings, the pin a stewardess gave a child on board, beside the tag. | `.tag.high-five` |
+| Every page, on a phone | The flyby. Every two and a half minutes a jet climbs across the sky under the roof, trailing a contrail. At night it is only its lights. It never moves with less motion. | `.shell::before` |
+
+Paper places stay paper in dark mode: the tags, the card, the envelopes and the aerogramme. Each sets its own text tokens and `color-scheme: light`, so native controls such as the time picker stay readable. The stock is a shade darker at night so it doesn't glare.
+
+### Departures from the pitch
+
+| Pitch | Built | Why |
+|---|---|---|
+| Seat letters such as 1A, 1B | Row numbers only | The app stores no seat. CSS can count rows, and a letter per person would be invented data. |
+| A "Personal" stamp on a sensitive note | The stamp reads "Sensitive" | It is the app's own tag. A theme restyles it and keeps its words. |
+| The flyby as an `Ambient` touch | CSS only | A long CSS animation does the job with no code, and the reduced-motion media query stops it. |
+| Summary's empty board on `.stack:has(.wins)` | `.page:has(.wins) .card:has(> .rows)` | Summary's cards now sit in `.grid.two`, not `.stack`. Black Mesa's "All clear" still uses the old selector, so it no longer shows. |
+
+### Contrast
+
+Every new text pair passes AA. Paper colours are the same in both modes unless the table says otherwise.
+
+| Pair | Ratio |
+|---|---|
+| Tag ink `#13233B` on day stock `#FBF6E8` | 14.61 |
+| Tag muted `#4F5868` on night stock `#E6DFCA` | 5.39 |
+| Seat row number `#9FB0C4` on night row `#1C2B44` | 6.41 |
+| Suitcase title `#FFFFFF` on `#34587A` | 7.44 |
+| Label ink `#13233B` on yellow `#F2C94C` | 9.94 |
+| Card print `#A8412C` on day stock `#F6ECCA` | 5.14 |
+| Card print `#8F3520` on night stock `#E3D7B2` | 5.42 |
+| Card muted `#5B4F33` on night stock `#E3D7B2` | 5.60 |
+| Timetable band `#FFFFFF` on `#0B5C8E` | 7.15 |
+| Weekday `#FF6B6F` on night `#142036` | 5.88 |
+| "By air mail" `#0B5C8E` on night envelope `#E6EAEE` | 5.92 |
+| Sensitive stamp `#A61B24` on night envelope `#E6EAEE` | 6.19 |
+| Aerogramme label `#0B5C8E` on night paper `#CFDFEB` | 5.25 |
+| Offline `#FFFFFF` on `#45566B` | 7.51 |
+| Offline `#EAF0F6` on night `#2F3D50` | 9.61 |
+
+The night card print first measured 4.23 on `#A8412C`. It moved to `#8F3520`.
+
+### Screenshot rounds
+
+On a throwaway database at 390 by 844, with invented notes and a fake calendar.
+
+| Round | Found | Fixed |
+|---|---|---|
+| 1, light | Every place read. The poster's cream frame was cropped at the top and bottom. The logbook's margin ran through the date heading. The runway butted against Done. Summary's empty board didn't show, because the selector was out of date. | The frame is an inset shadow in CSS. The heading covers the margin. The runway is its own rounded panel with space under it. The empty board uses the current markup. |
+| 2, dark | The night card print measured 4.23. The time picker's clock was pale on paper. The empty board's light frame was heavier than the board's own flaps. | The print darkened. Paper places set `color-scheme: light`. The frame went. |
+| 3, both, and desktop | Everything matched. At 1280 wide the tags and the card lay out across the column. | Done. |
+
+The screenshots are in [jet-age/places/](jet-age/places/). `dark.png` holds eight places at night.
+
+`npm test` and `npm run check` pass. Biome's `noDescendingSpecificity` warnings in `jet-age.css` went from 26 to 41. They are warnings of the same kind as before. Each place's rules sit together in one block, and splitting them up by specificity to quiet the linter would scatter each place across the file.
