@@ -12,6 +12,7 @@ import {
   type QueryFn,
   type ValidChoice,
 } from "../server/agent/chat.ts";
+import { styleInstruction, THEME_VOICES } from "../server/agent/chatStyle.ts";
 import { cleanTitle, TITLE_MODEL } from "../server/agent/title.ts";
 import { codyTools } from "../server/agent/tools.ts";
 import { createApp } from "../server/app.ts";
@@ -28,6 +29,7 @@ import { type Db, MIGRATIONS, migrate, openDb } from "../server/db.ts";
 import { createNote } from "../server/notes.ts";
 import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
+import { THEMES } from "../shared/themes.ts";
 import type {
   CalendarEvent,
   ChatConversation,
@@ -270,6 +272,44 @@ describe("the agent's options", () => {
     expect(prompt).toContain("talking with Alex");
     expect(prompt).toContain("Sam (id 2)");
     expect(prompt).toContain("Chores page");
+  });
+
+  describe("chat style", () => {
+    const set = (key: string, value: string, userId: number | null = alex.id) =>
+      repo.setSetting(db, system, { userId }, key, value);
+    const prompt = () => String(options().systemPrompt);
+
+    it("adds no voice for Plain, the default", () => {
+      expect(prompt()).not.toContain("Your voice in this chat");
+    });
+
+    it("adds the chosen voice and keeps tool writes plain", () => {
+      set("chatStyle", "brief");
+      expect(prompt()).toContain("as few words as possible");
+      expect(prompt()).toContain("Everything you write through a tool stays plain");
+    });
+
+    it("follows the person's theme when set to match it", () => {
+      set("chatStyle", "theme");
+      set("theme", "jet-age");
+      expect(prompt()).toContain(THEME_VOICES["jet-age"]);
+      set("theme", "ink");
+      expect(prompt()).toContain(THEME_VOICES.ink);
+      expect(prompt()).not.toContain(THEME_VOICES["jet-age"]);
+    });
+
+    it("takes the family default when the person has none", () => {
+      set("chatStyle", "kids", null);
+      expect(prompt()).toContain("a child of about seven");
+    });
+
+    it("gives every theme a voice", () => {
+      for (const { value } of THEMES) expect(THEME_VOICES[value]).toBeTruthy();
+      for (const { value } of THEMES) {
+        expect(styleInstruction("theme", value)).toContain(THEME_VOICES[value]);
+      }
+      expect(styleInstruction("plain", "jet-age")).toBeNull();
+    });
   });
 });
 
