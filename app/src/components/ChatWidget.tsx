@@ -1,17 +1,26 @@
-// Chat with Cody, floating over every page (issue 28).
+// Chat with Cody, floating over every page (issues 28 and 170).
 //
 // Closed, it is a round button. Open, it covers the screen on a phone and is a
 // side panel on a computer. The conversation stays put while you move between
-// pages, and each message tells Cody which page you are looking at.
+// pages, and each message tells Cody which page you are looking at. The
+// history button lists past chats, and any of them can be reopened.
 
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
-import type { ChatEvent, ChatMessage, ChatState, StepProposal } from "../../shared/types.ts";
-import { api, getDevUser, notifyChanged, send } from "../lib/api.ts";
+import type {
+  ChatConversation,
+  ChatEvent,
+  ChatMessage,
+  ChatState,
+  StepProposal,
+} from "../../shared/types.ts";
+import { api, getDevUser, notifyChanged } from "../lib/api.ts";
+import { chatTitle } from "../lib/chatTitle.ts";
 import { connection, useOnline } from "../lib/connection.ts";
 import { pages } from "../pages/registry.tsx";
 import { StepsEditor } from "./ChoreSteps.tsx";
 import { Icon } from "./Icon.tsx";
+import { PastChats } from "./PastChats.tsx";
 import { CodyButton, CodyLegend } from "./ui.tsx";
 
 const TOOL_LABEL: Record<string, string> = {
@@ -78,7 +87,11 @@ function Formatted({ text }: { text: string }) {
 }
 
 /** POST a message and yield each server-sent event as it arrives. */
-async function* ask(text: string, page: string | null): AsyncGenerator<ChatEvent> {
+async function* ask(
+  text: string,
+  page: string | null,
+  conversationId: number | null,
+): AsyncGenerator<ChatEvent> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   const devUser = getDevUser();
   if (devUser) headers["x-cody-dev-user"] = devUser;
@@ -87,7 +100,7 @@ async function* ask(text: string, page: string | null): AsyncGenerator<ChatEvent
     res = await fetch("/api/chat", {
       method: "POST",
       headers,
-      body: JSON.stringify({ text, page }),
+      body: JSON.stringify({ text, page, conversationId }),
     });
   } catch {
     connection.markOffline();
@@ -130,17 +143,29 @@ export function ChatWidget() {
   const [error, setError] = useState<string | null>(null);
   // Steps Cody proposed in this conversation, waiting for the person to save or dismiss.
   const [proposals, setProposals] = useState<Array<StepProposal & { key: number }>>([]);
+  const [showPast, setShowPast] = useState(false);
+  // Opening the panel the first time loads the chat used last. After that the
+  // panel keeps whatever chat the person moved to, including a new empty one.
+  const loaded = useRef(false);
+  // Counts each send and each switch of chat. A stream still open from an
+  // earlier send, while Cody names its chat, must not touch a later view.
+  const view = useRef(0);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const busy = pending !== null;
 
   useEffect(() => {
     if (!open) return;
-    api<ChatState>("/chat")
-      .then(setState)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    if (!loaded.current) {
+      loaded.current = true;
+      api<ChatState>("/chat")
+        .then(setState)
+        .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    }
     input.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // A sheet over the panel closes itself on Escape. Leave the panel open.
+    const onKey = (e: KeyboardEvent) =>
+      e.key === "Escape" && !document.querySelector("dialog[open]") && setOpen(false);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
@@ -164,7 +189,22 @@ export function ChatWidget() {
     setPending(text);
     setReply("");
     let changed = false;
-    for await (const event of ask(text, page)) {
+    let into = state?.conversation?.id ?? null;
+    const mine = ++view.current;
+    const current = () => view.current === mine;
+    for await (const event of ask(text, page, into)) {
+      if (event.type === "conversation") {
+        const conversation = event.conversation;
+        into = conversation.id;
+        // The new chat this message started, or a new title for the open chat.
+        setState((s) =>
+          s && (s.conversation?.id === conversation.id || (current() && s.conversation === null))
+            ? { ...s, conversation }
+            : s,
+        );
+        continue;
+      }
+      if (!current()) continue;
       if (event.type === "text") {
         setWorking(null);
         setReply((r) => r + event.text);
@@ -173,27 +213,55 @@ export function ChatWidget() {
         if (!event.name.startsWith("list_") && !event.name.startsWith("read_")) changed = true;
       } else if (event.type === "steps") {
         const proposal = { ...event.proposal, key: nextProposal++ };
-        setProposals((current) => [...current, proposal]);
+        setProposals((list) => [...list, proposal]);
       } else if (event.type === "done") {
         // Reload rather than trust the stream: the saved answer may differ.
-        setState(await api<ChatState>("/chat"));
+        // The stream stays open a moment longer while Cody names a new chat.
+        const saved =
+          into === null
+            ? null
+            : await api<ChatState>(`/chat/conversations/${into}`).catch(() => null);
+        if (!current()) continue;
+        if (saved) setState(saved);
+        setPending(null);
+        setReply("");
+        setWorking(null);
+        if (changed) notifyChanged();
+        changed = false;
+        input.current?.focus();
       } else {
         setError(event.error);
         setDraft(text);
       }
     }
+    if (changed) notifyChanged();
+    if (!current()) return;
     setPending(null);
     setReply("");
     setWorking(null);
-    if (changed) notifyChanged();
+  }
+
+  /** An empty chat. It is saved only once the first message is sent. */
+  function startOver() {
+    view.current++;
+    setProposals([]);
+    setState((s) => (s ? { ...s, conversation: null, messages: [] } : s));
+    setError(null);
     input.current?.focus();
   }
 
-  async function startOver() {
-    await send("DELETE", "/chat");
-    setProposals([]);
-    setState(await api<ChatState>("/chat"));
+  async function openChat(chat: ChatConversation) {
+    const mine = ++view.current;
+    setShowPast(false);
     setError(null);
+    setProposals([]);
+    try {
+      const opened = await api<ChatState>(`/chat/conversations/${chat.id}`);
+      if (view.current === mine) setState(opened);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+    input.current?.focus();
   }
 
   if (!open) {
@@ -210,6 +278,7 @@ export function ChatWidget() {
   }
 
   const messages: ChatMessage[] = state?.messages ?? [];
+  const conversation = state?.conversation ?? null;
   const lastSaved = messages.at(-1);
   // Once the person's message is saved it is in the list. Don't show it twice.
   const showPending =
@@ -218,12 +287,25 @@ export function ChatWidget() {
   return (
     <section className="chat-panel" aria-label="Chat with Cody">
       <header className="chat-head">
-        <h2>Cody</h2>
+        <div className="chat-head-title">
+          <h2>Cody</h2>
+          {conversation && <p>{chatTitle(conversation)}</p>}
+        </div>
+        <button
+          type="button"
+          className="ghost icon-button"
+          onClick={() => setShowPast(true)}
+          disabled={busy}
+          aria-label="Past chats"
+          title="Past chats"
+        >
+          <Icon name="history" />
+        </button>
         <button
           type="button"
           className="ghost small"
           onClick={startOver}
-          disabled={busy || messages.length === 0}
+          disabled={busy || conversation === null}
         >
           New chat
         </button>
@@ -288,6 +370,23 @@ export function ChatWidget() {
         )}
         <div ref={end} />
       </div>
+
+      {showPast && (
+        <PastChats
+          currentId={conversation?.id ?? null}
+          busy={busy}
+          onOpen={openChat}
+          onChanged={(chat) =>
+            setState((s) =>
+              s && s.conversation?.id === chat.id ? { ...s, conversation: chat } : s,
+            )
+          }
+          onDeleted={(id) => {
+            if (conversation?.id === id) startOver();
+          }}
+          onClose={() => setShowPast(false)}
+        />
+      )}
 
       <form className="chat-form" onSubmit={submit}>
         <textarea

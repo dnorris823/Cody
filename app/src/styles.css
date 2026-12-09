@@ -2446,3 +2446,98 @@ textarea.plain-text {
   flex: 1 1 100%;
   margin: 0;
 }
+
+/* ------------------------------------------------------- past chats */
+
+.chat-head-title {
+  flex: 1;
+  min-width: 0;
+}
+.chat-head-title h2 {
+  margin: 0;
+  font-size: var(--type-lg);
+}
+.chat-head-title p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-search {
+  display: grid;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.chat-search input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--type-input);
+  font-weight: 400;
+}
+.chat-list-group h3 {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+.chat-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chat-list-item + .chat-list-item {
+  border-top: 1px solid var(--line);
+}
+.chat-list-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.chat-list-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 4px;
+  text-align: left;
+}
+.chat-list-item.current .chat-list-title {
+  color: var(--accent);
+  font-weight: 600;
+}
+.chat-list-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-list-when {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+.chat-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 4px 10px;
+}
+.chat-rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+}
+.chat-rename input {
+  flex: 1 1 12rem;
+}

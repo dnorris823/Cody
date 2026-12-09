@@ -9,6 +9,7 @@ import { NeverStoreError } from "../shared/neverStore.ts";
 import { ANSWER_MAX } from "../shared/questionnaire.ts";
 import { MAX_STEP_LENGTH, MAX_STEPS, STEP_DETAILS } from "../shared/steps.ts";
 import {
+  type ChatState,
   type ChoreDone,
   ENERGIES,
   EVERY_DAYS_MAX,
@@ -22,7 +23,15 @@ import { proposePerks, StockPerksError } from "./agent/stockPerks.ts";
 import { fileProposals, proposeChores, TellCodyError } from "./agent/tellCody.ts";
 import { areaAssigned, choreAssigned } from "./assignments.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
-import { listChat, newConversation } from "./chat.ts";
+import {
+  deleteConversation,
+  getConversation,
+  latestConversation,
+  listChat,
+  listConversations,
+  TITLE_MAX,
+  updateConversation,
+} from "./chat.ts";
 import type { Config } from "./config.ts";
 import { addDays, localDate, localMidnight } from "./dates.ts";
 import type { Db } from "./db.ts";
@@ -119,7 +128,16 @@ const chatMessage = z.object({
   text: z.string().trim().min(1).max(4000),
   /** The page the person is looking at, such as "/chores". */
   page: z.string().max(100).nullable().optional(),
+  /** The open chat. Null or missing starts a new one. */
+  conversationId: z.number().int().positive().nullable().optional(),
 });
+const chatUpdate = z
+  .object({
+    title: z.string().trim().min(1).max(TITLE_MAX).nullable().optional(),
+    pinned: z.boolean().optional(),
+  })
+  .refine((v) => v.title !== undefined || v.pinned !== undefined, "Nothing to change.");
+const chatSearch = z.object({ q: z.string().max(200).default("") });
 /** A notification sent back by the service worker's "Later" button. */
 const laterRequest = z.object({
   title: z.string().min(1).max(200),
@@ -393,22 +411,53 @@ export function createApp(
   // Everyone in the family sees what Cody costs, not only adults (issue 137).
   app.get("/agent/spend", (c) => c.json(repo.agentSpend(db, tz)));
 
-  app.get("/chat", (c) =>
-    c.json({ enabled: config.anthropicApiKey !== null, messages: listChat(db, c.var.user.id) }),
-  );
+  // Chats are private: every route below reads and writes only the person's own.
+  const chatState = (userId: number, conversationId: number | null): ChatState => {
+    const conversation =
+      conversationId === null
+        ? latestConversation(db, userId)
+        : getConversation(db, userId, conversationId);
+    return {
+      enabled: config.anthropicApiKey !== null,
+      conversation,
+      messages: conversation ? listChat(db, userId, conversation.id) : [],
+    };
+  };
+  /** The chat the person used last. */
+  app.get("/chat", (c) => c.json(chatState(c.var.user.id, null)));
   app.post("/chat", async (c) => {
     const body = chatMessage.parse(await c.req.json());
     const me = c.var.user;
     if (isBusy(me.id)) return c.json({ error: "Cody is still answering your last message." }, 409);
+    const conversationId = body.conversationId ?? null;
+    if (conversationId !== null) getConversation(db, me.id, conversationId);
     return streamSSE(c, async (stream) => {
       const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
-      for await (const event of answer(deps, me, body.text, body.page ?? null)) {
+      for await (const event of answer(deps, me, body.text, body.page ?? null, conversationId)) {
         await stream.writeSSE({ data: JSON.stringify(event) });
       }
     });
   });
-  app.delete("/chat", (c) => {
-    newConversation(db, c.var.user.id);
+  app.get("/chat/conversations", (c) => {
+    const { q } = chatSearch.parse(c.req.query());
+    return c.json(listConversations(db, c.var.user.id, q));
+  });
+  app.get("/chat/conversations/:id", (c) =>
+    c.json(chatState(c.var.user.id, id.parse(c.req.param("id")))),
+  );
+  app.patch("/chat/conversations/:id", async (c) => {
+    const body = chatUpdate.parse(await c.req.json());
+    const change = {
+      ...(body.title !== undefined ? { title: body.title } : {}),
+      ...(body.pinned !== undefined ? { pinned: body.pinned } : {}),
+    };
+    return c.json(updateConversation(db, c.var.user.id, id.parse(c.req.param("id")), change));
+  });
+  app.delete("/chat/conversations/:id", (c) => {
+    const me = c.var.user;
+    // An answer on its way would have nowhere to land.
+    if (isBusy(me.id)) return c.json({ error: "Wait for Cody to finish answering." }, 409);
+    deleteConversation(db, me.id, id.parse(c.req.param("id")));
     return c.body(null, 204);
   });
 
