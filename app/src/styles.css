@@ -626,6 +626,66 @@ main {
   font-weight: 500;
 }
 
+/* The Family page's split (issue 176): one bar in each person's colour. */
+.split-bar {
+  display: flex;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunk);
+  overflow: hidden;
+}
+.split-bar span {
+  display: block;
+  height: 100%;
+  transition: width var(--duration-medium) var(--ease-standard);
+}
+.split-bar span + span {
+  border-left: 2px solid var(--surface);
+}
+.split-bar .nobody {
+  background: var(--line);
+}
+.split-legend {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.split-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content 4ch;
+  align-items: center;
+  gap: 12px;
+}
+.split-row strong {
+  text-align: right;
+}
+.split-note {
+  margin: 14px 0 0;
+}
+.area-load {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: var(--space-row) 0;
+  border-top: 1px solid var(--line);
+}
+.area-load:first-child {
+  border-top: 0;
+}
+.area-load-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.area-load-name {
+  font-weight: 600;
+  color: var(--text);
+}
+
 /* Points: the summary's balances and the Me page's total. */
 .wins.points li {
   grid-template-columns: max-content 1fr 4ch;
