@@ -409,7 +409,8 @@ where Black Mesa is a lab.
   pages are places a traveller handled: baggage tags for areas, a seat map
   for the family, a suitcase of labels on Me, a punched reservation card for
   Settings, airmail for notes, a timetable and a wall calendar, a logbook for
-  History, a runway for Just one, and a members' lounge for Perks.
+  History, a runway for Just one, and a members' lounge bar for Perks,
+  under world clocks set to the real time.
 - Motion: the board's status flap flips from Boarding to Departed, the window
   shade rolls up, and the stub tears off and the pass is stamped Boarded.
   Nothing moves on open. The roof over every page is a live scene: clouds

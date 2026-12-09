@@ -574,11 +574,16 @@ Perks is the airline's members' lounge, about 1962.
 | Part | What it is | How the CSS finds it |
 |---|---|---|
 | The plaque | A brass plate over the title: "Skylark Club · Members' lounge" | `h1::before` on the page that holds the balance card in its `.stack` |
-| The room | An illustration under the title and the buttons: teak panelling, a starburst clock, a lounge chair and ottoman after the Eameses, a tulip side table with a cocktail, a picture window onto a jet at its gate, a teak credenza, a globe lamp, a rubber plant and a low sofa. In the evening the panelling darkens, the lamp glows and the field outside is lit. | `.page-head::after` on the same page |
+| The bar | A view of the lounge bar under the title and the buttons. Sculpted plaster after the Flight Center, painted in the club's navy, with gold trim along the vault. Red banquettes, a mirrored back bar with backlit bottles, a fluted counter with a brass rail, red stools and globe pendants. In the evening the blues deepen and the shelves and pendants glow. | `.ja-lounge`, added to the page's header by `JetAgeLoungeClocks` |
+| The world clocks | Four clocks over the bar, for London, Paris, Tokyo and New York, set to the real time in each city. The second hands sweep and the minute and hour hands creep. With less motion they stand still and move on once a minute. | The hands are SVG over the room, in the same coordinates |
 | The carpet | A quiet dotted lattice under the whole page | `.shell:has(...)` |
 | The menu | The perks for sale are the lounge's menu card: cream stock in a fine red double frame, "Lounge service" by the title, and a dotted leader from each perk to its price | `.card` holding a perk with a Buy button |
 
 The membership card is the club card, as before.
+
+The first build showed a teak room with a picture window onto a jet at its gate. In review it repeated the roof, so the room became the bar. The bar was mocked against teak, breeze blocks, glass mosaic, grasscloth and sculpted plaster. The user picked the plaster, then asked for it in the club's navy instead of cream. The gold trim got thicker so it reads as trim, not a cable, and the carpet strip went navy so the floor doesn't pull focus. The mock is [jet-age/lounge/bar-mock.png](jet-age/lounge/bar-mock.png).
+
+The room is a background image, `--ja-lounge`. The hands come from `JetAgeLoungeClocks` in `app/src/themes/jet-age.tsx`, which shares the theme's `Ambient` touch with the roof. `clockAngles` turns a city's time into hand angles, and `app/tests/jetAgeClocks.test.ts` covers it.
 
 ### The Me card
 
