@@ -35,6 +35,7 @@ const chore = (title: string, minimum = false): Chore => ({
   estimateMinutes: null,
   estimateSource: null,
   typedEstimateMinutes: null,
+  handoff: null,
 });
 
 async function addChore(title: string, assigneeId: number, minimum = false) {

@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { GUESS_MINUTES, type Share, split, weeklyLabel, wholePercents } from "../../shared/load.ts";
 import type { Area, Chore } from "../../shared/types.ts";
 import { OwnerPicker } from "../components/ChoreForms.tsx";
+import { AskForHand, OpenHandoffs } from "../components/Handoffs.tsx";
 import { Card, Empty, ErrorNote, Page, Person } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -28,8 +29,13 @@ export function FamilyPage() {
     : null;
 
   return (
-    <Page title="Family" intro="How the week's chores split, and who owns each area.">
+    <Page
+      title="Family"
+      intro="How the week's chores split, who owns each area, and who is covering for whom."
+      actions={<AskForHand />}
+    >
       <ErrorNote error={error} />
+      <OpenHandoffs />
       {data && result && (
         <>
           <Card title="The split">

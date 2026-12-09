@@ -52,6 +52,17 @@ import type { Db } from "./db.ts";
 import { DocxError } from "./docx.ts";
 import { timerStarted } from "./evening.ts";
 import { googleFor, tokenPath } from "./google.ts";
+import {
+  acceptHandoff,
+  askHandoff,
+  cancelHandoff,
+  declineHandoff,
+  giveBackHandoff,
+  HandoffError,
+  handoffAnswered,
+  handoffAsked,
+  listHandoffs,
+} from "./handoffs.ts";
 import { highFived } from "./highFives.ts";
 import { remindLater } from "./later.ts";
 import { archiveNote, createNote, listNotes, updateNote } from "./notes.ts";
@@ -203,6 +214,7 @@ const stepsSave = z.object({
   fromCody: z.boolean().optional(),
 });
 const stepTick = z.object({ done: z.boolean() });
+const handoffAsk = z.object({ toId: z.number().int().positive() });
 const settingUpdate = z.object({
   scope: z.enum(["family", "mine"]),
   value: z.union([z.string().max(50), z.boolean(), z.number(), z.null()]),
@@ -259,6 +271,7 @@ export function createApp(
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
     if (error instanceof PerkError) return c.json({ error: error.message }, 409);
+    if (error instanceof HandoffError) return c.json({ error: error.message }, 409);
     if (error instanceof QuestionnaireError) return c.json({ error: error.message }, 409);
     if (error instanceof AttachmentError || error instanceof DocxError) {
       return c.json({ error: error.message }, 422);
@@ -426,6 +439,29 @@ export function createApp(
     repo.archiveChore(db, c.var.actor, tz, id.parse(c.req.param("id")));
     return c.body(null, 204);
   });
+
+  // One round of a chore, handed to someone else (issue 177).
+  app.get("/handoffs", (c) => c.json(listHandoffs(db, c.var.user.id)));
+  app.post("/chores/:id/handoff", async (c) => {
+    const { toId } = handoffAsk.parse(await c.req.json());
+    const handoff = askHandoff(db, c.var.actor, tz, id.parse(c.req.param("id")), toId);
+    later(handoffAsked(db, notifier, handoff));
+    return c.json(handoff, 201);
+  });
+  const handoffSteps = {
+    accept: acceptHandoff,
+    decline: declineHandoff,
+    cancel: cancelHandoff,
+    "give-back": giveBackHandoff,
+  };
+  for (const [path, run] of Object.entries(handoffSteps)) {
+    // The notification's buttons POST here too, with the notification as the body.
+    app.post(`/handoffs/:id/${path}`, (c) => {
+      const handoff = run(db, c.var.actor, id.parse(c.req.param("id")));
+      later(handoffAnswered(db, notifier, handoff));
+      return c.json(handoff);
+    });
+  }
 
   app.get("/settings", (c) => c.json(repo.resolveSettings(db, c.var.user.id)));
   app.put("/settings/:key", async (c) => {

@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { AreaWithHealth, Summary } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
+import { AsksForMe } from "../components/Handoffs.tsx";
 import { HouseHealth } from "../components/HealthMeter.tsx";
 import { HighFiveButton } from "../components/HighFive.tsx";
 import { TidyingNow } from "../components/TidyingNow.tsx";
@@ -35,6 +36,7 @@ export function SummaryPage() {
     <Page title={`${hello}, ${me.name}`}>
       <ErrorNote error={error} />
       <TimerCard />
+      <AsksForMe />
       {data && <TidyingNow chores={data.dueForMe} />}
       <div className="grid two">
         <Card

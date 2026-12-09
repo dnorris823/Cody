@@ -98,9 +98,10 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
         });
         break;
       case "chore:complete": {
-        const { completionId, sessionId } = parse<{
+        const { completionId, sessionId, handoff } = parse<{
           completionId: number;
           sessionId?: number | null;
+          handoff?: { id: number; state: "asked" | "accepted" } | null;
         }>(row.after);
         // Take back the bounty it earned, then the completion itself.
         db.prepare("DELETE FROM points WHERE completion_id = ?").run(completionId);
@@ -110,6 +111,16 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
           db.prepare(
             "UPDATE chore_sessions SET outcome = 'stopped' WHERE id = ? AND outcome = 'done'",
           ).run(sessionId);
+        }
+        // The round isn't over after all, so the handoff it closed opens again,
+        // unless the chore has a new one since.
+        if (handoff) {
+          db.prepare(
+            `UPDATE handoffs SET state = ?, closed_at = NULL
+             WHERE id = ? AND state = 'done'
+               AND NOT EXISTS (SELECT 1 FROM handoffs o WHERE o.chore_id = handoffs.chore_id
+                               AND o.state IN ('asked', 'accepted'))`,
+          ).run(handoff.state, handoff.id);
         }
         db.prepare(
           `INSERT INTO history (at, actor_id, via, entity, entity_id, action, summary)

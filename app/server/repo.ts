@@ -22,6 +22,7 @@ import {
   type Cadence,
   type CalendarChores,
   type Chore,
+  type ChoreHandoff,
   type ChoreSession,
   type ChoreStep,
   type CompletedChore,
@@ -262,8 +263,11 @@ const CHORE_SELECT = `
          (SELECT done_at FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_at,
          (SELECT user_id FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_by,
          (SELECT p.id FROM points p JOIN completions k ON k.id = p.completion_id
-          WHERE k.chore_id = c.id ORDER BY p.created_at DESC, p.id DESC LIMIT 1) AS last_paid_id
+          WHERE k.chore_id = c.id ORDER BY p.created_at DESC, p.id DESC LIMIT 1) AS last_paid_id,
+         h.id AS handoff_id, h.from_id AS handoff_from, h.to_id AS handoff_to,
+         h.state AS handoff_state
   FROM chores c LEFT JOIN areas a ON a.id = c.area_id
+  LEFT JOIN handoffs h ON h.chore_id = c.id AND h.state IN ('asked', 'accepted')
 `;
 
 /** A chore row with its newest payment, for the once-per-window check and the receipt. */
@@ -351,7 +355,19 @@ function toChore(
   const due = isDue(cadence, lastDoneAt, at, timezone, everyDays);
   const typed = (row.estimate_minutes as number | null) ?? null;
   const dated = { cadence, everyDays, lastDoneAt, createdAt };
-  const effectiveAssigneeId = assigneeId ?? (row.area_owner_id as number | null) ?? null;
+  const handoff: ChoreHandoff | null =
+    row.handoff_id === null || row.handoff_id === undefined
+      ? null
+      : {
+          id: row.handoff_id as number,
+          fromId: (row.handoff_from as number | null) ?? null,
+          toId: (row.handoff_to as number | null) ?? null,
+          state: row.handoff_state as "asked" | "accepted",
+        };
+  // Whoever accepted a handoff carries the chore until it is done.
+  const coveredBy = handoff?.state === "accepted" ? handoff.toId : null;
+  const effectiveAssigneeId =
+    coveredBy ?? assigneeId ?? (row.area_owner_id as number | null) ?? null;
   const energy = row.energy as Energy;
   const minimum = row.minimum === 1;
   // The learned number replaces a typed guess once there is enough data.
@@ -395,6 +411,7 @@ function toChore(
     estimateMinutes,
     estimateSource,
     typedEstimateMinutes: typed,
+    handoff,
   };
 }
 
@@ -448,7 +465,7 @@ export function choresByDay(
 }
 
 /** One active chore, with its points for `viewerId`. */
-function getChore(
+export function getChore(
   db: Db,
   id: number,
   timezone: string,
@@ -670,6 +687,15 @@ export function completeChore(db: Db, actor: Actor, timezone: string, id: number
         .prepare("INSERT INTO completions (chore_id, user_id, done_at) VALUES (?, ?, ?)")
         .run(id, actor.userId, at),
     );
+    // Done ends the round, so an open handoff closes and the chore goes back
+    // to its usual person. The history entry keeps it, so undo can reopen it.
+    const handoff = before.handoff;
+    if (handoff) {
+      db.prepare("UPDATE handoffs SET state = 'done', closed_at = ? WHERE id = ?").run(
+        at,
+        handoff.id,
+      );
+    }
     // The points go to whoever marks it done, even on someone else's chore.
     const paid = completionPoints(
       { ...before, lastPaid: before.points.paid },
@@ -702,6 +728,7 @@ export function completeChore(db: Db, actor: Actor, timezone: string, id: number
         points: paid.total,
         lines: paid.lines,
         sessionId: session?.id ?? null,
+        handoff: handoff ? { id: handoff.id, state: handoff.state } : null,
       },
     );
     return {

@@ -9,6 +9,7 @@ import { todayHere } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
 import { DoneMark, useJustDone } from "../themes/justDone.tsx";
+import { handoffTag } from "./Handoffs.tsx";
 import { FRESHNESS_LABEL, freshnessTag, howOftenLabel } from "./HowOften.tsx";
 import { Icon } from "./Icon.tsx";
 import { PointsChip } from "./PointsChip.tsx";
@@ -76,6 +77,7 @@ export function ChoreRow({
   const estimate = estimateLabel(chore);
   const who = userById(chore.effectiveAssigneeId);
   const stepsDone = chore.steps.filter((s) => s.done).length;
+  const handoff = handoffTag(chore, me.id, userById);
 
   return (
     <li
@@ -92,6 +94,7 @@ export function ChoreRow({
         <span className="chore-meta">
           {areaName && <span className={compact ? "tag area quiet" : "tag area"}>{areaName}</span>}
           {!compact && who && <span className="tag">{who.name}</span>}
+          {handoff && <span className="tag minimum">{handoff}</span>}
           <span className="tag">
             {howOftenLabel(chore)}
             {chore.flexible && " or so"}
