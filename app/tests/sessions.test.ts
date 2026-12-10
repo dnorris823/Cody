@@ -204,49 +204,68 @@ describe("joining", () => {
 });
 
 describe("the start notice", () => {
-  it("tells everyone else once per start, and opens the chore", async () => {
+  it("stays quiet unless the family turns it on", async () => {
     await subscribe(t.alex, "https://push.example/alex");
-    await subscribe(t.sam, "https://push.example/sam");
-    const counters = await addChore("Wipe the counters");
-    const session = await t.json<ChoreSession>(
-      t.request(t.sam, `/api/chores/${counters.id}/start`, "POST"),
-    );
-    await t.request(t.sam, `/api/chores/${counters.id}/start`, "POST");
-    await t.settle();
-    expect(t.notifier.sent).toEqual([
-      {
-        endpoint: "https://push.example/alex",
-        message: {
-          title: "Sam started a chore",
-          body: "Wipe the counters. Join?",
-          url: `/chores?join=${session.id}`,
-          tag: `session-${session.id}`,
-        },
-      },
-    ]);
-  });
-
-  it("says who joined whom", async () => {
-    await subscribe(t.sam, "https://push.example/sam");
-    const counters = await addChore("Wipe the counters");
-    const sams = repo.startSession(t.db, samActor(), tz, counters.id);
-    await t.request(t.alex, `/api/chores/${counters.id}/start`, "POST", { joinSessionId: sams.id });
-    await t.settle();
-    expect(t.notifier.sent[0]?.message).toMatchObject({
-      title: "Alex joined Sam",
-      tag: `session-${sams.id}`,
-    });
-  });
-
-  it("stays quiet for someone who turned it off", async () => {
-    await subscribe(t.alex, "https://push.example/alex");
-    await t.request(t.alex, "/api/settings/notifyOnChoreStart", "PUT", {
-      scope: "mine",
-      value: false,
-    });
     const counters = await addChore("Wipe the counters");
     await t.request(t.sam, `/api/chores/${counters.id}/start`, "POST");
     await t.settle();
     expect(t.notifier.sent).toEqual([]);
+  });
+
+  describe("once the family turns it on", () => {
+    beforeEach(async () => {
+      await t.request(t.alex, "/api/settings/notifyOnChoreStart", "PUT", {
+        scope: "family",
+        value: true,
+      });
+    });
+
+    it("tells everyone else once per start, and opens the chore", async () => {
+      await subscribe(t.alex, "https://push.example/alex");
+      await subscribe(t.sam, "https://push.example/sam");
+      const counters = await addChore("Wipe the counters");
+      const session = await t.json<ChoreSession>(
+        t.request(t.sam, `/api/chores/${counters.id}/start`, "POST"),
+      );
+      await t.request(t.sam, `/api/chores/${counters.id}/start`, "POST");
+      await t.settle();
+      expect(t.notifier.sent).toEqual([
+        {
+          endpoint: "https://push.example/alex",
+          message: {
+            title: "Sam started a chore",
+            body: "Wipe the counters. Join?",
+            url: `/chores?join=${session.id}`,
+            tag: `session-${session.id}`,
+          },
+        },
+      ]);
+    });
+
+    it("says who joined whom", async () => {
+      await subscribe(t.sam, "https://push.example/sam");
+      const counters = await addChore("Wipe the counters");
+      const sams = repo.startSession(t.db, samActor(), tz, counters.id);
+      await t.request(t.alex, `/api/chores/${counters.id}/start`, "POST", {
+        joinSessionId: sams.id,
+      });
+      await t.settle();
+      expect(t.notifier.sent[0]?.message).toMatchObject({
+        title: "Alex joined Sam",
+        tag: `session-${sams.id}`,
+      });
+    });
+
+    it("stays quiet for someone who turned it off", async () => {
+      await subscribe(t.alex, "https://push.example/alex");
+      await t.request(t.alex, "/api/settings/notifyOnChoreStart", "PUT", {
+        scope: "mine",
+        value: false,
+      });
+      const counters = await addChore("Wipe the counters");
+      await t.request(t.sam, `/api/chores/${counters.id}/start`, "POST");
+      await t.settle();
+      expect(t.notifier.sent).toEqual([]);
+    });
   });
 });

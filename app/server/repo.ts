@@ -128,6 +128,29 @@ export function getUserByLogin(db: Db, login: string): User | null {
   return row ? toUser(row) : null;
 }
 
+/**
+ * The colours a new person gets, in order. Each one carries a white initial.
+ * A person's colour marks them in the split bar and on every avatar, so two
+ * people must never share one.
+ */
+export const PERSON_COLORS = [
+  "#e4572e",
+  "#2e86ab",
+  "#3f8f5a",
+  "#8e5ac8",
+  "#c2185b",
+  "#1b7f79",
+  "#a0522d",
+  "#5c6bc0",
+] as const;
+
+/** The first colour in the list that nobody has yet. */
+function nextPersonColor(db: Db): string {
+  const taken = new Set(listUsers(db).map((u) => u.color.toLowerCase()));
+  const free = PERSON_COLORS.find((c) => !taken.has(c));
+  return free ?? PERSON_COLORS[taken.size % PERSON_COLORS.length];
+}
+
 export function createUser(
   db: Db,
   actor: Actor,
@@ -135,10 +158,11 @@ export function createUser(
 ): User {
   guardWrite(input.name);
   return transaction(db, () => {
+    const color = input.color ?? nextPersonColor(db);
     const id = insertId(
       db
         .prepare("INSERT INTO users (name, tailscale_login, color, created_at) VALUES (?, ?, ?, ?)")
-        .run(input.name, input.tailscaleLogin ?? null, input.color ?? "#e4572e", now()),
+        .run(input.name, input.tailscaleLogin ?? null, color, now()),
     );
     recordChange(db, actor, {
       entity: "user",

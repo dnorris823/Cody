@@ -48,7 +48,7 @@ export const SETTINGS = {
   notifyOnChoreStart: {
     label: "Tell me when someone starts a chore",
     help: "A notification when someone else starts a chore, so you can join in.",
-    default: true,
+    default: false,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
   notifyOnHighFive: {
@@ -60,7 +60,7 @@ export const SETTINGS = {
   notifyOnPerkBought: {
     label: "Tell me when someone buys a perk",
     help: "A notification when someone else spends points on a perk. They may use it later.",
-    default: true,
+    default: false,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
   notifyOnPerkUsed: {
@@ -72,7 +72,7 @@ export const SETTINGS = {
   notifyOnNewPerks: {
     label: "Tell me about new perks",
     help: "One notification when a new set of perks goes on sale.",
-    default: true,
+    default: false,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
   perkSpendLimit: {
@@ -82,12 +82,6 @@ export const SETTINGS = {
     kind: "number",
     range: { min: 0, max: 1000 },
   } satisfies SettingDef<number>,
-  briefByEmail: {
-    label: "Morning brief by email",
-    help: "The brief always shows on the summary page. This also emails it.",
-    default: true,
-    kind: "boolean",
-  } satisfies SettingDef<boolean>,
   chatModel: {
     label: "Chat model",
     help: "The model a new chat starts on. You can change it in any chat. Bigger models cost more.",

@@ -199,6 +199,13 @@ describe("buying a perk", () => {
     }
     repo.setSetting(
       t.db,
+      { userId: t.alex.id, via: "app" },
+      { userId: null },
+      "notifyOnPerkBought",
+      true,
+    );
+    repo.setSetting(
+      t.db,
       { userId: pat.id, via: "app" },
       { userId: pat.id },
       "notifyOnPerkBought",

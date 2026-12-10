@@ -261,6 +261,7 @@ describe("saving an offer", () => {
         )
         .run(user.id, `https://push.example.com/${user.name}`, new Date().toISOString());
     }
+    repo.setSetting(t.db, alex, { userId: null }, "notifyOnNewPerks", true);
     repo.setSetting(t.db, alex, { userId: pat.id }, "notifyOnNewPerks", false);
     await t.request(t.alex, "/api/perks/offers", "POST", {
       span: "week",
