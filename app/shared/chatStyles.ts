@@ -26,7 +26,7 @@ export const CHAT_STYLES = [
   {
     value: "big-liz",
     label: "BIG LIZ",
-    help: "Royal, after Queen Elizabeth II. Gracious, dutiful and very dry.",
+    help: "Cody plays Queen Elizabeth II. Gracious, dutiful and very dry.",
   },
   {
     value: "slang",
