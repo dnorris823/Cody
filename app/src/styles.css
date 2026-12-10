@@ -599,8 +599,10 @@ main {
   font-size: var(--type-sm);
   white-space: nowrap;
 }
+/* On a phone a row that starts with a person puts the person on a line of
+   its own. A points row starts with its amount and keeps its three columns. */
 @media (max-width: 520px) {
-  .feed li {
+  .feed li:has(> .person) {
     grid-template-columns: 1fr max-content;
   }
   .feed li .person {
@@ -2096,9 +2098,24 @@ textarea {
 }
 
 /* Chores done on the Me page. */
+/* The Me page: two columns that each stack their own cards, so a short card
+   never stretches to the height of the one beside it. */
+.me-layout,
+.me-main,
+.me-side {
+  display: grid;
+  gap: var(--space-page);
+  align-content: start;
+}
+@media (min-width: 720px) {
+  .me-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
 .totals {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr));
   gap: 12px;
   margin: 0;
 }

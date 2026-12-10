@@ -2054,8 +2054,8 @@
   display: grid;
   justify-items: center;
   align-content: center;
-  min-height: 92px;
-  padding: 10px 12px;
+  min-height: 96px;
+  padding: 12px 16px;
   border-radius: 50%;
   background: #fbf3dc;
   color: var(--text);
@@ -2083,11 +2083,17 @@
     0 2px 3px rgb(0 0 0 / 0.3);
   transform: rotate(2deg);
 }
+/* A caption can run to three words, such as "High fives this week". It
+   wraps inside its label, clear of the round edge. */
 [data-theme="jet-age"] .card:has(> .totals) .totals dt {
-  font-size: 11px;
+  max-width: 11em;
+  padding: 0 6px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 [data-theme="jet-age"] .card:has(> .totals) .totals dd {
   font-family: var(--ja-board-font);

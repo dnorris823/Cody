@@ -2373,6 +2373,7 @@
   -webkit-mask-image: var(--bm-hud-bars);
   mask-image: var(--bm-hud-bars);
 }
+[data-theme="black-mesa"] .card:has(> .totals) .totals div:nth-child(3) dd::before,
 [data-theme="black-mesa"] .card:has(> .totals):not(:has(div:nth-child(2))) .totals dd::before {
   -webkit-mask-image: var(--bm-hud-hand);
   mask-image: var(--bm-hud-hand);

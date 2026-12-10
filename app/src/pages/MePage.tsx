@@ -26,75 +26,78 @@ export function MePage() {
   return (
     <Page title="Me">
       <ErrorNote error={error} />
-      <div className="grid two">
-        <Card title="Profile">
-          <dl className="facts">
-            <div>
-              <dt>Name</dt>
-              <dd>
-                <Person user={me} />
-              </dd>
-            </div>
-            <div>
-              <dt>Signs in as</dt>
-              <dd>{me.tailscaleLogin ?? "Not linked"}</dd>
-            </div>
-            <div>
-              <dt>Areas</dt>
-              <dd>{myAreas.length ? myAreas.map((a) => a.name).join(", ") : "None"}</dd>
-            </div>
-          </dl>
-        </Card>
-        <Card title="My points" aside={<Link to="/perks">Spend points</Link>}>
-          <p className="balance">
-            {balance} <small>points</small>
-          </p>
-          {data && data.points.recent.length === 0 && (
-            <Empty>Mark a chore done to earn points. Overdue chores are worth more.</Empty>
-          )}
-          <ul className="feed">
-            {data?.points.recent.map((entry) => (
-              <li key={entry.id}>
-                <strong>{entry.amount > 0 ? `+${entry.amount}` : entry.amount}</strong>
-                <span>{entry.choreTitle ?? entry.perkTitle ?? entry.reason}</span>
-                <time dateTime={entry.createdAt}>{timeAgo(entry.createdAt)}</time>
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <Card title="My perks" aside={<Link to="/perks">Buy perks</Link>}>
-          <OwnedPerks />
-        </Card>
-        <Card title="Chores done">
-          {/* Totals that only go up. Never a streak or a missed count (see DECISIONS.md). */}
-          <dl className="totals">
-            <div>
-              <dt>This month</dt>
-              <dd>{data?.totals.thisMonth ?? "–"}</dd>
-            </div>
-            <div>
-              <dt>All time</dt>
-              <dd>{data?.totals.allTime ?? "–"}</dd>
-            </div>
-          </dl>
-        </Card>
-        <Card title="High fives">
-          {/* Since Monday, like "Done this week" on the summary page. */}
-          <dl className="totals">
-            <div>
-              <dt>This week</dt>
-              <dd>{data?.highFives.thisWeek ?? "–"}</dd>
-            </div>
-          </dl>
-        </Card>
-        <Card title="All my chores">
-          {data && myChores.length === 0 && <Empty>No chores yet.</Empty>}
-          <ul className="rows">
-            {myChores.map((chore) => (
-              <ChoreRow key={chore.id} chore={chore} compact />
-            ))}
-          </ul>
-        </Card>
+      {/* Two columns that stack on their own, so no card stretches to match the
+          one beside it: who you are and what you do on the left, your points
+          and perks on the right. One column on a phone, in that order. */}
+      <div className="me-layout">
+        <div className="me-main">
+          <Card title="Profile">
+            <dl className="facts">
+              <div>
+                <dt>Name</dt>
+                <dd>
+                  <Person user={me} />
+                </dd>
+              </div>
+              <div>
+                <dt>Signs in as</dt>
+                <dd>{me.tailscaleLogin ?? "Not linked"}</dd>
+              </div>
+              <div>
+                <dt>Areas</dt>
+                <dd>{myAreas.length ? myAreas.map((a) => a.name).join(", ") : "None"}</dd>
+              </div>
+            </dl>
+          </Card>
+          <Card title="My totals">
+            {/* Totals that only go up. Never a streak or a missed count (see DECISIONS.md).
+                High fives count since Monday, like "Done this week" on the summary page. */}
+            <dl className="totals">
+              <div>
+                <dt>Done this month</dt>
+                <dd>{data?.totals.thisMonth ?? "–"}</dd>
+              </div>
+              <div>
+                <dt>Done all time</dt>
+                <dd>{data?.totals.allTime ?? "–"}</dd>
+              </div>
+              <div>
+                <dt>High fives this week</dt>
+                <dd>{data?.highFives.thisWeek ?? "–"}</dd>
+              </div>
+            </dl>
+          </Card>
+          <Card title="All my chores">
+            {data && myChores.length === 0 && <Empty>No chores yet.</Empty>}
+            <ul className="rows">
+              {myChores.map((chore) => (
+                <ChoreRow key={chore.id} chore={chore} compact />
+              ))}
+            </ul>
+          </Card>
+        </div>
+        <div className="me-side">
+          <Card title="My points" aside={<Link to="/perks">Spend points</Link>}>
+            <p className="balance">
+              {balance} <small>points</small>
+            </p>
+            {data && data.points.recent.length === 0 && (
+              <Empty>Mark a chore done to earn points. Overdue chores are worth more.</Empty>
+            )}
+            <ul className="feed">
+              {data?.points.recent.map((entry) => (
+                <li key={entry.id}>
+                  <strong>{entry.amount > 0 ? `+${entry.amount}` : entry.amount}</strong>
+                  <span>{entry.choreTitle ?? entry.perkTitle ?? entry.reason}</span>
+                  <time dateTime={entry.createdAt}>{timeAgo(entry.createdAt)}</time>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card title="My perks" aside={<Link to="/perks">Buy perks</Link>}>
+            <OwnedPerks />
+          </Card>
+        </div>
       </div>
     </Page>
   );
