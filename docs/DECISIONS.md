@@ -22,6 +22,19 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-09 One guide, read by the family and by Cody
+
+Decision: the family's user guide is one Markdown file, `app/guide/guide.md`.
+Cody's chat reads it through a `read_guide` tool, with the screenshots left
+out. `npm run guide` builds the same text into `docs/guide.html`, one page
+with the screenshots inlined, to send to a phone before Tailscale is set up.
+A test fails when the page falls behind the Markdown. Screenshots come only
+from a copy running on invented seed data.
+
+Reason: a new person needs the setup steps before Cody can load, so the guide
+can't live only inside Cody. Asking Cody should be as good as reading the
+guide, so Cody reads the same words. One source keeps the two from drifting.
+
 ## 2026-12-09 A weekly chore can fall on a set day
 
 Decision: a weekly chore can name a day of the week. It falls due on that day

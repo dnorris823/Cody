@@ -356,6 +356,21 @@ Cody's answer.
   completion stop counting then, so nothing needs a scheduled job to reset
   them.
 
+## The family guide
+
+`guide/guide.md` is the user guide, written for the family. Cody's chat reads
+it through the `read_guide` tool, so asking Cody "how do I..." answers from
+the same words. `npm run guide` builds it into `../docs/guide.html`, one page
+with every screenshot inlined, to send to a phone before Tailscale is set up.
+
+- Change the guide whenever a page or button changes, then run
+  `npm run guide`. A test fails while the page is out of date.
+- Put no family data in it. Its people and chores are invented.
+- Take screenshots only from a copy on invented data. Seed a scratch database
+  and run with `CODY_DEV=1`, `CODY_DB_PATH` and `CODY_DATA_DIR` pointing at a
+  scratch folder. Never use the live copy. Save them in `guide/images/` as
+  WebP at phone width.
+
 ## Add a page
 
 1. Write a component in `src/pages/`. Wrap it in `<Page title="...">`.
