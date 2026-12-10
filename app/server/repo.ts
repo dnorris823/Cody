@@ -148,7 +148,7 @@ export const PERSON_COLORS = [
 function nextPersonColor(db: Db): string {
   const taken = new Set(listUsers(db).map((u) => u.color.toLowerCase()));
   const free = PERSON_COLORS.find((c) => !taken.has(c));
-  return free ?? PERSON_COLORS[taken.size % PERSON_COLORS.length];
+  return free ?? PERSON_COLORS[taken.size % PERSON_COLORS.length] ?? PERSON_COLORS[0];
 }
 
 export function createUser(
@@ -1149,6 +1149,9 @@ export function points(db: Db, userId: number, limit = 10): Points {
 
 // ---------------------------------------------------------------- summary
 
+/** How many recent changes the Summary page shows. */
+const SUMMARY_RECENT = 4;
+
 export function summary(db: Db, me: User, timezone: string, at = new Date()): Summary {
   // The calendar week, Monday to Sunday. A rolling 7 days could drop with
   // nothing missed, and Cody's totals only go up (see DECISIONS.md).
@@ -1168,8 +1171,7 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
       .sort((a, b) => Number(b.minimum) - Number(a.minimum) || a.title.localeCompare(b.title)),
     minimum: { total: minimum.length, done: minimum.filter((c) => !c.due).length },
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
-    points: pointBalances(db),
-    recent: listHistory(db, 8, me.id),
+    recent: listHistory(db, SUMMARY_RECENT, me.id),
   };
 }
 

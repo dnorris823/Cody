@@ -331,8 +331,7 @@ export interface Summary {
   minimum: { total: number; done: number };
   /** Chores each person has done since Monday, in the family's timezone. */
   doneThisWeek: Array<{ userId: number; count: number }>;
-  /** Each person's point balance. People with no points are left out. */
-  points: PointBalance[];
+  /** The latest few changes. The History page has the rest. */
   recent: HistoryEntry[];
 }
 

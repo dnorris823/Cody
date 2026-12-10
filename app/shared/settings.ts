@@ -15,9 +15,24 @@ export interface SettingChoice {
   label: string;
 }
 
+/**
+ * Where a setting shows on the Settings page. "admin" settings sit in a
+ * closed section at the bottom, for whoever runs Cody. "look" settings have
+ * their own card.
+ */
+export type SettingGroup = "notifications" | "chat" | "perks" | "look" | "admin";
+
+/** The Settings page's sections, in order, with their headings. */
+export const SETTING_GROUPS: ReadonlyArray<{ group: SettingGroup; title: string }> = [
+  { group: "notifications", title: "Notifications" },
+  { group: "chat", title: "Chat" },
+  { group: "perks", title: "Perks" },
+];
+
 export interface SettingDef<T> {
   label: string;
   help: string;
+  group: SettingGroup;
   default: T;
   kind: "time" | "boolean" | "number" | "choice";
   /** The smallest and largest value a number setting takes. */
@@ -30,54 +45,63 @@ export const SETTINGS = {
   eveningNudge: {
     label: "Evening nudge",
     help: "One notification with tonight's chores. Nothing is sent if nothing is due.",
+    group: "notifications",
     default: true,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
   nudgeTime: {
     label: "Nudge time",
     help: "When the evening nudge arrives. Before the couch works best.",
+    group: "notifications",
     default: "20:00",
     kind: "time",
   } satisfies SettingDef<string>,
   notifyOnAssign: {
     label: "Tell me when I'm assigned a chore",
     help: "A notification when someone gives you a chore or an area.",
+    group: "notifications",
     default: true,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
   notifyOnChoreStart: {
     label: "Tell me when someone starts a chore",
     help: "A notification when someone else starts a chore, so you can join in.",
+    group: "notifications",
     default: false,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
   notifyOnHighFive: {
     label: "Tell me when someone high-fives me",
     help: "A notification when someone high-fives a chore you did.",
+    group: "notifications",
     default: true,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
   notifyOnPerkBought: {
     label: "Tell me when someone buys a perk",
     help: "A notification when someone else spends points on a perk. They may use it later.",
+    group: "notifications",
     default: false,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
   notifyOnPerkUsed: {
     label: "Tell me when someone uses a perk",
     help: "A notification when someone else uses a perk they bought, so you know to honor it.",
+    group: "notifications",
     default: true,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
   notifyOnNewPerks: {
     label: "Tell me about new perks",
     help: "One notification when a new set of perks goes on sale.",
+    group: "notifications",
     default: false,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
   perkSpendLimit: {
     label: "Most a perk may cost in money",
     help: "Cody never suggests a perk that needs buying something over this many dollars. 0 means nothing that costs money.",
+    group: "perks",
     default: 20,
     kind: "number",
     range: { min: 0, max: 1000 },
@@ -85,6 +109,7 @@ export const SETTINGS = {
   chatModel: {
     label: "Chat model",
     help: "The model a new chat starts on. You can change it in any chat. Bigger models cost more.",
+    group: "admin",
     default: DEFAULT_CHAT_MODEL,
     kind: "choice",
     choices: CHAT_MODELS,
@@ -92,6 +117,7 @@ export const SETTINGS = {
   chatEffort: {
     label: "Chat thinking",
     help: "How long Cody thinks before a new chat's answers. More thinking is slower and costs more.",
+    group: "admin",
     default: DEFAULT_CHAT_EFFORT,
     kind: "choice",
     choices: CHAT_EFFORTS,
@@ -99,6 +125,7 @@ export const SETTINGS = {
   chatStyle: {
     label: "How Cody talks in chat",
     help: "Only Cody's chat replies change. Chores, notes and everything else Cody writes for you stay plain.",
+    group: "chat",
     default: DEFAULT_CHAT_STYLE,
     kind: "choice",
     choices: CHAT_STYLES,
@@ -106,6 +133,7 @@ export const SETTINGS = {
   theme: {
     label: "Theme",
     help: "Colour, type, shape and motion. Each theme has a light and a dark version.",
+    group: "look",
     default: DEFAULT_THEME,
     kind: "choice",
     choices: THEMES,
@@ -113,6 +141,7 @@ export const SETTINGS = {
   appearance: {
     label: "Light or dark",
     help: "Auto follows the phone.",
+    group: "look",
     default: "auto",
     kind: "choice",
     choices: APPEARANCES,

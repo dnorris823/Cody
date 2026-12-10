@@ -464,28 +464,9 @@
   font-weight: 700;
 }
 
-/* The Points panel is the suit's charge cell: a terminal on its right edge. */
-[data-theme="black-mesa"] .card:has(.wins.points) {
-  position: relative;
-  margin-right: 7px;
-}
-[data-theme="black-mesa"] .card:has(.wins.points)::after {
-  content: "";
-  position: absolute;
-  right: -10px;
-  top: 50%;
-  width: 7px;
-  height: 34px;
-  margin-top: -17px;
-  background: var(--bm-panel-bezel);
-  border-radius: 0 2px 2px 0;
-  box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.12);
-}
-
 /* Meters: segmented bars in a dark well. A person's own colour stays as the
    fill, because it is data. */
-[data-theme="black-mesa"] .wins li,
-[data-theme="black-mesa"] .wins.points li {
+[data-theme="black-mesa"] .wins li {
   grid-template-columns: max-content 1fr 2.4em;
   gap: 10px;
 }

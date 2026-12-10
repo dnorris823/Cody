@@ -5,7 +5,7 @@ import { api, send } from "./api.ts";
 export type PushState = "unsupported" | "needs-home-screen" | "blocked" | "off" | "on";
 
 const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent);
-const isStandalone = () =>
+export const isStandalone = () =>
   window.matchMedia("(display-mode: standalone)").matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 

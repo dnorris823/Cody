@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { AreaWithHealth, Summary } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
+import { GettingStarted } from "../components/GettingStarted.tsx";
 import { AsksForMe } from "../components/Handoffs.tsx";
 import { HouseHealth } from "../components/HealthMeter.tsx";
 import { HighFiveButton } from "../components/HighFive.tsx";
@@ -29,13 +30,12 @@ export function SummaryPage() {
   const areaName = (id: number | null) => areas?.find((a) => a.id === id)?.name;
   const wins = new Map(data?.doneThisWeek.map((w) => [w.userId, w.count]));
   const most = Math.max(1, ...wins.values());
-  const points = new Map(data?.points.map((p) => [p.userId, p.points]));
-  const richest = Math.max(1, ...points.values());
 
   return (
     <Page title={`${hello}, ${me.name}`}>
       <ErrorNote error={error} />
-      <TimerCard />
+      <GettingStarted />
+      <TimerCard place="top" />
       <AsksForMe />
       {data && <TidyingNow chores={data.dueForMe} />}
       <div className="grid two">
@@ -79,29 +79,9 @@ export function SummaryPage() {
             })}
           </ul>
         </Card>
-
-        <Card title="Points">
-          <ul className="wins points">
-            {users.map((user) => {
-              const balance = points.get(user.id) ?? 0;
-              return (
-                <li key={user.id}>
-                  <Person user={user} />
-                  <span className="bar">
-                    <span
-                      style={{
-                        width: `${(Math.max(0, balance) / richest) * 100}%`,
-                        background: user.color,
-                      }}
-                    />
-                  </span>
-                  <strong>{balance}</strong>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
       </div>
+
+      <TimerCard place="below" />
 
       <HouseHealth areas={areas} />
 

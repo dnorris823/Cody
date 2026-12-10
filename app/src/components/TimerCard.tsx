@@ -16,9 +16,10 @@ function mmss(ms: number): string {
 /**
  * The shared tidy. One person starts 15 minutes, everyone else gets a
  * notification, and when it ends you're all off duty. A clear end point
- * makes it easier to start.
+ * makes it easier to start. The Summary page places it twice, once at the
+ * top and once below, and only one of the two shows.
  */
-export function TimerCard() {
+export function TimerCard({ place }: { place: "top" | "below" }) {
   const { userById } = useSession();
   const { data: timer } = useLoad(() => api<Timer | null>("/timer"));
   const [now, setNow] = useState(Date.now());
@@ -53,6 +54,11 @@ export function TimerCard() {
       setBusy(false);
     }
   }
+
+  // A running or just-finished tidy leads the page. An idle one waits below
+  // the person's own list, so it never pushes tonight's chores down.
+  const live = running || justDone;
+  if (timer === undefined || (place === "top") !== live) return null;
 
   if (running) {
     const starter = userById(timer.startedBy)?.name ?? "Someone";

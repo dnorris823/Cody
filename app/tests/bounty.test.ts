@@ -13,14 +13,7 @@ import {
 import { addDays, isDue, localDate } from "../server/dates.ts";
 import * as repo from "../server/repo.ts";
 import { POINTS_CAP } from "../shared/points.ts";
-import type {
-  Chore,
-  ChoreDone,
-  HistoryEntry,
-  Points,
-  PointsLine,
-  Summary,
-} from "../shared/types.ts";
+import type { Chore, ChoreDone, HistoryEntry, Points, PointsLine } from "../shared/types.ts";
 import { makeApp } from "./helpers.ts";
 
 const tz = "America/Los_Angeles";
@@ -517,11 +510,10 @@ describe("points for chores", () => {
     expect(await balance(t.alex.id)).toBe(3);
   });
 
-  it("shows every balance on the summary", async () => {
+  it("shows every balance", async () => {
     await done(t.alex, (await addChore("Dishes", t.alex.id, 1)).id);
     await done(t.sam, (await addChore("Trash", t.sam.id)).id);
-    const summary = await t.json<Summary>(t.request(t.alex, "/api/summary"));
-    expect(summary.points).toEqual([
+    expect((await points(t.alex)).balances).toEqual([
       { userId: t.alex.id, points: 2 },
       { userId: t.sam.id, points: 3 },
     ]);

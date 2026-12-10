@@ -82,7 +82,9 @@ export function MePage() {
               {balance} <small>points</small>
             </p>
             {data && data.points.recent.length === 0 && (
-              <Empty>Mark a chore done to earn points. Tap the points on any chore to see why.</Empty>
+              <Empty>
+                Mark a chore done to earn points. Tap the points on any chore to see why.
+              </Empty>
             )}
             <ul className="feed">
               {data?.points.recent.map((entry) => (

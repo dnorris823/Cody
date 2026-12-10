@@ -4,9 +4,6 @@ import { Card } from "../components/ui.tsx";
 import { toLook } from "./look.ts";
 import { builtThemes } from "./registry.ts";
 
-/** The settings the Look card owns. The settings table leaves them out. */
-export const LOOK_SETTINGS = new Set<string>(["theme", "appearance"]);
-
 type Save = (key: string, scope: "family" | "mine", value: SettingValue | null) => void;
 
 /**
