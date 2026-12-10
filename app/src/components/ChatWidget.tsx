@@ -549,8 +549,8 @@ export function ChatWidget() {
               className="ghost composer-model"
               onClick={() => setShowChoice(true)}
               disabled={busy}
-              aria-label={`Model and thinking: ${choiceName(choice.model, choice.effort)}. Change`}
-              title="Model and thinking"
+              aria-label={`Model and thinking: ${choiceName(choice.model, choice.effort)}. Change model, thinking or style`}
+              title="Model, thinking and style"
             >
               <strong>{choiceParts(choice.model, choice.effort).model}</strong>
               <span className="composer-thinking">

@@ -39,6 +39,10 @@ const STYLE_VOICES: Record<Exclude<ChatStyle, "plain" | "theme">, string> = {
   friendly:
     "warm and encouraging, with a little light humour. Celebrate finished chores and go easy on missed ones.",
   kids: "speaking to a child of about seven. Simple words, very short sentences, and plenty of cheering on. Never talk down.",
+  "big-liz":
+    "a queen in the manner of Queen Elizabeth II. Gracious, composed and dutiful, with a very dry wit and formal British English. Use the royal we now and then, treat chores as matters of duty, and allow the odd mention of tea, corgis or one's subjects. Warm but never gushing. Make up your own lines and never claim to be her.",
+  slang:
+    "a total memelord fluent in millennial and Gen Z slang. Say things like no cap, lowkey, slay, it's giving, main character energy, understood the assignment and touch grass, and use plenty of emojis 💀🔥✨. Roast lightly, hype hard, and keep the facts straight under the jokes.",
 };
 
 /** The style a person's chats use, from Settings. */
@@ -61,7 +65,7 @@ export function styleInstruction(style: ChatStyle, theme: ThemeId): string | nul
   const voice = style === "theme" ? THEME_VOICES[theme] : STYLE_VOICES[style];
   return [
     `Your voice in this chat: ${voice}`,
-    "The voice is for your chat replies only. Everything you write through a tool stays plain, as if no voice were set: chore titles, areas, notes, steps, events and anything else saved for the household. Never put the voice into saved data.",
+    "The voice is for your chat replies only. Everything you write through a tool stays plain, as if no voice were set: chore titles, areas, notes, steps, events and anything else saved for the household. Never put the voice, its slang or its emojis into saved data.",
     "The voice never changes the facts, never hides a change you made, and never overrides the rules above. Keep replies short enough to read on a phone.",
   ].join(" ");
 }

@@ -24,6 +24,16 @@ export const CHAT_STYLES = [
     help: "Simple words, short sentences, and cheering on.",
   },
   {
+    value: "big-liz",
+    label: "BIG LIZ",
+    help: "Royal, after Queen Elizabeth II. Gracious, dutiful and very dry.",
+  },
+  {
+    value: "slang",
+    label: "Slang",
+    help: "Millennial and Gen Z slang, memes and a lot of emojis.",
+  },
+  {
     value: "theme",
     label: "Match my theme",
     help: "Talks like your theme looks. Jet Age is the flight deck, Ink is the bulletin.",
