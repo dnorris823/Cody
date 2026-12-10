@@ -43,8 +43,14 @@ rented server, and it gives Cody its own machine on the tailnet named `cody`.
    docker compose exec cody node scripts/add-user.ts "Name" login@example.com
    ```
 
+   Each new person gets a colour nobody else has. To pick one, add it as a
+   third argument, such as `"#3f8f5a"`.
+
 4. Open `https://cody.<your-tailnet>.ts.net` on each phone and add it to the
-   home screen.
+   home screen. The Summary page shows a Getting started card until the
+   person has done three things on that phone: add Cody to the Home Screen,
+   turn on notifications, and answer Cody's questions. An iPhone delivers
+   notifications only to Cody opened from the Home Screen.
 
 After the first start, the Tailscale identity lives in `live/tailscale`, so
 you can delete the auth key from `.env`. In the admin console, turn off key
@@ -176,7 +182,8 @@ change it makes shows on the History page, marked as Cody, and can be undone.
 
 Chat needs `CODY_ANTHROPIC_API_KEY` in `.env`. Each chat runs on Haiku, Sonnet
 or Opus, with thinking off or at a level from low to max. The chip above the
-message box changes it, and Settings holds the default for a new chat. The
+message box changes it. Settings holds the default for a new chat, under "For
+whoever runs Cody". The
 models and levels are in `shared/chatModels.ts`. `CODY_CHAT_MODEL` picks the
 model for Tell Cody, break down and perks, and defaults to `claude-sonnet-5-5`.
 
@@ -206,13 +213,35 @@ Messages pass the never-store guard before they are saved or sent. The
 conversation lives in the database, so it moves and backs up with everything
 else. "New chat" starts over without deleting the old messages.
 
+## How often a chore repeats
+
+| Choice | When it falls due |
+|---|---|
+| Daily | The day after it was last done |
+| Every N days, 2 to 30 | N days after it was last done. Every 30 days reads as Monthly |
+| Weekly | 7 days after it was last done |
+| Every Tuesday, or another day | On that day each week |
+| Once | Until someone does it |
+
+- A chore on a set day stays due until someone does it. Done early, on Monday
+  for a Tuesday chore, it still falls due on Tuesday. A new one waits for its
+  first day.
+- `nextDueOn` in `server/dates.ts` decides when every chore falls due. The due
+  check, freshness, the Calendar page and the on-time point all use it.
+- `weekday` is 0 for Sunday, as in JavaScript. It is set only on a weekly
+  chore, and `repo.ts` clears it when the chore stops being weekly.
+- Any repeating chore can be flexible, "or so". A flexible chore shows fresh,
+  soon or due, and never shows as late.
+
 ## Tell Cody your chores and areas
 
 The "Tell Cody" button on both tabs of the Chores page opens a box that takes a
 line or a paragraph. Cody splits it into new areas and chores. It picks an
-owner for each area, and an area, a cadence and a person for each chore. A
-chore can go in an area proposed in the same batch. You fix anything wrong,
-then confirm. Nothing saves before that.
+owner for each area, and an area, a schedule and a person for each chore. The
+schedule is any choice in the table above. When the text asks for something no
+choice holds, such as twice a year, Cody picks the nearest one and says so
+under the chore. A chore can go in an area proposed in the same batch. You fix
+anything wrong, then confirm. Nothing saves before that.
 
 - The proposal run in `server/agent/tellCody.ts` uses the chat's lock-down. Its
   only tools are `list_areas` and `list_chores`, so it can't write. It gets 2
@@ -268,8 +297,8 @@ How the proposal run works:
 - Confirming saves through `perks.offerPerks` in one transaction. Each offer
   gets a history entry and can be undone. One title the never-store guard
   refuses saves none of them.
-- The rest of the family gets one push per new set, unless they turned off
-  "Tell me about new perks".
+- The rest of the family gets one push per new set if they turned on "Tell me
+  about new perks". It starts off.
 
 ## Own a perk, then use it
 
@@ -360,7 +389,10 @@ dark.
 ## Add a setting
 
 Add one entry to `SETTINGS` in `shared/settings.ts`. The settings page, the
-family default and each person's override all come from that list.
+family default and each person's override all come from that list. The
+entry's `group` picks its section on the Settings page. Use `admin` for
+something only the person who runs Cody needs, such as the chat model. Those
+sit in a closed section at the bottom.
 
 ## Rules for the server
 
