@@ -298,6 +298,14 @@ describe("the agent's options", () => {
       expect(prompt()).not.toContain(THEME_VOICES["jet-age"]);
     });
 
+    it("offers BIG LIZ and Slang", () => {
+      set("chatStyle", "big-liz");
+      expect(prompt()).toContain("Queen Elizabeth II");
+      set("chatStyle", "slang");
+      expect(prompt()).toContain("memelord");
+      expect(prompt()).toContain("Everything you write through a tool stays plain");
+    });
+
     it("takes the family default when the person has none", () => {
       set("chatStyle", "kids", null);
       expect(prompt()).toContain("a child of about seven");
