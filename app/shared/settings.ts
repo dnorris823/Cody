@@ -7,6 +7,7 @@ import {
   DEFAULT_CHAT_EFFORT,
   DEFAULT_CHAT_MODEL,
 } from "./chatModels.ts";
+import { CHAT_STYLES, DEFAULT_CHAT_STYLE } from "./chatStyles.ts";
 import { APPEARANCES, DEFAULT_THEME, THEMES } from "./themes.ts";
 
 export interface SettingChoice {
@@ -100,6 +101,13 @@ export const SETTINGS = {
     default: DEFAULT_CHAT_EFFORT,
     kind: "choice",
     choices: CHAT_EFFORTS,
+  } satisfies SettingDef<string>,
+  chatStyle: {
+    label: "How Cody talks in chat",
+    help: "Only Cody's chat replies change. Chores, notes and everything else Cody writes for you stay plain.",
+    default: DEFAULT_CHAT_STYLE,
+    kind: "choice",
+    choices: CHAT_STYLES,
   } satisfies SettingDef<string>,
   theme: {
     label: "Theme",

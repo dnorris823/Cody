@@ -187,6 +187,14 @@ describe("proposeChores", () => {
     expect(proposals).toHaveLength(1);
   });
 
+  it("ignores the chat style, which is for chat replies only", async () => {
+    repo.setSetting(db, system, { userId: alex.id }, "chatStyle", "theme");
+    repo.setSetting(db, system, { userId: alex.id }, "theme", "jet-age");
+    const calls: Call[] = [];
+    await proposeChores(deps(fakeQuery(json([]), calls)), alex, "Clean the oven");
+    expect(String(calls[0]?.options.systemPrompt)).not.toContain("Your voice");
+  });
+
   it("runs read-only, with two turns and Cody's lock-down", async () => {
     const calls: Call[] = [];
     await proposeChores(deps(fakeQuery(json([]), calls)), alex, "Clean the oven");

@@ -145,9 +145,12 @@ order without a conflict, apart from `package.json` (see Fonts).
    ```
 
    A non-null entry is what shows the theme in the picker.
-4. Run `npm test`. `tests/themes.test.ts` finds the new theme on its own and
+4. Give the theme a chat voice in `THEME_VOICES` in
+   `server/agent/chatStyle.ts`. The chat style "Match my theme" uses it. The
+   type check fails until the theme has one.
+5. Run `npm test`. `tests/themes.test.ts` finds the new theme on its own and
    checks it in light and dark.
-5. Screenshot Summary, Chores, a chore sheet, Perks and Settings at 390x844,
+6. Screenshot Summary, Chores, a chore sheet, Perks and Settings at 390x844,
    light and dark. Compare against the plan and references, fix, and stop
    after three rounds.
 
