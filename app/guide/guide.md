@@ -1,0 +1,790 @@
+# How to use Cody
+
+Cody keeps track of the house for us. It holds our chores, reads the family
+calendar, and keeps notes about what each of us likes. You can ask it things,
+and it reminds you in the evening about what is left.
+
+This guide walks through all of it. Read the first section to get Cody onto
+your phone. After that, read whatever you need, in any order.
+
+Cody also reads this guide. If you can't find something here, tap the round
+Cody button in the app and ask, such as "How do I hand a chore to Sam?".
+
+The people in the examples, Alex and Sam, are made up. So are their chores.
+
+## Set up your iPhone
+
+You do this once. It takes about ten minutes.
+
+Cody is private. It isn't on the open internet, so Safari can't reach it until
+your phone joins our private network. That network is called Tailscale. These
+steps get your phone onto it, then put Cody on your Home Screen.
+
+### 1. Accept the Tailscale invite
+
+You get an invite by email or text from whoever runs Cody.
+
+1. Open the invite link on your iPhone.
+2. Sign in with the account the invite asks for.
+3. Accept the invite.
+
+### 2. Install the Tailscale app
+
+1. Install Tailscale from the App Store.
+2. Open it and sign in with the same account as the invite.
+3. When iPhone asks to add a VPN configuration, tap Allow. Tailscale uses a VPN
+   to connect your phone to Cody. It does not send your other browsing through
+   Cody.
+
+### 3. Turn on VPN On Demand
+
+This keeps Tailscale connected, so Cody opens without you thinking about it.
+
+1. In the Tailscale app, open its settings.
+2. Find VPN On Demand and turn it on.
+
+If you skip this, open the Tailscale app and connect it whenever Cody won't
+load.
+
+### 4. Open Cody in Safari
+
+Open Safari and go to the Cody address. It looks like
+`https://cody.<your-tailnet>.ts.net`. Whoever runs Cody sends you the exact
+address.
+
+Use Safari for this step. Another browser can open Cody, but only Safari can
+add it to the Home Screen in a way that gets notifications.
+
+If the page doesn't load, check that Tailscale says Connected, then try again.
+
+### 5. Add Cody to your Home Screen
+
+1. In Safari, tap the Share button. It is the square with an arrow pointing up.
+2. Scroll down and tap Add to Home Screen.
+3. Tap Add.
+
+### 6. Open Cody from the new icon
+
+Close Safari. From now on, open Cody from its icon on your Home Screen. It opens
+full screen, like any other app.
+
+This matters for notifications. iPhone only delivers notifications to Cody when
+you open it from the Home Screen icon, not from a Safari tab.
+
+### 7. Finish the Getting started card
+
+The Summary page opens with a card called Getting started. It ticks off each
+step as you do it.
+
+![The Getting started card on the Summary page](images/summary-getting-started.webp)
+
+- **Add Cody to your Home Screen.** This ticks itself once you open Cody from
+  the icon.
+- **Turn on notifications.** Tap Turn on, then tap Allow when iPhone asks.
+- **Answer Cody's questions.** About two minutes. See
+  [Cody's questions](#codys-questions).
+
+The card goes away once all three are done. Tap Hide to put it away sooner.
+
+### On Android
+
+Install Tailscale from the Play Store and sign in, the same as above. Open the
+Cody address in Chrome. Tap the menu, then Add to Home screen, then open Cody
+from the new icon.
+
+## Finding your way around
+
+On a phone, a bar along the bottom holds the four main pages:
+
+| Tab      | What it's for                                          |
+| -------- | ------------------------------------------------------ |
+| Summary  | Your chores tonight, and what the family did this week |
+| Chores   | Every chore and every area of the house                |
+| Calendar | The family calendars Cody can see                      |
+| Family   | Who has what tonight, and handing chores to each other |
+| More     | Notes, Perks, History, Me and Settings                 |
+
+On a computer, the same pages sit in a column on the left.
+
+The round button in the bottom corner opens a chat with Cody. It is on every
+page. See [Ask Cody](#ask-cody).
+
+### The spark
+
+Some buttons show a small four-pointed spark. A spark means the button asks
+Cody, the AI, to do some work. Each tap costs a few cents. Buttons without the
+spark are free. The spark shows on the chat's Send button, on Sort it out in
+Tell Cody, on Ask Cody when you break a chore into steps, and on Suggest when
+you ask Cody for perks.
+
+### When Cody can't be reached
+
+If your phone can't reach Cody, a bar says "Cody isn't reachable. Changes won't
+save until it's back." Check that Tailscale is connected. If it is, Cody itself
+may be down, so tell whoever runs it.
+
+## Summary
+
+The Summary page is the first page you see. It greets you and shows your
+evening.
+
+![Your chores tonight on the Summary page](images/summary-tonight.webp)
+
+From the top:
+
+- **Getting started.** Only until you finish setting up.
+- **Can you take these?** Only when someone asked you to take a chore for them.
+  See [Ask for a hand](#ask-for-a-hand).
+- **Tidying now.** Only when someone else is doing a chore right now. Tap Join
+  to do one alongside them.
+- **Yours tonight.** Your chores that are due. The tag at the top, such as
+  "Minimum 1 of 2", counts your
+  [minimum evening](#the-minimum-evening) chores. When the list is empty, it
+  says "Nothing on your list. Enjoy the couch."
+- **Just one.** Under your list. It shows one chore at a time, so you don't
+  have to choose. See [Just one](#just-one).
+- **Done this week.** How many chores each person did since Monday.
+- **15-minute tidy.** Start a shared timer. See
+  [The 15-minute tidy](#the-15-minute-tidy).
+- **Around the house.** How fresh each area is. See [Areas](#areas).
+- **Recently.** The last few changes anyone made. "All history" opens the
+  [History](#history-and-undo) page.
+
+## Chores
+
+The Chores page has two tabs, Chores and Areas.
+
+![The Chores page](images/chores.webp)
+
+### A chore in the list
+
+Each row shows:
+
+- **The box on the left.** Tap it to mark the chore done.
+- **The name.** Tap it to open the chore's own page.
+- **Start with.** The chore's first step, if it has one.
+- **Tags.** The area, who does it, how often, how long it takes, and the points
+  it pays.
+- **Start.** Tap it when you begin. See
+  [Start, and doing chores together](#start-and-doing-chores-together).
+- **When it was last done**, and by whom.
+
+A chore that isn't due yet shows a filled tick in its box and a lighter name.
+
+### Mark a chore done
+
+Tap the box. A notice shows what you did and the points you earned. Now and
+then a small surprise appears too: confetti, a joke or a cheer.
+
+Done by mistake? Open [History](#history-and-undo) and tap Undo on that line.
+
+If your first chore comes after 3 or more days with none, Cody says "Welcome
+back" and pays 2 extra points. It never mentions the gap.
+
+### Filter and sort
+
+Tap Filter and sort to choose:
+
+- **Who.** Everyone, Mine, one person, or Nobody.
+- **Area.** One area, or chores with no area.
+- **Show.** All chores, Due now, or Done for now.
+- **Sort.** Due first, Quickest first, Most points, By area, or A to Z.
+
+The button shows a number when a filter is on, so you can tell the list is
+narrowed. Your choices stay on this phone.
+
+### Low battery
+
+Tap Low battery on a tired evening. The list then shows only low-energy chores.
+It turns itself off at midnight.
+
+### Add a chore
+
+Tap Add a chore and fill in:
+
+- **What.** The chore's name, such as "Wipe the counters".
+- **First step**, optional. A move small enough to start on a hard day, such as
+  "Open the dishwasher".
+- **Area.** Which part of the house it belongs to.
+- **How often.** See the table below.
+- **Who.** Leave it on "Area owner" to give it to whoever owns the area. Pick a
+  person to pin it to them.
+- **Energy.** Low, medium or high.
+- **Part of the minimum evening.** See
+  [The minimum evening](#the-minimum-evening).
+- **Flexible.** Fine a little late. See below.
+
+### How often a chore repeats
+
+| Choice                                 | When it is due again                       |
+| -------------------------------------- | ------------------------------------------ |
+| Daily                                  | The day after it was last done             |
+| Every 2 to 6 days                      | That many days after it was last done      |
+| Weekly                                 | 7 days after it was last done              |
+| Every Monday, Every Tuesday, and so on | On that day each week                      |
+| Every 8 to 29 days                     | That many days after it was last done      |
+| Monthly                                | 30 days after it was last done             |
+| Once                                   | Until someone does it. Then it is finished |
+
+A chore on a set day, such as "Every Tuesday", stays due until someone does it.
+If you do it early, on Monday, it is still due again next Tuesday. A new chore
+on a set day waits for its first day.
+
+### Flexible chores
+
+Some chores don't need doing on the dot, like watering plants. Make them
+flexible. A flexible chore shows Fresh, Soon or Due, and never shows as late.
+Its tag reads "or so", as in "Every 3 days or so".
+
+### Tell Cody
+
+Tell Cody adds many chores and areas at once. Type them the way you would say
+them. For example: "We need a garage area. Sweep it every week, and someone
+should clean the oven."
+
+![The Tell Cody box](images/tell-cody.webp)
+
+1. Tap Tell Cody, on either tab.
+2. Type or paste your list, then tap Sort it out.
+3. Cody shows what it understood: new areas, then chores, each with an area, a
+   schedule and a person.
+4. Untick or change anything that's wrong.
+5. Confirm. Nothing saves before you confirm.
+
+Cody skips anything that looks like a chore or area you already have, and says
+so. If you ask for a schedule Cody doesn't have, such as twice a year, it picks
+the nearest one and tells you under the chore.
+
+### A chore's own page
+
+Tap a chore's name to open its page.
+
+![A chore's details](images/chore-details.webp)
+
+At the top are Done and Start, the same as in the list. Below that:
+
+- **Steps.** A short checklist. See [Steps](#steps).
+- **Details.** Every setting for the chore. Change any of them here. Text
+  fields show Save once you change them.
+- **Recent changes.** What happened to this chore lately.
+- **Remove this chore.** At the bottom. You can undo a removal from History.
+
+The details are:
+
+| Setting         | What it does                                                                          |
+| --------------- | ------------------------------------------------------------------------------------- |
+| Name            | What the chore is called                                                              |
+| First step      | Shows as "Start with" on the chore and in the evening nudge                           |
+| Who does it     | A person, or "The area's owner"                                                       |
+| Area            | Which part of the house                                                               |
+| How often       | See [How often a chore repeats](#how-often-a-chore-repeats). Flexible sits next to it |
+| Energy          | Low, medium or high. Low battery shows only the low ones                              |
+| Minimum evening | Whether it counts as done-enough on a hard day                                        |
+| How long        | Your guess in minutes, until Cody learns the real time                                |
+
+Cody learns how long a chore takes. After 3 times someone taps Start and then
+finishes, it uses the middle of the last 5 real times. Your guess then goes
+away.
+
+### Steps
+
+A big chore is easier as a few small steps.
+
+- **Break it down.** Pick how much detail you want, then tap Ask Cody. Cody
+  suggests steps. Add a note if it helps, such as "I only have 10 minutes".
+- **Edit, reorder or delete** any step, then tap Save steps. Nothing saves
+  before that.
+- You can also write the steps yourself without asking Cody.
+
+Tick steps as you go. Ticking every step does not mark the chore done. Tap the
+box for that. The ticks clear by themselves when the chore comes due again.
+
+### The minimum evening
+
+Mark the chores that matter most on a hard day as part of the minimum evening.
+The Summary page then counts them, as in "Minimum 1 of 2". Once they're done it
+says "Minimum done. The rest can wait." The evening nudge leads with them too.
+
+### Areas
+
+An area is a part of the house, such as the kitchen or the bathroom. Each area
+has an owner. Its chores go to the owner, unless a chore is pinned to someone
+else.
+
+On the Areas tab, each area shows:
+
+- its owner, which you can change right there
+- how many chores it has. Tap the count to see them on the Chores tab
+- a bar showing how fresh it is
+
+The fresh bar comes from the area's repeating chores. It fades from green to
+grey as chores fall behind. It never turns red. A low bar describes the room,
+not a person.
+
+Tap an area's name to open its page. There you can rename it, say what it
+covers, change its owner, see its chores, and add a chore straight into it.
+
+Tap Add an area to make a new one. Give it a name, a few words on what it
+covers, and an owner.
+
+## Just one
+
+Just one shows a single chore from your list, full screen. You don't have to
+choose. Open it from the Just one button on the Summary page or the Chores
+page.
+
+![Just one](images/just-one.webp)
+
+- **Done.** Marks it done. Cody then asks "One more?". Say Yes, or "That's
+  enough".
+- **Not this one.** Skips to another chore.
+- **Roll the dice.** Lets chance pick. Chores that have waited longer come up
+  more often, and minimum chores count double. You get one roll and one reroll
+  per chore.
+
+With Low battery on, Just one only picks low-energy chores.
+
+## Start, and doing chores together
+
+Tap Start when you begin a chore. A stopwatch runs on it. When you mark it
+done, Cody records how long it took. If it beat your best time, it says so.
+Tap Stop to stop without finishing.
+
+Starting a chore also lets the others join you:
+
+- Their Summary page shows you under Tidying now, with a Join button.
+- Join lets them pick one of their own chores and start it next to yours.
+- Each person who finishes a chore in a joined session earns 1 extra point.
+
+The others only get a notification about it if they turned on "Tell me when
+someone starts a chore" in Settings. It starts off.
+
+## The 15-minute tidy
+
+The 15-minute tidy is a shared timer for the whole family. One person taps
+Start 15 minutes on the Summary page. Everyone sees the clock count down. When
+it ends, you're all off duty for the night. Tap Stop early to end it sooner.
+
+## Family
+
+The Family page shows the whole household side by side. It never ranks people.
+
+![The Family page](images/family.webp)
+
+- **Handoffs.** Every open handoff that involves you. See
+  [Ask for a hand](#ask-for-a-hand).
+- **Tonight.** Each person's chores left tonight, roughly how long they'll take,
+  and how many they've done today.
+- **The split.** How the week's repeating chore time divides between people, as
+  one coloured bar. A chore with no time yet counts as 10 minutes. Time a chore
+  with Start once and the split gets sharper.
+- **Areas.** Every area, how much weekly time it takes, and its owner. Change an
+  owner here to rebalance the split.
+
+### Ask for a hand
+
+Need someone to take one of your chores this time? Ask.
+
+1. On the Family page, tap Ask for a hand.
+2. Pick the chore and the person.
+3. Tap Ask.
+
+They get a notification, and the ask shows on their Summary and Family pages.
+They tap Take it or Not this time.
+
+- **If they take it**, the chore is theirs until someone marks it done. Then it
+  comes back to you for next time.
+- **If they say no**, it stays yours. Cody tells you either way.
+- **Before they answer**, you can tap Cancel.
+- **After they take it**, they can tap Give it back.
+
+A handoff covers one round only. To give a chore away for good, change Who does
+it on the chore's page.
+
+## Calendar
+
+The Calendar page shows every calendar shared with Cody's Google account. Cody
+only reads them. It can't add, move or delete an event. Change events in Google
+Calendar as usual, and Cody shows the change within about a minute.
+
+- **Today, Week and Month.** Pick a view at the top.
+- **Arrows.** Step back or forward. Today jumps back to now.
+- **Coloured chips.** One per calendar, plus one for chores. Tap a chip to hide
+  or show that calendar.
+- **Overlaps.** A day with two events at the same time shows an "overlapping"
+  tag.
+- **Holidays and no-school days** show as a label under the day, not as events.
+- **Chores** show on the days they fall due. Daily chores show only on today, as
+  one line. You can mark a chore done right from the calendar.
+
+Tap an event to see its details: where, notes, guests, a video link, and how
+it repeats. Cody fetches these from Google when you tap and doesn't keep them.
+
+### Keep something from Cody
+
+- **A whole calendar.** Stop sharing it with Cody's Google account. Cody loses
+  access at once.
+- **One event.** Mark it Private in Google Calendar. Cody sees only its time.
+- A calendar shared as "free and busy only" shows its events as Busy.
+
+## Ask Cody
+
+Tap the round button on any page to chat with Cody.
+
+![A chat with Cody](images/chat.webp)
+
+### What Cody can do in chat
+
+- Answer questions about chores, areas, notes, the calendar and recent changes.
+- Add a chore.
+- Mark a chore done.
+- Give a chore to someone, or back to the area's owner.
+- Read, add and change notes.
+- Suggest steps for a big chore. They show in the chat for you to edit and
+  save.
+- Answer questions about how Cody works, from this guide.
+
+Some things to try:
+
+- "What's left for me tonight?"
+- "When is the dentist?"
+- "What's happening this weekend?"
+- "Add a weekly chore to clean the fridge."
+- "Give the bathroom chores to me."
+- "Break down cleaning the garage."
+- "How do I turn off the evening reminder?"
+
+Every change Cody makes shows on the History page with a Cody tag, and you can
+undo it.
+
+### What Cody can't do in chat
+
+Do these yourself in the app:
+
+- Remove a chore, or change how often it repeats.
+- Ask for a hand, or answer someone's ask.
+- Buy, add or use perks.
+- Change settings.
+- Change the calendar. Cody only reads it.
+
+### Past chats
+
+The clock button at the top of the chat lists your past chats. Search finds a
+chat by any word in it. You can reopen, rename, pin or delete a chat. The pencil
+button starts a new chat. Each person sees only their own chats.
+
+### Files and photos
+
+Tap the paperclip to attach photos, screenshots, PDFs, text files or Word
+files. You can attach up to 10 at once, up to 25 MB each. A photo of a school
+letter or a screenshot of a schedule works well.
+
+Cody deletes every file's contents 30 days after you attach it. The chat keeps
+the file's name. Never attach a photo of a card, a password or a bank
+statement.
+
+### Voice typing
+
+Tap the microphone to talk instead of type. Your words appear in the box, and
+you read them before you send. On iPhone, Safari sends the sound to Apple to
+turn it into words, the same as the keyboard's microphone. Cody never gets the
+sound.
+
+### Model, thinking and style
+
+The words next to the Send button, such as "Sonnet High", say which model
+answers and how long it thinks. Tap them to change:
+
+- **Model.** Haiku is quick and cheap. Sonnet is the usual one. Opus is the most
+  capable and costs the most.
+- **Thinking.** From Off to Max. More thinking is slower and costs more.
+- **Style.** How Cody talks to you. This applies to all your chats.
+
+| Style          | How Cody talks                                 |
+| -------------- | ---------------------------------------------- |
+| Plain          | Short, clear sentences. The usual voice        |
+| Just the facts | As few words as possible                       |
+| Friendly       | Warm and encouraging, with a little humour     |
+| For kids       | Simple words, short sentences, and cheering on |
+| BIG LIZ        | Plays a gracious, dutiful and very dry queen   |
+| Slang          | Slang, memes and a lot of emojis               |
+| Match my theme | Talks like your theme looks                    |
+
+Style only changes Cody's chat replies. Chores and notes it saves stay plain.
+
+## Notes
+
+Notes are what Cody knows about each of you and the house, in plain words.
+Anyone can read and change any note.
+
+![The Notes page](images/notes.webp)
+
+- Notes are grouped by Household and by person.
+- Tap New note. Give it a title, say who it's about, and write it.
+- Tap a note to change it. Tap Save when you're done, or Delete to remove it.
+- If Cody learns something wrong, open the note and fix or delete it.
+
+### Sensitive notes
+
+Tick "Sensitive" for anything about health, money or a child's details. Cody
+leaves a sensitive note out of what it sends to the AI, unless someone asks
+about that subject directly. Its title stays off the History page.
+
+### Cody's questions
+
+A new person gets a few questions about their days, the chores they like and
+dread, and how they want reminders. Answer as many as you like. It takes about
+two minutes. Your answers become a note about you, called "Getting to know"
+and your name, so you can change them later.
+
+The questions show on the Getting started card and at the top of the Notes
+page. Tap "Don't ask again" to skip them.
+
+## Points and perks
+
+Points are optional. You can ignore this whole section and Cody still works.
+
+Doing chores earns points. You spend points on perks, small treats the family
+agrees on, such as picking the movie.
+
+### How points work
+
+Every chore shows its points. Tap the points to see the receipt, one line per
+reason. One chore pays at most 15 points.
+
+| Line            | Points                                                                                   | Who gets it                            |
+| --------------- | ---------------------------------------------------------------------------------------- | -------------------------------------- |
+| Effort          | Low 1, medium 2, high 3                                                                  | Everyone                               |
+| Size            | +1 for every 15 minutes it usually takes, up to +4. A guessed time counts for +1 at most | Everyone                               |
+| On time         | +1 when done on or before the day it's due                                               | The person it belongs to               |
+| Rescue          | +1 for each day it waited past due, up to +5                                             | Anyone except the person it belongs to |
+| Together        | +1 when done in a joined session                                                         | Each person who finishes a chore in it |
+| Minimum evening | +1 for a minimum evening chore                                                           | Everyone                               |
+| Welcome back    | +2 on your first chore after 3 or more quiet days                                        | The person doing it                    |
+
+A chore pays once each time it comes round. Leaving your own chore late never
+earns you more. A chore nobody owns pays the rescue to anyone.
+
+### Perks
+
+![The Perks page](images/perks.webp)
+
+The Perks page shows your points, the perks you own, and the perks on sale.
+
+- **Buy.** Spends the points. The perk then waits under Your perks. A perk you
+  can't afford yet shows how many points to go.
+- **Use.** When you want to cash it in, tap Use. Cody tells the family it's
+  time to honor it. Nobody has to approve.
+- **Add a perk.** Puts a new perk on sale until someone retires it.
+- **Edit and Retire.** Change a perk's name or price, or take it off sale.
+  Perks people already own stay theirs.
+- **Ask Cody.** Cody suggests a set of perks for today, this week or this
+  month, priced from how fast everyone earns points. Add an idea if you like,
+  such as "something outdoors". Untick, rename or reprice, then confirm.
+- **Past perks.** Every perk so far and how often it was bought. Offer again
+  puts one back on sale.
+
+Bought something by mistake? Undo it on the History page. A perk you already
+used can't be refunded until you undo the use first.
+
+Settings has "Most a perk may cost in money". Cody never suggests a perk that
+needs buying something over that amount.
+
+## History and undo
+
+The History page lists every change anyone made, newest first, grouped by day.
+Changes Cody made carry a Cody tag.
+
+![The History page](images/history.webp)
+
+- **Find.** Search for words in a change, such as "dishes".
+- **Who.** Everyone, you, or one person.
+- **Made by.** Anyone or Cody, By hand, By Cody, or Setup.
+- **What.** Everything, or one kind of change.
+- **When.** Today, Last 7 days, Last 30 days, or All time.
+- **Sort.** Newest or oldest first.
+- **Show more** at the bottom loads older changes.
+
+### Undo
+
+Tap Undo next to a change to reverse it. You can undo:
+
+- adding, changing, finishing or removing a chore
+- saving a chore's steps
+- changing an area
+- adding, changing or deleting a note
+- adding, changing or retiring a perk, and putting one on sale
+- buying a perk, and using one
+
+An undo is a change too, so it shows in History and you can undo it. If
+something changed again since, undo the newer change first.
+
+Some things have no Undo button because they have their own way back. A
+handoff has Cancel and Give it back. A running timer has Stop.
+
+### High fives
+
+When someone else finishes a chore, a High five button shows next to it on the
+Summary and History pages. Tap it to say thanks. They get a notification, and
+the Me page counts the high fives you got this week.
+
+## Me
+
+The Me page is about you:
+
+- **Profile.** Your name, the login you sign in with, and the areas you own.
+- **My totals.** Chores done this month and in all, and high fives this week.
+  These only go up. Cody never shows a streak or a missed count.
+- **All my chores.** Every chore that is yours.
+- **My points.** Your balance and your recent points.
+- **My perks.** Perks you bought and haven't used yet.
+
+## Settings
+
+Most settings have two columns. The family default applies to everyone. Tick
+Override under "Just me" to set your own value instead.
+
+![The Settings page](images/settings.webp)
+
+### Notifications on this device
+
+At the top. It says whether notifications are on for the phone in your hand,
+with buttons to turn them on, turn them off, or send a test. Each phone is set
+separately.
+
+### Notifications
+
+| Setting                             | What it does                                                            | Starts    |
+| ----------------------------------- | ----------------------------------------------------------------------- | --------- |
+| Evening nudge                       | One notification with tonight's chores. Nothing comes if nothing is due | On        |
+| Nudge time                          | When the nudge comes                                                    | 8:00 p.m. |
+| Tell me when I'm assigned a chore   | When someone gives you a chore or an area. Handoffs follow this too     | On        |
+| Tell me when someone starts a chore | So you can join in                                                      | Off       |
+| Tell me when someone high-fives me  | When someone high-fives a chore you did                                 | On        |
+| Tell me when someone buys a perk    | When someone else spends points                                         | Off       |
+| Tell me when someone uses a perk    | So you know to honor it                                                 | On        |
+| Tell me about new perks             | When a new set goes on sale                                             | Off       |
+
+### Theme
+
+Pick how Cody looks. Each theme changes colour, type, shape and motion, and
+each has a light and a dark version.
+
+![The theme choices](images/themes.webp)
+
+- **Themes.** Warm paper, Ink, Garden, Nordic, Sunny, Pastel, Black Mesa and
+  Jet Age.
+- **Light or dark.** Auto follows your phone.
+
+Your choice is yours alone. The card also offers to use the family default, or
+to make your choice the family default.
+
+### Chat
+
+"How Cody talks in chat" sets your chat style. See
+[Model, thinking and style](#model-thinking-and-style).
+
+### Perks
+
+"Most a perk may cost in money" caps what Cody suggests. 0 means nothing that
+costs money.
+
+### For whoever runs Cody
+
+A closed section at the bottom. It holds the default chat model and thinking
+level, what Cody has cost this month, and whether the background jobs ran,
+such as last night's backup. Everyone can see it. Most people never need it.
+
+## Notifications
+
+Cody sends a notification when:
+
+- **It's evening and you have chores due.** One nudge at your nudge time. If
+  minimum evening chores are due, the nudge is titled "Tonight's minimum". It
+  ends with the first step of a chore, so you know where to start. Nothing comes
+  if nothing is due.
+- **Someone gives you a chore** or an area.
+- **Someone asks you for a hand**, and when they hear back.
+- **Someone high-fives you.**
+- **Someone uses a perk.**
+
+Three more start off: someone started a chore, someone bought a perk, and new
+perks are on sale. Turn any of them on in Settings.
+
+Tap a notification to open Cody on the right page. On Android, a chore
+notification also has Start and Later buttons. Later sends it again in an hour.
+iPhone doesn't show these buttons, so tap the notification instead.
+
+## What Cody doesn't do yet
+
+These are planned but not built:
+
+- **A morning message.** A short note each morning about the day ahead.
+- **A Sunday summary** of the week ahead.
+- **Reading forwarded mail.** Forwarding mail to Cody's address does nothing
+  useful yet.
+
+Cody also never sends email and never changes the calendar.
+
+## Your information
+
+Cody is built to be private and still useful. Here is exactly where things go.
+
+- **Where it lives.** Our chores, notes, chats and settings sit in one file. It
+  runs on a computer at home for now, and later on a small server rented from a
+  hosting company. That company runs the machine, so it could in principle read
+  the disk.
+- **Who can reach it.** Only phones on our Tailscale network. Nothing is open to
+  the internet, and there is no website anyone else can find.
+- **What goes to Anthropic.** Cody's AI is Claude, made by Anthropic. When you
+  chat, tap a spark button, or use Tell Cody, Cody sends your question to
+  Anthropic. It also sends what it looks up to answer, such as the chores, notes
+  or the week's events, and any file you attach. Under Anthropic's terms for
+  paying customers, they don't train their models on it. Pages, buttons and
+  lists without the spark send nothing to Anthropic.
+- **What Google holds.** Cody has its own Google account. It can see only the
+  calendars we share with it. It never signs in to your account.
+- **What Cody never stores.** No passwords, account numbers, card numbers or
+  keys. This is built into the code. If you type one into a chore, a note or a
+  chat, Cody refuses to save it and says so.
+- **Sensitive notes.** Mark a note sensitive and Cody leaves it out of what it
+  sends to Anthropic, unless someone asks about that subject directly.
+- **Files.** Cody deletes attached files 30 days after upload.
+- **Voice typing.** Your phone turns speech into words. Cody never gets the
+  sound.
+- **The backup.** Every night at 3 a.m. Cody makes a copy, scrambles it with a
+  password only we have, and sends it to a backup company. They store something
+  they can't open.
+- **No microphone, no camera.** Cody isn't listening in the house. It only knows
+  what we type, share or attach.
+- **You can see everything it does.** The History page lists every change, by
+  whom, and marks the ones Cody made. You can undo any of them.
+
+## When something goes wrong
+
+**Cody won't load.** Open the Tailscale app and check it says Connected. Turn
+on VPN On Demand so this happens by itself. If Tailscale is connected and Cody
+still won't load, Cody may be down. Tell whoever runs it.
+
+**No notifications on iPhone.** Open Cody from the Home Screen icon, not
+Safari. Then check Settings, under Notifications on this device. If it says
+notifications are blocked, open the iPhone Settings app, find Cody, and allow
+notifications. Then tap Send a test.
+
+**No evening nudge.** The nudge only comes when you have chores due. Check that
+Evening nudge is on and the nudge time is right.
+
+**I marked the wrong chore done.** Open History and tap Undo on that line.
+
+**Cody changed something I didn't want.** Open History, find the change with the
+Cody tag, and tap Undo.
+
+**Cody said it can't save something.** It looked like a password, an account
+number or a card number. Leave that part out and try again.
+
+**The calendar is empty or says it isn't connected.** Cody lost its link to
+Google, often after a password change on Cody's account. Tell whoever runs
+Cody.
+
+**Something else is wrong or confusing.** Say so. Complaints in the first few
+weeks are how Cody gets better.

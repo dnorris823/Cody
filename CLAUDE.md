@@ -31,6 +31,7 @@ entry in `app/src/pages/registry.tsx`. A new setting is one entry in
 | `app/README.md` | How to run, test and extend the app. |
 | `app/DESIGN.md` | Tokens, themes and the ban list. **Read it before any UI work.** |
 | `docs/THE-SHORT-VERSION.md` | The project explained to the family. The best statement of what Cody is for. |
+| `app/guide/guide.md` | The user guide for the family. Cody's chat reads it, and `npm run guide` builds `docs/guide.html`. Update it when a page changes. |
 | `docs/DECISIONS.md` | Decisions made in this repo since the plan. |
 
 Decisions carry stable identifiers. Cite them by identifier and never renumber
