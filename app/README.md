@@ -215,13 +215,13 @@ else. "New chat" starts over without deleting the old messages.
 
 ## How often a chore repeats
 
-| Choice | When it falls due |
-|---|---|
-| Daily | The day after it was last done |
-| Every N days, 2 to 30 | N days after it was last done. Every 30 days reads as Monthly |
-| Weekly | 7 days after it was last done |
-| Every Tuesday, or another day | On that day each week |
-| Once | Until someone does it |
+| Choice                        | When it falls due                                             |
+| ----------------------------- | ------------------------------------------------------------- |
+| Daily                         | The day after it was last done                                |
+| Every N days, 2 to 30         | N days after it was last done. Every 30 days reads as Monthly |
+| Weekly                        | 7 days after it was last done                                 |
+| Every Tuesday, or another day | On that day each week                                         |
+| Once                          | Until someone does it                                         |
 
 - A chore on a set day stays due until someone does it. Done early, on Monday
   for a Tuesday chore, it still falls due on Tuesday. A new one waits for its
