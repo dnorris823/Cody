@@ -26,6 +26,31 @@ this one knows our household and can do things on its own.
 Cody has its own Gmail address. We share our calendar with that address, and we
 forward the mail we want it to see. It never signs in to your account or mine.
 
+## What works today
+
+Updated 9 December 2026. The rest of this page is the plan. This part is what
+you can use now.
+
+- **Chores, by room.** Each area of the house has an owner, and its chores go
+  to that person. A chore can repeat every day, every few days, every week, on
+  one day each week such as trash on Tuesday, or once a month.
+- **The Family page.** What is left on each plate tonight, and how the week's
+  chore time splits between us.
+- **Ask for a hand.** Ask the other person to take one chore this time. They
+  say yes or no, and it comes back to you after.
+- **The calendar.** Every calendar shared with Cody, on one page. Cody only
+  reads it.
+- **Ask Cody.** The round button on every page. It answers from our chores,
+  notes and calendar, and it can add or move chores. Every change it makes
+  shows on the History page, and any change can be undone.
+- **Notifications.** One reminder in the evening with your chores for tonight,
+  and a note when someone gives you a chore.
+- **Points and perks.** Doing chores earns points to spend on small treats we
+  agree on. You can ignore this part completely.
+
+Not built yet: the morning message below, the Sunday summary, and reading the
+mail we forward.
+
 ## A message it would send on its own
 
 > **Cody**
@@ -40,7 +65,7 @@ forward the mail we want it to see. It never signs in to your account or mine.
 >
 > Nothing else needs you today.
 
-Example of the daily message. Not real data.
+Example of the daily message. Not real data. Cody doesn't send this yet.
 
 ## How you would use it
 

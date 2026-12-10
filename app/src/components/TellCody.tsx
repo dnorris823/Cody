@@ -6,16 +6,11 @@
 // and never adds it. A chore can go in an area proposed in the same batch.
 
 import { type FormEvent, useState } from "react";
-import type {
-  Area,
-  AreaProposal,
-  Cadence,
-  ChoreProposal,
-  TellCodyProposals,
-} from "../../shared/types.ts";
+import type { Area, AreaProposal, ChoreProposal, TellCodyProposals } from "../../shared/types.ts";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
+import { HowOftenSelect } from "./HowOften.tsx";
 import { CodyButton, CodyLegend, ErrorNote } from "./ui.tsx";
 
 type AreaRow = AreaProposal & { key: number; keep: boolean };
@@ -102,6 +97,9 @@ export function TellCody({ areas }: { areas: Area[] }) {
             newArea: newArea?.name ?? null,
             assigneeId: row.assigneeId,
             cadence: row.cadence,
+            everyDays: row.everyDays,
+            weekday: row.weekday,
+            flexible: row.cadence !== "once" && row.flexible,
           };
         }),
       });
@@ -374,17 +372,13 @@ function ProposalRow({
               ))}
             </select>
           </label>
-          <label>
+          <label htmlFor={`${id}-cadence`}>
             How often
-            <select
+            <HowOftenSelect
               id={`${id}-cadence`}
-              value={row.cadence}
-              onChange={(e) => change(row.key, { cadence: e.target.value as Cadence })}
-            >
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="once">Once</option>
-            </select>
+              value={row}
+              onChange={(value) => change(row.key, { ...value, note: null })}
+            />
           </label>
           <label>
             Who
@@ -406,6 +400,7 @@ function ProposalRow({
             </select>
           </label>
         </div>
+        {row.note && <span className="muted small">{row.note}</span>}
       </div>
     </li>
   );

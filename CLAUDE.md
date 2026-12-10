@@ -46,11 +46,20 @@ The design reversed twice. Read the later decision before reopening anything:
 
 ## Current state
 
-The TypeScript app in `app/` is the MVP. It has the page shell, logins through
-Tailscale identity, chores by area, a history log of every change, family and
-per-person settings, and an offline banner. Calendar, briefs, chat and push
-notifications are not built. GitHub issues track the rest, grouped into phase
-milestones.
+The TypeScript app in `app/` is the MVP. It has:
+
+- the page shell, logins through Tailscale identity, and an offline banner
+- chores by area, on a daily, every-N-days, weekly or set-weekday schedule
+- the Family page's split, and handing one round of a chore to someone
+- points and perks
+- a history log of every change, with undo
+- family and per-person settings
+- push notifications for the evening nudge, assignments and handoffs
+- the read-only Google Calendar page
+- chat with Cody, and Tell Cody for adding chores in bulk
+
+Briefs, forwarded mail and Cody sending email are not built. GitHub issues
+track the rest, grouped into phase milestones.
 
 The Python code in `src/` is the earlier design. It stays until the app does
 everything it did. Do not extend it.

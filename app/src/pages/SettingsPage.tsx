@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { type ResolvedSetting, SETTINGS, type SettingValue } from "../../shared/settings.ts";
+import {
+  type ResolvedSetting,
+  SETTING_GROUPS,
+  SETTINGS,
+  type SettingGroup,
+  type SettingValue,
+} from "../../shared/settings.ts";
 import type { AgentSpend } from "../../shared/types.ts";
 import { NotificationsCard } from "../components/NotificationsCard.tsx";
 import { Card, CodyLegend, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
@@ -7,7 +13,7 @@ import { api, notifyChanged, send, setDevUser } from "../lib/api.ts";
 import { useDevMode } from "../lib/connection.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
-import { LOOK_SETTINGS, LookCard } from "../themes/ThemePicker.tsx";
+import { LookCard } from "../themes/ThemePicker.tsx";
 
 function Control({
   setting,
@@ -100,72 +106,104 @@ export function SettingsPage() {
     }
   }
 
+  const inGroup = (group: SettingGroup) => data?.filter((s) => SETTINGS[s.key].group === group);
+  const [notifications, ...rest] = SETTING_GROUPS;
+
   return (
     <Page
       title="Settings"
       intro="The family sets a default. Anyone can override it for themselves."
     >
       <ErrorNote error={error ?? saveError} />
-      {data && <LookCard settings={data} save={save} />}
-      <Card>
-        <div className="settings">
-          <div className="settings-head" aria-hidden="true">
-            <span />
-            <span>Family default</span>
-            <span>Just me</span>
-          </div>
-          {data
-            ?.filter((setting) => !LOOK_SETTINGS.has(setting.key))
-            .map((setting) => {
-              const def = SETTINGS[setting.key];
-              const overridden = setting.mine !== null;
-              return (
-                <div className="setting" key={setting.key}>
-                  <div>
-                    <strong>{def.label}</strong>
-                    <p className="muted small">{def.help}</p>
-                  </div>
-                  <div className="setting-cell">
-                    <span className="cell-label">Family default</span>
-                    <Control
-                      id={`family-${setting.key}`}
-                      setting={setting}
-                      value={setting.family}
-                      onChange={(v) => save(setting.key, "family", v)}
-                    />
-                  </div>
-                  <div className="setting-cell">
-                    <span className="cell-label">Just me</span>
-                    <label className="inline">
-                      <input
-                        id={`override-${setting.key}`}
-                        type="checkbox"
-                        checked={overridden}
-                        onChange={(e) =>
-                          save(setting.key, "mine", e.target.checked ? setting.family : null)
-                        }
-                      />
-                      Override
-                    </label>
-                    {overridden && (
-                      <Control
-                        id={`mine-${setting.key}`}
-                        setting={setting}
-                        value={setting.mine as SettingValue}
-                        onChange={(v) => save(setting.key, "mine", v)}
-                      />
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-        </div>
-      </Card>
       <NotificationsCard />
-      <SpendCard />
-      <JobsCard />
+      {notifications && (
+        <SettingsCard
+          title={notifications.title}
+          settings={inGroup(notifications.group)}
+          save={save}
+        />
+      )}
+      {data && <LookCard settings={data} save={save} />}
+      {rest.map(({ group, title }) => (
+        <SettingsCard key={group} title={title} settings={inGroup(group)} save={save} />
+      ))}
+      {/* Costs, models and scheduled jobs matter to whoever runs Cody, not to
+          everyone, so they start closed. */}
+      <details className="admin-section">
+        <summary>For whoever runs Cody</summary>
+        <SettingsCard title="Chat model" settings={inGroup("admin")} save={save} />
+        <SpendCard />
+        <JobsCard />
+      </details>
       <DevSwitcher />
     </Page>
+  );
+}
+
+/** One section of settings, each with its family default and a personal override. */
+function SettingsCard({
+  title,
+  settings,
+  save,
+}: {
+  title: string;
+  settings: ResolvedSetting[] | undefined;
+  save: (key: string, scope: "family" | "mine", value: SettingValue | null) => void;
+}) {
+  if (!settings || settings.length === 0) return null;
+  return (
+    <Card title={title}>
+      <div className="settings">
+        <div className="settings-head" aria-hidden="true">
+          <span />
+          <span>Family default</span>
+          <span>Just me</span>
+        </div>
+        {settings.map((setting) => {
+          const def = SETTINGS[setting.key];
+          const overridden = setting.mine !== null;
+          return (
+            <div className="setting" key={setting.key}>
+              <div>
+                <strong>{def.label}</strong>
+                <p className="muted small">{def.help}</p>
+              </div>
+              <div className="setting-cell">
+                <span className="cell-label">Family default</span>
+                <Control
+                  id={`family-${setting.key}`}
+                  setting={setting}
+                  value={setting.family}
+                  onChange={(v) => save(setting.key, "family", v)}
+                />
+              </div>
+              <div className="setting-cell">
+                <span className="cell-label">Just me</span>
+                <label className="inline">
+                  <input
+                    id={`override-${setting.key}`}
+                    type="checkbox"
+                    checked={overridden}
+                    onChange={(e) =>
+                      save(setting.key, "mine", e.target.checked ? setting.family : null)
+                    }
+                  />
+                  Override
+                </label>
+                {overridden && (
+                  <Control
+                    id={`mine-${setting.key}`}
+                    setting={setting}
+                    value={setting.mine as SettingValue}
+                    onChange={(v) => save(setting.key, "mine", v)}
+                  />
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
   );
 }
 

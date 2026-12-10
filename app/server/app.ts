@@ -121,6 +121,9 @@ const choreCreate = z.object({
   // Required with cadence "every". repo.ts checks the pair, since a PATCH
   // can change one without the other.
   everyDays: everyDays.optional(),
+  // Only for cadence "weekly": the day it falls on, 0 for Sunday. Null or
+  // left out counts 7 days from the last time it was done.
+  weekday: z.number().int().min(0).max(6).nullable().optional(),
   flexible: z.boolean().optional(),
   minimum: z.boolean().optional(),
   energy: energy.optional(),

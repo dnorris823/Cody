@@ -17,7 +17,8 @@ export function daysBetween(fromYmd: string, toYmd: string): number {
 
 /**
  * Whether a chore needs doing now. `everyDays` is the interval of an `every`
- * chore, and is ignored for the others.
+ * chore, and is ignored for the others. It knows nothing of weekdays, so the
+ * app uses `dueNow`, which does.
  *
  * Days are counted in the family's timezone, so a daily chore done at 11 p.m.
  * is due again the next morning, not 24 hours later.
@@ -41,8 +42,53 @@ export interface Repeatable {
   cadence: Cadence;
   /** Required for an `every` chore. Ignored for the others. */
   everyDays?: number | null;
+  /** The day a weekly chore falls on, 0 for Sunday. Ignored for the others. */
+  weekday?: number | null;
   lastDoneAt: string | null;
   createdAt: string;
+}
+
+/** The day of the week of a YYYY-MM-DD date, 0 for Sunday. */
+export function dayOfWeek(ymd: string): number {
+  return new Date(`${ymd}T12:00:00Z`).getUTCDay();
+}
+
+/**
+ * The day a chore falls due next, or fell due if it is waiting, as YYYY-MM-DD
+ * in the family's timezone. Null for a one-time chore that is done.
+ *
+ * Most chores count from the day they were last done: a daily chore falls due
+ * the day after, a weekly one seven days after, and an every-N-days one N days
+ * after. A chore never done has been due since the day it was added.
+ *
+ * A weekly chore with a weekday falls due on that day instead. It is due on
+ * the first such day after it was last done, or on or after the day it was
+ * added. Done early, on Monday for a Tuesday chore, it still falls due on
+ * Tuesday: a weekday chore belongs to its day.
+ */
+export function nextDueOn(chore: Repeatable, timezone: string): string | null {
+  const created = localDate(new Date(chore.createdAt), timezone);
+  if (chore.cadence === "weekly" && chore.weekday != null) {
+    const from =
+      chore.lastDoneAt === null
+        ? addDays(created, -1)
+        : localDate(new Date(chore.lastDoneAt), timezone);
+    const ahead = (chore.weekday - dayOfWeek(from) + 7) % 7 || 7;
+    return addDays(from, ahead);
+  }
+  if (chore.lastDoneAt === null) return created;
+  const interval = intervalDays(chore);
+  if (interval === null) return null;
+  return addDays(localDate(new Date(chore.lastDoneAt), timezone), interval);
+}
+
+/** Whether a chore needs doing now: it falls due today or fell due earlier. */
+export function dueNow(chore: Repeatable, now: Date, timezone: string): boolean {
+  // Like `isDue`, a chore never done is due, unless it waits for its weekday.
+  const anchored = chore.cadence === "weekly" && chore.weekday != null;
+  if (chore.lastDoneAt === null && !anchored) return true;
+  const dueOn = nextDueOn(chore, timezone);
+  return dueOn !== null && dueOn <= localDate(now, timezone);
 }
 
 /** Days between doing a chore and it falling due again. Null for a chore that does not repeat. */
@@ -70,12 +116,9 @@ export function intervalDays(chore: Pick<Repeatable, "cadence" | "everyDays">): 
  */
 export function intervalsSinceDone(chore: Repeatable, now: Date, timezone: string): number | null {
   const interval = intervalDays(chore);
-  if (interval === null) return null;
-  const today = localDate(now, timezone);
-  if (chore.lastDoneAt === null) {
-    return 1 + daysBetween(localDate(new Date(chore.createdAt), timezone), today) / interval;
-  }
-  return daysBetween(localDate(new Date(chore.lastDoneAt), timezone), today) / interval;
+  const dueOn = nextDueOn(chore, timezone);
+  if (interval === null || dueOn === null) return null;
+  return 1 + daysBetween(dueOn, localDate(now, timezone)) / interval;
 }
 
 /**
@@ -199,11 +242,7 @@ export function projectDue<T extends Projectable>(
     if (item.cadence === "daily") continue;
     if (item.cadence === "once" && item.lastDoneAt !== null) continue;
     const interval = intervalDays(item);
-    // Never done: due since it was added. Otherwise one interval after it was last done.
-    const dueOn =
-      item.lastDoneAt === null || interval === null
-        ? localDate(new Date(item.createdAt), timezone)
-        : addDays(localDate(new Date(item.lastDoneAt), timezone), interval);
+    const dueOn = nextDueOn(item, timezone) ?? localDate(new Date(item.createdAt), timezone);
     // Late or not, a chore that is already due shows on today.
     const late = dueOn < today;
     const first = late ? today : dueOn;

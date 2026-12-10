@@ -754,13 +754,7 @@ main {
   gap: 8px;
 }
 
-/* Points: the summary's balances and the Me page's total. */
-.wins.points li {
-  grid-template-columns: max-content 1fr 4ch;
-}
-.wins.points strong {
-  text-align: right;
-}
+/* Points: the Me page's total. */
 .balance {
   margin: 0 0 12px;
   font-size: var(--type-stat);
@@ -2324,6 +2318,10 @@ textarea {
   font-weight: 600;
   color: var(--text-muted);
 }
+/* The filters join the toolbar's own row when they open. */
+.chore-filters {
+  display: contents;
+}
 .chore-toolbar select {
   min-height: 38px;
   color: var(--text);
@@ -2404,6 +2402,58 @@ textarea {
   margin: 12px auto 0;
 }
 
+/* Settings: the closed section for whoever runs Cody. */
+.admin-section {
+  display: grid;
+  gap: var(--space-page);
+}
+.admin-section > summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.admin-section[open] > summary {
+  margin-bottom: 4px;
+}
+
+/* The Summary page's first-run steps. A done step keeps its place, ticked. */
+.getting-started {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.getting-started li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.getting-started li > div {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.getting-started p {
+  margin: 0;
+}
+.getting-started-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  color: var(--good);
+}
+.getting-started li.done .getting-started-mark {
+  border-color: var(--good);
+}
+.getting-started li.done strong {
+  color: var(--text-muted);
+}
 /* Cody's questions for a new person, on the Notes page. */
 .questionnaire-card {
   margin-bottom: 18px;

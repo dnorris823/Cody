@@ -183,15 +183,24 @@ function ChoresTab({
   view: ChoreView;
   setView: (patch: Partial<ChoreView>) => void;
 }) {
-  const { me, users } = useSession();
+  const { me } = useSession();
   const lowBattery = useLowBattery();
   const areaName = (id: number | null) => areas.find((a) => a.id === id)?.name;
   const shown = viewChores(lowBatteryChores(chores, lowBattery.on), view, me.id, areaName);
+  // How many of the four choices differ from the default. The button shows it,
+  // so a closed toolbar never hides a filter that is on.
+  const changed = [
+    view.who !== DEFAULT_VIEW.who,
+    view.area !== DEFAULT_VIEW.area,
+    view.show !== DEFAULT_VIEW.show,
+    view.sort !== DEFAULT_VIEW.sort,
+  ].filter(Boolean).length;
   const filtered =
     lowBattery.on ||
     view.who !== DEFAULT_VIEW.who ||
     view.area !== DEFAULT_VIEW.area ||
     view.show !== DEFAULT_VIEW.show;
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   function showEverything() {
     setView({ who: DEFAULT_VIEW.who, area: DEFAULT_VIEW.area, show: DEFAULT_VIEW.show });
@@ -201,69 +210,15 @@ function ChoresTab({
   return (
     <Card>
       <div className="chore-toolbar">
-        <label>
-          Who
-          <select
-            id="chores-who"
-            value={String(view.who)}
-            onChange={(e) => setView({ who: parseWho(e.target.value) })}
-          >
-            <option value="everyone">Everyone</option>
-            <option value="mine">Mine</option>
-            {users
-              .filter((u) => u.id !== me.id)
-              .map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}
-                </option>
-              ))}
-            <option value="nobody">Nobody</option>
-          </select>
-        </label>
-        <label>
-          Area
-          <select
-            id="chores-area"
-            value={String(view.area)}
-            onChange={(e) => setView({ area: parseArea(e.target.value) })}
-          >
-            <option value="all">All areas</option>
-            {areas.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-            <option value="none">No area</option>
-          </select>
-        </label>
-        <label>
-          Show
-          <select
-            id="chores-show"
-            value={view.show}
-            onChange={(e) => setView({ show: e.target.value as ShowFilter })}
-          >
-            {(Object.keys(SHOW_LABEL) as ShowFilter[]).map((key) => (
-              <option key={key} value={key}>
-                {SHOW_LABEL[key]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Sort
-          <select
-            id="chores-sort"
-            value={view.sort}
-            onChange={(e) => setView({ sort: e.target.value as SortOrder })}
-          >
-            {(Object.keys(SORT_LABEL) as SortOrder[]).map((key) => (
-              <option key={key} value={key}>
-                {SORT_LABEL[key]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <button
+          type="button"
+          className={`pill${changed > 0 ? " on" : ""}`}
+          aria-expanded={filtersOpen}
+          aria-controls="chore-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          {changed > 0 ? `Filter and sort (${changed})` : "Filter and sort"}
+        </button>
         <button
           type="button"
           className={`pill${lowBattery.on ? " on" : ""}`}
@@ -273,6 +228,7 @@ function ChoresTab({
         >
           Low battery
         </button>
+        {filtersOpen && <ChoreFilters view={view} setView={setView} areas={areas} />}
       </div>
       {loaded && shown.length === 0 ? (
         chores.length === 0 ? (
@@ -295,6 +251,86 @@ function ChoresTab({
         </ul>
       )}
     </Card>
+  );
+}
+
+/** Who, area, show and sort. They open from the Filter and sort button. */
+function ChoreFilters({
+  view,
+  setView,
+  areas,
+}: {
+  view: ChoreView;
+  setView: (patch: Partial<ChoreView>) => void;
+  areas: AreaWithHealth[];
+}) {
+  const { me, users } = useSession();
+  return (
+    <div id="chore-filters" className="chore-filters">
+      <label>
+        Who
+        <select
+          id="chores-who"
+          value={String(view.who)}
+          onChange={(e) => setView({ who: parseWho(e.target.value) })}
+        >
+          <option value="everyone">Everyone</option>
+          <option value="mine">Mine</option>
+          {users
+            .filter((u) => u.id !== me.id)
+            .map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
+              </option>
+            ))}
+          <option value="nobody">Nobody</option>
+        </select>
+      </label>
+      <label>
+        Area
+        <select
+          id="chores-area"
+          value={String(view.area)}
+          onChange={(e) => setView({ area: parseArea(e.target.value) })}
+        >
+          <option value="all">All areas</option>
+          {areas.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+          <option value="none">No area</option>
+        </select>
+      </label>
+      <label>
+        Show
+        <select
+          id="chores-show"
+          value={view.show}
+          onChange={(e) => setView({ show: e.target.value as ShowFilter })}
+        >
+          {(Object.keys(SHOW_LABEL) as ShowFilter[]).map((key) => (
+            <option key={key} value={key}>
+              {SHOW_LABEL[key]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Sort
+        <select
+          id="chores-sort"
+          value={view.sort}
+          onChange={(e) => setView({ sort: e.target.value as SortOrder })}
+        >
+          {(Object.keys(SORT_LABEL) as SortOrder[]).map((key) => (
+            <option key={key} value={key}>
+              {SORT_LABEL[key]}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
   );
 }
 

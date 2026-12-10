@@ -40,13 +40,14 @@ import {
   type Timer,
   type User,
   type Via,
+  weekdayName,
 } from "../shared/types.ts";
 import { completionPoints, pointsInfo } from "./bounty.ts";
 import {
   addDays,
+  dueNow,
   freshness,
   freshnessOf,
-  isDue,
   localDate,
   localMidnight,
   projectDue,
@@ -128,6 +129,29 @@ export function getUserByLogin(db: Db, login: string): User | null {
   return row ? toUser(row) : null;
 }
 
+/**
+ * The colours a new person gets, in order. Each one carries a white initial.
+ * A person's colour marks them in the split bar and on every avatar, so two
+ * people must never share one.
+ */
+export const PERSON_COLORS = [
+  "#e4572e",
+  "#2e86ab",
+  "#3f8f5a",
+  "#8e5ac8",
+  "#c2185b",
+  "#1b7f79",
+  "#a0522d",
+  "#5c6bc0",
+] as const;
+
+/** The first colour in the list that nobody has yet. */
+function nextPersonColor(db: Db): string {
+  const taken = new Set(listUsers(db).map((u) => u.color.toLowerCase()));
+  const free = PERSON_COLORS.find((c) => !taken.has(c));
+  return free ?? PERSON_COLORS[taken.size % PERSON_COLORS.length] ?? PERSON_COLORS[0];
+}
+
 export function createUser(
   db: Db,
   actor: Actor,
@@ -135,10 +159,11 @@ export function createUser(
 ): User {
   guardWrite(input.name);
   return transaction(db, () => {
+    const color = input.color ?? nextPersonColor(db);
     const id = insertId(
       db
         .prepare("INSERT INTO users (name, tailscale_login, color, created_at) VALUES (?, ?, ?, ?)")
-        .run(input.name, input.tailscaleLogin ?? null, input.color ?? "#e4572e", now()),
+        .run(input.name, input.tailscaleLogin ?? null, color, now()),
     );
     recordChange(db, actor, {
       entity: "user",
@@ -350,11 +375,12 @@ function toChore(
   const assigneeId = (row.assignee_id as number | null) ?? null;
   const cadence = row.cadence as Cadence;
   const everyDays = (row.every_days as number | null) ?? null;
+  const weekday = (row.weekday as number | null) ?? null;
   const lastDoneAt = (row.last_done_at as string | null) ?? null;
   const createdAt = row.created_at as string;
-  const due = isDue(cadence, lastDoneAt, at, timezone, everyDays);
+  const dated = { cadence, everyDays, weekday, lastDoneAt, createdAt };
+  const due = dueNow(dated, at, timezone);
   const typed = (row.estimate_minutes as number | null) ?? null;
-  const dated = { cadence, everyDays, lastDoneAt, createdAt };
   const handoff: ChoreHandoff | null =
     row.handoff_id === null || row.handoff_id === undefined
       ? null
@@ -390,6 +416,7 @@ function toChore(
     effectiveAssigneeId,
     cadence,
     everyDays,
+    weekday,
     flexible: row.flexible === 1,
     minimum,
     energy,
@@ -493,6 +520,11 @@ export interface ChoreInput {
   cadence: Cadence;
   /** Required for an `every` chore, from 2 to 30. Ignored for the others. */
   everyDays?: number | null;
+  /**
+   * The day a weekly chore falls on, 0 for Sunday. Null for a weekly chore
+   * that counts 7 days from the last time. Ignored for the others.
+   */
+  weekday?: number | null;
   /** Only a repeating chore can be flexible. Ignored for a one-time chore. */
   flexible?: boolean;
   minimum?: boolean;
@@ -504,17 +536,25 @@ export interface ChoreInput {
 }
 
 /**
- * The interval and flexible flag a chore stores for its cadence. Only an
- * `every` chore keeps an interval, and a one-time chore is never flexible.
- * Throws a ChoreInputError for a missing or out-of-range interval.
+ * The interval, weekday and flexible flag a chore stores for its cadence.
+ * Only an `every` chore keeps an interval, only a weekly chore keeps a
+ * weekday, and a one-time chore is never flexible. Throws a ChoreInputError
+ * for a missing or out-of-range interval, or a weekday that isn't 0 to 6.
  */
 function repeatFields(
   cadence: Cadence,
   everyDays: number | null | undefined,
+  weekday: number | null | undefined,
   flexible: boolean | undefined,
-): { everyDays: number | null; flexible: boolean } {
-  if (cadence === "once") return { everyDays: null, flexible: false };
-  if (cadence !== "every") return { everyDays: null, flexible: flexible ?? false };
+): { everyDays: number | null; weekday: number | null; flexible: boolean } {
+  if (cadence === "once") return { everyDays: null, weekday: null, flexible: false };
+  if (cadence === "weekly") {
+    if (weekday != null && !(Number.isInteger(weekday) && weekday >= 0 && weekday <= 6)) {
+      throw new ChoreInputError("A weekly chore's day is 0 for Sunday to 6 for Saturday.");
+    }
+    return { everyDays: null, weekday: weekday ?? null, flexible: flexible ?? false };
+  }
+  if (cadence !== "every") return { everyDays: null, weekday: null, flexible: flexible ?? false };
   if (
     typeof everyDays !== "number" ||
     !Number.isInteger(everyDays) ||
@@ -525,14 +565,14 @@ function repeatFields(
       `A chore that repeats every few days needs a number of days from ${EVERY_DAYS_MIN} to ${EVERY_DAYS_MAX}.`,
     );
   }
-  return { everyDays, flexible: flexible ?? false };
+  return { everyDays, weekday: null, flexible: flexible ?? false };
 }
 
-/** "every 3 days", "every week". For history summaries. */
-function howOften(chore: Pick<Chore, "cadence" | "everyDays" | "flexible">): string {
+/** "every 3 days", "every week", "every Tuesday". For history summaries. */
+function howOften(chore: Pick<Chore, "cadence" | "everyDays" | "weekday" | "flexible">): string {
   const base = {
     daily: "every day",
-    weekly: "every week",
+    weekly: chore.weekday === null ? "every week" : `every ${weekdayName(chore.weekday)}`,
     every: `every ${chore.everyDays} days`,
     once: "once",
   }[chore.cadence];
@@ -547,12 +587,12 @@ function cleanStep(step: string | null | undefined): string | null {
 
 export function createChore(db: Db, actor: Actor, timezone: string, input: ChoreInput): Chore {
   guardWrite(input.title, input.firstStep);
-  const repeat = repeatFields(input.cadence, input.everyDays, input.flexible);
+  const repeat = repeatFields(input.cadence, input.everyDays, input.weekday, input.flexible);
   return transaction(db, () => {
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, flexible, minimum, energy, first_step, estimate_minutes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, weekday, flexible, minimum, energy, first_step, estimate_minutes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           input.title,
@@ -560,6 +600,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           input.assigneeId,
           input.cadence,
           repeat.everyDays,
+          repeat.weekday,
           repeat.flexible ? 1 : 0,
           input.minimum ? 1 : 0,
           input.energy ?? "medium",
@@ -604,6 +645,7 @@ export function updateChore(
       ...repeatFields(
         cadence,
         input.everyDays === undefined ? before.everyDays : input.everyDays,
+        input.weekday === undefined ? before.weekday : input.weekday,
         input.flexible ?? before.flexible,
       ),
       minimum: input.minimum ?? before.minimum,
@@ -615,13 +657,14 @@ export function updateChore(
           : input.typedEstimateMinutes,
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, flexible = ?, minimum = ?, energy = ?, first_step = ?, estimate_minutes = ? WHERE id = ?",
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, weekday = ?, flexible = ?, minimum = ?, energy = ?, first_step = ?, estimate_minutes = ? WHERE id = ?",
     ).run(
       next.title,
       next.areaId,
       next.assigneeId,
       next.cadence,
       next.everyDays,
+      next.weekday,
       next.flexible ? 1 : 0,
       next.minimum ? 1 : 0,
       next.energy,
@@ -1125,6 +1168,9 @@ export function points(db: Db, userId: number, limit = 10): Points {
 
 // ---------------------------------------------------------------- summary
 
+/** How many recent changes the Summary page shows. */
+const SUMMARY_RECENT = 4;
+
 export function summary(db: Db, me: User, timezone: string, at = new Date()): Summary {
   // The calendar week, Monday to Sunday. A rolling 7 days could drop with
   // nothing missed, and Cody's totals only go up (see DECISIONS.md).
@@ -1144,8 +1190,7 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
       .sort((a, b) => Number(b.minimum) - Number(a.minimum) || a.title.localeCompare(b.title)),
     minimum: { total: minimum.length, done: minimum.filter((c) => !c.due).length },
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
-    points: pointBalances(db),
-    recent: listHistory(db, 8, me.id),
+    recent: listHistory(db, SUMMARY_RECENT, me.id),
   };
 }
 

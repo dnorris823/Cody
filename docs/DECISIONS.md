@@ -22,6 +22,47 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-09 A weekly chore can fall on a set day
+
+Decision: a weekly chore can name a day of the week. It falls due on that day
+each week and stays due until someone does it. Done early, it still falls due
+on its day. A new one waits for its first day. Without a day, a weekly chore
+still falls due 7 days after it was last done. Points still pay once per
+Monday-to-Sunday week. `nextDueOn` in `app/server/dates.ts` holds the rule.
+
+Reason: bins, recycling and other chores tied to a pickup belong to a day, not
+to a gap since last time. "Recycling every Thursday" became a weekly chore due
+the day it was added. The day stays the anchor when someone does it early,
+because the pickup still comes on its day.
+
+## 2026-12-09 Notifications that only report someone else's action start off
+
+Decision: three notices start off for the family: someone started a chore,
+someone bought a perk, and new perks are on sale. The evening nudge, being
+given a chore, handoffs, high fives and a perk being used stay on. Each
+person can still turn any of them on or off.
+
+Reason: every tap of Start buzzed every other phone. A notice should ask the
+person for something or tell them about their own work. The three that start
+off do neither.
+
+## 2026-12-09 The Summary page leads with the person's own evening
+
+Decision: the Summary page opens with a Getting started card until the person
+has added Cody to the Home Screen, turned on notifications and answered
+Cody's questions. Then come handoff asks, the person's own chores, and done
+this week. The tidy timer leads only while it runs. The page shows no points
+leaderboard, and Recently shows 4 changes. The Settings page opens with
+notifications, and closes the chat model, costs and background jobs into a
+section for whoever runs Cody. The "Morning brief by email" setting is gone
+until a brief exists.
+
+Reason: a new person met a timer, an empty list and two rows of zeros, and
+the steps that make Cody work on a phone were buried. A points leaderboard on
+the first page turns the family into a contest before anyone has chosen to
+care about points. The Me and Perks pages still show each balance. A setting
+for a feature that does not exist promises something Cody can't do.
+
 ## 2026-12-09 Voice typing uses the browser's own speech service
 
 Decision: the chat box's microphone button uses the browser's Web Speech API.
