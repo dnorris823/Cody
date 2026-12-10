@@ -115,6 +115,10 @@ describe("proposeChores", () => {
         areaId: kitchen.id,
         assigneeId: null,
         cadence: "daily",
+        everyDays: null,
+        weekday: null,
+        flexible: false,
+        note: null,
         duplicateOf: null,
         newArea: null,
       },
@@ -123,6 +127,10 @@ describe("proposeChores", () => {
         areaId: kitchen.id,
         assigneeId: null,
         cadence: "once",
+        everyDays: null,
+        weekday: null,
+        flexible: false,
+        note: null,
         duplicateOf: null,
         newArea: null,
       },
@@ -131,6 +139,10 @@ describe("proposeChores", () => {
         areaId: null,
         assigneeId: sam.id,
         cadence: "weekly",
+        everyDays: null,
+        weekday: null,
+        flexible: false,
+        note: null,
         duplicateOf: null,
         newArea: null,
       },
@@ -175,6 +187,10 @@ describe("proposeChores", () => {
         areaId: null,
         assigneeId: null,
         cadence: "once",
+        everyDays: null,
+        weekday: null,
+        flexible: false,
+        note: null,
         duplicateOf: null,
         newArea: null,
       },
@@ -426,5 +442,44 @@ describe("confirming new areas", () => {
     expect(error).not.toContain("4111");
     expect(repo.listAreas(db).map((a) => a.name)).toEqual(["Kitchen"]);
     expect(repo.listChores(db, TZ, null).map((c) => c.title)).toEqual(["Take out the bins"]);
+  });
+});
+
+describe("how often Tell Cody proposes", () => {
+  const one = async (chore: Record<string, unknown>) => {
+    const answer = json([{ title: "Take out the trash", area_id: null, ...chore }]);
+    const { chores } = await proposeChores(deps(fakeQuery(answer)), alex, PARAGRAPH);
+    return chores[0] as ChoreProposal;
+  };
+
+  it("keeps a weekly chore's day", async () => {
+    expect(await one({ cadence: "weekly", weekday: "tuesday" })).toMatchObject({
+      cadence: "weekly",
+      weekday: 2,
+      everyDays: null,
+    });
+  });
+
+  it("keeps every N days, and a month as 30", async () => {
+    expect(await one({ cadence: "every", every_days: 30, flexible: true })).toMatchObject({
+      cadence: "every",
+      everyDays: 30,
+      flexible: true,
+    });
+  });
+
+  it("falls back to weekly, and says so, when N is missing or out of range", async () => {
+    const proposal = await one({ cadence: "every", every_days: 90 });
+    expect(proposal).toMatchObject({ cadence: "weekly", everyDays: null });
+    expect(proposal.note).toMatch(/weekly/);
+  });
+
+  it("passes on what Cody couldn't match", async () => {
+    const note = "Twice a week isn't a choice, so this is every 3 days.";
+    expect((await one({ cadence: "every", every_days: 3, note })).note).toBe(note);
+  });
+
+  it("drops a day from a chore that isn't weekly", async () => {
+    expect((await one({ cadence: "daily", weekday: "friday" })).weekday).toBeNull();
   });
 });

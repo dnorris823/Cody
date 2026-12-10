@@ -21,6 +21,7 @@ const chore = (title: string, minimum = false): Chore => ({
   effectiveAssigneeId: 1,
   cadence: "daily",
   everyDays: null,
+  weekday: null,
   flexible: false,
   minimum,
   energy: "medium",

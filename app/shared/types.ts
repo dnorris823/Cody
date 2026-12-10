@@ -3,6 +3,25 @@
 /** How often a chore repeats. `every` repeats every `everyDays` days. */
 export type Cadence = "daily" | "weekly" | "every" | "once";
 
+/**
+ * The days a weekly chore can fall on, as JavaScript numbers them: 0 is
+ * Sunday. Listed Monday first, the way the pickers show them.
+ */
+export const WEEKDAYS = [
+  { value: 1, name: "Monday" },
+  { value: 2, name: "Tuesday" },
+  { value: 3, name: "Wednesday" },
+  { value: 4, name: "Thursday" },
+  { value: 5, name: "Friday" },
+  { value: 6, name: "Saturday" },
+  { value: 0, name: "Sunday" },
+] as const;
+
+/** A weekday's name, such as "Tuesday", from its number. */
+export function weekdayName(weekday: number): string {
+  return WEEKDAYS.find((d) => d.value === weekday)?.name ?? "";
+}
+
 /** The fewest and most days an `every` chore can wait between turns. */
 export const EVERY_DAYS_MIN = 2;
 export const EVERY_DAYS_MAX = 30;
@@ -53,6 +72,11 @@ export interface Chore {
   cadence: Cadence;
   /** Days between turns, from 2 to 30, for an `every` chore. Null for the others. */
   everyDays: number | null;
+  /**
+   * The day of the week a weekly chore falls on, 0 for Sunday. Null for a
+   * weekly chore that comes 7 days after it was last done, and for the others.
+   */
+  weekday: number | null;
   /**
    * A repeating chore that is fine a little late, such as "every 3 days or
    * so". It shows fresh, soon or due, and never shows as overdue.
@@ -646,6 +670,17 @@ export interface ChoreProposal {
   /** Null means the area's owner does it. */
   assigneeId: number | null;
   cadence: Cadence;
+  /** Days between turns for an `every` chore, from 2 to 30. Null for the others. */
+  everyDays: number | null;
+  /** The day a weekly chore falls on, 0 for Sunday. Null for any day. */
+  weekday: number | null;
+  /** Fine a little late, such as "every 3 days or so". Never for a one-time chore. */
+  flexible: boolean;
+  /**
+   * What Cody couldn't match, such as "twice a week" saved as every 3 days.
+   * Null when the schedule says what the person asked. Shown, never saved.
+   */
+  note: string | null;
   /** An existing chore this looks like. Cody never adds a duplicate. */
   duplicateOf: { id: number; title: string } | null;
   /**

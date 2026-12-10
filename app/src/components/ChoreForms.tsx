@@ -78,7 +78,11 @@ export function AddChore({
   const [title, setTitle] = useState("");
   const [areaId, setAreaId] = useState(presetArea === null ? "" : String(presetArea));
   const [assigneeId, setAssigneeId] = useState("");
-  const [howOften, setHowOften] = useState<HowOftenValue>({ cadence: "daily", everyDays: null });
+  const [howOften, setHowOften] = useState<HowOftenValue>({
+    cadence: "daily",
+    everyDays: null,
+    weekday: null,
+  });
   const [flexible, setFlexible] = useState(false);
   const [minimum, setMinimum] = useState(false);
   const [energy, setEnergy] = useState<Energy>("medium");

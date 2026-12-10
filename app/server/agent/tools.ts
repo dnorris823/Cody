@@ -15,6 +15,8 @@ import {
   EVERY_DAYS_MIN,
   type StepProposal,
   type User,
+  WEEKDAYS,
+  weekdayName,
 } from "../../shared/types.ts";
 import { choreAssigned } from "../assignments.ts";
 import type { Calendar } from "../calendar.ts";
@@ -66,8 +68,15 @@ async function guarded(run: () => unknown | Promise<unknown>): Promise<Result> {
 
 const id = z.number().int().positive();
 const cadence = z.enum(["daily", "weekly", "every", "once"]);
+const weekdayNames = WEEKDAYS.map((d) => d.name.toLowerCase()) as [string, ...string[]];
+const weekday = z.enum(weekdayNames);
 const energy = z.enum(ENERGIES);
 const title = z.string().trim().min(1).max(200);
+
+/** A weekday's number, 0 for Sunday, from its lowercase name. */
+function dayNumber(name: string): number | null {
+  return WEEKDAYS.find((d) => d.name.toLowerCase() === name)?.value ?? null;
+}
 
 export function codyTools(ctx: ToolContext) {
   const { db, timezone: tz, notifier, calendar, user } = ctx;
@@ -83,7 +92,7 @@ export function codyTools(ctx: ToolContext) {
       "Every active chore, with its area, who does it, how often, its energy (low, medium or high), and whether it is due now. " +
         "estimateMinutes is how long it usually takes, in whole minutes, where 0 means under a minute. " +
         "estimateSource says whether that comes from timed sessions (learned) or a person's guess (typed). Both are null with neither. " +
-        "everyDays is set when cadence is 'every'. A flexible chore is fine a little late: never call it overdue. " +
+        "everyDays is set when cadence is 'every'. weekday is the day a weekly chore falls on, or null for 7 days after it was last done. A flexible chore is fine a little late: never call it overdue. " +
         "freshness is fresh, soon or due. On a tired evening, suggest due chores with low energy. " +
         "points is what the chore pays the person you are talking to if they do it now, 0 if it already paid this time round. " +
         "It counts effort, size, being on time for your own chore, rescuing someone else's overdue chore, and the minimum evening. " +
@@ -101,6 +110,7 @@ export function codyTools(ctx: ToolContext) {
             pinned: c.assigneeId !== null,
             cadence: c.cadence,
             everyDays: c.everyDays,
+            weekday: c.weekday === null ? null : weekdayName(c.weekday),
             flexible: c.flexible,
             minimum: c.minimum,
             energy: c.energy,
@@ -130,11 +140,14 @@ export function codyTools(ctx: ToolContext) {
         "Energy is how much the chore takes out of you, medium if left out. " +
         "first_step is the first physical move, such as 'Open the dishwasher'. " +
         "For a chore that repeats every few days, use cadence 'every' with every_days from 2 to 30. " +
+        "For about once a month, use cadence 'every' with every_days 30. " +
+        "For a chore on one day each week, such as the trash on Tuesday, use cadence 'weekly' with weekday. " +
         "Set flexible for a repeating chore that is fine a little late, such as 'every 3 days or so'.",
       {
         title,
         cadence,
         every_days: z.number().int().min(EVERY_DAYS_MIN).max(EVERY_DAYS_MAX).nullable().optional(),
+        weekday: weekday.nullable().optional(),
         flexible: z.boolean().optional(),
         area_id: id.nullable().optional(),
         assignee_id: id.nullable().optional(),
@@ -149,6 +162,7 @@ export function codyTools(ctx: ToolContext) {
             title: args.title,
             cadence: args.cadence,
             everyDays: args.every_days ?? null,
+            weekday: args.weekday ? dayNumber(args.weekday) : null,
             flexible: args.flexible ?? false,
             areaId: args.area_id ?? null,
             assigneeId: args.assignee_id ?? null,

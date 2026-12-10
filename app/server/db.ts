@@ -425,6 +425,12 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   );
   CREATE UNIQUE INDEX handoffs_open ON handoffs(chore_id) WHERE state IN ('asked', 'accepted');
   `,
+  // A weekly chore can fall on one day of the week, such as the trash on
+  // Tuesday. 0 is Sunday, as in JavaScript. Null keeps the 7-day interval
+  // from the last time it was done. repo.ts keeps it null for other cadences.
+  `
+  ALTER TABLE chores ADD COLUMN weekday INTEGER CHECK (weekday BETWEEN 0 AND 6);
+  `,
 ];
 
 export function openDb(path: string): Db {

@@ -26,6 +26,7 @@ function chore(id: number, fields: Partial<Chore> = {}): Chore {
     effectiveAssigneeId: ME,
     cadence: "daily",
     everyDays: null,
+    weekday: null,
     flexible: false,
     minimum: false,
     energy: "medium",

@@ -36,6 +36,7 @@ const due = (title: string, firstStep: string | null, minimum = false): Chore =>
   effectiveAssigneeId: 1,
   cadence: "daily",
   everyDays: null,
+  weekday: null,
   flexible: false,
   minimum,
   energy: "medium",

@@ -35,7 +35,7 @@ import {
   WELCOME_BACK_POINTS,
 } from "../shared/points.ts";
 import type { Cadence, Energy, EstimateSource, PointsInfo, PointsLine } from "../shared/types.ts";
-import { addDays, daysBetween, intervalDays, localDate, weekStart } from "./dates.ts";
+import { addDays, daysBetween, intervalDays, localDate, nextDueOn, weekStart } from "./dates.ts";
 
 const EFFORT_LABEL: Record<Energy, string> = {
   low: "Low effort",
@@ -48,6 +48,8 @@ export interface Bountiable {
   cadence: Cadence;
   /** Required for an `every` chore. Ignored for the others. */
   everyDays?: number | null;
+  /** The day a weekly chore falls on, 0 for Sunday. Ignored for the others. */
+  weekday?: number | null;
   lastDoneAt: string | null;
   createdAt: string;
   /**
@@ -77,18 +79,11 @@ export interface CompletionExtras {
 
 /**
  * The day a chore fell due or falls due next, as YYYY-MM-DD in the family's
- * timezone. Null for a one-time chore that is done.
- *
- * A chore never done has been due since the day it was added. A daily chore
- * falls due the day after it was done, a weekly one seven days after, and an
- * every-N-days one N days after. This agrees with `isDue`: a chore is due
- * exactly when this day is today or earlier.
+ * timezone. Null for a one-time chore that is done. See `nextDueOn`, which
+ * also handles a weekly chore on a set day.
  */
 export function fellDueOn(chore: Bountiable, timezone: string): string | null {
-  if (chore.lastDoneAt === null) return localDate(new Date(chore.createdAt), timezone);
-  const interval = intervalDays(chore);
-  if (interval === null) return null;
-  return addDays(localDate(new Date(chore.lastDoneAt), timezone), interval);
+  return nextDueOn(chore, timezone);
 }
 
 /** Whole days a chore has been overdue at `now`. 0 on the day it falls due. */
