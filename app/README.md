@@ -273,7 +273,7 @@ an ordinary row in `chores` with a `plan_id`, so points, steps, sessions and
   its tasks and saves them all or none. `updatePlan` moves the tasks when the
   event moves. `archivePlan` and `restorePlan` take the tasks along.
 - A chore on the API carries `plan`, null outside a plan. It holds the plan's
-  `id`, `title` and `eventOn`, and the task's `dueOffset` and `showDays`.
+  `id`, `title`, `eventOn` and `endsOn`, and the task's `dueOffset` and `showDays`.
 - `dueOffset` counts days from the event's first day, negative for before. Null
   means an exact date. `showDays` is how long before its due day it shows, 7 at
   first. `repo.ts` works out `starts_on` and `due_on` from them and stores both,
@@ -285,6 +285,30 @@ an ordinary row in `chores` with a `plan_id`, so points, steps, sessions and
   decides when a plan has a card on Summary and what is on it.
 - `closed_at` is set on a plan that is over. Nothing sets it yet. The Plans tab
   and the card already leave a closed plan out.
+
+## Waiting for another chore
+
+A row in `chore_waits` says that `chore_id` can't start until `waits_for_id` is
+done. Either end can be a chore or a task.
+
+- Every chore on the API carries both sides. `waitsFor` is what must finish
+  first, and `holdsUp` is what can't start until this is done. `waiting` is true
+  while something holds it up, and `due` is then never true. So a list that reads
+  `due` needs no code for waits. A list that reads "not due" as "done" does.
+- `withWaits` in `repo.ts` holds the rules for what counts as done. A task counts
+  once. A repeating chore must be done since the waiting one was last done, or
+  since the link was made.
+- `addWait` and `removeWait` write one link each, with a history entry and undo.
+  They join a batch, so `inBatch` can save a list of tasks and the waits between
+  them as one change. `addWait` refuses a circle and names the chores in it.
+- `movesBehind` in `shared/waits.ts` works out which tasks move when one runs
+  late. It only reads, so the page uses it too, to ask before a due day changes by
+  hand. `completeChore` and `updateChoreAndWaiting` make the moves.
+- `late_days` on a link counts how late the first task has run. A waiting task
+  moves only when its largest count grows, so two delays never add up. A new due
+  day set by a person starts the counts again. Pass `lateDays` to `updateChore`
+  when the change isn't a person's choice.
+- `isTight` is a plan's task that a delay pushed against its limit.
 
 ## One action, many changes
 
