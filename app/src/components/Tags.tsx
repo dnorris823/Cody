@@ -129,7 +129,7 @@ function TagForm({ tag, tags, onSaved }: { tag?: Tag; tags: Tag[]; onSaved: (tag
       {tag?.builtin ? (
         <p className="muted">
           Minimum marks what counts as done on a hard day. It keeps its name and always goes first.
-          You can change its colour and its points.
+          You can change its color and its points.
         </p>
       ) : (
         <label>
@@ -145,7 +145,7 @@ function TagForm({ tag, tags, onSaved }: { tag?: Tag; tags: Tag[]; onSaved: (tag
         </label>
       )}
       <fieldset className="tag-colors">
-        <legend>Colour</legend>
+        <legend>Color</legend>
         {TAG_COLORS.map((c) => (
           <label key={c.value} className="tag-color" title={c.label}>
             <input

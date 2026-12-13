@@ -22,6 +22,27 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-12 Minimum is a tag, and a tag's rules are only points and order
+
+Decision: a chore can have any number of tags. A tag can add 0 to 3 points and
+can make its chores go first. Those are its only rules. The minimum evening is
+the one built-in tag, "Minimum". Its points and color can change. Its name and
+"goes first" can't, and nobody can delete it. All the tags on one chore add at
+most 3 points. They pay in the order they show, and the receipt line that
+reaches the limit shows only what it adds. The total still stops at 15. Cody
+can use tags that exist and can't make one. A deleted tag is archived and keeps
+its links to chores, so undo puts it back where it was.
+
+Reason: `minimum` was a fixed yes or no with its effects written into the
+points, the nudge and the dice, so nobody could add a label of their own. The
+limit of 3 keeps tags from paying more than the work itself, where effort also
+stops at 3. Trimmed lines keep the receipt adding up to what the chore pays.
+The nudge and the Summary page say "minimum" in their own words, so a renamed
+tag would stop matching them. Cody gets no tool to make tags, because a model
+that can make labels ends up with many that mean the same thing. This replaces
+the "Minimum evening" line in "Points reward effort, not waiting, and show why"
+below.
+
 ## 2026-12-12 The chat agent can search the web, and can't open pages
 
 Decision: the chat agent gets one built-in tool, `WebSearch`. Every other
@@ -239,7 +260,7 @@ its last payment, or once ever.
 | On time | +1 on or before the day it falls due | The person it belongs to |
 | Rescue | +1 per day past due, up to +5 | Anyone except the person it belongs to |
 | Together | +1 when done in a joined session | The person who finishes it |
-| Minimum evening | +1 for a minimum-evening chore | Everyone |
+| Minimum evening | +1 for a minimum-evening chore. Superseded on 2026-12-12 by tags, above | Everyone |
 | Welcome back | +2 on the first chore after 3 or more quiet days | The person doing it |
 
 A chore that belongs to nobody pays the rescue line to anyone.

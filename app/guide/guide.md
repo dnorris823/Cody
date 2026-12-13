@@ -181,8 +181,8 @@ Each row shows:
 - **The box on the left.** Tap it to mark the chore done.
 - **The name.** Tap it to open the chore's own page.
 - **Start with.** The chore's first step, if it has one.
-- **Tags.** The area, who does it, how often, how long it takes, and the points
-  it pays.
+- **Small labels.** The area, who does it, how often, how long it takes, its
+  [tags](#tags), and the points it pays.
 - **Start.** Tap it when you begin. See
   [Start, and doing chores together](#start-and-doing-chores-together).
 - **When it was last done**, and by whom.
@@ -205,6 +205,7 @@ Tap Filter and sort to choose:
 
 - **Who.** Everyone, Mine, one person, or Nobody.
 - **Area.** One area, or chores with no area.
+- **Tag.** One [tag](#tags), or chores with no tag.
 - **Show.** All chores, Due now, or Done for now.
 - **Sort.** Due first, Quickest first, Most points, By area, or A to Z.
 
@@ -228,8 +229,8 @@ Tap Add a chore and fill in:
 - **Who.** Leave it on "Area owner" to give it to whoever owns the area. Pick a
   person to pin it to them.
 - **Energy.** Low, medium or high.
-- **Part of the minimum evening.** See
-  [The minimum evening](#the-minimum-evening).
+- **Tags**, optional. Tap any that fit. New tag makes one on the spot. See
+  [Tags](#tags).
 - **Flexible.** Fine a little late. See below.
 
 ### How often a chore repeats
@@ -297,7 +298,7 @@ The details are:
 | Area            | Which part of the house                                                               |
 | How often       | See [How often a chore repeats](#how-often-a-chore-repeats). Flexible sits next to it |
 | Energy          | Low, medium or high. Low battery shows only the low ones                              |
-| Minimum evening | Whether it counts as done-enough on a hard day                                        |
+| Tags            | Tap a tag to put it on or take it off. New tag makes one. See [Tags](#tags)           |
 | How long        | Your guess in minutes, until Cody learns the real time                                |
 
 Cody learns how long a chore takes. After 3 times someone taps Start and then
@@ -317,11 +318,40 @@ A big chore is easier as a few small steps.
 Tick steps as you go. Ticking every step does not mark the chore done. Tap the
 box for that. The ticks clear by themselves when the chore comes due again.
 
+### Tags
+
+A tag is a label you put on chores, such as "Outside" or "Before guests come". A
+chore can have several tags, or none. Each tag shows on the chore with its own
+color.
+
+Tap Tags on the Chores page to see every tag.
+
+![The Tags sheet](images/tags.webp)
+
+- **New tag.** Give it a name and a color.
+- **Edit.** Rename a tag, change its color or its rules, or delete it. Deleting
+  a tag takes it off its chores. The chores stay. Undo on the
+  [History](#history-and-undo) page brings the tag back on all of them.
+
+A tag can also have two rules. Both are optional:
+
+- **Extra points.** Each chore with the tag pays 1, 2 or 3 points more. All the
+  tags on one chore add at most 3 together. Changing a tag's points changes what
+  its chores pay from then on. Points already earned stay.
+- **Goes first.** Its chores come first in your lists and in the evening nudge,
+  and count double when you roll the dice.
+
+Cody can put tags you already have on a chore it adds. Only a person can make a
+new one.
+
 ### The minimum evening
 
-Mark the chores that matter most on a hard day as part of the minimum evening.
-The Summary page then counts them, as in "Minimum 1 of 2". Once they're done it
-says "Minimum done. The rest can wait." The evening nudge leads with them too.
+Put the Minimum tag on the chores that matter most on a hard day. The Summary
+page then counts them, as in "Minimum 1 of 2". Once they're done it says
+"Minimum done. The rest can wait." The evening nudge leads with them too.
+
+Minimum comes with Cody. It adds 1 point and goes first. You can change its
+points and its color, but not rename or delete it.
 
 ### Areas
 
@@ -357,7 +387,7 @@ page.
   enough".
 - **Not this one.** Skips to another chore.
 - **Roll the dice.** Lets chance pick. Chores that have waited longer come up
-  more often, and minimum chores count double. You get one roll and one reroll
+  more often, and chores with a "goes first" [tag](#tags) count double. You get one roll and one reroll
   per chore.
 
 With Low battery on, Just one only picks low-energy chores.
@@ -582,7 +612,7 @@ reason. One chore pays at most 15 points.
 | On time         | +1 when done on or before the day it's due                                               | The person it belongs to               |
 | Rescue          | +1 for each day it waited past due, up to +5                                             | Anyone except the person it belongs to |
 | Together        | +1 when done in a joined session                                                         | Each person who finishes a chore in it |
-| Minimum evening | +1 for a minimum evening chore                                                           | Everyone                               |
+| Tags            | What each of its [tags](#tags) adds, up to +3 for all of them. Minimum adds 1 to start   | Everyone                               |
 | Welcome back    | +2 on your first chore after 3 or more quiet days                                        | The person doing it                    |
 
 A chore pays once each time it comes round. Leaving your own chore late never
@@ -729,8 +759,8 @@ Cody sends a notification when:
 
 - **Your brief is ready.** See [Briefs](#your-briefs).
 - **It's evening and you have chores due.** One nudge at your nudge time. If
-  minimum evening chores are due, the nudge is titled "Tonight's minimum". It
-  ends with the first step of a chore, so you know where to start. Nothing comes
+  [minimum evening](#the-minimum-evening) chores are due, the nudge is titled
+  "Tonight's minimum". Chores with any other "goes first" tag come next. It ends with the first step of a chore, so you know where to start. Nothing comes
   if nothing is due.
 - **Someone gives you a chore** or an area.
 - **Someone asks you for a hand**, and when they hear back.

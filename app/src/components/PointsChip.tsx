@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { Link } from "react-router";
+import { TAG_POINTS_MAX } from "../../shared/points.ts";
 import type { Chore } from "../../shared/types.ts";
 import { dayLabel, pointsChip, pts, todayHere, windowLine } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
@@ -57,6 +58,8 @@ export function PointsReceipt({ chore }: { chore: Chore }) {
   }
 
   const sum = points.lines.reduce((total, line) => total + line.amount, 0);
+  // The server trims the tag lines at the limit, so say why one reads low.
+  const tagsTrimmed = chore.tags.reduce((total, tag) => total + tag.points, 0) > TAG_POINTS_MAX;
   const notYet = !chore.due && points.dueOn !== null && points.dueOn > today;
   return (
     <div className="receipt">
@@ -72,6 +75,9 @@ export function PointsReceipt({ chore }: { chore: Chore }) {
           <dd>{pts(points.now)}</dd>
         </div>
       </dl>
+      {tagsTrimmed && (
+        <p className="muted small">The tags on a chore add at most {pts(TAG_POINTS_MAX)}.</p>
+      )}
       {sum > points.cap && <p className="muted small">A chore pays at most {pts(points.cap)}.</p>}
       {points.tomorrow > points.now && (
         <p className="small">Tomorrow, if nobody does it first: {pts(points.tomorrow)}.</p>
