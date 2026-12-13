@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { isFinished } from "../../shared/tasks.ts";
 import type { Area, Chore, DoneTotals, Points } from "../../shared/types.ts";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { OwnedPerks } from "../components/OwnedPerks.tsx";
@@ -20,7 +21,8 @@ export function MePage() {
     return { areas, chores, points, totals, highFives };
   });
   const myAreas = data?.areas.filter((a) => a.ownerId === me.id) ?? [];
-  const myChores = data?.chores.filter((c) => c.effectiveAssigneeId === me.id) ?? [];
+  const myChores =
+    data?.chores.filter((c) => c.effectiveAssigneeId === me.id && !isFinished(c)) ?? [];
   const balance = data?.points.balances.find((b) => b.userId === me.id)?.points ?? 0;
 
   return (
@@ -67,8 +69,8 @@ export function MePage() {
               </div>
             </dl>
           </Card>
-          <Card title="All my chores">
-            {data && myChores.length === 0 && <Empty>No chores yet.</Empty>}
+          <Card title="All my chores and tasks">
+            {data && myChores.length === 0 && <Empty>Nothing to do yet.</Empty>}
             <ul className="rows">
               {myChores.map((chore) => (
                 <ChoreRow key={chore.id} chore={chore} compact />

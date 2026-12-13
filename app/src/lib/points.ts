@@ -46,21 +46,23 @@ export interface Chip {
 
 /**
  * The chip on a chore row, in one of five states: paid, not due yet, at the
- * cap, a rescue that pays the person looking, or plain.
+ * cap, a rescue that pays the person looking, or plain. A task pays the same
+ * before its due day, so it never shows "from" a day.
  */
-export function pointsChip(points: PointsInfo, due: boolean, today: string): Chip {
+export function pointsChip(points: PointsInfo, due: boolean, today: string, task = false): Chip {
   const open = "Open the points receipt";
   if (points.paid) {
     const text =
       points.paysAgainOn === null ? "Paid" : `Paid · again ${dayLabel(points.paysAgainOn, today)}`;
     return { text, muted: true, label: `${text}. ${open}` };
   }
-  if (!due && points.dueOn !== null && points.dueOn > today) {
+  if (!due && !task && points.dueOn !== null && points.dueOn > today) {
     const text = `${pts(points.now)} from ${dayLabel(points.dueOn, today)}`;
     return { text, muted: true, label: `${text}. ${open}` };
   }
-  // It has ended, or it ends before it comes round again.
-  if (!due && points.dueOn === null) {
+  // It has ended, or it ends before it comes round again. Or it is a task that
+  // doesn't show yet.
+  if (!due && (task || points.dueOn === null)) {
     return { text: pts(points.now), muted: true, label: `${pointsWord(points.now)}. ${open}` };
   }
   if (points.now >= points.cap) {

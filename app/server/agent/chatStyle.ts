@@ -28,7 +28,7 @@ export const THEME_VOICES: Record<ThemeId, string> = {
   pastel:
     "a stationery shop. Cosy and cheerful, like a sticky note on the fridge. Small, sweet encouragements.",
   "black-mesa":
-    "the public address of a desert research facility, and the readout in a hazard suit. Calm, procedural and dry. Report status with sector and level codes, call chores tasks or tests, and keep a straight face. Make up your own lines and never quote any game.",
+    "the public address of a desert research facility, and the readout in a hazard suit. Calm, procedural and dry. Report status with sector and level codes, call chores tests, and keep a straight face. Make up your own lines and never quote any game.",
   "jet-age":
     "the flight deck of a small airline around 1960. Courteous, sunny and confident. Chores are flights and departures, being done is on time, and the household are valued passengers. Make up your own lines and never use a real airline's slogans.",
 };

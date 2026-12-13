@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
+import { countChoresAndTasks, isFinished } from "../../shared/tasks.ts";
 import type { AreaWithHealth, Chore, Tag } from "../../shared/types.ts";
 import { AddArea, AddChore, OwnerPicker } from "../components/ChoreForms.tsx";
 import { ChoreRow } from "../components/ChoreRow.tsx";
@@ -23,6 +24,8 @@ import {
   type AreaFilter,
   type ChoreView,
   DEFAULT_VIEW,
+  KIND_LABEL,
+  type KindFilter,
   SHOW_LABEL,
   type ShowFilter,
   SORT_LABEL,
@@ -38,10 +41,11 @@ import { useLoad } from "../lib/useLoad.ts";
 import { JustOneLink } from "./JustOnePage.tsx";
 
 type Tab = "chores" | "areas";
-type Open = "tell" | "add-chore" | "add-area" | "tags" | null;
+type Open = "tell" | "add-chore" | "add-task" | "add-area" | "tags" | null;
 
 const INTRO: Record<Tab, string> = {
-  chores: "Each area has an owner. Its chores go to the owner unless you pin one to someone else.",
+  chores:
+    "A chore repeats. A task is done once. Both go to the area's owner unless you pin one to someone else.",
   areas: "The rooms and parts of the house. Each one's chores go to its owner.",
 };
 
@@ -84,7 +88,7 @@ export function ChoresPage() {
 
   /** From the Areas tab: show every chore in one area. */
   function showAreaChores(areaId: number) {
-    setChoreView({ who: "everyone", area: areaId, tag: "all", show: "all" });
+    setChoreView({ kind: "all", who: "everyone", area: areaId, tag: "all", show: "all" });
     goTo("chores");
   }
 
@@ -103,9 +107,14 @@ export function ChoresPage() {
             Tell Cody
           </button>
           {tab === "chores" ? (
-            <button type="button" className="secondary" onClick={() => setOpen("add-chore")}>
-              Add a chore
-            </button>
+            <>
+              <button type="button" className="secondary" onClick={() => setOpen("add-chore")}>
+                Add a chore
+              </button>
+              <button type="button" className="secondary" onClick={() => setOpen("add-task")}>
+                Add a task
+              </button>
+            </>
           ) : (
             <button type="button" className="secondary" onClick={() => setOpen("add-area")}>
               Add an area
@@ -166,6 +175,11 @@ export function ChoresPage() {
           <AddChore areas={areas} onAdded={close} />
         </Sheet>
       )}
+      {open === "add-task" && (
+        <Sheet title="Add a task" onClose={close}>
+          <AddChore kind="task" areas={areas} onAdded={close} />
+        </Sheet>
+      )}
       {open === "tags" && <TagsSheet chores={chores} onClose={close} />}
       {open === "add-area" && (
         <Sheet title="Add an area" onClose={close}>
@@ -200,9 +214,10 @@ function ChoresTab({
   const lowBattery = useLowBattery();
   const areaName = (id: number | null) => areas.find((a) => a.id === id)?.name;
   const shown = viewChores(lowBatteryChores(chores, lowBattery.on), view, me.id, areaName);
-  // How many of the five choices differ from the default. The button shows it,
+  // How many of the six choices differ from the default. The button shows it,
   // so a closed toolbar never hides a filter that is on.
   const changed = [
+    view.kind !== DEFAULT_VIEW.kind,
     view.who !== DEFAULT_VIEW.who,
     view.area !== DEFAULT_VIEW.area,
     view.tag !== DEFAULT_VIEW.tag,
@@ -211,6 +226,7 @@ function ChoresTab({
   ].filter(Boolean).length;
   const filtered =
     lowBattery.on ||
+    view.kind !== DEFAULT_VIEW.kind ||
     view.who !== DEFAULT_VIEW.who ||
     view.area !== DEFAULT_VIEW.area ||
     view.tag !== DEFAULT_VIEW.tag ||
@@ -219,6 +235,7 @@ function ChoresTab({
 
   function showEverything() {
     setView({
+      kind: DEFAULT_VIEW.kind,
       who: DEFAULT_VIEW.who,
       area: DEFAULT_VIEW.area,
       tag: DEFAULT_VIEW.tag,
@@ -254,17 +271,15 @@ function ChoresTab({
         {filtersOpen && <ChoreFilters view={view} setView={setView} areas={areas} tags={tags} />}
       </div>
       {loaded && shown.length === 0 ? (
-        chores.length === 0 ? (
-          <Empty>No chores yet. Add one, or tell Cody a few at once.</Empty>
-        ) : (
+        filtered ? (
           <Empty>
             Nothing matches these filters.{" "}
-            {filtered && (
-              <button type="button" className="ghost small" onClick={showEverything}>
-                Show everything
-              </button>
-            )}
+            <button type="button" className="ghost small" onClick={showEverything}>
+              Show everything
+            </button>
           </Empty>
+        ) : (
+          <Empty>Nothing to do yet. Add a chore or a task, or tell Cody a few at once.</Empty>
         )
       ) : (
         <ul className="rows">
@@ -277,7 +292,7 @@ function ChoresTab({
   );
 }
 
-/** Who, area, tag, show and sort. They open from the Filter and sort button. */
+/** Chores or tasks, who, area, tag, show and sort. They open from the Filter and sort button. */
 function ChoreFilters({
   view,
   setView,
@@ -292,6 +307,20 @@ function ChoreFilters({
   const { me, users } = useSession();
   return (
     <div id="chore-filters" className="chore-filters">
+      <label>
+        Type
+        <select
+          id="chores-kind"
+          value={view.kind}
+          onChange={(e) => setView({ kind: e.target.value as KindFilter })}
+        >
+          {(Object.keys(KIND_LABEL) as KindFilter[]).map((key) => (
+            <option key={key} value={key}>
+              {KIND_LABEL[key]}
+            </option>
+          ))}
+        </select>
+      </label>
       <label>
         Who
         <select
@@ -388,8 +417,8 @@ function AreasTab({
 }) {
   const { me, users } = useSession();
   const [view, setView] = useAreaView();
-  const choreCount = (areaId: number) => chores.filter((c) => c.areaId === areaId).length;
-  const shown = viewAreas(areas, view, me.id, choreCount);
+  const choresIn = (areaId: number) => chores.filter((c) => c.areaId === areaId && !isFinished(c));
+  const shown = viewAreas(areas, view, me.id, (id) => choresIn(id).length);
 
   return (
     <Card>
@@ -449,7 +478,7 @@ function AreasTab({
             <AreaRow
               key={area.id}
               area={area}
-              count={choreCount(area.id)}
+              chores={choresIn(area.id)}
               onShowChores={onShowChores}
             />
           ))}
@@ -459,14 +488,15 @@ function AreasTab({
   );
 }
 
-/** One area: who owns it, how many chores it has, and how fresh it is. The name opens its page. */
+/** One area: who owns it, how many chores and tasks it has, and how fresh it is. The name opens its page. */
 function AreaRow({
   area,
-  count,
+  chores,
   onShowChores,
 }: {
   area: AreaWithHealth;
-  count: number;
+  /** The chores and the unfinished tasks in it. */
+  chores: Chore[];
   onShowChores: (areaId: number) => void;
 }) {
   return (
@@ -477,14 +507,14 @@ function AreaRow({
             <strong>{area.name}</strong>
             <Icon name="forward" size={16} />
           </Link>
-          {count > 0 ? (
+          {chores.length > 0 ? (
             <button
               type="button"
               className="ghost small"
               onClick={() => onShowChores(area.id)}
-              title={`Show the chores in ${area.name}`}
+              title={`Show what there is to do in ${area.name}`}
             >
-              {count === 1 ? "1 chore" : `${count} chores`}
+              {countChoresAndTasks(chores)}
             </button>
           ) : (
             <span className="muted small">No chores yet</span>

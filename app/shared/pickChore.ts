@@ -15,7 +15,7 @@ import type { Chore } from "./types.ts";
 export type ChorePicker = (due: readonly Chore[], skip: ReadonlySet<number>) => Chore | null;
 
 type Dated = Pick<Chore, "cadence" | "lastDoneAt" | "createdAt"> &
-  Partial<Pick<Chore, "everyDays">> & { points?: Pick<Chore["points"], "dueOn"> };
+  Partial<Pick<Chore, "everyDays" | "dueOn">> & { points?: Pick<Chore["points"], "dueOn"> };
 
 const DAY_MS = 86_400_000;
 
@@ -43,8 +43,12 @@ function repeatDays(chore: Dated): number {
  *
  * It is never before the day the server says it fell due. So a chore whose
  * season just opened counts from that day, not from when it was last done.
+ *
+ * A task with a "Due by" day counts from that day, even one still to come. So
+ * the late ones come first and the ones with weeks left come last.
  */
 export function dueSince(chore: Dated): number {
+  if (chore.dueOn) return Date.parse(`${chore.dueOn}T00:00:00Z`);
   const since =
     chore.lastDoneAt === null
       ? Date.parse(chore.createdAt)

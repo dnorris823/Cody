@@ -14,6 +14,7 @@ import {
   weeklyLabel,
   wholePercents,
 } from "../../shared/load.ts";
+import { countChoresAndTasks } from "../../shared/tasks.ts";
 import type { Area, Chore } from "../../shared/types.ts";
 import { OwnerPicker } from "../components/ChoreForms.tsx";
 import { AskForHand, OpenHandoffs } from "../components/Handoffs.tsx";
@@ -157,7 +158,7 @@ function PlateRow({ plate }: { plate: Plate }) {
   const left =
     plate.due.length === 0
       ? "Nothing left tonight"
-      : `${plural(plate.due.length, "chore")}, about ${minutesLabel(plate.minutes)}`;
+      : `${countChoresAndTasks(plate.due)}, about ${minutesLabel(plate.minutes)}`;
   return (
     <li className="plate">
       <div className="plate-head">

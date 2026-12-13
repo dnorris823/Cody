@@ -487,6 +487,14 @@ export const MIGRATIONS: Array<string | Rebuild> = [
     SELECT c.id, t.id FROM chores c JOIN tags t ON t.builtin = 1 WHERE c.minimum = 1;
   ALTER TABLE chores DROP COLUMN minimum;
   `,
+  // The day a task is due by (issue 197), as YYYY-MM-DD. A chore with cadence
+  // 'once' is a task, so the ones already here need no change. Its starts_on is
+  // the day it first shows. A repeating chore has no due_on.
+  `
+  ALTER TABLE chores ADD COLUMN due_on TEXT CHECK (
+    due_on IS NULL OR (cadence = 'once' AND (starts_on IS NULL OR starts_on <= due_on))
+  );
+  `,
 ];
 
 export function openDb(path: string): Db {

@@ -6,7 +6,13 @@
 // possible, so a write that skips it is a bug.
 
 import { isYmd } from "../shared/calendarDates.ts";
-import { type ChoreDates, isMonthDay, whenLabel } from "../shared/choreDates.ts";
+import {
+  type ChoreDates,
+  datesFor,
+  isMonthDay,
+  taskWhenLabel,
+  whenLabel,
+} from "../shared/choreDates.ts";
 import { LEARN_FROM, learnedMinutes, minutesLabel } from "../shared/estimate.ts";
 import { guardWrite } from "../shared/neverStore.ts";
 import {
@@ -18,6 +24,7 @@ import {
   type SettingValue,
 } from "../shared/settings.ts";
 import { byGoesFirst, isMinimum } from "../shared/tags.ts";
+import { isFinished, isTask } from "../shared/tasks.ts";
 import {
   type AgentSpend,
   type Area,
@@ -397,6 +404,7 @@ function toChore(
     endsOn: (row.ends_on as string | null) ?? null,
     seasonFrom: (row.season_from as string | null) ?? null,
     seasonTo: (row.season_to as string | null) ?? null,
+    dueOn: (row.due_on as string | null) ?? null,
   };
   const dated = { cadence, everyDays, weekday, lastDoneAt, createdAt, ...dates };
   const due = dueNow(dated, at, timezone);
@@ -447,7 +455,8 @@ function toChore(
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due,
-    closed: closedNow(dates, at, timezone),
+    // Someone can finish a task before its first day. Then it waits for nothing.
+    closed: isFinished(dated) ? null : closedNow(dates, at, timezone),
     freshness: freshnessOf(dated, at, timezone),
     createdAt,
     points: pointsInfo(
@@ -492,7 +501,7 @@ export function listChores(
   );
 }
 
-/** Weekly, every-N-days and one-time chores on the days they fall due, for the Calendar page. */
+/** Tasks, and weekly and every-N-days chores, on the days they fall due, for the Calendar page. */
 export function choresByDay(
   db: Db,
   timezone: string,
@@ -553,7 +562,7 @@ export interface ChoreInput extends Partial<ChoreDates> {
    * that counts 7 days from the last time. Ignored for the others.
    */
   weekday?: number | null;
-  /** Only a repeating chore can be flexible. Ignored for a one-time chore. */
+  /** Only a repeating chore can be flexible. Ignored for a task. */
   flexible?: boolean;
   /** The chore's tags, all of them. Every id must be a tag that exists. */
   tagIds?: readonly number[];
@@ -567,7 +576,7 @@ export interface ChoreInput extends Partial<ChoreDates> {
 /**
  * The interval, weekday and flexible flag a chore stores for its cadence.
  * Only an `every` chore keeps an interval, only a weekly chore keeps a
- * weekday, and a one-time chore is never flexible. Throws a ChoreInputError
+ * weekday, and a task is never flexible. Throws a ChoreInputError
  * for a missing or out-of-range interval, or a weekday that isn't 0 to 6.
  */
 function repeatFields(
@@ -598,17 +607,22 @@ function repeatFields(
 }
 
 /**
- * The dates a chore stores. A one-time chore keeps none. Throws a
- * ChoreInputError for a day that doesn't exist, an end before the start, half
- * a season, or exact dates and a season together.
+ * The dates a chore stores: "Show from" and "Due by" for a task, and the days
+ * it runs for a repeating chore. Throws a ChoreInputError for a day that
+ * doesn't exist, a due day or an end before the start, half a season, or exact
+ * dates and a season together.
  */
 function dateFields(cadence: Cadence, input: Partial<ChoreDates>): ChoreDates {
-  const startsOn = input.startsOn ?? null;
-  const endsOn = input.endsOn ?? null;
-  const seasonFrom = input.seasonFrom ?? null;
-  const seasonTo = input.seasonTo ?? null;
+  const dates = datesFor(cadence, input);
+  const { startsOn, endsOn, seasonFrom, seasonTo, dueOn } = dates;
   if (cadence === "once") {
-    return { startsOn: null, endsOn: null, seasonFrom: null, seasonTo: null };
+    if ([startsOn, dueOn].some((d) => d !== null && !isYmd(d))) {
+      throw new ChoreInputError('"Show from" and "Due by" are real days, written YYYY-MM-DD.');
+    }
+    if (startsOn !== null && dueOn !== null && dueOn < startsOn) {
+      throw new ChoreInputError("A task can't be due before the day it first shows.");
+    }
+    return dates;
   }
   if ([startsOn, endsOn].some((d) => d !== null && !isYmd(d))) {
     throw new ChoreInputError("A start or end date is a real day, written YYYY-MM-DD.");
@@ -625,14 +639,23 @@ function dateFields(cadence: Cadence, input: Partial<ChoreDates>): ChoreDates {
   if (seasonFrom !== null && (startsOn !== null || endsOn !== null)) {
     throw new ChoreInputError("A chore has exact dates or a season, not both.");
   }
-  return { startsOn, endsOn, seasonFrom, seasonTo };
+  return dates;
 }
 
-/** "runs April 1 to October 31", "has no start or end date". For history summaries. */
-function whenItRuns(dates: ChoreDates): string {
-  const label = whenLabel(dates);
-  if (label === "Always") return "has no start or end date";
-  return `runs ${label.replace(/^(From|Until)/, (word) => word.toLowerCase())}`;
+/**
+ * "now runs April 1 to October 31", "now has no start or end date". For a task,
+ * "now shows from June 1, 2027, due by June 5, 2027", "is now due by June 5,
+ * 2027" or "now has no dates". For history summaries.
+ */
+function whenItRuns(chore: Chore): string {
+  if (isTask(chore)) {
+    const label = taskWhenLabel(chore);
+    if (label === "No dates") return "now has no dates";
+    return label.replace(/^Show /, "now shows ").replace(/^Due /, "is now due ");
+  }
+  const label = whenLabel(chore);
+  if (label === "Always") return "now has no start or end date";
+  return `now runs ${label.replace(/^(From|Until)/, (word) => word.toLowerCase())}`;
 }
 
 /** "every 3 days", "every week", "every Tuesday". For history summaries. */
@@ -660,7 +683,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, weekday, flexible, energy, first_step, estimate_minutes, starts_on, ends_on, season_from, season_to, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, weekday, flexible, energy, first_step, estimate_minutes, starts_on, ends_on, season_from, season_to, due_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           input.title,
@@ -677,6 +700,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           dates.endsOn,
           dates.seasonFrom,
           dates.seasonTo,
+          dates.dueOn,
           now(),
         ),
     );
@@ -725,6 +749,7 @@ export function updateChore(
         endsOn: input.endsOn === undefined ? before.endsOn : input.endsOn,
         seasonFrom: input.seasonFrom === undefined ? before.seasonFrom : input.seasonFrom,
         seasonTo: input.seasonTo === undefined ? before.seasonTo : input.seasonTo,
+        dueOn: input.dueOn === undefined ? before.dueOn : input.dueOn,
       }),
       energy: input.energy ?? before.energy,
       firstStep: input.firstStep === undefined ? before.firstStep : cleanStep(input.firstStep),
@@ -734,7 +759,7 @@ export function updateChore(
           : input.typedEstimateMinutes,
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, weekday = ?, flexible = ?, energy = ?, first_step = ?, estimate_minutes = ?, starts_on = ?, ends_on = ?, season_from = ?, season_to = ? WHERE id = ?",
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, weekday = ?, flexible = ?, energy = ?, first_step = ?, estimate_minutes = ?, starts_on = ?, ends_on = ?, season_from = ?, season_to = ?, due_on = ? WHERE id = ?",
     ).run(
       next.title,
       next.areaId,
@@ -750,6 +775,7 @@ export function updateChore(
       next.endsOn,
       next.seasonFrom,
       next.seasonTo,
+      next.dueOn,
       id,
     );
     if (input.tagIds) setChoreTags(db, id, input.tagIds);
@@ -759,9 +785,11 @@ export function updateChore(
     if (before.effectiveAssigneeId !== after.effectiveAssigneeId) {
       summary = `"${after.title}" moved to ${userName(db, after.effectiveAssigneeId)}`;
     } else if (howOften(before) !== howOften(after)) {
-      summary = `"${after.title}" now repeats ${howOften(after)}`;
-    } else if (whenLabel(before) !== whenLabel(after)) {
-      summary = `"${after.title}" now ${whenItRuns(after)}`;
+      summary = isTask(after)
+        ? `"${after.title}" is now a task, done once`
+        : `"${after.title}" now repeats ${howOften(after)}`;
+    } else if (whenItRuns(before) !== whenItRuns(after)) {
+      summary = `"${after.title}" ${whenItRuns(after)}`;
     } else if (tagged !== null) {
       summary = tagged;
     } else if (before.energy !== after.energy) {
@@ -1490,8 +1518,12 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
     )
     .all(monday) as Row[];
   const mine = listChores(db, timezone, me.id, at).filter((c) => c.effectiveAssigneeId === me.id);
-  // A chore outside its dates or season is neither left nor done tonight.
-  const minimum = mine.filter((c) => isMinimum(c) && c.closed === null);
+  // A chore outside its dates or season is neither left nor done tonight. A
+  // finished task never comes back, so it counts only on the day it was done.
+  const today = localDate(at, timezone);
+  const doneEarlier = (c: Chore) =>
+    isFinished(c) && localDate(new Date(c.lastDoneAt ?? at), timezone) !== today;
+  const minimum = mine.filter((c) => isMinimum(c) && c.closed === null && !doneEarlier(c));
   return {
     me,
     dueForMe: mine

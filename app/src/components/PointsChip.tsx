@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { TAG_POINTS_MAX } from "../../shared/points.ts";
+import { dueByLabel, isTask } from "../../shared/tasks.ts";
 import type { Chore } from "../../shared/types.ts";
 import { dayLabel, pointsChip, pts, todayHere, windowLine } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
@@ -12,7 +13,7 @@ import { Sheet } from "./Sheet.tsx";
 
 export function PointsChip({ chore }: { chore: Chore }) {
   const [open, setOpen] = useState(false);
-  const chip = pointsChip(chore.points, chore.due, todayHere());
+  const chip = pointsChip(chore.points, chore.due, todayHere(), isTask(chore));
   return (
     <>
       <button
@@ -60,7 +61,8 @@ export function PointsReceipt({ chore }: { chore: Chore }) {
   const sum = points.lines.reduce((total, line) => total + line.amount, 0);
   // The server trims the tag lines at the limit, so say why one reads low.
   const tagsTrimmed = chore.tags.reduce((total, tag) => total + tag.points, 0) > TAG_POINTS_MAX;
-  const notYet = !chore.due && points.dueOn !== null && points.dueOn > today;
+  const notYet = !isTask(chore) && !chore.due && points.dueOn !== null && points.dueOn > today;
+  const dueBy = dueByLabel(chore, today);
   return (
     <div className="receipt">
       <dl className="receipt-lines">
@@ -85,6 +87,7 @@ export function PointsReceipt({ chore }: { chore: Chore }) {
       {notYet && points.dueOn && (
         <p className="muted small">It falls due {dayLabel(points.dueOn, today)}.</p>
       )}
+      {dueBy && <p className="muted small">{dueBy}.</p>}
       <p className="muted small">{windowLine(chore.cadence, chore.everyDays)}</p>
       <HowPointsWork />
     </div>

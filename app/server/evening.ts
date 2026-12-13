@@ -3,8 +3,10 @@
 // built-in Minimum tag on a chore, and it shapes the nudge.
 
 import { byGoesFirst, goesFirst, isMinimum } from "../shared/tags.ts";
+import { inNudge } from "../shared/tasks.ts";
 import type { Chore, Timer, User } from "../shared/types.ts";
 import type { Config } from "./config.ts";
+import { localDate } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { aboutChore, type Notifier, notifyUser, type PushMessage } from "./push.ts";
 import { isRunning, latestTimer, listChores, listUsers, resolveSettings } from "./repo.ts";
@@ -75,6 +77,11 @@ function nudgeText(due: Chore[]): PushMessage | null {
   };
 }
 
+/** How many days before its due day a task joins this person's nudge and brief. */
+export function taskNudgeDays(db: Db, userId: number): number {
+  return Number(setting(db, userId, "taskNudgeDays"));
+}
+
 /** One nudge job per person, at their own nudge time. */
 export function nudgeJobs(db: Db, notifier: Notifier, timezone: string): Job[] {
   return listUsers(db).map((user) =>
@@ -83,8 +90,10 @@ export function nudgeJobs(db: Db, notifier: Notifier, timezone: string): Job[] {
       () => String(setting(db, user.id, "nudgeTime") ?? "20:00"),
       async (ctx) => {
         if (setting(db, user.id, "eveningNudge") !== true) return;
+        const today = localDate(ctx.now, timezone);
+        const days = taskNudgeDays(db, user.id);
         const due = listChores(db, timezone, user.id, ctx.now).filter(
-          (c) => c.due && c.effectiveAssigneeId === user.id,
+          (c) => inNudge(c, today, days) && c.effectiveAssigneeId === user.id,
         );
         const message = nudgeMessage(due.sort(byGoesFirst));
         if (message) await notifyUser(db, notifier, user.id, message);

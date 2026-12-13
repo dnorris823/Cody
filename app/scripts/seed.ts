@@ -2,6 +2,7 @@
 // Everything here is made up. Real family data never goes in this repository.
 
 import { loadConfig } from "../server/config.ts";
+import { addDays, localDate } from "../server/dates.ts";
 import { openDb } from "../server/db.ts";
 import { createPerk } from "../server/perks.ts";
 import * as repo from "../server/repo.ts";
@@ -111,10 +112,36 @@ repo.createChore(db, system, tz, {
   seasonTo: "10-31",
 });
 
+// Tasks, done once. One is due soon, one shows later, and one has no dates.
+const today = localDate(new Date(), tz);
+repo.createChore(db, system, tz, {
+  title: "Return the library books",
+  areaId: null,
+  assigneeId: alex.id,
+  cadence: "once",
+  energy: "low",
+  dueOn: addDays(today, 2),
+});
+repo.createChore(db, system, tz, {
+  title: "Buy sunscreen",
+  areaId: null,
+  assigneeId: sam.id,
+  cadence: "once",
+  energy: "low",
+  startsOn: addDays(today, 21),
+  dueOn: addDays(today, 35),
+});
+repo.createChore(db, system, tz, {
+  title: "Fix the cabinet door",
+  areaId: kitchen.id,
+  assigneeId: null,
+  cadence: "once",
+});
+
 createPerk(db, system, { title: "Pick the movie", price: 20 });
 createPerk(db, system, { title: "Skip dishes for a night", price: 30 });
 createPerk(db, system, { title: "Choose takeout", price: 50 });
 
 console.log(
-  `Seeded ${repo.listUsers(db).length} people, 3 areas, 9 chores, 2 tags and 3 perks into ${config.dbPath}.`,
+  `Seeded ${repo.listUsers(db).length} people, 3 areas, 9 chores, 3 tasks, 2 tags and 3 perks into ${config.dbPath}.`,
 );

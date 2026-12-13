@@ -522,8 +522,21 @@ describe("how often Tell Cody proposes", () => {
     }
   });
 
-  it("leaves dates off a one-time chore", async () => {
-    const proposal = await one({ cadence: "once", starts_on: "2027-06-05" });
-    expect(proposal).toMatchObject({ ...ALWAYS, note: null });
+  it("keeps both dates of a task, and leaves a repeating chore's dates off it", async () => {
+    const both = { starts_on: "2027-06-01", due_on: "2027-06-05" };
+    expect(
+      await one({ cadence: "once", ...both, ends_on: "2027-06-09", season_from: "04-01" }),
+    ).toMatchObject({ ...ALWAYS, startsOn: "2027-06-01", dueOn: "2027-06-05", note: null });
+    expect(await one({ cadence: "once" })).toMatchObject({ ...ALWAYS, note: null });
+    expect(await one({ cadence: "weekly", due_on: "2027-06-05" })).toMatchObject(ALWAYS);
+  });
+
+  it("drops a task's date it can't save, and says so", async () => {
+    const noDue = await one({ cadence: "once", due_on: "June 5" });
+    expect(noDue).toMatchObject(ALWAYS);
+    expect(noDue.note).toMatch(/no due day/);
+    const late = await one({ cadence: "once", starts_on: "2027-06-09", due_on: "2027-06-05" });
+    expect(late).toMatchObject({ ...ALWAYS, dueOn: "2027-06-05" });
+    expect(late.note).toMatch(/shows right away/);
   });
 });

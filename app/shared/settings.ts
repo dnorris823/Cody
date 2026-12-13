@@ -54,7 +54,7 @@ const BRIEF_MODES = [
 export const SETTINGS = {
   eveningNudge: {
     label: "Evening nudge",
-    help: "One notification with tonight's chores. Nothing is sent if nothing is due.",
+    help: "One notification with tonight's chores and tasks. Nothing is sent if nothing is due.",
     group: "notifications",
     default: true,
     kind: "boolean",
@@ -66,9 +66,17 @@ export const SETTINGS = {
     default: "20:00",
     kind: "time",
   } satisfies SettingDef<string>,
+  taskNudgeDays: {
+    label: "Days of warning for a task",
+    help: "How many days before a task is due the evening nudge starts to name it. 0 means on the day.",
+    group: "notifications",
+    default: 3,
+    kind: "number",
+    range: { min: 0, max: 60 },
+  } satisfies SettingDef<number>,
   notifyOnAssign: {
     label: "Tell me when I'm assigned a chore",
-    help: "A notification when someone gives you a chore or an area.",
+    help: "A notification when someone gives you a chore, a task or an area.",
     group: "notifications",
     default: true,
     kind: "boolean",

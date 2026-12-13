@@ -1,5 +1,6 @@
 // Tells people when someone else gives them a chore or an area (issue 19).
 
+import { kindOf } from "../shared/tasks.ts";
 import type { Area, Chore } from "../shared/types.ts";
 import type { Db } from "./db.ts";
 import { aboutChore, type Notifier, notifyUser, type PushMessage } from "./push.ts";
@@ -17,14 +18,15 @@ async function tell(
   to: number | null,
   body: string,
   url: string,
-  choreId?: number,
+  chore?: Chore,
 ): Promise<void> {
   // Nobody needs telling that they gave themselves a chore.
   if (to === null || to === actor.userId) return;
   if (!wantsAssignmentNotices(db, to)) return;
   const by = actor.userId === null ? "Cody" : (getUser(db, actor.userId)?.name ?? "Someone");
-  const message: PushMessage = { title: `${by} gave you a chore`, body, url, tag: url };
-  await notifyUser(db, notifier, to, choreId ? aboutChore(message, choreId) : message);
+  const what = chore ? kindOf(chore) : "chore";
+  const message: PushMessage = { title: `${by} gave you a ${what}`, body, url, tag: url };
+  await notifyUser(db, notifier, to, chore ? aboutChore(message, chore.id) : message);
 }
 
 export function choreAssigned(
@@ -35,7 +37,7 @@ export function choreAssigned(
   after: Chore,
 ): Promise<void> {
   if (before && before.effectiveAssigneeId === after.effectiveAssigneeId) return Promise.resolve();
-  return tell(db, notifier, actor, after.effectiveAssigneeId, after.title, "/chores", after.id);
+  return tell(db, notifier, actor, after.effectiveAssigneeId, after.title, "/chores", after);
 }
 
 export function areaAssigned(
