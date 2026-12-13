@@ -505,7 +505,7 @@ describe("the words", () => {
       "10 days before",
       "7 days before",
       "1 day before",
-      "The day",
+      "On the day",
       "1 day after",
       "8 days after",
       "3 weeks after",

@@ -39,7 +39,7 @@ export function PlansTab({ plans, loaded }: { plans: readonly Plan[]; loaded: bo
             : "Nothing planned. Make a plan for a trip, a birthday or a visit."}
         </Empty>
       ) : (
-        <ul className="rows area-list">
+        <ul className="rows">
           {shown.map((plan) => (
             <li key={plan.id} className="area-row">
               <div className="area-row-head">

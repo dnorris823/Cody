@@ -240,7 +240,7 @@ function TaskDaysFields({
           </label>
         )}
         <label>
-          Show it this many days early
+          Days early to show it
           <input
             id={`${id}-show-days`}
             type="number"

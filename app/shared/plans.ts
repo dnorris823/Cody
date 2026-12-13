@@ -54,9 +54,9 @@ export function daysFrom(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 }
 
-/** "3 weeks before", "10 days before", "The day", "1 day after". */
+/** "3 weeks before", "10 days before", "On the day", "1 day after". */
 export function offsetLabel(offset: number): string {
-  if (offset === 0) return "The day";
+  if (offset === 0) return "On the day";
   const days = Math.abs(offset);
   const [n, unit] = days >= 14 && days % 7 === 0 ? [days / 7, "week"] : [days, "day"];
   return `${n} ${unit}${n === 1 ? "" : "s"} ${offset < 0 ? "before" : "after"}`;

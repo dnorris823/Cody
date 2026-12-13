@@ -339,10 +339,10 @@
   font-size: var(--type-xl);
   font-weight: 800;
 }
-[data-theme="black-mesa"] .card-head a {
+[data-theme="black-mesa"] .card-head > a {
   font-weight: 600;
 }
-[data-theme="black-mesa"][data-mode="dark"] .card-head a {
+[data-theme="black-mesa"][data-mode="dark"] .card-head > a {
   color: var(--text);
   text-decoration-color: var(--bm-amber);
   text-decoration-thickness: 2px;

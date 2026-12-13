@@ -155,7 +155,7 @@ const { tasks } = createPlan(db, system, tz, {
   eventOn: addDays(today, 16),
   endsOn: addDays(today, 23),
   tasks: [
-    { title: "Pick the dates", dueOffset: -42 },
+    { title: "Pick the dates", dueOffset: -16 },
     { title: "Book the train", dueOffset: -18 },
     { title: "Find someone to feed the cat", dueOffset: -14, assigneeId: alex.id },
     { title: "Check everyone's travel documents", dueOffset: -11 },

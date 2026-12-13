@@ -69,6 +69,8 @@ export function SummaryPage() {
 
         <UpForGrabs tasks={data?.upForGrabs ?? []} areas={areas ?? []} />
 
+        <PlanCards cards={data?.plans ?? []} />
+
         <Card title="Done this week">
           <ul className="wins">
             {users.map((user) => {
@@ -86,8 +88,6 @@ export function SummaryPage() {
           </ul>
         </Card>
       </div>
-
-      {data && <PlanCards cards={data.plans} />}
 
       <TimerCard place="below" />
 

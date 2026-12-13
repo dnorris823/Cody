@@ -22,6 +22,33 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-13 A plan owns its tasks, and one action is one undo
+
+Decision: a plan is an event with a first day and a last day. Its tasks are
+ordinary tasks with a `plan_id`, and a task is in one plan or none. A task in a
+plan always has a due day. It counts from the event's first day, or it is an
+exact date. Cody stores the real days in `starts_on` and `due_on` and works them
+out again when the event moves. Finished tasks and exact dates stay. A new first
+day moves the last day too, so the event keeps its length. A plan's tasks show on
+the plan's page and on one card per plan on Summary, and stay out of "Yours
+tonight", "Up for grabs" on Summary, Just one and the Chores list.
+`PLAN_TASKS_SHOW` in `app/shared/plans.ts` holds that choice. They still count in
+the nudge, the briefs, the Family page and the Calendar page.
+
+Every history entry from one action shares a `batch_id`, the id of its first
+entry. The history page shows a batch as that one line, with one undo. An
+ordinary batch can be undone only while nothing in it changed again. A batch that
+starts with a plan can be undone until the plan itself changes again. Undoing
+"Made the plan" removes the plan with the tasks it has at that moment, after
+asking. Points already earned stay.
+
+Reason: a second table of plan tasks would need its own points, steps and
+history. Stored days let every existing rule work on a plan's task unchanged.
+Fifteen tasks for a trip would bury tonight's chores, so they sit apart. The
+layout is a first try, so one constant holds it. Undoing 13 entries one by one is
+not an undo anyone would use. The plan gets the looser rule because someone will
+have done a task by the time anyone notices the plan is wrong.
+
 ## 2026-12-13 A task nobody owns goes to everyone
 
 Decision: a task with no person, and no area owner to fall back on, belongs to

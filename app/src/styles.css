@@ -317,6 +317,10 @@ main {
 .card-head a {
   font-size: var(--type-md);
 }
+/* A title that opens a page reads like any other title. */
+.card-head h2 a {
+  font-size: inherit;
+}
 
 .empty {
   color: var(--text-muted);
@@ -2496,7 +2500,7 @@ textarea {
   padding: var(--space-row) 0;
   border-top: 1px solid var(--line);
 }
-.area-list .area-row:first-child {
+.rows .area-row:first-child {
   border-top: 0;
 }
 .area-row-head {

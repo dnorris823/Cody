@@ -52,6 +52,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - the page shell, logins through Tailscale identity, and an offline banner
 - chores by area, on a daily, every-N-days, weekly or set-weekday schedule
 - tasks, which are done once, with a day to show from and a day they are due by
+- plans, an event with a date and the tasks to do for it
 - the Family page's split, and handing one round of a chore to someone
 - tags on chores, with optional points. "Minimum" is the built-in one
 - points and perks
@@ -152,6 +153,7 @@ app/
     main.ts          Entry point. Serves the API and the built frontend
     app.ts           Routes, request validation, identity
     repo.ts          Every read and write of family data
+    plans.ts         Plans and their tasks, written through repo.ts
     db.ts            SQLite connection and migrations
     dates.ts         When a chore is due, in the family's timezone
   shared/            Types, settings and the never-store guard, used by both sides
