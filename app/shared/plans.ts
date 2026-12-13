@@ -4,19 +4,21 @@
 
 import { addDays } from "./calendarDates.ts";
 import { byGoesFirst } from "./tags.ts";
-import { isFinished } from "./tasks.ts";
+import { isUnowned } from "./tasks.ts";
 import type { Chore, Plan, PlanCard, PlanKind } from "./types.ts";
 
 /**
  * Where a plan's tasks show, apart from the plan's own page and its card on
  * Summary. This layout is a first try, so every such choice sits here. Turn one
  * on and that list treats a plan's tasks like any other task. A place that isn't
- * listed always shows them: the evening nudge, the briefs, the Family page, the
- * Calendar page, Me and an area's page.
+ * listed always shows them: the evening nudge, the briefs, the Family page with its
+ * own "Up for grabs", the Calendar page, Me and an area's page.
  */
 export const PLAN_TASKS_SHOW = {
   /** "Yours tonight" on Summary, and the minimum count at its top. */
   yoursTonight: false,
+  /** "Up for grabs" on Summary. The card has the same button. */
+  upForGrabs: false,
   /** Just one, which walks through the same list. */
   justOne: false,
   /** The Chores list as it opens. Its Plan filter can always ask for them. */
@@ -130,10 +132,7 @@ export function planCard(
   const ready = tasks
     .filter(
       (c) =>
-        c.plan?.id === plan.id &&
-        c.due &&
-        !isFinished(c) &&
-        (c.effectiveAssigneeId === viewerId || c.effectiveAssigneeId === null),
+        c.plan?.id === plan.id && c.due && (c.effectiveAssigneeId === viewerId || isUnowned(c)),
     )
     .sort(byPlanOrder);
   const soon = plan.eventOn <= addDays(today, CARD_DAYS) && today <= plan.endsOn;

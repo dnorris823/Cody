@@ -9,6 +9,7 @@ import { HighFiveButton } from "../components/HighFive.tsx";
 import { PlanCards } from "../components/Plans.tsx";
 import { TidyingNow } from "../components/TidyingNow.tsx";
 import { TimerCard } from "../components/TimerCard.tsx";
+import { UpForGrabs } from "../components/UpForGrabs.tsx";
 import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -65,6 +66,8 @@ export function SummaryPage() {
           </ul>
           {data && data.dueForMe.length > 0 && <JustOneLink />}
         </Card>
+
+        <UpForGrabs tasks={data?.upForGrabs ?? []} areas={areas ?? []} />
 
         <Card title="Done this week">
           <ul className="wins">

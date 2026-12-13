@@ -14,6 +14,7 @@ import { undo } from "../server/undo.ts";
 import { tonight } from "../shared/load.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
 import { daysLeftLabel, offsetLabel, planDates, removePlanQuestion } from "../shared/plans.ts";
+import { upForGrabs } from "../shared/tasks.ts";
 import type { Chore, HistoryEntry, Plan, Summary } from "../shared/types.ts";
 import { DEFAULT_VIEW, viewChores } from "../src/lib/choreList.ts";
 import { makeApp } from "./helpers.ts";
@@ -438,6 +439,25 @@ describe("where a plan's tasks show", () => {
     expect(list({ plan: plan.id + 1 })).toEqual([]);
   });
 
+  it("is taken from the card, and never shows under Up for grabs on Summary", async () => {
+    vi.setSystemTime(on("2027-05-14"));
+    const { train } = beachTrip();
+    const summary = (user = t.alex) => t.json<Summary>(t.request(user, "/api/summary"));
+    expect((await summary()).upForGrabs).toEqual([]);
+    // The Family page lists them with the other tasks nobody has.
+    expect(titles(upForGrabs(chores()))).toEqual(["Book the train", "Renew the parking pass"]);
+
+    const res = await t.request(t.sam, `/api/chores/${train.id}/take`, "POST");
+    expect(res.status).toBe(200);
+    expect(repo.getChore(t.db, train.id, tz, null)).toMatchObject({
+      assigneeId: t.sam.id,
+      dueOn: "2027-05-08",
+      plan: { dueOffset: -35 },
+    });
+    expect(titles((await summary()).plans[0]?.ready ?? [])).toEqual(["Renew the parking pass"]);
+    expect((await summary(t.sam)).plans[0]?.ready).toHaveLength(2);
+  });
+
   it("still counts in the nudge and on the Family page", async () => {
     const { train } = beachTrip();
     repo.updateChore(t.db, alex, tz, train.id, { assigneeId: t.alex.id });
@@ -469,7 +489,9 @@ describe("where a plan's tasks show", () => {
       calendar: {} as Calendar,
       user: t.alex,
     }).find((x) => x.name === "list_chores");
-    const result = (await tool?.handler({}, {})) as { content: Array<{ text: string }> };
+    const result = (await tool?.handler({ include_finished: false } as never, {})) as {
+      content: Array<{ text: string }>;
+    };
     const listed = JSON.parse(result.content[0]?.text ?? "[]") as Array<{ plan: string | null }>;
     expect(listed.map((c) => c.plan)).toEqual(Array(4).fill("Beach trip"));
   });

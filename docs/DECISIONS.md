@@ -22,6 +22,24 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-13 A task nobody owns goes to everyone
+
+Decision: a task with no person, and no area owner to fall back on, belongs to
+nobody. `isUnowned` in `app/shared/tasks.ts` is the only test for it. Once it is
+ready, it shows on everyone's Summary page under "Up for grabs", and in its own
+section on the Family page. It counts on no person's plate. The evening nudge
+tells everyone that nobody has it, from each person's own `taskNudgeDays` before
+it is due. "I'll take it" goes through `takeTask` in `app/server/repo.ts`. That
+checks the task still has nobody and then calls `updateChore`, in one
+transaction. The second person to tap gets a refusal that names who has it.
+A repeating chore with no owner works as before.
+
+Reason: the lists and the nudge looked only at what belongs to someone, so nobody
+heard about a task that had nobody. An ordinary change of person would let the
+second tap take the task away from the first. The check inside the transaction
+stops that. Using `updateChore` gives a take the same history entry and undo as
+any other change of person.
+
 ## 2026-12-12 A chore repeats, and a task is done once
 
 Decision: the app uses two words. A chore repeats on a schedule. A task is done

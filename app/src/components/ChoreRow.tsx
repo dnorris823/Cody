@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { formatDuration } from "../../shared/bestTime.ts";
 import { estimateLabel } from "../../shared/estimate.ts";
@@ -38,6 +38,7 @@ export function ChoreRow({
   chore,
   compact = false,
   areaName,
+  action,
 }: {
   chore: Chore;
   compact?: boolean;
@@ -46,6 +47,12 @@ export function ChoreRow({
    * `.tag.area.quiet`, hidden unless a theme shows it.
    */
   areaName?: string | undefined;
+  /**
+   * A button that takes the place of Start, such as "I'll take it". It gets a
+   * line of its own, because it is too wide to share one on a phone. Stop
+   * still shows while you are on the chore.
+   */
+  action?: ReactNode;
 }) {
   const { me, userById } = useSession();
   const { data: sessions } = useOpenSessions();
@@ -131,16 +138,18 @@ export function ChoreRow({
         </span>
         {error && <span className="error small">{error}</span>}
       </div>
-      <button
-        type="button"
-        className={`pill${mine ? " on" : ""}`}
-        onClick={mine ? stop : start}
-        disabled={busy}
-        aria-label={mine ? `Stop "${chore.title}"` : `Start "${chore.title}"`}
-        title={mine ? "Stop without finishing" : "Start now, and ask the others to join"}
-      >
-        {mine ? "Stop" : "Start"}
-      </button>
+      {(!action || mine) && (
+        <button
+          type="button"
+          className={`pill${mine ? " on" : ""}`}
+          onClick={mine ? stop : start}
+          disabled={busy}
+          aria-label={mine ? `Stop "${chore.title}"` : `Start "${chore.title}"`}
+          title={mine ? "Stop without finishing" : "Start now, and ask the others to join"}
+        >
+          {mine ? "Stop" : "Start"}
+        </button>
+      )}
       <Link
         to={choreLink(chore.id)}
         className="ghost icon-button row-more"
@@ -149,6 +158,7 @@ export function ChoreRow({
       >
         <Icon name="forward" size={18} />
       </Link>
+      {action && <div className="chore-side">{action}</div>}
     </li>
   );
 }

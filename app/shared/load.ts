@@ -6,6 +6,7 @@
 // chores that covers. Tasks are done once, so they never count.
 
 import { byGoesFirst } from "./tags.ts";
+import { isUnowned } from "./tasks.ts";
 import type { Area, Chore } from "./types.ts";
 
 /** What a chore with no estimate counts as, in minutes. */
@@ -160,6 +161,7 @@ export interface Plate {
 /**
  * What is on each person's plate tonight (issue 178), from chores only. A
  * handed-off chore sits with whoever took it, through effectiveAssigneeId.
+ * A task nobody owns sits on no plate. The page lists those on their own.
  * `isToday` says whether an instant falls on today in the family's day.
  */
 export function tonight(
@@ -180,7 +182,7 @@ export function tonight(
       const by = plates.get(chore.lastDoneBy);
       if (by) by.doneToday++;
     }
-    if (!chore.due) continue;
+    if (!chore.due || isUnowned(chore)) continue;
     const owner = chore.effectiveAssigneeId;
     const key = owner !== null && plates.has(owner) ? owner : null;
     const p = plates.get(key) ?? plate(null);

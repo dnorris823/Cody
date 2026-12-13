@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { daysLeftLabel, offsetLabel } from "../../shared/plans.ts";
-import { dueByLabel, isFinished } from "../../shared/tasks.ts";
+import { dueByLabel, isFinished, isUnowned } from "../../shared/tasks.ts";
 import type { Chore, Plan, PlanCard } from "../../shared/types.ts";
 import { notifyChanged } from "../lib/api.ts";
 import { isLate, stateClass } from "../lib/late.ts";
@@ -13,6 +13,7 @@ import { useSession } from "../lib/session.tsx";
 import { DoneMark, useJustDone } from "../themes/justDone.tsx";
 import { CheckButton, choreLink, LastDone } from "./ChoreRow.tsx";
 import { Icon } from "./Icon.tsx";
+import { TakeButton } from "./UpForGrabs.tsx";
 import { Card, Empty } from "./ui.tsx";
 import { markDone } from "./WelcomeBack.tsx";
 
@@ -100,6 +101,11 @@ export function PlanTaskRow({ chore, counted = false }: { chore: Chore; counted?
       >
         <Icon name="forward" size={18} />
       </Link>
+      {chore.due && isUnowned(chore) && (
+        <div className="chore-side">
+          <TakeButton task={chore} />
+        </div>
+      )}
     </li>
   );
 }
