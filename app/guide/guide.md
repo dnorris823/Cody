@@ -145,6 +145,8 @@ From the top:
   says "Nothing on your list. Enjoy the couch."
 - **Just one.** Under your list. It shows one chore at a time, so you don't
   have to choose. See [Just one](#just-one).
+- **Up for grabs.** Only when a task has nobody to do it. Tap "I'll take it" to
+  make it yours. See [Up for grabs](#up-for-grabs).
 - **Done this week.** How many chores each person did since Monday.
 - **15-minute tidy.** Start a shared timer. See
   [The 15-minute tidy](#the-15-minute-tidy).
@@ -288,6 +290,32 @@ Show to Done for now. To get it back, undo it on the
 
 A task can turn into a chore, and a chore into a task. Change How often on its
 own page.
+
+### Up for grabs
+
+A task can belong to nobody. That happens when you pick no person for it and it
+has no area, or its area has no owner. Cody shows it to everyone, so it doesn't
+get missed.
+
+![The Up for grabs card on the Summary page](images/up-for-grabs.webp)
+
+Once the task is ready to do, it shows on everyone's Summary page under Up for
+grabs. Tap "I'll take it" and it moves to your own list. It leaves everyone
+else's page.
+
+- **If two of you tap it**, the first one gets it. The other sees who has it, such
+  as "Sam already has "Book the pet sitter"."
+- **If you change your mind**, undo it on the [History](#history-and-undo) page.
+  The task is up for grabs again.
+- **If you just want it done**, tap its box. You don't have to take it first, and
+  the points are yours.
+
+The evening nudge goes to everyone and says nobody has the task yet. It starts 3
+days before the task is due, the same as for your own [tasks](#tasks). On
+Android, a nudge about only that task has an "I'll take it" button.
+
+This is for tasks only. A chore that repeats and has no owner doesn't show
+under Up for grabs.
 
 ### How often a chore repeats
 
@@ -507,6 +535,9 @@ The Family page shows the whole household side by side. It never ranks people.
   [Ask for a hand](#ask-for-a-hand).
 - **Tonight.** Each person's chores and tasks left tonight, roughly how long
   they'll take, and how many they've done today.
+- **Up for grabs.** Tasks that nobody has yet and that are ready to do. They
+  count on nobody's list. Tap "I'll take it" to make one yours. See
+  [Up for grabs](#up-for-grabs).
 - **The split.** How the week's repeating chore time divides between people, as
   one coloured bar. Tasks don't count here, because they don't come back. A chore
   with no time yet counts as 10 minutes. Time a chore with Start once and the
@@ -858,6 +889,8 @@ Cody sends a notification when:
   "Tonight's minimum". Chores with any other "goes first" tag come next. It ends with
   the first step of a chore, so you know where to start. Nothing comes if nothing
   is due.
+- **It's evening and a task has nobody.** The same nudge tells everyone, such as
+  "Nobody has "Book the pet sitter" yet." See [Up for grabs](#up-for-grabs).
 - **Someone gives you a chore** or an area.
 - **Someone asks you for a hand**, and when they hear back.
 - **Someone high-fives you.**
@@ -931,8 +964,9 @@ Safari. Then check Settings, under Notifications on this device. If it says
 notifications are blocked, open the iPhone Settings app, find Cody, and allow
 notifications. Then tap Send a test.
 
-**No evening nudge.** The nudge only comes when you have chores due. Check that
-Evening nudge is on and the nudge time is right.
+**No evening nudge.** The nudge only comes when you have chores due, or
+when a task that nobody has is due soon. Check that Evening nudge is on and the
+nudge time is right.
 
 **I marked the wrong chore done.** Open History and tap Undo on that line.
 
