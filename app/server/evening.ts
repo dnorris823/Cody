@@ -3,12 +3,18 @@
 // built-in Minimum tag on a chore, and it shapes the nudge.
 
 import { byGoesFirst, goesFirst, isMinimum } from "../shared/tags.ts";
-import { inNudge } from "../shared/tasks.ts";
+import { inNudge, upForGrabs } from "../shared/tasks.ts";
 import type { Chore, Timer, User } from "../shared/types.ts";
 import type { Config } from "./config.ts";
 import { localDate } from "./dates.ts";
 import type { Db } from "./db.ts";
-import { aboutChore, type Notifier, notifyUser, type PushMessage } from "./push.ts";
+import {
+  aboutChore,
+  aboutTaskToTake,
+  type Notifier,
+  notifyUser,
+  type PushMessage,
+} from "./push.ts";
 import { isRunning, latestTimer, listChores, listUsers, resolveSettings } from "./repo.ts";
 import { daily, type Job } from "./scheduler.ts";
 
@@ -36,18 +42,32 @@ function midSentence(text: string): string {
   return /^[A-Z][a-z]/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
 }
 
-/**
- * What the nudge says. Null when there's nothing to nudge about. A nudge about
- * one chore gets that chore's buttons.
- */
-export function nudgeMessage(due: Chore[]): PushMessage | null {
-  const message = nudgeText(due);
-  const only = due.length === 1 ? due[0] : undefined;
-  return message && only ? aboutChore(message, only.id) : message;
+/** `Nobody has "Book the pet sitter" yet.` Empty when every task has someone. */
+function nobodyHas(free: Chore[]): string {
+  if (free.length === 0) return "";
+  const shown = free.slice(0, 3).map((c) => `"${c.title}"`);
+  const more = free.length - shown.length;
+  return `Nobody has ${list(more > 0 ? [...shown, `${more} more`] : shown)} yet.`;
 }
 
-function nudgeText(due: Chore[]): PushMessage | null {
-  if (due.length === 0) return null;
+/**
+ * What the nudge says. `due` is the person's own, and `free` is the tasks
+ * nobody owns, which go to everyone (issue 198). Null when there's nothing to
+ * nudge about. A nudge about one thing gets that thing's buttons.
+ */
+export function nudgeMessage(due: Chore[], free: Chore[] = []): PushMessage | null {
+  const [mine, task] = [due[0], free[0]];
+  if (!mine) {
+    if (!task) return null;
+    const message = { title: "Up for grabs", body: nobodyHas(free), url: "/", tag: "nudge" };
+    return free.length === 1 ? aboutTaskToTake(message, task.id) : message;
+  }
+  const message = nudgeText(due, free);
+  return due.length + free.length === 1 ? aboutChore(message, mine.id) : message;
+}
+
+function nudgeText(due: Chore[], free: Chore[]): PushMessage {
+  const nobody = free.length > 0 ? ` ${nobodyHas(free)}` : "";
   const minimum = due.filter(isMinimum);
   // Other tags can go first too. They get named, and only the rest can wait.
   const next = due.filter((c) => goesFirst(c) && !isMinimum(c));
@@ -60,7 +80,9 @@ function nudgeText(due: Chore[]): PushMessage | null {
       body:
         (rest > 0
           ? `${titles}.${then} The other ${rest} can wait if tonight is hard.`
-          : `${titles}.${then} That's all tonight.`) + startWith([...minimum, ...next]),
+          : `${titles}.${then} That's all tonight.`) +
+        nobody +
+        startWith([...minimum, ...next]),
       url: "/",
       tag: "nudge",
     };
@@ -71,7 +93,9 @@ function nudgeText(due: Chore[]): PushMessage | null {
   return {
     title: due.length === 1 ? "One thing tonight" : `${due.length} things tonight`,
     body:
-      (more > 0 ? `${titles.join(", ")} and ${more} more.` : `${list(titles)}.`) + startWith(shown),
+      (more > 0 ? `${titles.join(", ")} and ${more} more.` : `${list(titles)}.`) +
+      nobody +
+      startWith(shown),
     url: "/",
     tag: "nudge",
   };
@@ -92,10 +116,11 @@ export function nudgeJobs(db: Db, notifier: Notifier, timezone: string): Job[] {
         if (setting(db, user.id, "eveningNudge") !== true) return;
         const today = localDate(ctx.now, timezone);
         const days = taskNudgeDays(db, user.id);
-        const due = listChores(db, timezone, user.id, ctx.now).filter(
-          (c) => inNudge(c, today, days) && c.effectiveAssigneeId === user.id,
+        const ready = listChores(db, timezone, user.id, ctx.now).filter((c) =>
+          inNudge(c, today, days),
         );
-        const message = nudgeMessage(due.sort(byGoesFirst));
+        const due = ready.filter((c) => c.effectiveAssigneeId === user.id).sort(byGoesFirst);
+        const message = nudgeMessage(due, upForGrabs(ready));
         if (message) await notifyUser(db, notifier, user.id, message);
       },
     ),

@@ -290,6 +290,10 @@ main {
   .grid.two {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  /* An odd last card fills the row, so it leaves no hole beside it. */
+  .grid.two > .card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 .stack {
   display: grid;
@@ -387,6 +391,10 @@ main {
 }
 .rows .chore:first-child {
   border-top: 0;
+}
+/* Why "I'll take it" didn't work. */
+.take-note {
+  font-size: var(--type-sm);
 }
 /* The chore a notification opened. */
 .rows .chore:target {

@@ -62,6 +62,26 @@ export function aboutChore(message: PushMessage, choreId: number): PushMessage {
   };
 }
 
+/** The tag of a push about one task nobody owns. "Later" reads it to know which buttons to send. */
+export const TAKE_TAG = "up-for-grabs";
+
+/**
+ * Turn a message into a push about one task nobody owns (issue 198). It offers
+ * "I'll take it" in place of Start, and a tap opens Summary, where the task is.
+ */
+export function aboutTaskToTake(message: PushMessage, taskId: number): PushMessage {
+  return {
+    ...message,
+    url: "/",
+    tag: TAKE_TAG,
+    choreId: taskId,
+    actions: [
+      { action: "take", title: "I'll take it", post: `/api/chores/${taskId}/take`, open: "/" },
+      { action: "later", title: "Later", post: `/api/chores/${taskId}/later` },
+    ],
+  };
+}
+
 export interface Subscription {
   endpoint: string;
   keys: { p256dh: string; auth: string };
