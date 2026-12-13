@@ -148,7 +148,7 @@ export function PlanReviewForm({
 }) {
   const { data: tags } = useTags();
   const today = todayHere();
-  // The plan's own fields stay folded while Cody knew the day.
+  // The plan's own fields stay folded, unless nobody knows the day.
   const [editing, setEditing] = useState(review.eventOn === "");
   const [unknownDay] = useState(review.eventOn === "");
   const [openKey, setOpenKey] = useState<number | null>(null);
@@ -308,6 +308,8 @@ function DraftRow({
   const steps = task.steps.split("\n").filter((s) => s.trim() !== "").length;
   // Most changes are to the name, the day or the person. The rest stays folded.
   const [more, setMore] = useState(false);
+  // A problem can be in the folded part. Typing clears it, and the part stays open.
+  if (problem !== null && !more) setMore(true);
 
   /** Picking another day stops the task from following the event's last day. */
   function setDays(days: TaskDays) {
@@ -384,7 +386,7 @@ function DraftRow({
                 ))}
               </select>
             </label>
-            {more || problem ? (
+            {more ? (
               <DraftRowMore
                 id={id}
                 review={review}
