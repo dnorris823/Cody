@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { dueSince } from "../../shared/pickChore.ts";
 import { byGoesFirst } from "../../shared/tags.ts";
+import { isFinished, isTask } from "../../shared/tasks.ts";
 import type { Chore } from "../../shared/types.ts";
 
 /** Whose chores: everyone's, mine, one person's by id, or nobody's. */
@@ -15,10 +16,13 @@ export type WhoFilter = "everyone" | "mine" | "nobody" | number;
 export type AreaFilter = "all" | "none" | number;
 /** Which tag: any, one by id, or chores with no tag. */
 export type TagFilter = "all" | "none" | number;
+/** Chores, which repeat, tasks, which are done once, or both. */
+export type KindFilter = "all" | "chores" | "tasks";
 export type ShowFilter = "all" | "due" | "done";
 export type SortOrder = "due" | "name" | "area" | "quickest" | "points";
 
 export interface ChoreView {
+  kind: KindFilter;
   who: WhoFilter;
   area: AreaFilter;
   tag: TagFilter;
@@ -27,6 +31,7 @@ export interface ChoreView {
 }
 
 export const DEFAULT_VIEW: ChoreView = {
+  kind: "all",
   who: "everyone",
   area: "all",
   tag: "all",
@@ -34,8 +39,14 @@ export const DEFAULT_VIEW: ChoreView = {
   sort: "due",
 };
 
+export const KIND_LABEL: Record<KindFilter, string> = {
+  all: "All",
+  chores: "Chores",
+  tasks: "Tasks",
+};
+
 export const SHOW_LABEL: Record<ShowFilter, string> = {
-  all: "All chores",
+  all: "All",
   due: "Due now",
   done: "Done for now",
 };
@@ -80,8 +91,13 @@ function matchesTag(chore: Chore, tag: TagFilter): boolean {
   return chore.tags.some((t) => t.id === tag);
 }
 
+function matchesKind(chore: Chore, kind: KindFilter): boolean {
+  return kind === "all" || isTask(chore) === (kind === "tasks");
+}
+
 function matchesShow(chore: Chore, show: ShowFilter): boolean {
-  if (show === "all") return true;
+  // A finished task never comes back, so only "Done for now" lists it.
+  if (show === "all") return !isFinished(chore);
   // A chore outside its dates or season is neither due nor done for now.
   return show === "due" ? chore.due : !chore.due && !chore.closed;
 }
@@ -95,6 +111,7 @@ export function viewChores(
 ): Chore[] {
   const shown = chores.filter(
     (c) =>
+      matchesKind(c, view.kind) &&
       matchesWho(c, view.who, meId) &&
       matchesArea(c, view.area) &&
       matchesTag(c, view.tag) &&
@@ -125,6 +142,8 @@ function isView(value: unknown): value is ChoreView {
   const area = v.area === "all" || v.area === "none" || typeof v.area === "number";
   const tag = v.tag === "all" || v.tag === "none" || typeof v.tag === "number";
   return (
+    typeof v.kind === "string" &&
+    v.kind in KIND_LABEL &&
     who &&
     area &&
     tag &&
@@ -140,7 +159,7 @@ export function readView(): ChoreView {
   try {
     const raw = localStorage.getItem(VIEW_KEY);
     const saved: unknown = raw === null ? null : JSON.parse(raw);
-    // A view saved before the tag filter has no tag. It keeps its other choices.
+    // A view saved before a filter was added lacks it. It keeps its other choices.
     const view = typeof saved === "object" ? { ...DEFAULT_VIEW, ...saved } : null;
     return isView(view) ? view : DEFAULT_VIEW;
   } catch {

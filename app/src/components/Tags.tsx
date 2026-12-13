@@ -4,6 +4,7 @@
 import { type FormEvent, useState } from "react";
 import { TAG_POINTS_MAX } from "../../shared/points.ts";
 import { nextTagColor, TAG_COLORS, TAG_NAME_MAX } from "../../shared/tags.ts";
+import { countChoresAndTasks, isFinished } from "../../shared/tasks.ts";
 import type { Chore, Tag } from "../../shared/types.ts";
 import { api, send } from "../lib/api.ts";
 import { pointsWord } from "../lib/points.ts";
@@ -205,11 +206,12 @@ export function TagsSheet({ chores, onClose }: { chores: Chore[]; onClose: () =>
   const [editing, setEditing] = useState<Tag | "new" | null>(null);
   const { error, busy, submit } = useSubmit();
   const back = () => setEditing(null);
-  const count = (tag: Tag) => chores.filter((c) => c.tags.some((t) => t.id === tag.id)).length;
+  const tagged = (tag: Tag) =>
+    chores.filter((c) => !isFinished(c) && c.tags.some((t) => t.id === tag.id));
 
   async function remove(tag: Tag) {
-    const n = count(tag);
-    const comesOff = n === 0 ? "" : ` It comes off ${n === 1 ? "1 chore" : `${n} chores`}.`;
+    const on = tagged(tag);
+    const comesOff = on.length === 0 ? "" : ` It comes off ${countChoresAndTasks(on)}.`;
     if (!window.confirm(`Delete the ${tag.name} tag?${comesOff}`)) return;
     if (await submit(() => send("DELETE", `/tags/${tag.id}`))) back();
   }
@@ -243,27 +245,24 @@ export function TagsSheet({ chores, onClose }: { chores: Chore[]; onClose: () =>
     <Sheet title="Tags" onClose={onClose}>
       <ErrorNote error={loadError} />
       <ul className="rows tag-list">
-        {tags?.map((tag) => {
-          const n = count(tag);
-          return (
-            <li key={tag.id} className="tag-row">
-              <div className="tag-row-main">
-                <TagChip tag={tag} />
-                <span className="muted small">
-                  {tagRules(tag)}. {n === 1 ? "1 chore" : `${n} chores`}.
-                </span>
-              </div>
-              <button
-                type="button"
-                className="ghost small"
-                onClick={() => setEditing(tag)}
-                aria-label={`Edit the ${tag.name} tag`}
-              >
-                Edit
-              </button>
-            </li>
-          );
-        })}
+        {tags?.map((tag) => (
+          <li key={tag.id} className="tag-row">
+            <div className="tag-row-main">
+              <TagChip tag={tag} />
+              <span className="muted small">
+                {tagRules(tag)}. {countChoresAndTasks(tagged(tag))}.
+              </span>
+            </div>
+            <button
+              type="button"
+              className="ghost small"
+              onClick={() => setEditing(tag)}
+              aria-label={`Edit the ${tag.name} tag`}
+            >
+              Edit
+            </button>
+          </li>
+        ))}
       </ul>
       <div className="button-row">
         <button type="button" className="primary" onClick={() => setEditing("new")}>

@@ -11,6 +11,7 @@ import { isYmd } from "../../shared/calendarDates.ts";
 import { closedLabel, whenLabel } from "../../shared/choreDates.ts";
 import { NeverStoreError } from "../../shared/neverStore.ts";
 import { cleanSteps, DETAIL_STEPS, MAX_STEPS } from "../../shared/steps.ts";
+import { isFinished, isTask, kindOf } from "../../shared/tasks.ts";
 import {
   ENERGIES,
   EVERY_DAYS_MAX,
@@ -95,24 +96,31 @@ export function codyTools(ctx: ToolContext) {
   return [
     tool(
       "list_chores",
-      "Every active chore, with its area, who does it, how often, its energy (low, medium or high), and whether it is due now. " +
+      "Every active chore and task, with its area, who does it, how often, its energy (low, medium or high), and whether it is due now. " +
+        "kind is chore for one that repeats, and task for one done once. " +
+        "A task can have showsFrom, the day it first shows, and dueBy, the last day it is on time. Its due is true from the day it shows until someone does it, so say its dueBy day, and call it late only after that day. " +
+        "Finished tasks are left out. Set include_finished to see them too, with lastDoneAt. " +
         "estimateMinutes is how long it usually takes, in whole minutes, where 0 means under a minute. " +
         "estimateSource says whether that comes from timed sessions (learned) or a person's guess (typed). Both are null with neither. " +
         "everyDays is set when cadence is 'every'. weekday is the day a weekly chore falls on, or null for 7 days after it was last done. A flexible chore is fine a little late: never call it overdue. " +
-        "runs says when in the year it runs, or Always. notRunning is set while today is outside that, such as 'Starts April 1' or 'Ended'. It is then not due, and not late. " +
+        "runs says when in the year a repeating chore runs, or Always. notRunning is set while today is outside that, such as 'Starts April 1' or 'Ended', or before a task shows. It is then not due, and not late. " +
         "freshness is fresh, soon or due. On a tired evening, suggest due chores with low energy. " +
         "points is what the chore pays the person you are talking to if they do it now, 0 if it already paid this time round. " +
         "It counts effort, size, being on time for your own chore, rescuing someone else's overdue chore, and the chore's tags. " +
         "tags are the chore's tag names. A chore tagged Minimum counts as done-enough on a hard day, so mention it first. " +
         "Use it to answer what is worth the most right now.",
-      {},
-      async () => {
+      { include_finished: z.boolean().optional() },
+      async (args) => {
         named("list_chores");
         const areas = new Map(repo.listAreas(db).map((a) => [a.id, a.name]));
         const today = localDate(new Date(), tz);
+        const chores = repo
+          .listChores(db, tz, user.id)
+          .filter((c) => args.include_finished === true || !isFinished(c));
         return ok(
-          repo.listChores(db, tz, user.id).map((c) => ({
+          chores.map((c) => ({
             id: c.id,
+            kind: kindOf(c),
             title: c.title,
             area: c.areaId === null ? null : (areas.get(c.areaId) ?? null),
             doneBy: c.effectiveAssigneeId,
@@ -120,7 +128,7 @@ export function codyTools(ctx: ToolContext) {
             cadence: c.cadence,
             everyDays: c.everyDays,
             weekday: c.weekday === null ? null : weekdayName(c.weekday),
-            runs: whenLabel(c),
+            ...(isTask(c) ? { showsFrom: c.startsOn, dueBy: c.dueOn } : { runs: whenLabel(c) }),
             notRunning: closedLabel(c, today),
             flexible: c.flexible,
             tags: c.tags.map((t) => t.name),
@@ -159,7 +167,11 @@ export function codyTools(ctx: ToolContext) {
     ),
     tool(
       "add_chore",
-      "Add a chore. It goes to the area's owner unless assignee_id pins it to someone else. " +
+      "Add a chore or a task. A chore repeats. A task is done once, such as 'buy sunscreen', and has cadence 'once'. " +
+        "For a task, due_on is the last day it is on time, such as the Friday in 'by Friday'. " +
+        "starts_on is the day it first shows on people's lists, such as 'don't show me this until March 1'. " +
+        "Both are YYYY-MM-DD and optional. Set only what the person said, and leave both out for a task with no date. " +
+        "It goes to the area's owner unless assignee_id pins it to someone else. " +
         "tag_ids are tags from list_tags. Set them only when the person asks for a tag, or for the minimum evening. " +
         "Energy is how much the chore takes out of you, medium if left out. " +
         "first_step is the first physical move, such as 'Open the dishwasher'. " +
@@ -169,8 +181,9 @@ export function codyTools(ctx: ToolContext) {
         "Set flexible for a repeating chore that is fine a little late, such as 'every 3 days or so'. " +
         "For a repeating chore that runs for part of every year, such as 'mow every week from April to October', " +
         "set season_from and season_to as MM-DD, here 04-01 and 10-31. A season can cross the new year. " +
-        "For a one-time stretch, such as 'until June 5', set starts_on, ends_on or both as YYYY-MM-DD. " +
-        "Both ends count as inside. Never set a season and exact dates together. Leave all four out for a chore that always runs.",
+        "For a repeating chore that runs for one stretch, such as 'until June 5', set starts_on, ends_on or both as YYYY-MM-DD. " +
+        "Both ends count as inside. Never set a season and exact dates together. Leave all four out for a chore that always runs. " +
+        "Never set due_on on a repeating chore, or ends_on or a season on a task.",
       {
         title,
         cadence,
@@ -181,6 +194,7 @@ export function codyTools(ctx: ToolContext) {
         ends_on: z.string().max(10).nullable().optional(),
         season_from: z.string().max(5).nullable().optional(),
         season_to: z.string().max(5).nullable().optional(),
+        due_on: z.string().max(10).nullable().optional(),
         area_id: id.nullable().optional(),
         assignee_id: id.nullable().optional(),
         tag_ids: z.array(id).max(50).optional(),
@@ -190,6 +204,18 @@ export function codyTools(ctx: ToolContext) {
       async (args) => {
         named("add_chore");
         return guarded(() => {
+          // repo.ts drops a date that doesn't fit. Say so, or the date is lost.
+          const task = args.cadence === "once";
+          if (task && (args.ends_on || args.season_from || args.season_to)) {
+            throw new repo.ChoreInputError(
+              "A task has starts_on and due_on. Only a repeating chore has ends_on or a season.",
+            );
+          }
+          if (!task && args.due_on) {
+            throw new repo.ChoreInputError(
+              "Only a task, with cadence once, has due_on. A repeating chore falls due on its schedule.",
+            );
+          }
           const chore = repo.createChore(db, actor, tz, {
             title: args.title,
             cadence: args.cadence,
@@ -200,6 +226,7 @@ export function codyTools(ctx: ToolContext) {
             endsOn: args.ends_on ?? null,
             seasonFrom: args.season_from ?? null,
             seasonTo: args.season_to ?? null,
+            dueOn: args.due_on ?? null,
             areaId: args.area_id ?? null,
             assigneeId: args.assignee_id ?? null,
             tagIds: args.tag_ids ?? [],
@@ -237,13 +264,13 @@ export function codyTools(ctx: ToolContext) {
         });
       },
     ),
-    tool("complete_chore", "Mark a chore done now.", { chore_id: id }, async (args) => {
+    tool("complete_chore", "Mark a chore or a task done now.", { chore_id: id }, async (args) => {
       named("complete_chore");
       return guarded(() => repo.completeChore(db, actor, tz, args.chore_id));
     }),
     tool(
       "assign_chore",
-      "Pin a chore to a person, or pass null to give it back to its area's owner.",
+      "Pin a chore or a task to a person, or pass null to give it back to its area's owner.",
       { chore_id: id, assignee_id: id.nullable() },
       async (args) => {
         named("assign_chore");

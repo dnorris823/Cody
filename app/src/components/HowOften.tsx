@@ -75,6 +75,7 @@ export function HowOftenSelect({
   value,
   onChange,
   disabled,
+  once = true,
 }: {
   id: string;
   className?: string;
@@ -83,6 +84,8 @@ export function HowOftenSelect({
   value: HowOftenValue;
   onChange: (value: HowOftenValue) => void;
   disabled?: boolean;
+  /** False on the add-a-chore form, because a task has a form of its own. */
+  once?: boolean;
 }) {
   const shown = EVERY.filter((n) => n !== 7 || value.everyDays === 7);
   const option = (v: HowOftenValue) => (
@@ -108,7 +111,7 @@ export function HowOftenSelect({
       {shown
         .filter((n) => n > 7)
         .map((n) => option({ cadence: "every", everyDays: n, weekday: null }))}
-      {option({ cadence: "once", everyDays: null, weekday: null })}
+      {once && <option value="once">Once (a task)</option>}
     </select>
   );
 }

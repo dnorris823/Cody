@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { formatDuration } from "../../shared/bestTime.ts";
 import { estimateLabel } from "../../shared/estimate.ts";
+import { isTask } from "../../shared/tasks.ts";
 import type { Chore, Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
-import { isLate } from "../lib/late.ts";
+import { stateClass } from "../lib/late.ts";
 import { todayHere } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
@@ -17,7 +18,7 @@ import { Stopwatch } from "./Stopwatch.tsx";
 import { TagChip } from "./Tags.tsx";
 import { timeAgo } from "./ui.tsx";
 import { markDone } from "./WelcomeBack.tsx";
-import { ClosedTag } from "./WhenFields.tsx";
+import { WhenTags } from "./WhenFields.tsx";
 
 export const ENERGY_LABEL: Record<Energy, string> = {
   low: "Low energy",
@@ -84,7 +85,7 @@ export function ChoreRow({
   return (
     <li
       id={`chore-${chore.id}`}
-      className={`chore ${chore.due ? "due" : "done"}${isLate(chore, todayHere()) ? " late" : ""}${justDone ? " just-done" : ""}`}
+      className={`chore ${stateClass(chore, todayHere())}${justDone ? " just-done" : ""}`}
     >
       <CheckButton chore={chore} busy={busy} onDone={done} />
       <DoneMark show={justDone} />
@@ -98,10 +99,10 @@ export function ChoreRow({
           {!compact && who && <span className="tag">{who.name}</span>}
           {handoff && <span className="tag minimum">{handoff}</span>}
           <span className="tag">
-            {howOftenLabel(chore)}
+            {isTask(chore) ? "Task" : howOftenLabel(chore)}
             {chore.flexible && " or so"}
           </span>
-          <ClosedTag chore={chore} />
+          <WhenTags chore={chore} />
           {fresh && <span className={`tag ${fresh}`}>{FRESHNESS_LABEL[fresh]}</span>}
           {estimate && <span className="tag">{estimate}</span>}
           {chore.steps.length > 0 && (

@@ -17,10 +17,11 @@
 //
 // A chore pays once per recurrence window: the local day for a daily chore,
 // the Monday-to-Sunday week for a weekly one, N days from the last payment
-// for an every-N-days one, and once ever for a one-time chore. Later
-// completions in the same window pay nothing. Days are counted in the
+// for an every-N-days one, and once ever for a task. Later completions in the
+// same window pay nothing. Days are counted in the
 // family's timezone, the same way `isDue` counts them, so a chore is on time
-// on the day it falls due.
+// on the day it falls due. A task with a "Due by" day is on time until the end
+// of that day, and waits for a rescue only after it.
 
 import type { ChoreDates } from "../shared/choreDates.ts";
 import {
@@ -87,8 +88,8 @@ export interface CompletionExtras {
 
 /**
  * The day a chore fell due or falls due next, as YYYY-MM-DD in the family's
- * timezone. Null for a one-time chore that is done, and for a chore that has
- * ended. See `nextDueOn`, which also handles a set weekday, dates and seasons.
+ * timezone. Null for a task that is done, and for a chore that has ended. See
+ * `nextDueOn`, which also handles a set weekday, dates, seasons and tasks.
  */
 export function fellDueOn(chore: Bountiable, timezone: string, now: Date): string | null {
   return nextDueOn(chore, timezone, now);
@@ -103,7 +104,7 @@ export function daysOverdue(chore: Bountiable, now: Date, timezone: string): num
 
 /**
  * The first day of the window after the one the chore paid in. Null for a
- * one-time chore, which pays once ever.
+ * task, which pays once ever.
  *
  * An every-N-days chore has no calendar window to line up with, so its window
  * runs N days from the day it last paid.

@@ -1,3 +1,4 @@
+import { isTask } from "../../shared/tasks.ts";
 import type { Chore } from "../../shared/types.ts";
 
 /**
@@ -9,4 +10,14 @@ import type { Chore } from "../../shared/types.ts";
 export function isLate(chore: Pick<Chore, "due" | "flexible" | "points">, today: string): boolean {
   const dueOn = chore.points.dueOn;
   return chore.due && !chore.flexible && dueOn !== null && dueOn < today;
+}
+
+/**
+ * The state classes a chore's row and page carry for the themes: `due`, `done`
+ * or `later`, plus `late`. A task before its "Show from" day is `later`. Nobody
+ * did it yet, so it must not look ticked off.
+ */
+export function stateClass(chore: Chore, today: string): string {
+  const state = chore.due ? "due" : isTask(chore) && chore.closed ? "later" : "done";
+  return isLate(chore, today) ? `${state} late` : state;
 }

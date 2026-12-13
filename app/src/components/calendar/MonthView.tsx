@@ -3,9 +3,10 @@
 
 import { useContext } from "react";
 import { Link } from "react-router";
+import { countChoresAndTasks } from "../../../shared/tasks.ts";
 import type { CalendarDay } from "../../../shared/types.ts";
 import { DayLabels, withoutHolidays } from "../DayLabels.tsx";
-import { ChoresContext, choreCount } from "./CalendarChores.tsx";
+import { ChoresContext } from "./CalendarChores.tsx";
 import { EventItem } from "./EventItem.tsx";
 import { longDate, WEEKDAYS } from "./labels.ts";
 
@@ -73,7 +74,9 @@ export function MonthView({
               )}
               {hidden > 0 && <span className="month-more">+{hidden} more</span>}
               {chores && chores.on(day.date).length > 0 && (
-                <span className="month-chores">{choreCount(chores.on(day.date).length)}</span>
+                <span className="month-chores">
+                  {countChoresAndTasks(chores.on(day.date).map((c) => c.chore))}
+                </span>
               )}
             </Link>
           );

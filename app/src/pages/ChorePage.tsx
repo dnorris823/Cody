@@ -5,6 +5,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { formatDuration } from "../../shared/bestTime.ts";
 import { estimateLabel, TYPED_MAX } from "../../shared/estimate.ts";
+import { isTask, kindOf } from "../../shared/tasks.ts";
 import { type AreaWithHealth, type Chore, ENERGIES, type Energy } from "../../shared/types.ts";
 import { CheckButton, ENERGY_LABEL, LastDone } from "../components/ChoreRow.tsx";
 import { StepList, StepsEditor } from "../components/ChoreSteps.tsx";
@@ -21,9 +22,9 @@ import { Stopwatch } from "../components/Stopwatch.tsx";
 import { NewTagSheet, TagChip, TagPicker, useTags } from "../components/Tags.tsx";
 import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
-import { ClosedTag, WhenSetting } from "../components/WhenFields.tsx";
+import { WhenSetting, WhenTags } from "../components/WhenFields.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
-import { isLate } from "../lib/late.ts";
+import { stateClass } from "../lib/late.ts";
 import { todayHere } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
@@ -111,14 +112,14 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
       <div className="stack">
         <Card>
           <div
-            className={`chore chore-hero ${chore.due ? "due" : "done"}${isLate(chore, todayHere()) ? " late" : ""}${justDone ? " just-done" : ""}`}
+            className={`chore chore-hero ${stateClass(chore, todayHere())}${justDone ? " just-done" : ""}`}
           >
             <CheckButton chore={chore} busy={busy} onDone={() => run(() => markDone(chore.id))} />
             <DoneMark show={justDone} />
             <div className="chore-main">
               {chore.firstStep && <span className="chore-step">Start with: {chore.firstStep}</span>}
               <span className="chore-meta">
-                <ClosedTag chore={chore} />
+                <WhenTags chore={chore} />
                 {fresh && <span className={`tag ${fresh}`}>{FRESHNESS_LABEL[fresh]}</span>}
                 {chore.tags.map((tag) => (
                   <TagChip key={tag.id} tag={tag} />
@@ -168,7 +169,8 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
             <>
               {chore.steps.length === 0 && (
                 <p className="muted small">
-                  A short checklist helps with a big chore. Write one, or ask Cody for one.
+                  A short checklist helps with a big {kindOf(chore)}. Write one, or ask Cody for
+                  one.
                 </p>
               )}
               <StepList chore={chore} disabled={busy} />
@@ -243,7 +245,7 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
                 onChange={(value: HowOftenValue) => patch({ ...value })}
                 disabled={busy}
               />
-              {chore.cadence !== "once" && (
+              {!isTask(chore) && (
                 <button
                   type="button"
                   className={`pill${chore.flexible ? " on" : ""}`}
@@ -256,15 +258,16 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
                 </button>
               )}
             </DetailRow>
-            {chore.cadence !== "once" && (
-              <DetailRow label="When" hint="All the time, or only part of it">
-                <WhenSetting
-                  chore={chore}
-                  disabled={busy}
-                  onSave={(dates) => patch({ ...dates })}
-                />
-              </DetailRow>
-            )}
+            <DetailRow
+              label="When"
+              hint={
+                isTask(chore)
+                  ? "The day it first shows, and the day it's due by"
+                  : "All the time, or only part of it"
+              }
+            >
+              <WhenSetting chore={chore} disabled={busy} onSave={(dates) => patch({ ...dates })} />
+            </DetailRow>
             <DetailRow label="Energy">
               <select
                 id="chore-detail-energy"
@@ -321,7 +324,7 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
 
         <div>
           <button type="button" className="secondary danger" onClick={remove} disabled={busy}>
-            Remove this chore
+            Remove this {kindOf(chore)}
           </button>
         </div>
       </div>

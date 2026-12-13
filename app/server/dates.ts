@@ -143,8 +143,8 @@ function roundAfter(chore: Repeatable, ymd: string): string | null {
 
 /**
  * The day a chore falls due next, or fell due if it is waiting, as YYYY-MM-DD
- * in the family's timezone. Null for a one-time chore that is done, and for a
- * chore that has ended.
+ * in the family's timezone. Null for a task that is done, and for a chore that
+ * has ended.
  *
  * Most chores count from the day they were last done: a daily chore falls due
  * the day after, a weekly one seven days after, and an every-N-days one N days
@@ -159,8 +159,13 @@ function roundAfter(chore: Repeatable, ymd: string): string | null {
  * round that came due while it was closed, or before it last closed, moves to
  * the day it opens, or to its first set weekday after that. So the days it
  * was closed never count as late.
+ *
+ * A task falls due on its "Due by" day, whether it shows yet or not (issue
+ * 197). Without one it falls due the day it first shows: its "Show from" day,
+ * or the day it was added.
  */
 export function nextDueOn(chore: Repeatable, timezone: string, now: Date): string | null {
+  if (chore.cadence === "once" && chore.lastDoneAt === null && chore.dueOn) return chore.dueOn;
   const round =
     chore.lastDoneAt === null
       ? onSetWeekday(chore, localDate(new Date(chore.createdAt), timezone))
@@ -173,7 +178,11 @@ export function nextDueOn(chore: Repeatable, timezone: string, now: Date): strin
   return dueDayFrom(chore, opens !== null && round < opens ? opens : round);
 }
 
-/** Whether a chore needs doing now: it falls due today or fell due earlier. */
+/**
+ * Whether a chore needs doing now: it falls due today or fell due earlier. A
+ * task is ready from its "Show from" day until someone does it, so this can be
+ * true weeks before `nextDueOn`.
+ */
 export function dueNow(chore: Repeatable, now: Date, timezone: string): boolean {
   const today = localDate(now, timezone);
   if (!isOpen(chore, today)) return false;
@@ -304,10 +313,10 @@ export interface ProjectedDay<T> {
 }
 
 /**
- * The days in a range on which each weekly, every-N-days and one-time chore
- * falls due.
+ * The days in a range on which each task, and each weekly and every-N-days
+ * chore, falls due.
  *
- * A chore has no due date, so this projects one. It assumes each chore gets
+ * A repeating chore has no due date, so this projects one. It assumes each chore gets
  * done on the day it falls due. A chore that is already due shows on today,
  * marked overdue if it fell due before today, unless it is flexible. Days
  * before today show nothing, because the history log already records what was

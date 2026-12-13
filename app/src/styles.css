@@ -1051,6 +1051,23 @@ button:disabled {
     flex: none;
     padding-inline: 12px;
   }
+  /* Four actions don't fit on one line, and the last one would sit off screen.
+     They go two by two instead. */
+  .page-actions:has(> .chores-actions > :nth-child(4)) {
+    inline-size: 100%;
+  }
+  .page-head .chores-actions:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .page-head .chores-actions:has(> :nth-child(4)) > * {
+    justify-self: stretch;
+    justify-content: center;
+    margin: 0;
+  }
 }
 .tag.minimum {
   background: var(--accent-soft);

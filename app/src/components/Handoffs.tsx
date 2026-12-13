@@ -3,6 +3,7 @@
 // only the asks waiting on you, so nobody misses one without notifications.
 
 import { type FormEvent, type ReactNode, useState } from "react";
+import { isFinished, isTask } from "../../shared/tasks.ts";
 import type { Chore, Handoff, User } from "../../shared/types.ts";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -146,7 +147,7 @@ function AskSheet({ onClose }: { onClose: () => void }) {
   const others = users.filter((u) => u.id !== me.id);
   // Yours, with nothing open on it. Due ones first, since those are tonight's.
   const mine = (chores ?? [])
-    .filter((c) => c.effectiveAssigneeId === me.id && c.handoff === null)
+    .filter((c) => c.effectiveAssigneeId === me.id && c.handoff === null && !isFinished(c))
     .sort((a, b) => Number(b.due) - Number(a.due) || a.title.localeCompare(b.title));
   const [choreId, setChoreId] = useState<number | null>(null);
   const [toId, setToId] = useState<number | null>(
@@ -180,7 +181,7 @@ function AskSheet({ onClose }: { onClose: () => void }) {
       ) : (
         <form className="form" onSubmit={submit}>
           <label>
-            Which chore
+            Which chore or task
             <select
               value={picked ?? ""}
               onChange={(e) => setChoreId(Number(e.target.value))}
@@ -189,7 +190,7 @@ function AskSheet({ onClose }: { onClose: () => void }) {
               {mine.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.title}
-                  {c.due ? "" : " (not due yet)"}
+                  {c.due ? "" : isTask(c) ? " (doesn't show yet)" : " (not due yet)"}
                 </option>
               ))}
             </select>

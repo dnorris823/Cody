@@ -80,7 +80,11 @@ export interface AreaWithHealth extends Area {
   health: number | null;
 }
 
-/** Its dates come from `ChoreDates`. They are all null for a chore that always runs. */
+/**
+ * A repeating chore, or a task, which is done once. `isTask` in tasks.ts tells
+ * them apart by the cadence. Its dates come from `ChoreDates`. They are all null
+ * for a chore that always runs, and for a task with no dates.
+ */
 export interface Chore extends ChoreDates {
   id: number;
   title: string;
@@ -112,13 +116,19 @@ export interface Chore extends ChoreDates {
   steps: ChoreStep[];
   lastDoneAt: string | null;
   lastDoneBy: number | null;
+  /**
+   * Whether it is ready to do now. A repeating chore is ready from the day it
+   * falls due. A task is ready from its "Show from" day until someone does it,
+   * which can be weeks before `dueOn`.
+   */
   due: boolean;
   /**
-   * Set while today is outside its dates or season (issue 196). It is then
-   * never due and never late. Null while it runs.
+   * Set while today is outside its dates or season (issue 196), and on a task
+   * before its "Show from" day. It is then never due and never late. Null while
+   * it runs, and on a finished task.
    */
   closed: Closed | null;
-  /** Fresh, soon or due. Null for a one-time chore, and while `closed` is set. */
+  /** Fresh, soon or due. Null for a task, and while `closed` is set. */
   freshness: Freshness | null;
   /** When it was added. A chore never done has been due since then. */
   createdAt: string;
@@ -235,9 +245,13 @@ export interface PointsInfo {
   cap: number;
   /** The payment in the window that holds now. Null if it has not paid in this window. */
   paid: PointsPaid | null;
-  /** The day it pays again, YYYY-MM-DD in the family's timezone. Null unless paid, and for a one-time chore. */
+  /** The day it pays again, YYYY-MM-DD in the family's timezone. Null unless paid, and for a task. */
   paysAgainOn: string | null;
-  /** The day it fell due or falls due next, YYYY-MM-DD. Null for a one-time chore that is done, or a chore that has ended. */
+  /**
+   * The day it fell due or falls due next, YYYY-MM-DD. For a task this is its
+   * "Due by" day, else the day it first showed. Null for a task that is done, or
+   * a chore that has ended.
+   */
   dueOn: string | null;
 }
 
@@ -664,7 +678,7 @@ export type ChatEvent =
   | { type: "done"; message: ChatMessage }
   | { type: "error"; error: string };
 
-/** A weekly, every-N-days or one-time chore on the day it falls due. */
+/** A task, or a weekly or every-N-days chore, on the day it falls due. */
 export interface CalendarChore {
   chore: Chore;
   /**
@@ -699,7 +713,7 @@ export interface ChoreProposal extends ChoreDates {
   everyDays: number | null;
   /** The day a weekly chore falls on, 0 for Sunday. Null for any day. */
   weekday: number | null;
-  /** Fine a little late, such as "every 3 days or so". Never for a one-time chore. */
+  /** Fine a little late, such as "every 3 days or so". Never for a task. */
   flexible: boolean;
   /**
    * What Cody couldn't match, such as "twice a week" saved as every 3 days.

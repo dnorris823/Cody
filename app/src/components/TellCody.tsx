@@ -1,4 +1,4 @@
-// Tell Cody your chores and areas, and it files them (issue 109).
+// Tell Cody your chores, tasks and areas, and it files them (issue 109).
 //
 // The person types one line or a paragraph. Cody proposes new areas and
 // chores, and the person fixes anything wrong before confirming. Nothing saves
@@ -6,14 +6,21 @@
 // and never adds it. A chore can go in an area proposed in the same batch.
 
 import { type FormEvent, useState } from "react";
-import { ALWAYS } from "../../shared/choreDates.ts";
-import type { Area, AreaProposal, ChoreProposal, TellCodyProposals } from "../../shared/types.ts";
+import { datesFor } from "../../shared/choreDates.ts";
+import { countChoresAndTasks, isTask } from "../../shared/tasks.ts";
+import type {
+  Area,
+  AreaProposal,
+  Chore,
+  ChoreProposal,
+  TellCodyProposals,
+} from "../../shared/types.ts";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { HowOftenSelect } from "./HowOften.tsx";
 import { CodyButton, CodyLegend, ErrorNote } from "./ui.tsx";
-import { WhenFields } from "./WhenFields.tsx";
+import { TaskDateFields, WhenFields } from "./WhenFields.tsx";
 
 type AreaRow = AreaProposal & { key: number; keep: boolean };
 /** `newAreaKey` points at an area row, for a chore in an area added in this batch. */
@@ -25,16 +32,13 @@ type ChoreRow = Omit<ChoreProposal, "newArea"> & {
 
 const NEW = "new:";
 
-function plural(n: number, one: string, many: string): string {
-  return n === 1 ? `1 ${one}` : `${n} ${many}`;
-}
-
-/** "1 area and 3 chores", "2 chores", or "1 area". */
-export function countText(areas: number, chores: number): string {
-  const parts = [];
-  if (areas > 0) parts.push(plural(areas, "area", "areas"));
-  if (chores > 0 || areas === 0) parts.push(plural(chores, "chore", "chores"));
-  return parts.join(" and ");
+/** "1 area, 3 chores and 1 task", "2 chores", or "1 area". */
+export function countText(areas: number, chores: ReadonlyArray<Pick<Chore, "cadence">>): string {
+  const rest = chores.length > 0 || areas === 0 ? countChoresAndTasks(chores) : "";
+  if (areas === 0) return rest;
+  const first = areas === 1 ? "1 area" : `${areas} areas`;
+  if (rest === "") return first;
+  return `${first}${rest.includes(" and ") ? "," : " and"} ${rest}`;
 }
 
 export function TellCody({ areas }: { areas: Area[] }) {
@@ -105,12 +109,13 @@ export function TellCody({ areas }: { areas: Area[] }) {
             endsOn: row.endsOn,
             seasonFrom: row.seasonFrom,
             seasonTo: row.seasonTo,
-            flexible: row.cadence !== "once" && row.flexible,
+            dueOn: row.dueOn,
+            flexible: !isTask(row) && row.flexible,
           };
         }),
       });
       notifyChanged();
-      setAdded(`Added ${countText(keptAreas.length, chosen.length)}.`);
+      setAdded(`Added ${countText(keptAreas.length, chosen)}.`);
       setRows(null);
       setAreaRows([]);
       setText("");
@@ -126,7 +131,7 @@ export function TellCody({ areas }: { areas: Area[] }) {
     const nothing = rows.length === 0 && areaRows.length === 0;
     return (
       <form className="form" onSubmit={confirm}>
-        {nothing && <p className="muted">Cody didn't find any chores or areas in that.</p>}
+        {nothing && <p className="muted">Cody didn't find any chores, tasks or areas in that.</p>}
         {areaRows.length > 0 && (
           <>
             <h3 className="sheet-subhead">New areas</h3>
@@ -139,7 +144,7 @@ export function TellCody({ areas }: { areas: Area[] }) {
         )}
         {rows.length > 0 && (
           <>
-            {areaRows.length > 0 && <h3 className="sheet-subhead">Chores</h3>}
+            {areaRows.length > 0 && <h3 className="sheet-subhead">Chores and tasks</h3>}
             <ul className="rows">
               {rows.map((row) => (
                 <ProposalRow
@@ -161,7 +166,7 @@ export function TellCody({ areas }: { areas: Area[] }) {
             className="primary"
             disabled={busy || keptAreas.length + chosen.length === 0}
           >
-            Add {countText(keptAreas.length, chosen.length)}
+            Add {countText(keptAreas.length, chosen)}
           </button>
           <button
             type="button"
@@ -189,7 +194,7 @@ export function TellCody({ areas }: { areas: Area[] }) {
         </p>
       )}
       <label>
-        <span className="sr-only">Chores or areas to add</span>
+        <span className="sr-only">Chores, tasks or areas to add</span>
         <textarea
           id="tell-cody"
           className="tell-cody-text"
@@ -386,8 +391,8 @@ function ProposalRow({
               onChange={(value) =>
                 change(row.key, {
                   ...value,
-                  // A one-time chore has no dates, and the When field goes away.
-                  ...(value.cadence === "once" ? ALWAYS : {}),
+                  // A chore and a task have different dates. Keep what fits both.
+                  ...datesFor(value.cadence, row),
                   note: null,
                 })
               }
@@ -413,7 +418,13 @@ function ProposalRow({
             </select>
           </label>
         </div>
-        {row.cadence !== "once" && (
+        {isTask(row) ? (
+          <TaskDateFields
+            id={id}
+            value={row}
+            onChange={(dates) => change(row.key, { ...dates, note: null })}
+          />
+        ) : (
           <WhenFields
             id={id}
             value={row}

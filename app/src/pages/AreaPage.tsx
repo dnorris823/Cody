@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useParams } from "react-router";
 import { byGoesFirst } from "../../shared/tags.ts";
+import { isFinished, type kindOf } from "../../shared/tasks.ts";
 import type { AreaWithHealth, Chore } from "../../shared/types.ts";
 import { AddChore, DESCRIPTION_MAX, OwnerPicker } from "../components/ChoreForms.tsx";
 import { ChoreRow } from "../components/ChoreRow.tsx";
@@ -49,7 +50,7 @@ export function AreaPage() {
     <AreaDetails
       area={data.area}
       areas={data.areas}
-      chores={data.chores.filter((c) => c.areaId === areaId)}
+      chores={data.chores.filter((c) => c.areaId === areaId && !isFinished(c))}
     />
   );
 }
@@ -63,7 +64,7 @@ function AreaDetails({
   areas: AreaWithHealth[];
   chores: Chore[];
 }) {
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<ReturnType<typeof kindOf> | null>(null);
   const { error, busy, submit } = useSubmit();
   const patch = (body: Record<string, unknown>) =>
     submit(() => send("PATCH", `/areas/${area.id}`, body));
@@ -78,15 +79,20 @@ function AreaDetails({
       intro={area.description || undefined}
       back={BACK}
       actions={
-        <button type="button" className="secondary" onClick={() => setAdding(true)}>
-          Add a chore here
-        </button>
+        <div className="chores-actions">
+          <button type="button" className="secondary" onClick={() => setAdding("chore")}>
+            Add a chore here
+          </button>
+          <button type="button" className="secondary" onClick={() => setAdding("task")}>
+            Add a task here
+          </button>
+        </div>
       }
     >
       <div className="stack">
-        <Card title="Chores">
+        <Card title="Chores and tasks">
           {chores.length === 0 ? (
-            <Empty>No chores in {area.name} yet.</Empty>
+            <Empty>Nothing to do in {area.name} yet.</Empty>
           ) : (
             <ul className="rows">
               {sorted.map((chore) => (
@@ -146,8 +152,8 @@ function AreaDetails({
       </div>
 
       {adding && (
-        <Sheet title={`Add a chore to ${area.name}`} onClose={() => setAdding(false)}>
-          <AddChore areas={areas} areaId={area.id} onAdded={() => setAdding(false)} />
+        <Sheet title={`Add a ${adding} to ${area.name}`} onClose={() => setAdding(null)}>
+          <AddChore kind={adding} areas={areas} areaId={area.id} onAdded={() => setAdding(null)} />
         </Sheet>
       )}
     </Page>

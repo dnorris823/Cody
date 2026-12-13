@@ -51,6 +51,7 @@ The TypeScript app in `app/` is the MVP. It has:
 
 - the page shell, logins through Tailscale identity, and an offline banner
 - chores by area, on a daily, every-N-days, weekly or set-weekday schedule
+- tasks, which are done once, with a day to show from and a day they are due by
 - the Family page's split, and handing one round of a chore to someone
 - tags on chores, with optional points. "Minimum" is the built-in one
 - points and perks

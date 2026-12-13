@@ -323,9 +323,9 @@ function HowPointsWork() {
         </table>
         <p className="muted small">
           A chore pays once each time it comes round: once a day, once a week from Monday to Sunday,
-          once every few days, or once for a one-time chore. Leaving your own chore never earns you
-          more. A chore nobody owns pays the rescue to anyone. The Tags button on the Chores page
-          changes what each tag adds. Points already earned stay.
+          once every few days, or once for a task. Leaving your own chore never earns you more. A
+          chore nobody owns pays the rescue to anyone. The Tags button on the Chores page changes
+          what each tag adds. Points already earned stay.
         </p>
       </Card>
     </div>

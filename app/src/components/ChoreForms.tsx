@@ -1,8 +1,9 @@
-// The forms for adding a chore or an area, and the area owner picker. The
+// The forms for adding a chore, a task or an area, and the area owner picker. The
 // Chores page and the area details page both use them.
 
 import { type FormEvent, useState } from "react";
 import { ALWAYS, type ChoreDates } from "../../shared/choreDates.ts";
+import type { kindOf } from "../../shared/tasks.ts";
 import { type Area, ENERGIES, type Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -12,7 +13,7 @@ import { HowOftenSelect, type HowOftenValue } from "./HowOften.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { NewTagSheet, TagPicker, useTags } from "./Tags.tsx";
 import { ErrorNote } from "./ui.tsx";
-import { WhenFields } from "./WhenFields.tsx";
+import { TaskDateFields, WhenFields } from "./WhenFields.tsx";
 
 /** The longest area description the server takes. */
 export const DESCRIPTION_MAX = 500;
@@ -48,22 +49,29 @@ export function OwnerPicker({ area }: { area: Area }) {
   );
 }
 
-/** Add a chore. `areaId` starts the area picker on one area, as on an area's page. */
+/**
+ * Add a chore, or a task when `kind` says so. A task is done once, so it has
+ * "Show from" and "Due by" and no "How often". `areaId` starts the area picker
+ * on one area, as on an area's page.
+ */
 export function AddChore({
+  kind = "chore",
   areas,
   areaId: presetArea = null,
   onAdded,
 }: {
+  kind?: ReturnType<typeof kindOf>;
   areas: Area[];
   areaId?: number | null;
   onAdded: () => void;
 }) {
   const { users } = useSession();
+  const task = kind === "task";
   const [title, setTitle] = useState("");
   const [areaId, setAreaId] = useState(presetArea === null ? "" : String(presetArea));
   const [assigneeId, setAssigneeId] = useState("");
   const [howOften, setHowOften] = useState<HowOftenValue>({
-    cadence: "daily",
+    cadence: task ? "once" : "daily",
     everyDays: null,
     weekday: null,
   });
@@ -84,8 +92,8 @@ export function AddChore({
         areaId: areaId === "" ? null : Number(areaId),
         assigneeId: assigneeId === "" ? null : Number(assigneeId),
         ...howOften,
-        ...(howOften.cadence === "once" ? ALWAYS : dates),
-        flexible: howOften.cadence !== "once" && flexible,
+        ...dates,
+        flexible: !task && flexible,
         tagIds,
         energy,
         firstStep: firstStep.trim() || null,
@@ -99,10 +107,10 @@ export function AddChore({
       <label>
         What
         <input
-          id="chore-title"
+          id={`${kind}-title`}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Wipe the counters"
+          placeholder={task ? "Buy sunscreen" : "Wipe the counters"}
           required
           maxLength={200}
         />
@@ -110,17 +118,17 @@ export function AddChore({
       <label>
         First step (optional)
         <input
-          id="chore-first-step"
+          id={`${kind}-first-step`}
           value={firstStep}
           onChange={(e) => setFirstStep(e.target.value)}
-          placeholder="Open the dishwasher"
+          placeholder={task ? "Put it on the store list" : "Open the dishwasher"}
           maxLength={100}
         />
       </label>
       <div className="row">
         <label>
           Area
-          <select id="chore-area" value={areaId} onChange={(e) => setAreaId(e.target.value)}>
+          <select id={`${kind}-area`} value={areaId} onChange={(e) => setAreaId(e.target.value)}>
             <option value="">No area</option>
             {areas.map((a) => (
               <option key={a.id} value={a.id}>
@@ -129,13 +137,24 @@ export function AddChore({
             ))}
           </select>
         </label>
-        <label htmlFor="chore-cadence">
-          How often
-          <HowOftenSelect id="chore-cadence" value={howOften} onChange={setHowOften} />
-        </label>
+        {!task && (
+          <label htmlFor="chore-cadence">
+            How often
+            <HowOftenSelect
+              id="chore-cadence"
+              value={howOften}
+              onChange={setHowOften}
+              once={false}
+            />
+          </label>
+        )}
         <label>
           Who
-          <select id="chore-who" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+          <select
+            id={`${kind}-who`}
+            value={assigneeId}
+            onChange={(e) => setAssigneeId(e.target.value)}
+          >
             <option value="">Area owner</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>
@@ -147,7 +166,7 @@ export function AddChore({
         <label>
           Energy
           <select
-            id="chore-energy"
+            id={`${kind}-energy`}
             value={energy}
             onChange={(e) => setEnergy(e.target.value as Energy)}
           >
@@ -159,7 +178,11 @@ export function AddChore({
           </select>
         </label>
       </div>
-      {howOften.cadence !== "once" && <WhenFields id="chore" value={dates} onChange={setDates} />}
+      {task ? (
+        <TaskDateFields id="task" value={dates} onChange={setDates} />
+      ) : (
+        <WhenFields id="chore" value={dates} onChange={setDates} />
+      )}
       <div className="field">
         <span>Tags (optional)</span>
         <TagPicker
@@ -169,7 +192,7 @@ export function AddChore({
           onNew={() => setAddingTag(true)}
         />
       </div>
-      {howOften.cadence !== "once" && (
+      {!task && (
         <label className="inline">
           <input
             id="chore-flexible"
@@ -182,7 +205,7 @@ export function AddChore({
       )}
       <ErrorNote error={error} />
       <button type="submit" className="primary" disabled={busy}>
-        Add chore
+        {task ? "Add task" : "Add chore"}
       </button>
     </form>
   );

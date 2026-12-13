@@ -224,6 +224,26 @@ Messages pass the never-store guard before they are saved or sent. The
 conversation lives in the database, so it moves and backs up with everything
 else. "New chat" starts over without deleting the old messages.
 
+## Chores and tasks
+
+A chore repeats. A task is done once. Both are rows in `chores`, and cadence
+`once` is what makes a row a task. Ask `isTask` in `shared/tasks.ts`, so every
+screen agrees.
+
+- A task has two optional dates, YYYY-MM-DD. `starts_on` is "Show from" and
+  `due_on` is "Due by". `repo.ts` drops any other date from a task, and drops
+  `due_on` from a chore that repeats.
+- `due` on the API means ready to do. A task is ready from its "Show from" day
+  until someone does it, so `due` can be true weeks before `dueOn`. Before that
+  day, `closed` says when it shows.
+- `nextDueOn` returns the "Due by" day. Lateness, the on-time and rescue
+  points, the dice and the Calendar page all count from it. With no "Due by",
+  a task falls due the day it first shows.
+- `inNudge` decides what the evening nudge and the morning brief name. A task
+  with a due day joins `taskNudgeDays` days before it.
+- `isFinished` is a task someone did. Lists leave it out, apart from the "Done
+  for now" filter. It is never a duplicate in Tell Cody.
+
 ## How often a chore repeats
 
 | Choice                        | When it falls due                                             |
@@ -232,7 +252,6 @@ else. "New chat" starts over without deleting the old messages.
 | Every N days, 2 to 30         | N days after it was last done. Every 30 days reads as Monthly |
 | Weekly                        | 7 days after it was last done                                 |
 | Every Tuesday, or another day | On that day each week                                         |
-| Once                          | Until someone does it                                         |
 
 - A chore on a set day stays due until someone does it. Done early, on Monday
   for a Tuesday chore, it still falls due on Tuesday. A new one waits for its
@@ -244,19 +263,19 @@ else. "New chat" starts over without deleting the old messages.
 - A repeating chore always runs, runs between exact dates (`starts_on` and
   `ends_on`, YYYY-MM-DD), or runs for a season every year (`season_from` and
   `season_to`, MM-DD). Both ends count. Null means no limit. `repo.ts` refuses
-  exact dates and a season on one chore, and clears them on a one-time chore.
+  exact dates and a season on one chore.
 - Outside those days a chore is never due and never late, and `closed` on the
   API says when it opens. A round that came due before it opened moves to the
   day it opens, or to its first set weekday after that.
 - Any repeating chore can be flexible, "or so". A flexible chore shows fresh,
   soon or due, and never shows as late.
 
-## Tell Cody your chores and areas
+## Tell Cody your chores, tasks and areas
 
 The "Tell Cody" button on both tabs of the Chores page opens a box that takes a
-line or a paragraph. Cody splits it into new areas and chores. It picks an
-owner for each area, and an area, a schedule and a person for each chore. The
-schedule is any choice in the table above. When the text asks for something no
+line or a paragraph. Cody splits it into new areas, chores and tasks. It picks
+an owner for each area, and an area, a schedule and a person for each chore. The
+schedule is any choice in the table above, or once, with a task's two dates. When the text asks for something no
 choice holds, such as twice a year, Cody picks the nearest one and says so
 under the chore. A chore can go in an area proposed in the same batch. You fix
 anything wrong, then confirm. Nothing saves before that.

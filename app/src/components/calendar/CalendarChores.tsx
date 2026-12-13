@@ -1,7 +1,7 @@
 // Chores on the Calendar page, under each day's events.
 //
-// Weekly, every-N-days and one-time chores show on the days they fall due. Daily chores
-// would fill every day, so only today shows them, as one line.
+// Tasks, and weekly and every-N-days chores, show on the days they fall due. Daily
+// chores would fill every day, so only today shows them, as one line.
 
 import { createContext, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -48,16 +48,11 @@ export function useCalendarChores(days: number, from?: string): LoadedChores {
 /** The chores for the days on screen, or null when the "Chores" chip is off. */
 export const ChoresContext = createContext<LoadedChores | null>(null);
 
-/** "1 chore" or "3 chores". For a month cell, where chores are counted apart from events. */
-export function choreCount(count: number): string {
-  return `${count} ${count === 1 ? "chore" : "chores"}`;
-}
-
 /** The chores due on one day. Renders nothing on a day without any. */
 export function DayChores({ chores }: { chores: CalendarChore[] }) {
   if (chores.length === 0) return null;
   return (
-    <ul className="cal-chores" aria-label="Chores">
+    <ul className="cal-chores" aria-label="Chores and tasks">
       {chores.map((c) => (
         <CalendarChoreRow key={c.chore.id} item={c} />
       ))}

@@ -115,6 +115,8 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
                 seasonFrom: before.seasonFrom,
                 seasonTo: before.seasonTo,
               }),
+          // Entries from before issue 197 carry no due day. Leave it alone.
+          ...(before.dueOn === undefined ? {} : { dueOn: before.dueOn }),
           ...(before.flexible === undefined ? {} : { flexible: before.flexible }),
           tagIds: tagsBefore(
             getChore(db, id, timezone, actor.userId),

@@ -15,6 +15,7 @@ import { Stopwatch } from "../components/Stopwatch.tsx";
 import { TagChip } from "../components/Tags.tsx";
 import { ErrorNote } from "../components/ui.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
+import { WhenTags } from "../components/WhenFields.tsx";
 import { api, notifyChanged } from "../lib/api.ts";
 import { lowBatteryChores, useLowBattery } from "../lib/lowBattery.ts";
 import { useSession } from "../lib/session.tsx";
@@ -239,6 +240,7 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
           {current.tags.map((tag) => (
             <TagChip key={tag.id} tag={tag} />
           ))}
+          <WhenTags chore={current} />
           <PointsChip chore={current} />
         </p>
         <h1 className="one-title">{current.title}</h1>

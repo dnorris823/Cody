@@ -3,7 +3,7 @@
 //
 // A chore's weekly time is its estimate times how often it comes up in a week.
 // A chore with no estimate counts as GUESS_MINUTES, and the split says how many
-// chores that covers. One-time chores don't recur, so they never count.
+// chores that covers. Tasks are done once, so they never count.
 
 import { byGoesFirst } from "./tags.ts";
 import type { Area, Chore } from "./types.ts";
@@ -11,7 +11,7 @@ import type { Area, Chore } from "./types.ts";
 /** What a chore with no estimate counts as, in minutes. */
 export const GUESS_MINUTES = 10;
 
-/** How many times a chore comes up in a week. 0 for a one-time chore. */
+/** How many times a chore comes up in a week. 0 for a task. */
 export function timesPerWeek(chore: Pick<Chore, "cadence" | "everyDays">): number {
   switch (chore.cadence) {
     case "daily":
