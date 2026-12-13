@@ -182,7 +182,8 @@ Each row shows:
 - **The name.** Tap it to open the chore's own page.
 - **Start with.** The chore's first step, if it has one.
 - **Small labels.** The area, who does it, how often, how long it takes, its
-  [tags](#tags), and the points it pays.
+  [tags](#tags), and the points it pays. A chore that isn't running now shows
+  when it starts, such as "Starts April 1", or "Ended".
 - **Start.** Tap it when you begin. See
   [Start, and doing chores together](#start-and-doing-chores-together).
 - **When it was last done**, and by whom.
@@ -206,7 +207,8 @@ Tap Filter and sort to choose:
 - **Who.** Everyone, Mine, one person, or Nobody.
 - **Area.** One area, or chores with no area.
 - **Tag.** One [tag](#tags), or chores with no tag.
-- **Show.** All chores, Due now, or Done for now.
+- **Show.** All chores, Due now, or Done for now. A chore that isn't running now
+  shows only under All chores.
 - **Sort.** Due first, Quickest first, Most points, By area, or A to Z.
 
 The button shows a number when a filter is on, so you can tell the list is
@@ -228,6 +230,8 @@ Tap Add a chore and fill in:
 - **How often.** See the table below.
 - **Who.** Leave it on "Area owner" to give it to whoever owns the area. Pick a
   person to pin it to them.
+- **When.** Always, between two dates, or part of the year. See
+  [When a chore runs](#when-a-chore-runs). A one-time chore doesn't have this.
 - **Energy.** Low, medium or high.
 - **Tags**, optional. Tap any that fit. New tag makes one on the spot. See
   [Tags](#tags).
@@ -248,6 +252,28 @@ Tap Add a chore and fill in:
 A chore on a set day, such as "Every Tuesday", stays due until someone does it.
 If you do it early, on Monday, it is still due again next Tuesday. A new chore
 on a set day waits for its first day.
+
+### When a chore runs
+
+A repeating chore can stop for part of the year, like mowing the lawn. Set When
+as you add the chore, or tap it on the chore's own page.
+
+| Choice           | What you set                                                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Always           | Nothing. The chore repeats all year. Every chore starts this way                                                       |
+| Between dates    | A first day, a last day, or both, such as June 1 to June 30, 2027. Leave one blank for no limit. It does not come back |
+| Part of the year | A first day and a last day, such as April 1 to October 31. It comes back every year                                    |
+
+Both days count. Part of the year can cross the new year, such as November 15
+to March 1.
+
+Outside its days, the chore is never due and never late. It stays in the Chores
+list with a tag, "Starts April 1" or "Ended". It leaves the evening nudge, the
+Calendar page, the area's fresh bar and the split on the Family page.
+
+When its days start again, the chore is due on the first one. A chore on a set
+day waits for that day, such as the first Tuesday in April. The time it was
+stopped never counts as waiting, so nobody earns rescue points for it.
 
 ### Flexible chores
 
@@ -271,7 +297,8 @@ should clean the oven."
 5. Confirm. Nothing saves before you confirm.
 
 Cody skips anything that looks like a chore or area you already have, and says
-so. If you ask for a schedule Cody doesn't have, such as twice a year, it picks
+so. It understands dates too: "Mow every week from April to October" runs for
+that part of every year. If you ask for a schedule Cody doesn't have, such as twice a year, it picks
 the nearest one and tells you under the chore.
 
 ### A chore's own page
@@ -297,6 +324,7 @@ The details are:
 | Who does it | A person, or "The area's owner"                                                       |
 | Area        | Which part of the house                                                               |
 | How often   | See [How often a chore repeats](#how-often-a-chore-repeats). Flexible sits next to it |
+| When        | See [When a chore runs](#when-a-chore-runs). A one-time chore doesn't have this       |
 | Energy      | Low, medium or high. Low battery shows only the low ones                              |
 | Tags        | Tap a tag to put it on or take it off. New tag makes one. See [Tags](#tags)           |
 | How long    | Your guess in minutes, until Cody learns the real time                                |
@@ -475,6 +503,8 @@ it repeats. Cody fetches these from Google when you tap and doesn't keep them.
 - **One event.** Mark it Private in Google Calendar. Cody sees only its time.
 - A calendar shared as "free and busy only" shows its events as Busy.
 
+Cody can't find a private or Busy event by name when you ask about it in chat.
+
 ## Ask Cody
 
 Tap the round button on any page to chat with Cody.
@@ -484,6 +514,8 @@ Tap the round button on any page to chat with Cody.
 ### What Cody can do in chat
 
 - Answer questions about chores, areas, notes, the calendar and recent changes.
+- Find an event by a word in its title, up to a year ahead. One you added in
+  the last 10 minutes may not turn up yet.
 - Add a chore.
 - Mark a chore done.
 - Give a chore to someone, or back to the area's owner.
@@ -497,8 +529,10 @@ Some things to try:
 
 - "What's left for me tonight?"
 - "When is the dentist?"
+- "When is the beach trip, and what else is on that week?"
 - "What's happening this weekend?"
 - "Add a weekly chore to clean the fridge."
+- "Add mowing the lawn every week from April to October."
 - "Give the bathroom chores to me."
 - "Break down cleaning the garage."
 - "What size air filter do most furnaces take?"
@@ -511,7 +545,7 @@ undo it.
 
 Do these yourself in the app:
 
-- Remove a chore, or change how often it repeats.
+- Remove a chore, or change how often it repeats or when it runs.
 - Ask for a hand, or answer someone's ask.
 - Buy, add or use perks.
 - Change settings.
@@ -760,8 +794,9 @@ Cody sends a notification when:
 - **Your brief is ready.** See [Briefs](#your-briefs).
 - **It's evening and you have chores due.** One nudge at your nudge time. If
   [minimum evening](#the-minimum-evening) chores are due, the nudge is titled
-  "Tonight's minimum". Chores with any other "goes first" tag come next. It ends with the first step of a chore, so you know where to start. Nothing comes
-  if nothing is due.
+  "Tonight's minimum". Chores with any other "goes first" tag come next. It ends with
+  the first step of a chore, so you know where to start. Nothing comes if nothing
+  is due.
 - **Someone gives you a chore** or an area.
 - **Someone asks you for a hand**, and when they hear back.
 - **Someone high-fives you.**
@@ -797,7 +832,9 @@ Cody is built to be private and still useful. Here is exactly where things go.
   chat, tap a spark button, or use Tell Cody, Cody sends your question to
   Anthropic. To write a brief, it sends the events, your chores and the notes
   that aren't marked sensitive. It also sends what it looks up to answer, such as the chores, notes
-  or the week's events, and any file you attach. Under Anthropic's terms for
+  or the week's events, and any file you attach. To find an event months away,
+  Cody's own server searches the calendar and sends only the matches, 20 at
+  most. Under Anthropic's terms for
   paying customers, they don't train their models on it. Pages, buttons and
   lists without the spark send nothing to Anthropic.
 - **What a web search sends.** When Cody looks something up, a few search words

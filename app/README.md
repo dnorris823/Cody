@@ -130,6 +130,12 @@ memory for 30 seconds. An open Calendar page asks again every 30 seconds, and
 again when you come back to it, so a change in Google shows within about a
 minute. Google can push changes only to a public address, and Cody has none.
 
+In chat, Cody has two calendar tools. `read_calendar` returns every event over
+14 days at most, from today or from a date. `find_events` searches titles over
+the next 12 months. The server reads that year from Google, keeps it in memory
+for 10 minutes, and sends the model 20 short matches at most. Busy-only and
+private events never match. The search is in `server/findEvents.ts`.
+
 Tap an event to see its details: location, notes, guests, video link and how
 it repeats. Cody asks Google for that one event when you tap it and keeps the
 answer in memory for 30 seconds. Details never reach the database, the
@@ -235,6 +241,13 @@ else. "New chat" starts over without deleting the old messages.
   check, freshness, the Calendar page and the on-time point all use it.
 - `weekday` is 0 for Sunday, as in JavaScript. It is set only on a weekly
   chore, and `repo.ts` clears it when the chore stops being weekly.
+- A repeating chore always runs, runs between exact dates (`starts_on` and
+  `ends_on`, YYYY-MM-DD), or runs for a season every year (`season_from` and
+  `season_to`, MM-DD). Both ends count. Null means no limit. `repo.ts` refuses
+  exact dates and a season on one chore, and clears them on a one-time chore.
+- Outside those days a chore is never due and never late, and `closed` on the
+  API says when it opens. A round that came due before it opened moves to the
+  day it opens, or to its first set weekday after that.
 - Any repeating chore can be flexible, "or so". A flexible chore shows fresh,
   soon or due, and never shows as late.
 

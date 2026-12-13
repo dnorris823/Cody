@@ -43,6 +43,7 @@ const TOOL_LABEL: Record<string, string> = {
   add_note: "Saving a note",
   edit_note: "Updating a note",
   read_calendar: "Reading the calendar",
+  find_events: "Searching the calendar",
   recent_history: "Checking history",
   break_down_chore: "Breaking it down",
   read_guide: "Reading the guide",

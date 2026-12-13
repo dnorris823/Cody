@@ -15,7 +15,7 @@ import type { Chore } from "./types.ts";
 export type ChorePicker = (due: readonly Chore[], skip: ReadonlySet<number>) => Chore | null;
 
 type Dated = Pick<Chore, "cadence" | "lastDoneAt" | "createdAt"> &
-  Partial<Pick<Chore, "everyDays">>;
+  Partial<Pick<Chore, "everyDays">> & { points?: Pick<Chore["points"], "dueOn"> };
 
 const DAY_MS = 86_400_000;
 
@@ -40,10 +40,17 @@ function repeatDays(chore: Dated): number {
  * every-N-days one N days after. This counts in
  * whole 24-hour days, not the family's calendar days, so it can be a few hours
  * off. That is close enough to order chores.
+ *
+ * It is never before the day the server says it fell due. So a chore whose
+ * season just opened counts from that day, not from when it was last done.
  */
 export function dueSince(chore: Dated): number {
-  if (chore.lastDoneAt === null) return Date.parse(chore.createdAt);
-  return Date.parse(chore.lastDoneAt) + repeatDays(chore) * DAY_MS;
+  const since =
+    chore.lastDoneAt === null
+      ? Date.parse(chore.createdAt)
+      : Date.parse(chore.lastDoneAt) + repeatDays(chore) * DAY_MS;
+  const dueOn = chore.points?.dueOn;
+  return dueOn ? Math.max(since, Date.parse(`${dueOn}T00:00:00Z`)) : since;
 }
 
 /** Chores with a "goes first" tag, then the one that fell due longest ago, then by id. */

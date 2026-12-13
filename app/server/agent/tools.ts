@@ -7,6 +7,8 @@
 
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
+import { isYmd } from "../../shared/calendarDates.ts";
+import { closedLabel, whenLabel } from "../../shared/choreDates.ts";
 import { NeverStoreError } from "../../shared/neverStore.ts";
 import { cleanSteps, DETAIL_STEPS, MAX_STEPS } from "../../shared/steps.ts";
 import {
@@ -19,8 +21,10 @@ import {
   weekdayName,
 } from "../../shared/types.ts";
 import { choreAssigned } from "../assignments.ts";
-import type { Calendar } from "../calendar.ts";
+import { type Calendar, calendarProblem } from "../calendar.ts";
+import { localDate } from "../dates.ts";
 import type { Db } from "../db.ts";
+import { findEvents, MAX_FOUND } from "../findEvents.ts";
 import { guideForAgent } from "../guide.ts";
 import { createNote, notesForAgent, updateNote } from "../notes.ts";
 import { perkLibrary, pointsPace } from "../perks.ts";
@@ -73,6 +77,7 @@ const weekdayNames = WEEKDAYS.map((d) => d.name.toLowerCase()) as [string, ...st
 const weekday = z.enum(weekdayNames);
 const energy = z.enum(ENERGIES);
 const title = z.string().trim().min(1).max(200);
+const ymd = z.string().refine(isYmd, "Use a YYYY-MM-DD date.");
 
 /** A weekday's number, 0 for Sunday, from its lowercase name. */
 function dayNumber(name: string): number | null {
@@ -94,6 +99,7 @@ export function codyTools(ctx: ToolContext) {
         "estimateMinutes is how long it usually takes, in whole minutes, where 0 means under a minute. " +
         "estimateSource says whether that comes from timed sessions (learned) or a person's guess (typed). Both are null with neither. " +
         "everyDays is set when cadence is 'every'. weekday is the day a weekly chore falls on, or null for 7 days after it was last done. A flexible chore is fine a little late: never call it overdue. " +
+        "runs says when in the year it runs, or Always. notRunning is set while today is outside that, such as 'Starts April 1' or 'Ended'. It is then not due, and not late. " +
         "freshness is fresh, soon or due. On a tired evening, suggest due chores with low energy. " +
         "points is what the chore pays the person you are talking to if they do it now, 0 if it already paid this time round. " +
         "It counts effort, size, being on time for your own chore, rescuing someone else's overdue chore, and the chore's tags. " +
@@ -103,6 +109,7 @@ export function codyTools(ctx: ToolContext) {
       async () => {
         named("list_chores");
         const areas = new Map(repo.listAreas(db).map((a) => [a.id, a.name]));
+        const today = localDate(new Date(), tz);
         return ok(
           repo.listChores(db, tz, user.id).map((c) => ({
             id: c.id,
@@ -113,6 +120,8 @@ export function codyTools(ctx: ToolContext) {
             cadence: c.cadence,
             everyDays: c.everyDays,
             weekday: c.weekday === null ? null : weekdayName(c.weekday),
+            runs: whenLabel(c),
+            notRunning: closedLabel(c, today),
             flexible: c.flexible,
             tags: c.tags.map((t) => t.name),
             energy: c.energy,
@@ -157,13 +166,21 @@ export function codyTools(ctx: ToolContext) {
         "For a chore that repeats every few days, use cadence 'every' with every_days from 2 to 30. " +
         "For about once a month, use cadence 'every' with every_days 30. " +
         "For a chore on one day each week, such as the trash on Tuesday, use cadence 'weekly' with weekday. " +
-        "Set flexible for a repeating chore that is fine a little late, such as 'every 3 days or so'.",
+        "Set flexible for a repeating chore that is fine a little late, such as 'every 3 days or so'. " +
+        "For a repeating chore that runs for part of every year, such as 'mow every week from April to October', " +
+        "set season_from and season_to as MM-DD, here 04-01 and 10-31. A season can cross the new year. " +
+        "For a one-time stretch, such as 'until June 5', set starts_on, ends_on or both as YYYY-MM-DD. " +
+        "Both ends count as inside. Never set a season and exact dates together. Leave all four out for a chore that always runs.",
       {
         title,
         cadence,
         every_days: z.number().int().min(EVERY_DAYS_MIN).max(EVERY_DAYS_MAX).nullable().optional(),
         weekday: weekday.nullable().optional(),
         flexible: z.boolean().optional(),
+        starts_on: z.string().max(10).nullable().optional(),
+        ends_on: z.string().max(10).nullable().optional(),
+        season_from: z.string().max(5).nullable().optional(),
+        season_to: z.string().max(5).nullable().optional(),
         area_id: id.nullable().optional(),
         assignee_id: id.nullable().optional(),
         tag_ids: z.array(id).max(50).optional(),
@@ -179,6 +196,10 @@ export function codyTools(ctx: ToolContext) {
             everyDays: args.every_days ?? null,
             weekday: args.weekday ? dayNumber(args.weekday) : null,
             flexible: args.flexible ?? false,
+            startsOn: args.starts_on ?? null,
+            endsOn: args.ends_on ?? null,
+            seasonFrom: args.season_from ?? null,
+            seasonTo: args.season_to ?? null,
             areaId: args.area_id ?? null,
             assigneeId: args.assignee_id ?? null,
             tagIds: args.tag_ids ?? [],
@@ -283,11 +304,13 @@ export function codyTools(ctx: ToolContext) {
     ),
     tool(
       "read_calendar",
-      "Events from the family's shared Google calendars for the next few days, starting today.",
-      { days: z.number().int().min(1).max(14).optional() },
+      "Every event on the family's shared Google calendars over a few days, in full. " +
+        "It covers 7 days from today. Set from (YYYY-MM-DD) to start on another date, and days for a different length, 14 at most. " +
+        "Use it to see what is on around a date. To find one event, or when you don't know its date, use find_events.",
+      { from: ymd.optional(), days: z.number().int().min(1).max(14).optional() },
       async (args) => {
         named("read_calendar");
-        const result = await calendar.range(undefined, args.days ?? 7);
+        const result = await calendar.range(args.from, args.days ?? 7);
         if (result.status !== "ok") return fail(`The calendar isn't available: ${result.status}.`);
         return ok(
           result.days.map((d) => ({
@@ -301,6 +324,36 @@ export function codyTools(ctx: ToolContext) {
             })),
           })),
         );
+      },
+    ),
+    tool(
+      "find_events",
+      "Find events on the family's shared Google calendars by title, up to 12 months ahead. " +
+        "Use it for a question such as 'when is the trip?'. " +
+        "words is one or two words from the title, such as 'dentist'. Every word must be in the title. " +
+        "first_date and last_date (YYYY-MM-DD) narrow the search. " +
+        `It returns the ${MAX_FOUND} soonest matches at most. A repeating event comes once, with its next date and repeats true. ` +
+        "To see everything on the days around an event, use read_calendar.",
+      {
+        words: z.string().trim().min(1).max(100),
+        first_date: ymd.optional(),
+        last_date: ymd.optional(),
+      },
+      async (args) => {
+        named("find_events");
+        try {
+          return ok(
+            await findEvents(calendar, tz, {
+              words: args.words,
+              firstDate: args.first_date,
+              lastDate: args.last_date,
+            }),
+          );
+        } catch (error) {
+          const problem = calendarProblem(error);
+          if (problem) return fail(`The calendar isn't available: ${problem}.`);
+          throw error;
+        }
       },
     ),
     tool(

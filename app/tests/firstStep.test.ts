@@ -7,6 +7,7 @@ import type { Calendar } from "../server/calendar.ts";
 import { nudgeMessage } from "../server/evening.ts";
 import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
+import { ALWAYS } from "../shared/choreDates.ts";
 import type { Chore, HistoryEntry } from "../shared/types.ts";
 import { makeApp } from "./helpers.ts";
 import { pointsWorth } from "./pointsFixture.ts";
@@ -38,6 +39,8 @@ const due = (title: string, firstStep: string | null, minimum = false): Chore =>
   cadence: "daily",
   everyDays: null,
   weekday: null,
+  ...ALWAYS,
+  closed: null,
   flexible: false,
   tags: minimum ? [MINIMUM] : [],
   energy: "medium",
@@ -161,6 +164,7 @@ describe("Cody's add_chore tool", () => {
   const calendar: Calendar = {
     eventsBetween: async () => [],
     range: async () => ({ status: "not-connected" }),
+    yearAhead: async () => ({ from: "2026-12-07", to: "2027-12-07", events: [] }),
     details: async () => ({ status: "not-found" }),
   };
 

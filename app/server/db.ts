@@ -448,6 +448,17 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   );
   CREATE INDEX briefs_user ON briefs(user_id, kind, id);
   `,
+  // When a chore runs (issue 196): between exact YYYY-MM-DD dates, or a season
+  // of MM-DD days that comes every year. Null means no limit. Never both.
+  `
+  ALTER TABLE chores ADD COLUMN starts_on TEXT;
+  ALTER TABLE chores ADD COLUMN ends_on TEXT CHECK (ends_on IS NULL OR starts_on IS NULL OR starts_on <= ends_on);
+  ALTER TABLE chores ADD COLUMN season_from TEXT;
+  ALTER TABLE chores ADD COLUMN season_to TEXT CHECK (
+    (season_from IS NULL) = (season_to IS NULL)
+    AND (season_from IS NULL OR (starts_on IS NULL AND ends_on IS NULL))
+  );
+  `,
   // Tags on chores (issue 199). The minimum evening becomes the one built-in
   // tag, with the point it always paid. A deleted tag is archived and keeps its
   // chore_tags rows, so undo brings it back to the same chores. DROP COLUMN

@@ -82,7 +82,8 @@ function matchesTag(chore: Chore, tag: TagFilter): boolean {
 
 function matchesShow(chore: Chore, show: ShowFilter): boolean {
   if (show === "all") return true;
-  return show === "due" ? chore.due : !chore.due;
+  // A chore outside its dates or season is neither due nor done for now.
+  return show === "due" ? chore.due : !chore.due && !chore.closed;
 }
 
 /** The chores to show for `view`, in its order. */

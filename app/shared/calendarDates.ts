@@ -29,6 +29,12 @@ export function addDays(ymd: string, days: number): string {
   return ymdOf(new Date(noon(ymd).getTime() + days * 86_400_000));
 }
 
+/** The same date next year. February 29 becomes February 28. */
+export function yearAfter(ymd: string): string {
+  const next = `${Number(ymd.slice(0, 4)) + 1}${ymd.slice(4)}`;
+  return isYmd(next) ? next : `${next.slice(0, 4)}-02-28`;
+}
+
 /** 0 for Sunday through 6 for Saturday. */
 export function weekday(ymd: string): number {
   return noon(ymd).getUTCDay();

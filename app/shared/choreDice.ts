@@ -7,7 +7,9 @@ import { type ChorePicker, dueSince } from "./pickChore.ts";
 import { goesFirst } from "./tags.ts";
 import type { Chore } from "./types.ts";
 
-type Weighed = Pick<Chore, "cadence" | "lastDoneAt" | "createdAt" | "tags">;
+type Weighed = Pick<Chore, "cadence" | "lastDoneAt" | "createdAt" | "tags"> & {
+  points?: Pick<Chore["points"], "dueOn">;
+};
 
 const DAY_MS = 86_400_000;
 /** The most a chore weighs from being overdue, before a "goes first" tag doubles it. */

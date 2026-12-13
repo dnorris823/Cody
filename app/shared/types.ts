@@ -1,5 +1,7 @@
 // Shapes the server returns and the frontend reads.
 
+import type { ChoreDates, Closed } from "./choreDates.ts";
+
 /** How often a chore repeats. `every` repeats every `everyDays` days. */
 export type Cadence = "daily" | "weekly" | "every" | "once";
 
@@ -72,13 +74,14 @@ export interface Tag {
 export interface AreaWithHealth extends Area {
   /**
    * The average freshness of its repeating chores, from 0 to 1. Each is 1 on
-   * the day it is done and 0 when it is one full interval overdue. Null when
-   * the area has no repeating chores.
+   * the day it is done and 0 when it is one full interval overdue. A chore
+   * outside its dates or season is left out. Null with no chores to count.
    */
   health: number | null;
 }
 
-export interface Chore {
+/** Its dates come from `ChoreDates`. They are all null for a chore that always runs. */
+export interface Chore extends ChoreDates {
   id: number;
   title: string;
   areaId: number | null;
@@ -110,7 +113,12 @@ export interface Chore {
   lastDoneAt: string | null;
   lastDoneBy: number | null;
   due: boolean;
-  /** Fresh, soon or due. Null for a one-time chore. */
+  /**
+   * Set while today is outside its dates or season (issue 196). It is then
+   * never due and never late. Null while it runs.
+   */
+  closed: Closed | null;
+  /** Fresh, soon or due. Null for a one-time chore, and while `closed` is set. */
   freshness: Freshness | null;
   /** When it was added. A chore never done has been due since then. */
   createdAt: string;
@@ -229,7 +237,7 @@ export interface PointsInfo {
   paid: PointsPaid | null;
   /** The day it pays again, YYYY-MM-DD in the family's timezone. Null unless paid, and for a one-time chore. */
   paysAgainOn: string | null;
-  /** The day it fell due or falls due next, YYYY-MM-DD. Null for a one-time chore that is done. */
+  /** The day it fell due or falls due next, YYYY-MM-DD. Null for a one-time chore that is done, or a chore that has ended. */
   dueOn: string | null;
 }
 
@@ -681,7 +689,7 @@ export interface CalendarChores {
 }
 
 /** One chore Cody found in what a person told it (issue 109). Nothing is saved yet. */
-export interface ChoreProposal {
+export interface ChoreProposal extends ChoreDates {
   title: string;
   areaId: number | null;
   /** Null means the area's owner does it. */

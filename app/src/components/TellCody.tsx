@@ -6,12 +6,14 @@
 // and never adds it. A chore can go in an area proposed in the same batch.
 
 import { type FormEvent, useState } from "react";
+import { ALWAYS } from "../../shared/choreDates.ts";
 import type { Area, AreaProposal, ChoreProposal, TellCodyProposals } from "../../shared/types.ts";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { HowOftenSelect } from "./HowOften.tsx";
 import { CodyButton, CodyLegend, ErrorNote } from "./ui.tsx";
+import { WhenFields } from "./WhenFields.tsx";
 
 type AreaRow = AreaProposal & { key: number; keep: boolean };
 /** `newAreaKey` points at an area row, for a chore in an area added in this batch. */
@@ -99,6 +101,10 @@ export function TellCody({ areas }: { areas: Area[] }) {
             cadence: row.cadence,
             everyDays: row.everyDays,
             weekday: row.weekday,
+            startsOn: row.startsOn,
+            endsOn: row.endsOn,
+            seasonFrom: row.seasonFrom,
+            seasonTo: row.seasonTo,
             flexible: row.cadence !== "once" && row.flexible,
           };
         }),
@@ -377,7 +383,14 @@ function ProposalRow({
             <HowOftenSelect
               id={`${id}-cadence`}
               value={row}
-              onChange={(value) => change(row.key, { ...value, note: null })}
+              onChange={(value) =>
+                change(row.key, {
+                  ...value,
+                  // A one-time chore has no dates, and the When field goes away.
+                  ...(value.cadence === "once" ? ALWAYS : {}),
+                  note: null,
+                })
+              }
             />
           </label>
           <label>
@@ -400,6 +413,14 @@ function ProposalRow({
             </select>
           </label>
         </div>
+        {row.cadence !== "once" && (
+          <WhenFields
+            id={id}
+            value={row}
+            required={row.keep}
+            onChange={(dates) => change(row.key, { ...dates, note: null })}
+          />
+        )}
         {row.note && <span className="muted small">{row.note}</span>}
       </div>
     </li>

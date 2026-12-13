@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { nudgeJobs, nudgeMessage } from "../server/evening.ts";
 import * as repo from "../server/repo.ts";
 import { tick } from "../server/scheduler.ts";
+import { ALWAYS } from "../shared/choreDates.ts";
 import type { Chore, Summary, Timer } from "../shared/types.ts";
 import { makeApp } from "./helpers.ts";
 import { pointsWorth } from "./pointsFixture.ts";
@@ -23,6 +24,8 @@ const chore = (title: string, minimum = false): Chore => ({
   cadence: "daily",
   everyDays: null,
   weekday: null,
+  ...ALWAYS,
+  closed: null,
   flexible: false,
   tags: minimum ? [MINIMUM] : [],
   energy: "medium",

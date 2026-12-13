@@ -1,3 +1,4 @@
+import type { ChoreDates, Closed } from "../shared/choreDates.ts";
 import type { Cadence, Freshness } from "../shared/types.ts";
 
 /** The calendar date of `when` in `timezone`, as YYYY-MM-DD. */
@@ -37,8 +38,11 @@ export function isDue(
   return days >= interval;
 }
 
-/** What `freshness` needs to know about a chore. */
-export interface Repeatable {
+/**
+ * What the due-date rule needs to know about a chore. The dates it runs
+ * between are optional, and leaving one out means no limit, like null.
+ */
+export interface Repeatable extends Partial<ChoreDates> {
   cadence: Cadence;
   /** Required for an `every` chore. Ignored for the others. */
   everyDays?: number | null;
@@ -53,9 +57,94 @@ export function dayOfWeek(ymd: string): number {
   return new Date(`${ymd}T12:00:00Z`).getUTCDay();
 }
 
+/** Whether a chore runs on `ymd`. Both ends of its dates or season are inside. */
+export function isOpen(dates: Partial<ChoreDates>, ymd: string): boolean {
+  const { startsOn, endsOn, seasonFrom, seasonTo } = dates;
+  if (startsOn && ymd < startsOn) return false;
+  if (endsOn && ymd > endsOn) return false;
+  if (seasonFrom && seasonTo) {
+    const day = ymd.slice(5);
+    // A season that crosses the new year runs from its first day or until its last.
+    return seasonFrom <= seasonTo
+      ? day >= seasonFrom && day <= seasonTo
+      : day >= seasonFrom || day <= seasonTo;
+  }
+  return true;
+}
+
+/** An MM-DD day in `year`. February 29 becomes March 1 outside a leap year. */
+function inYear(year: number, monthDay: string): string {
+  const [month, day] = monthDay.split("-").map(Number) as [number, number];
+  return new Date(Date.UTC(year, month - 1, day, 12)).toISOString().slice(0, 10);
+}
+
+/** The first day on or after `ymd` that a chore runs. Null when it has ended. */
+function nextOpenDay(dates: Partial<ChoreDates>, ymd: string): string | null {
+  if (isOpen(dates, ymd)) return ymd;
+  if (dates.startsOn && ymd < dates.startsOn) return dates.startsOn;
+  if (!dates.seasonFrom) return null;
+  const year = Number(ymd.slice(0, 4));
+  // A season of February 29 alone can wait 8 years, across 2100.
+  for (let y = year; y <= year + 8; y++) {
+    const opens = inYear(y, dates.seasonFrom);
+    if (opens >= ymd && isOpen(dates, opens)) return opens;
+  }
+  return null;
+}
+
+/**
+ * The day the window that holds `ymd` opened. Null with no first day, and for
+ * a season that covers the whole year, because it never closes.
+ */
+function openedOn(dates: Partial<ChoreDates>, ymd: string): string | null {
+  if (!dates.seasonFrom) return dates.startsOn ?? null;
+  const year = Number(ymd.slice(0, 4));
+  const thisYear = inYear(year, dates.seasonFrom);
+  const opened = thisYear <= ymd ? thisYear : inYear(year - 1, dates.seasonFrom);
+  return isOpen(dates, addDays(opened, -1)) ? null : opened;
+}
+
+/** Null while a chore runs. Outside its window, the next day it runs again. */
+export function closedNow(dates: Partial<ChoreDates>, now: Date, timezone: string): Closed | null {
+  const today = localDate(now, timezone);
+  return isOpen(dates, today) ? null : { opensOn: nextOpenDay(dates, today) };
+}
+
+/** The set weekday of a weekly chore, or null for a chore that counts days. */
+function setWeekday(chore: Repeatable): number | null {
+  return chore.cadence === "weekly" ? (chore.weekday ?? null) : null;
+}
+
+/** The first day on or after `ymd` that is a chore's set weekday. Any day without one. */
+function onSetWeekday(chore: Repeatable, ymd: string): string {
+  const weekday = setWeekday(chore);
+  return weekday === null ? ymd : addDays(ymd, (weekday - dayOfWeek(ymd) + 7) % 7);
+}
+
+/** The first day on or after `ymd` a chore can fall due: it runs, on its set weekday. */
+function dueDayFrom(chore: Repeatable, ymd: string): string | null {
+  let day = onSetWeekday(chore, ymd);
+  // A season shorter than a week can miss its weekday for some years. Stop
+  // looking after 40, the longest a date waits to land on a given weekday.
+  for (let i = 0; i < 80; i++) {
+    const open = nextOpenDay(chore, day);
+    if (open === null || open === day) return open;
+    day = onSetWeekday(chore, open);
+  }
+  return null;
+}
+
+/** The day a chore done on `ymd` comes round again, before its window counts. */
+function roundAfter(chore: Repeatable, ymd: string): string | null {
+  if (setWeekday(chore) !== null) return onSetWeekday(chore, addDays(ymd, 1));
+  const interval = intervalDays(chore);
+  return interval === null ? null : addDays(ymd, interval);
+}
+
 /**
  * The day a chore falls due next, or fell due if it is waiting, as YYYY-MM-DD
- * in the family's timezone. Null for a one-time chore that is done.
+ * in the family's timezone. Null for a one-time chore that is done, and for a
+ * chore that has ended.
  *
  * Most chores count from the day they were last done: a daily chore falls due
  * the day after, a weekly one seven days after, and an every-N-days one N days
@@ -65,30 +154,33 @@ export function dayOfWeek(ymd: string): number {
  * the first such day after it was last done, or on or after the day it was
  * added. Done early, on Monday for a Tuesday chore, it still falls due on
  * Tuesday: a weekday chore belongs to its day.
+ *
+ * A chore with dates or a season falls due only inside them (issue 196). A
+ * round that came due while it was closed, or before it last closed, moves to
+ * the day it opens, or to its first set weekday after that. So the days it
+ * was closed never count as late.
  */
-export function nextDueOn(chore: Repeatable, timezone: string): string | null {
-  const created = localDate(new Date(chore.createdAt), timezone);
-  if (chore.cadence === "weekly" && chore.weekday != null) {
-    const from =
-      chore.lastDoneAt === null
-        ? addDays(created, -1)
-        : localDate(new Date(chore.lastDoneAt), timezone);
-    const ahead = (chore.weekday - dayOfWeek(from) + 7) % 7 || 7;
-    return addDays(from, ahead);
-  }
-  if (chore.lastDoneAt === null) return created;
-  const interval = intervalDays(chore);
-  if (interval === null) return null;
-  return addDays(localDate(new Date(chore.lastDoneAt), timezone), interval);
+export function nextDueOn(chore: Repeatable, timezone: string, now: Date): string | null {
+  const round =
+    chore.lastDoneAt === null
+      ? onSetWeekday(chore, localDate(new Date(chore.createdAt), timezone))
+      : roundAfter(chore, localDate(new Date(chore.lastDoneAt), timezone));
+  if (round === null) return null;
+  const today = localDate(now, timezone);
+  const closed = closedNow(chore, now, timezone);
+  if (closed !== null && closed.opensOn === null) return null;
+  const opens = closed === null ? openedOn(chore, today) : closed.opensOn;
+  return dueDayFrom(chore, opens !== null && round < opens ? opens : round);
 }
 
 /** Whether a chore needs doing now: it falls due today or fell due earlier. */
 export function dueNow(chore: Repeatable, now: Date, timezone: string): boolean {
+  const today = localDate(now, timezone);
+  if (!isOpen(chore, today)) return false;
   // Like `isDue`, a chore never done is due, unless it waits for its weekday.
-  const anchored = chore.cadence === "weekly" && chore.weekday != null;
-  if (chore.lastDoneAt === null && !anchored) return true;
-  const dueOn = nextDueOn(chore, timezone);
-  return dueOn !== null && dueOn <= localDate(now, timezone);
+  if (chore.lastDoneAt === null && setWeekday(chore) === null) return true;
+  const dueOn = nextDueOn(chore, timezone, now);
+  return dueOn !== null && dueOn <= today;
 }
 
 /** Days between doing a chore and it falling due again. Null for a chore that does not repeat. */
@@ -109,22 +201,24 @@ export function intervalDays(chore: Pick<Repeatable, "cadence" | "everyDays">): 
 
 /**
  * How many intervals have passed since a chore was last done. 1 means it is
- * due today. Null for a chore that does not repeat.
+ * due today. Null for a chore that does not repeat, and for one outside its
+ * dates or season. 0 for a chore that ends before it comes round again.
  *
  * A chore never done has been due since it was added, so it counts from one
  * interval before that.
  */
 export function intervalsSinceDone(chore: Repeatable, now: Date, timezone: string): number | null {
   const interval = intervalDays(chore);
-  const dueOn = nextDueOn(chore, timezone);
-  if (interval === null || dueOn === null) return null;
+  if (interval === null || closedNow(chore, now, timezone) !== null) return null;
+  const dueOn = nextDueOn(chore, timezone, now);
+  if (dueOn === null) return 0;
   return 1 + daysBetween(dueOn, localDate(now, timezone)) / interval;
 }
 
 /**
  * How fresh a repeating chore is, from 1 on the day it is done to 0 when it
  * is one full interval overdue. A chore on its due day is at 0.5. Null for a
- * chore that does not repeat.
+ * chore that does not repeat, or that is outside its dates or season.
  *
  * Days are counted in the family's timezone, like `isDue`.
  */
@@ -139,7 +233,7 @@ export const SOON_AT = 0.75;
 
 /**
  * Fresh, soon or due, for a repeating chore. Null for a chore that does not
- * repeat. Soon starts at 75% of the interval and due at 100%, counted in whole
+ * repeat, or that is outside its dates or season. Soon starts at 75% of the interval and due at 100%, counted in whole
  * days like `isDue`, so this says due exactly when `isDue` does.
  *
  * A daily chore is never soon: it goes from fresh to due overnight. An
@@ -217,7 +311,7 @@ export interface ProjectedDay<T> {
  * done on the day it falls due. A chore that is already due shows on today,
  * marked overdue if it fell due before today, unless it is flexible. Days
  * before today show nothing, because the history log already records what was
- * done.
+ * done. A chore shows only on days inside its dates or season.
  *
  * Daily chores are left out. They would fill every day.
  */
@@ -241,16 +335,16 @@ export function projectDue<T extends Projectable>(
   for (const item of items) {
     if (item.cadence === "daily") continue;
     if (item.cadence === "once" && item.lastDoneAt !== null) continue;
-    const interval = intervalDays(item);
-    const dueOn = nextDueOn(item, timezone) ?? localDate(new Date(item.createdAt), timezone);
+    const dueOn = nextDueOn(item, timezone, now);
+    if (dueOn === null) continue;
     // Late or not, a chore that is already due shows on today.
     const late = dueOn < today;
-    const first = late ? today : dueOn;
-    put(first, item, late && !item.flexible);
-    if (interval !== null) {
-      for (let date = addDays(first, interval); date <= last; date = addDays(date, interval)) {
-        put(date, item, false);
-      }
+    let date: string | null = late ? today : dueOn;
+    put(date, item, late && !item.flexible);
+    while (date !== null && date <= last) {
+      const round = roundAfter(item, date);
+      date = round === null ? null : dueDayFrom(item, round);
+      if (date !== null) put(date, item, false);
     }
   }
   return result;

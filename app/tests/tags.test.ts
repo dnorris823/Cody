@@ -48,13 +48,14 @@ describe("the tags migration", () => {
     db.exec(`
       INSERT INTO users (id, name, created_at) VALUES (1, 'Alex', 'x'), (2, 'Sam', 'x');
       INSERT INTO areas (id, name, owner_id, created_at) VALUES (1, 'Kitchen', 1, 'x');
-      INSERT INTO chores (id, title, area_id, assignee_id, cadence, every_days, weekday, flexible, archived, created_at, minimum, energy, first_step, estimate_minutes)
-        VALUES (1, 'Dishes', 1, NULL, 'daily', NULL, NULL, 0, 0, '2026-02-01T18:00:00.000Z', 1, 'low', 'Open the dishwasher', 10),
-               (2, 'Mop', 1, 2, 'weekly', NULL, 2, 0, 0, '2026-02-01T18:00:00.000Z', 0, 'high', NULL, 30),
-               (3, 'Plants', NULL, NULL, 'every', 3, NULL, 1, 0, '2026-02-01T18:00:00.000Z', 1, 'medium', NULL, NULL),
-               (4, 'Fix the shelf', NULL, 1, 'once', NULL, NULL, 0, 0, '2026-03-05T18:00:00.000Z', 0, 'medium', NULL, 45),
-               (5, 'Old chore', 1, NULL, 'weekly', NULL, NULL, 0, 1, '2026-01-01T18:00:00.000Z', 1, 'medium', NULL, NULL),
-               (6, 'Lunches', 1, NULL, 'daily', NULL, NULL, 0, 0, '2026-02-01T18:00:00.000Z', 1, 'high', NULL, NULL);
+      INSERT INTO chores (id, title, area_id, assignee_id, cadence, every_days, weekday, flexible, archived, created_at, minimum, energy, first_step, estimate_minutes, starts_on, ends_on, season_from, season_to)
+        VALUES (1, 'Dishes', 1, NULL, 'daily', NULL, NULL, 0, 0, '2026-02-01T18:00:00.000Z', 1, 'low', 'Open the dishwasher', 10, NULL, NULL, NULL, NULL),
+               (2, 'Mop', 1, 2, 'weekly', NULL, 2, 0, 0, '2026-02-01T18:00:00.000Z', 0, 'high', NULL, 30, NULL, NULL, NULL, NULL),
+               (3, 'Plants', NULL, NULL, 'every', 3, NULL, 1, 0, '2026-02-01T18:00:00.000Z', 1, 'medium', NULL, NULL, '2026-02-10', '2026-12-31', NULL, NULL),
+               (4, 'Fix the shelf', NULL, 1, 'once', NULL, NULL, 0, 0, '2026-03-05T18:00:00.000Z', 0, 'medium', NULL, 45, NULL, NULL, NULL, NULL),
+               (5, 'Old chore', 1, NULL, 'weekly', NULL, NULL, 0, 1, '2026-01-01T18:00:00.000Z', 1, 'medium', NULL, NULL, NULL, NULL, NULL, NULL),
+               (6, 'Lunches', 1, NULL, 'daily', NULL, NULL, 0, 0, '2026-02-01T18:00:00.000Z', 1, 'high', NULL, NULL, NULL, NULL, NULL, NULL),
+               (7, 'Mow', NULL, 1, 'weekly', NULL, NULL, 0, 0, '2026-02-01T18:00:00.000Z', 1, 'high', NULL, NULL, NULL, NULL, '04-01', '10-31');
       INSERT INTO completions (id, chore_id, user_id, done_at)
         VALUES (1, 1, 1, '2026-03-01T20:00:00.000Z'), (2, 2, 2, '2026-02-24T20:00:00.000Z'),
                (3, 6, 1, '2026-03-05T18:00:00.000Z');
@@ -105,7 +106,7 @@ describe("the tags migration", () => {
       },
     ]);
     expect(db.prepare("SELECT chore_id, tag_id FROM chore_tags ORDER BY chore_id").all()).toEqual(
-      [1, 3, 5, 6].map((chore_id) => ({ chore_id, tag_id: 1 })),
+      [1, 3, 5, 6, 7].map((chore_id) => ({ chore_id, tag_id: 1 })),
     );
   });
 
@@ -115,7 +116,7 @@ describe("the tags migration", () => {
     const worth = (viewer: number | null, at: Date) =>
       Object.fromEntries(repo.listChores(db, tz, viewer, at).map((c) => [c.title, c.points.now]));
     const nextDay = new Date(now.getTime() + 86_400_000);
-    // These numbers are what main answered for the same rows at commit 802b770,
+    // These numbers are what main answered for the same rows at commit ec65079,
     // the last one before tags. Never work them out again from the new code.
     expect({
       alex: worth(1, now),
@@ -124,11 +125,11 @@ describe("the tags migration", () => {
       alexNextDay: worth(1, nextDay),
       samNextDay: worth(2, nextDay),
     }).toEqual({
-      alex: { Dishes: 2, "Fix the shelf": 4, Lunches: 0, Mop: 6, Plants: 8 },
-      sam: { Dishes: 5, "Fix the shelf": 3, Lunches: 0, Mop: 4, Plants: 8 },
-      nobody: { Dishes: 2, "Fix the shelf": 3, Lunches: 0, Mop: 4, Plants: 3 },
-      alexNextDay: { Dishes: 2, "Fix the shelf": 3, Lunches: 5, Mop: 7, Plants: 8 },
-      samNextDay: { Dishes: 6, "Fix the shelf": 4, Lunches: 4, Mop: 4, Plants: 8 },
+      alex: { Dishes: 2, "Fix the shelf": 4, Lunches: 0, Mop: 6, Mow: 5, Plants: 8 },
+      sam: { Dishes: 5, "Fix the shelf": 3, Lunches: 0, Mop: 4, Mow: 4, Plants: 8 },
+      nobody: { Dishes: 2, "Fix the shelf": 3, Lunches: 0, Mop: 4, Mow: 4, Plants: 3 },
+      alexNextDay: { Dishes: 2, "Fix the shelf": 3, Lunches: 5, Mop: 7, Mow: 5, Plants: 8 },
+      samNextDay: { Dishes: 6, "Fix the shelf": 4, Lunches: 4, Mop: 4, Mow: 4, Plants: 8 },
     });
   });
 

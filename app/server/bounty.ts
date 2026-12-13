@@ -22,6 +22,7 @@
 // family's timezone, the same way `isDue` counts them, so a chore is on time
 // on the day it falls due.
 
+import type { ChoreDates } from "../shared/choreDates.ts";
 import {
   EFFORT_POINTS,
   ON_TIME_POINTS,
@@ -51,7 +52,7 @@ const EFFORT_LABEL: Record<Energy, string> = {
 };
 
 /** What the points math needs to know about a chore. */
-export interface Bountiable {
+export interface Bountiable extends Partial<ChoreDates> {
   cadence: Cadence;
   /** Required for an `every` chore. Ignored for the others. */
   everyDays?: number | null;
@@ -86,16 +87,16 @@ export interface CompletionExtras {
 
 /**
  * The day a chore fell due or falls due next, as YYYY-MM-DD in the family's
- * timezone. Null for a one-time chore that is done. See `nextDueOn`, which
- * also handles a weekly chore on a set day.
+ * timezone. Null for a one-time chore that is done, and for a chore that has
+ * ended. See `nextDueOn`, which also handles a set weekday, dates and seasons.
  */
-export function fellDueOn(chore: Bountiable, timezone: string): string | null {
-  return nextDueOn(chore, timezone);
+export function fellDueOn(chore: Bountiable, timezone: string, now: Date): string | null {
+  return nextDueOn(chore, timezone, now);
 }
 
 /** Whole days a chore has been overdue at `now`. 0 on the day it falls due. */
 export function daysOverdue(chore: Bountiable, now: Date, timezone: string): number {
-  const dueOn = fellDueOn(chore, timezone);
+  const dueOn = fellDueOn(chore, timezone, now);
   if (dueOn === null) return 0;
   return Math.max(0, daysBetween(dueOn, localDate(now, timezone)));
 }
@@ -165,7 +166,7 @@ export function pointsLines(
   }
 
   const owner = chore.effectiveAssigneeId;
-  const dueOn = fellDueOn(chore, timezone);
+  const dueOn = fellDueOn(chore, timezone, now);
   const today = localDate(now, timezone);
   if (viewerId !== null && owner === viewerId && (dueOn === null || today <= dueOn)) {
     lines.push({ kind: "on_time", label: "On time", amount: ON_TIME_POINTS });
@@ -243,7 +244,7 @@ export function pointsInfo(
     cap: POINTS_CAP,
     paid: paidOn === null || chore.lastPaid === null ? null : { ...chore.lastPaid },
     paysAgainOn: paidOn === null ? null : nextWindowStart(chore, paidOn),
-    dueOn: fellDueOn(chore, timezone),
+    dueOn: fellDueOn(chore, timezone, now),
   };
 }
 

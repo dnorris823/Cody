@@ -43,6 +43,43 @@ that can make labels ends up with many that mean the same thing. This replaces
 the "Minimum evening" line in "Points reward effort, not waiting, and show why"
 below.
 
+## 2026-12-12 A repeating chore can run between dates or for a season
+
+Decision: a repeating chore always runs, runs between exact dates, or runs for
+one season that comes back every year. Both end days count as inside. Outside
+its window a chore is never due and never late. It leaves the area's health,
+the minimum evening count and the weekly split on the Family page. A round that
+came due while the chore was closed, or before it last closed, moves to the day
+it opens, or to its first set weekday after that. `nextDueOn` in
+`app/server/dates.ts` holds the rule, so it now needs the time it is asked
+about.
+
+Reason: mowing the lawn showed up in January, and the only fix was to remove it
+and add it again in spring. Days a chore was closed are not days somebody left
+it waiting, so they must not read as late or pay a rescue. A chore that takes no
+time this month would also skew a split that says "a week".
+
+## 2026-12-12 The server reads a year of events, and the model gets 20 at most
+
+Decision: the `find_events` tool searches event titles up to 12 months ahead.
+The server reads the whole year from Google and keeps it in memory for 10
+minutes, apart from the Calendar page's 30-second cache. It never writes the
+year to the database. Code matches the words, with no AI. The model gets at
+most 20 events with title, date, time and calendar. Long titles are cut. A
+repeating event comes back once. `read_calendar` still returns 14 days at most,
+and can now start on any date.
+
+A busy-only copy of an event never matches, but a full copy on another shared
+calendar does. An event marked private on any full-detail calendar never
+matches.
+
+Reason: reading Google costs no tokens, and every event sent to the model does.
+A wider `read_calendar` would send months of events on each question. The cost
+is that a search matches words and not meaning. "Holiday" does not find "Beach
+trip". Cody can search again with another word, and that costs one short
+answer. The private rule is stricter than the Calendar page's, because the
+person who marked the event private meant to hide it.
+
 ## 2026-12-12 The chat agent can search the web, and can't open pages
 
 Decision: the chat agent gets one built-in tool, `WebSearch`. Every other
