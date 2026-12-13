@@ -1534,9 +1534,9 @@ export function listHistory(
   // older change look like the newest.
   //
   // A batch needs every thing in it untouched since, and every change in it to be
-  // one that undo knows. One that starts with a
-  // plan needs only the plan untouched, because removing or moving a plan back
-  // is the same whatever its tasks did in between (see undo.ts).
+  // one that undo knows. One that starts with a plan needs only the plan
+  // untouched, because removing or moving a plan back is the same whatever its
+  // tasks did in between (see undo.ts).
   const rows = db
     .prepare(
       `SELECT h.*, k.id AS hf_completion_id, k.user_id AS hf_doer_id,

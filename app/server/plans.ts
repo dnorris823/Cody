@@ -162,7 +162,10 @@ export function updatePlan(
     const title = newTitle ?? before.title;
     const eventOn = input.eventOn ?? before.eventOn;
     if (!isYmd(eventOn)) checkDays(eventOn, eventOn);
-    const endsOn = input.endsOn ?? addDays(before.endsOn, daysFrom(before.eventOn, eventOn));
+    const endsOn =
+      input.endsOn === undefined
+        ? addDays(before.endsOn, daysFrom(before.eventOn, eventOn))
+        : (input.endsOn ?? eventOn);
     checkDays(eventOn, endsOn);
     db.prepare("UPDATE plans SET title = ?, kind = ?, event_on = ?, ends_on = ? WHERE id = ?").run(
       title,

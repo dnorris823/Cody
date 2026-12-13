@@ -212,6 +212,7 @@ describe("moving the event", () => {
     const { plan, unpack } = beachTrip();
     updatePlan(t.db, alex, tz, plan.id, { endsOn: "2027-06-21" });
     expect(latest().summary).toBe("Beach trip is now June 12 to June 21, 2027");
+    expect(updatePlan(t.db, alex, tz, plan.id, { endsOn: null }).endsOn).toBe("2027-06-12");
     updatePlan(t.db, alex, tz, plan.id, { title: "Lake trip" });
     expect(latest().summary).toBe("Renamed the plan Beach trip to Lake trip");
     expect(days(unpack.id)).toEqual(["2027-06-20", "2027-06-20"]);
