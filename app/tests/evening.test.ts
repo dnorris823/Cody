@@ -42,6 +42,9 @@ const chore = (title: string, minimum = false): Chore => ({
   typedEstimateMinutes: null,
   plan: null,
   handoff: null,
+  waiting: false,
+  waitsFor: [],
+  holdsUp: [],
 });
 
 async function addChore(title: string, assigneeId: number, minimum = false) {

@@ -71,6 +71,11 @@ export function dueByLabel(
 ): string | null {
   const { dueOn } = chore;
   if (dueOn === null || !isYmd(dueOn) || !isTask(chore) || isFinished(chore)) return null;
+  return dueLabel(dueOn, today);
+}
+
+/** "Due today", "Due Thursday" or "Due Dec 20", for any day. */
+export function dueLabel(dueOn: string, today: string): string {
   if (dueOn === today) return "Due today";
   if (dueOn === addDays(today, 1)) return "Due tomorrow";
   if (dueOn === addDays(today, -1)) return "Due yesterday";

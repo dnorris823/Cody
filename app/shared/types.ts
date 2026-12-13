@@ -119,16 +119,26 @@ export interface Chore extends ChoreDates {
   /**
    * Whether it is ready to do now. A repeating chore is ready from the day it
    * falls due. A task is ready from its "Show from" day until someone does it,
-   * which can be weeks before `dueOn`.
+   * which can be weeks before `dueOn`. Never true while `waiting` is.
    */
   due: boolean;
+  /**
+   * Whether something else has to finish first (issue 200). A repeating chore
+   * only waits once its own dates say it is time, so one that is done for now
+   * isn't waiting.
+   */
+  waiting: boolean;
+  /** What has to finish before this can start. What is left comes first. */
+  waitsFor: WaitsFor[];
+  /** What can't start until this is done. */
+  holdsUp: WaitEnd[];
   /**
    * Set while today is outside its dates or season (issue 196), and on a task
    * before its "Show from" day. It is then never due and never late. Null while
    * it runs, and on a finished task.
    */
   closed: Closed | null;
-  /** Fresh, soon or due. Null for a task, and while `closed` is set. */
+  /** Fresh, soon or due. Null for a task, and while it is `closed` or `waiting`. */
   freshness: Freshness | null;
   /** When it was added. A chore never done has been due since then. */
   createdAt: string;
@@ -154,6 +164,28 @@ export interface Chore extends ChoreDates {
    * accepted, `effectiveAssigneeId` is the person who took it.
    */
   handoff: ChoreHandoff | null;
+}
+
+/** The chore at the other end of a wait, with what a line about it shows. */
+export interface WaitEnd
+  extends Pick<Chore, "id" | "title" | "effectiveAssigneeId" | "cadence" | "startsOn" | "closed"> {
+  /**
+   * Whether it is done. In `waitsFor`, a task needs doing once. A repeating chore
+   * needs doing since the waiting one was last done, or since the link was made.
+   */
+  done: boolean;
+  /** Whether the link holds anything up now. Never through a chore that has ended. */
+  holding: boolean;
+  /** The day it falls due next, or fell due, as YYYY-MM-DD. Null for a finished task. */
+  dueOn: string | null;
+}
+
+export interface WaitsFor extends WaitEnd {
+  /**
+   * How many days late this has run since the link was made. Its lateness has
+   * already moved the waiting task, so only a larger number moves it again.
+   */
+  lateDays: number;
 }
 
 /** What an event is. It names the plan's kind, and templates go by it later. */
@@ -182,6 +214,8 @@ export interface ChorePlan {
   id: number;
   title: string;
   eventOn: string;
+  /** The event's last day. */
+  endsOn: string;
   /**
    * Days from the event to the task's due day, such as -21 for 3 weeks before.
    * `dueOn` then follows the event. Null for a task with an exact date.

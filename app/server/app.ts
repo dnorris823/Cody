@@ -151,7 +151,11 @@ const choreCreate = z.object({
   dueOffset: z.number().int().nullable().optional(),
   showDays: z.number().int().nullable().optional(),
 });
-const choreUpdate = choreCreate.partial();
+const choreUpdate = choreCreate.partial().extend({
+  // With a new due day: move every task that waits for this one by as many days.
+  moveWaiting: z.boolean().optional(),
+});
+const waitAdd = z.object({ waitsForId: z.number().int().positive() });
 const planCreate = z.object({
   title: text,
   kind: z.enum(PLAN_KINDS),
@@ -315,6 +319,7 @@ export function createApp(
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.TakeError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.TagError) return c.json({ error: error.message }, 409);
+    if (error instanceof repo.WaitError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
     if (error instanceof PerkError) return c.json({ error: error.message }, 409);
     if (error instanceof HandoffError) return c.json({ error: error.message }, 409);
@@ -442,12 +447,24 @@ export function createApp(
     return c.json(filed, 201);
   });
   app.patch("/chores/:id", async (c) => {
-    const body = choreUpdate.parse(await c.req.json());
+    const { moveWaiting, ...body } = choreUpdate.parse(await c.req.json());
     const choreId = id.parse(c.req.param("id"));
     const before = repo.listChores(db, tz, c.var.user.id).find((ch) => ch.id === choreId) ?? null;
-    const after = repo.updateChore(db, c.var.actor, tz, choreId, body);
+    const update = moveWaiting ? repo.updateChoreAndWaiting : repo.updateChore;
+    const after = update(db, c.var.actor, tz, choreId, body);
     later(choreAssigned(db, notifier, c.var.actor, before, after));
     return c.json(after);
+  });
+  // What has to finish before this can start (issue 200).
+  app.post("/chores/:id/waits", async (c) => {
+    const { waitsForId } = waitAdd.parse(await c.req.json());
+    const choreId = id.parse(c.req.param("id"));
+    return c.json(repo.addWait(db, c.var.actor, tz, choreId, waitsForId), 201);
+  });
+  app.delete("/chores/:id/waits/:waitsForId", (c) => {
+    const choreId = id.parse(c.req.param("id"));
+    const waitsForId = id.parse(c.req.param("waitsForId"));
+    return c.json(repo.removeWait(db, c.var.actor, tz, choreId, waitsForId));
   });
   // Break it down (issue 90). Proposing saves nothing. Only the person's save writes.
   app.post("/chores/:id/breakdown", async (c) => {

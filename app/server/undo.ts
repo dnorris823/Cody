@@ -20,6 +20,7 @@ import {
 import { archivePlan, restorePlan, updatePlan } from "./plans.ts";
 import {
   type Actor,
+  addWait,
   archiveChore,
   archiveTag,
   batchTouched,
@@ -31,12 +32,14 @@ import {
   listTags,
   NotFoundError,
   recordChange,
+  removeWait,
   restoreChore,
   restoreTag,
   saveChoreSteps,
   updateArea,
   updateChore,
   updateTag,
+  type WaitLink,
 } from "./repo.ts";
 
 export class UndoError extends Error {
@@ -180,7 +183,7 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
     case "chore:update": {
       const before = parse<Chore>(row.before);
       const days = daysBefore(before, parse<Partial<Chore>>(row.after));
-      updateChore(db, actor, timezone, id, {
+      const change: Partial<ChoreInput> = {
         title: before.title,
         areaId: before.areaId,
         assigneeId: before.assigneeId,
@@ -203,7 +206,22 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
         firstStep: before.firstStep,
         // Entries from before issue 86 carry no typed estimate. Leave it alone.
         typedEstimateMinutes: before.typedEstimateMinutes,
+      };
+      // Entries from before issue 200 carry no waits. A new due day then starts
+      // the count of late days again, as it does for any change.
+      updateChore(db, actor, timezone, id, change, {
+        ...(before.waitsFor === undefined
+          ? {}
+          : { lateDays: Object.fromEntries(before.waitsFor.map((w) => [w.id, w.lateDays])) }),
       });
+      break;
+    }
+    case "chore:wait":
+      removeWait(db, actor, timezone, id, parse<WaitLink>(row.after).waitsForId);
+      break;
+    case "chore:unwait": {
+      const { waitsForId, ...was } = parse<WaitLink>(row.before);
+      addWait(db, actor, timezone, id, waitsForId, was);
       break;
     }
     case "plan:create":

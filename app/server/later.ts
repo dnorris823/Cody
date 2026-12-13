@@ -73,7 +73,8 @@ interface PendingRow {
  *
  * Each row is deleted before it is sent, so the timer and the job never both
  * send it. A chore done or removed since "Later" was tapped needs no reminder,
- * and neither does a task up for grabs that someone took.
+ * and neither does one that now waits for another, or a task up for grabs that
+ * someone took.
  */
 export async function sendDueLater(db: Db, notifier: Notifier, now = new Date()): Promise<number> {
   const due = transaction(db, () => {
@@ -105,9 +106,11 @@ function stillWanted(db: Db, row: PendingRow): boolean {
     .prepare("SELECT 1 FROM completions WHERE chore_id = ? AND done_at >= ? LIMIT 1")
     .get(row.chore_id, row.created_at);
   if (doneSince) return false;
-  // "Nobody has it yet" must still be true. Who has it doesn't depend on the timezone.
-  const toTake = (JSON.parse(row.message) as PushMessage).tag === TAKE_TAG;
-  return !toTake || isUnowned(getChore(db, row.chore_id, "UTC", null));
+  // Neither who has it nor what it waits for needs the family's timezone here.
+  const now = getChore(db, row.chore_id, "UTC", null);
+  if (now.waitsFor.some((w) => w.holding)) return false;
+  // "Nobody has it yet" must still be true.
+  return (JSON.parse(row.message) as PushMessage).tag !== TAKE_TAG || isUnowned(now);
 }
 
 /** Checks for due re-sends on every tick, which covers any a restart interrupted. */
