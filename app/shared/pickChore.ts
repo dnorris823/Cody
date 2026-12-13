@@ -5,6 +5,7 @@
 // overdue a chore is. The house route steps through the areas in order. Both
 // can reuse `dueSince` and `byJustOneOrder` from here.
 
+import { byGoesFirst } from "./tags.ts";
 import type { Chore } from "./types.ts";
 
 /**
@@ -45,9 +46,9 @@ export function dueSince(chore: Dated): number {
   return Date.parse(chore.lastDoneAt) + repeatDays(chore) * DAY_MS;
 }
 
-/** Minimum chores first, then the one that fell due longest ago, then by id. */
+/** Chores with a "goes first" tag, then the one that fell due longest ago, then by id. */
 export function byJustOneOrder(a: Chore, b: Chore): number {
-  return Number(b.minimum) - Number(a.minimum) || dueSince(a) - dueSince(b) || a.id - b.id;
+  return byGoesFirst(a, b) || dueSince(a) - dueSince(b) || a.id - b.id;
 }
 
 /** The first chore in "Just one" order that is not in `skip`. */

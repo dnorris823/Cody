@@ -9,7 +9,7 @@
 //   on time       +1 on or before the day it falls due      the person it belongs to
 //   rescue        +1 per day past due, up to +5             anyone but the person it belongs to
 //   together      +1 when done in a joined session          the person doing it
-//   minimum       +1 for a minimum-evening chore            everyone
+//   tags          +0 to +3 per tag, up to +3 for them all   everyone
 //   welcome back  +2 on the first chore after quiet days    the person doing it
 //
 // The total is capped at 15. Together and welcome back depend on the
@@ -24,17 +24,24 @@
 
 import {
   EFFORT_POINTS,
-  MINIMUM_POINTS,
   ON_TIME_POINTS,
   POINTS_CAP,
   RESCUE_MAX,
   SIZE_MAX,
   SIZE_MAX_TYPED,
   SIZE_STEP_MINUTES,
+  TAG_POINTS_MAX,
   TOGETHER_POINTS,
   WELCOME_BACK_POINTS,
 } from "../shared/points.ts";
-import type { Cadence, Energy, EstimateSource, PointsInfo, PointsLine } from "../shared/types.ts";
+import type {
+  Cadence,
+  Energy,
+  EstimateSource,
+  PointsInfo,
+  PointsLine,
+  Tag,
+} from "../shared/types.ts";
 import { addDays, daysBetween, intervalDays, localDate, nextDueOn, weekStart } from "./dates.ts";
 
 const EFFORT_LABEL: Record<Energy, string> = {
@@ -64,7 +71,7 @@ export interface Pointable extends Bountiable {
   energy: Energy;
   estimateMinutes: number | null;
   estimateSource: EstimateSource | null;
-  minimum: boolean;
+  tags: ReadonlyArray<Pick<Tag, "name" | "points">>;
   /** Who it belongs to: the pinned assignee, else the area's owner. Null for nobody. */
   effectiveAssigneeId: number | null;
 }
@@ -176,11 +183,25 @@ export function pointsLines(
   if (extras.together) {
     lines.push({ kind: "together", label: "Done together", amount: TOGETHER_POINTS });
   }
-  if (chore.minimum) {
-    lines.push({ kind: "minimum", label: "Minimum evening", amount: MINIMUM_POINTS });
-  }
+  lines.push(...tagLines(chore.tags));
   if (extras.welcomeBack) {
     lines.push({ kind: "welcome_back", label: "Welcome back", amount: WELCOME_BACK_POINTS });
+  }
+  return lines;
+}
+
+/**
+ * One line for each tag that pays, in the chore's own tag order. Once they
+ * reach TAG_POINTS_MAX, the tag that passes it pays the rest and later ones
+ * pay nothing, so the lines still add up to what the chore pays.
+ */
+function tagLines(tags: Pointable["tags"]): PointsLine[] {
+  let left = TAG_POINTS_MAX;
+  const lines: PointsLine[] = [];
+  for (const tag of tags) {
+    const amount = Math.min(left, tag.points);
+    if (amount > 0) lines.push({ kind: "tag", label: tag.name, amount });
+    left -= amount;
   }
   return lines;
 }

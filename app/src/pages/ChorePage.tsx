@@ -18,6 +18,7 @@ import { PersonPicker } from "../components/PersonPicker.tsx";
 import { PointsChip } from "../components/PointsChip.tsx";
 import { RecentChanges } from "../components/RecentChanges.tsx";
 import { Stopwatch } from "../components/Stopwatch.tsx";
+import { NewTagSheet, TagChip, TagPicker, useTags } from "../components/Tags.tsx";
 import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
@@ -68,6 +69,9 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingSteps, setEditingSteps] = useState(false);
+  const { data: tags } = useTags();
+  const [addingTag, setAddingTag] = useState(false);
+  const tagIds = chore.tags.map((t) => t.id);
   const justDone = useJustDone(chore.id);
 
   async function run(action: () => Promise<unknown>): Promise<boolean> {
@@ -114,6 +118,9 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
               {chore.firstStep && <span className="chore-step">Start with: {chore.firstStep}</span>}
               <span className="chore-meta">
                 {fresh && <span className={`tag ${fresh}`}>{FRESHNESS_LABEL[fresh]}</span>}
+                {chore.tags.map((tag) => (
+                  <TagChip key={tag.id} tag={tag} />
+                ))}
                 <PointsChip chore={chore} />
                 {mine && (
                   <span className="tag minimum" title={`Started ${timeAgo(mine.startedAt)}`}>
@@ -262,16 +269,14 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
                 ))}
               </select>
             </DetailRow>
-            <DetailRow label="Minimum evening" hint="What counts as done on a hard day">
-              <button
-                type="button"
-                className={`pill${chore.minimum ? " on" : ""}`}
-                aria-pressed={chore.minimum}
-                onClick={() => patch({ minimum: !chore.minimum })}
+            <DetailRow label="Tags" hint="Minimum is what counts as done on a hard day">
+              <TagPicker
+                tags={tags ?? []}
+                value={tagIds}
+                onChange={(next) => patch({ tagIds: next })}
+                onNew={() => setAddingTag(true)}
                 disabled={busy}
-              >
-                {chore.minimum ? "Yes" : "No"}
-              </button>
+              />
             </DetailRow>
             {/* Once Cody has learned the time, a guess no longer shows, so there is nothing to edit. */}
             {chore.estimateSource === "learned" ? (
@@ -309,6 +314,13 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
           </button>
         </div>
       </div>
+      {addingTag && (
+        <NewTagSheet
+          tags={tags ?? []}
+          onClose={() => setAddingTag(false)}
+          onCreated={(tag) => patch({ tagIds: [...tagIds, tag.id] })}
+        />
+      )}
     </Page>
   );
 }

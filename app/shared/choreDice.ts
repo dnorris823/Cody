@@ -4,12 +4,13 @@
 // up, and the longer a chore has been overdue, the likelier it is.
 
 import { type ChorePicker, dueSince } from "./pickChore.ts";
+import { goesFirst } from "./tags.ts";
 import type { Chore } from "./types.ts";
 
-type Weighed = Pick<Chore, "cadence" | "lastDoneAt" | "createdAt" | "minimum">;
+type Weighed = Pick<Chore, "cadence" | "lastDoneAt" | "createdAt" | "tags">;
 
 const DAY_MS = 86_400_000;
-/** The most a chore weighs from being overdue, before the minimum bonus. */
+/** The most a chore weighs from being overdue, before a "goes first" tag doubles it. */
 export const MAX_WEIGHT = 7;
 /** Rolls for one chore: the first roll and one reroll. */
 export const ROLLS_PER_CHORE = 2;
@@ -24,11 +25,12 @@ export function daysOverdue(chore: Weighed, now: number): number {
 
 /**
  * How likely the dice are to land on a chore, against the other due chores.
- * It is 1 plus the days overdue, capped at 7. A minimum chore counts double.
+ * It is 1 plus the days overdue, capped at 7. A chore with a "goes first" tag counts
+ * double, however many such tags it has.
  */
 export function diceWeight(chore: Weighed, now: number): number {
   const weight = Math.min(1 + daysOverdue(chore, now), MAX_WEIGHT);
-  return chore.minimum ? weight * 2 : weight;
+  return goesFirst(chore) ? weight * 2 : weight;
 }
 
 /** A picker that rolls the dice over the due chores not in `skip`. */

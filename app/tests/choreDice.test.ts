@@ -12,6 +12,7 @@ import {
 } from "../shared/choreDice.ts";
 import type { Chore } from "../shared/types.ts";
 import { pointsWorth } from "./pointsFixture.ts";
+import { MINIMUM } from "./tagFixture.ts";
 
 const DAY_MS = 86_400_000;
 const NOW = Date.parse("2026-12-06T12:00:00.000Z");
@@ -28,7 +29,7 @@ function chore(id: number, days: number, fields: Partial<Chore> = {}): Chore {
     everyDays: null,
     weekday: null,
     flexible: false,
-    minimum: false,
+    tags: [],
     energy: "medium",
     firstStep: null,
     steps: [],
@@ -96,14 +97,14 @@ describe("diceWeight", () => {
   });
 
   it("doubles for a minimum chore, cap included", () => {
-    expect(diceWeight(chore(1, 0, { minimum: true }), NOW)).toBe(2);
-    expect(diceWeight(chore(1, 40, { minimum: true }), NOW)).toBe(14);
+    expect(diceWeight(chore(1, 0, { tags: [MINIMUM] }), NOW)).toBe(2);
+    expect(diceWeight(chore(1, 40, { tags: [MINIMUM] }), NOW)).toBe(14);
   });
 });
 
 describe("rollDice", () => {
   // Weights 1, 3 and 4 (a minimum chore 1 day overdue), out of 8.
-  const due = [chore(1, 0), chore(2, 2), chore(3, 1, { minimum: true })];
+  const due = [chore(1, 0), chore(2, 2), chore(3, 1, { tags: [MINIMUM] })];
 
   it("lands where the random number falls among the weights", () => {
     const at = (n: number) => rollDice(() => n, NOW)(due, new Set())?.id;

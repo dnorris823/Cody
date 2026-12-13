@@ -15,6 +15,7 @@ import * as repo from "../server/repo.ts";
 import { POINTS_CAP } from "../shared/points.ts";
 import type { Chore, ChoreDone, HistoryEntry, Points, PointsLine } from "../shared/types.ts";
 import { makeApp } from "./helpers.ts";
+import { MINIMUM } from "./tagFixture.ts";
 
 const tz = "America/Los_Angeles";
 // Noon on Thursday, March 5, 2026, in Los Angeles.
@@ -40,7 +41,7 @@ const chore = (
   energy: "low",
   estimateMinutes: null,
   estimateSource: null,
-  minimum: false,
+  tags: [],
   effectiveAssigneeId: OWNER,
   ...more,
 });
@@ -134,9 +135,9 @@ describe("the receipt lines", () => {
     expect(rescue("2026-02-24T20:00:00Z")).toMatchObject({ label: "Waited 8 days", amount: 5 });
   });
 
-  it("pays 1 for a minimum-evening chore", () => {
-    const c = chore("daily", dueToday, null, { minimum: true });
-    expect(line(pointsLines(c, null, now, tz), "minimum")).toMatchObject({ amount: 1 });
+  it("pays 1 for the Minimum tag", () => {
+    const c = chore("daily", dueToday, null, { tags: [MINIMUM] });
+    expect(line(pointsLines(c, null, now, tz), "tag")).toMatchObject({ amount: 1 });
     expect(worth(c)).toBe(2);
   });
 
@@ -159,7 +160,7 @@ describe("the receipt lines", () => {
       energy: "high",
       estimateMinutes: 90,
       estimateSource: "learned",
-      minimum: true,
+      tags: [MINIMUM],
     });
     expect(worth(big, HELPER)).toBe(13);
     const paid = completionPoints(big, HELPER, now, tz, { together: true, welcomeBack: true });

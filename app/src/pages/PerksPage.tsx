@@ -14,13 +14,13 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import {
   EFFORT_POINTS,
-  MINIMUM_POINTS,
   ON_TIME_POINTS,
   POINTS_CAP,
   RESCUE_MAX,
   SIZE_MAX,
   SIZE_MAX_TYPED,
   SIZE_STEP_MINUTES,
+  TAG_POINTS_MAX,
   TOGETHER_POINTS,
   WELCOME_BACK_POINTS,
 } from "../../shared/points.ts";
@@ -29,6 +29,7 @@ import { AskCodyForPerks } from "../components/AskCodyForPerks.tsx";
 import { OwnedPerks } from "../components/OwnedPerks.tsx";
 import { PastPerks } from "../components/PastPerks.tsx";
 import { Sheet } from "../components/Sheet.tsx";
+import { useTags } from "../components/Tags.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -257,6 +258,8 @@ function HowPointsWork() {
   useEffect(() => {
     if (hash === "#how-points") section.current?.scrollIntoView({ block: "start" });
   }, [hash]);
+  const { data: tags } = useTags();
+  const paying = (tags ?? []).filter((t) => t.points > 0);
   const rows: Array<[string, string, string]> = [
     [
       "Effort",
@@ -283,7 +286,11 @@ function HowPointsWork() {
       `+${TOGETHER_POINTS} when done in a joined session`,
       "Each person who finishes a chore in it",
     ],
-    ["Minimum evening", `+${MINIMUM_POINTS} for a chore in the minimum evening`, "Everyone"],
+    [
+      "Tags",
+      `${paying.length > 0 ? `${paying.map((t) => `${t.name} +${t.points}`).join(", ")}. ` : ""}All the tags on a chore add at most +${TAG_POINTS_MAX}`,
+      "Everyone",
+    ],
     [
       "Welcome back",
       `+${WELCOME_BACK_POINTS} on your first chore after 3 or more quiet days`,
@@ -317,7 +324,8 @@ function HowPointsWork() {
         <p className="muted small">
           A chore pays once each time it comes round: once a day, once a week from Monday to Sunday,
           once every few days, or once for a one-time chore. Leaving your own chore never earns you
-          more. A chore nobody owns pays the rescue to anyone.
+          more. A chore nobody owns pays the rescue to anyone. The Tags button on the Chores page
+          changes what each tag adds. Points already earned stay.
         </p>
       </Card>
     </div>

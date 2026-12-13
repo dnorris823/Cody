@@ -35,6 +35,7 @@ import { CodyButton, CodyLegend } from "./ui.tsx";
 const TOOL_LABEL: Record<string, string> = {
   list_chores: "Checking chores",
   list_areas: "Checking areas",
+  list_tags: "Checking tags",
   add_chore: "Adding a chore",
   complete_chore: "Marking it done",
   assign_chore: "Reassigning",

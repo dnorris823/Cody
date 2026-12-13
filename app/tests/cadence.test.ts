@@ -229,7 +229,7 @@ describe("points for an every-N-days chore", () => {
     energy: "low",
     estimateMinutes: null,
     estimateSource: null,
-    minimum: false,
+    tags: [],
     effectiveAssigneeId: 1,
   };
   const on = (day: number) => new Date(`2026-03-${String(day).padStart(2, "0")}T20:00:00Z`);

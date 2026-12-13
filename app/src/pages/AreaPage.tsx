@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useParams } from "react-router";
 import type { AreaWithHealth, Chore } from "../../shared/types.ts";
-import { AddChore, DESCRIPTION_MAX, OwnerPicker, useSubmit } from "../components/ChoreForms.tsx";
+import { AddChore, DESCRIPTION_MAX, OwnerPicker } from "../components/ChoreForms.tsx";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { HealthMeter } from "../components/HealthMeter.tsx";
 import { RecentChanges } from "../components/RecentChanges.tsx";
@@ -12,6 +12,7 @@ import { Sheet } from "../components/Sheet.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, send } from "../lib/api.ts";
 import { useLoad } from "../lib/useLoad.ts";
+import { useSubmit } from "../lib/useSubmit.ts";
 import { TextSetting } from "./ChorePage.tsx";
 
 const BACK = { to: "/chores?tab=areas", label: "Areas" };

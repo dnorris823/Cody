@@ -15,6 +15,7 @@ import {
   type SettingKey,
   type SettingValue,
 } from "../shared/settings.ts";
+import { byGoesFirst, isMinimum } from "../shared/tags.ts";
 import {
   type AgentSpend,
   type Area,
@@ -40,6 +41,7 @@ import {
   type Points,
   type SessionOutcome,
   type Summary,
+  type Tag,
   type Timer,
   type User,
   type Via,
@@ -71,6 +73,11 @@ export class NotFoundError extends Error {
 /** A chore whose fields don't fit together. A TypeError, so the API answers 400. */
 export class ChoreInputError extends TypeError {
   override name = "ChoreInputError";
+}
+
+/** A tag change that can't happen, such as a second tag with the same name. */
+export class TagError extends Error {
+  override name = "TagError";
 }
 
 type Row = Record<string, unknown>;
@@ -373,7 +380,8 @@ function toChore(
   timezone: string,
   viewerId: number | null,
   learned: number | null,
-  steps: StepRow[] = [],
+  steps: StepRow[],
+  tags: Tag[],
 ): Chore {
   const assigneeId = (row.assignee_id as number | null) ?? null;
   const cadence = row.cadence as Cadence;
@@ -398,7 +406,6 @@ function toChore(
   const effectiveAssigneeId =
     coveredBy ?? assigneeId ?? (row.area_owner_id as number | null) ?? null;
   const energy = row.energy as Energy;
-  const minimum = row.minimum === 1;
   // The learned number replaces a typed guess once there is enough data.
   const estimateMinutes = learned ?? typed;
   const estimateSource = learned !== null ? "learned" : typed !== null ? "typed" : null;
@@ -421,7 +428,7 @@ function toChore(
     everyDays,
     weekday,
     flexible: row.flexible === 1,
-    minimum,
+    tags,
     energy,
     firstStep: (row.first_step as string | null) ?? null,
     steps: steps.map(
@@ -433,7 +440,7 @@ function toChore(
     freshness: freshnessOf(dated, at, timezone),
     createdAt,
     points: pointsInfo(
-      { ...dated, lastPaid, energy, estimateMinutes, estimateSource, minimum, effectiveAssigneeId },
+      { ...dated, lastPaid, energy, estimateMinutes, estimateSource, tags, effectiveAssigneeId },
       viewerId,
       at,
       timezone,
@@ -457,6 +464,7 @@ export function listChores(
   at = new Date(),
 ): Chore[] {
   const steps = stepRows(db);
+  const tags = choreTags(db);
   const learned = learnedEstimates(db);
   return (
     db.prepare(`${CHORE_WITH_PAID} WHERE w.archived = 0 ORDER BY w.title`).all() as Row[]
@@ -467,7 +475,8 @@ export function listChores(
       timezone,
       viewerId,
       learned.get(row.id as number) ?? null,
-      steps.get(row.id as number),
+      steps.get(row.id as number) ?? [],
+      tags.get(row.id as number) ?? [],
     ),
   );
 }
@@ -512,7 +521,8 @@ export function getChore(
     timezone,
     viewerId,
     learnedEstimates(db, id).get(id) ?? null,
-    stepRows(db, id).get(id),
+    stepRows(db, id).get(id) ?? [],
+    choreTags(db, id).get(id) ?? [],
   );
 }
 
@@ -530,7 +540,8 @@ export interface ChoreInput {
   weekday?: number | null;
   /** Only a repeating chore can be flexible. Ignored for a one-time chore. */
   flexible?: boolean;
-  minimum?: boolean;
+  /** The chore's tags, all of them. Every id must be a tag that exists. */
+  tagIds?: readonly number[];
   energy?: Energy;
   /** Up to 100 characters. Blank or null clears it. */
   firstStep?: string | null;
@@ -595,7 +606,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, weekday, flexible, minimum, energy, first_step, estimate_minutes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, weekday, flexible, energy, first_step, estimate_minutes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           input.title,
@@ -605,13 +616,13 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           repeat.everyDays,
           repeat.weekday,
           repeat.flexible ? 1 : 0,
-          input.minimum ? 1 : 0,
           input.energy ?? "medium",
           cleanStep(input.firstStep),
           input.typedEstimateMinutes ?? null,
           now(),
         ),
     );
+    if (input.tagIds) setChoreTags(db, id, input.tagIds);
     const chore = getChore(db, id, timezone, actor.userId);
     recordChange(
       db,
@@ -651,7 +662,6 @@ export function updateChore(
         input.weekday === undefined ? before.weekday : input.weekday,
         input.flexible ?? before.flexible,
       ),
-      minimum: input.minimum ?? before.minimum,
       energy: input.energy ?? before.energy,
       firstStep: input.firstStep === undefined ? before.firstStep : cleanStep(input.firstStep),
       typedEstimateMinutes:
@@ -660,7 +670,7 @@ export function updateChore(
           : input.typedEstimateMinutes,
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, weekday = ?, flexible = ?, minimum = ?, energy = ?, first_step = ?, estimate_minutes = ? WHERE id = ?",
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, weekday = ?, flexible = ?, energy = ?, first_step = ?, estimate_minutes = ? WHERE id = ?",
     ).run(
       next.title,
       next.areaId,
@@ -669,22 +679,21 @@ export function updateChore(
       next.everyDays,
       next.weekday,
       next.flexible ? 1 : 0,
-      next.minimum ? 1 : 0,
       next.energy,
       next.firstStep,
       next.typedEstimateMinutes,
       id,
     );
+    if (input.tagIds) setChoreTags(db, id, input.tagIds);
     const after = getChore(db, id, timezone, actor.userId);
+    const tagged = tagChange(before, after);
     let summary = `Changed "${after.title}"`;
     if (before.effectiveAssigneeId !== after.effectiveAssigneeId) {
       summary = `"${after.title}" moved to ${userName(db, after.effectiveAssigneeId)}`;
     } else if (howOften(before) !== howOften(after)) {
       summary = `"${after.title}" now repeats ${howOften(after)}`;
-    } else if (before.minimum !== after.minimum) {
-      summary = after.minimum
-        ? `"${after.title}" is now part of the minimum evening`
-        : `"${after.title}" is no longer part of the minimum evening`;
+    } else if (tagged !== null) {
+      summary = tagged;
     } else if (before.energy !== after.energy) {
       summary = `"${after.title}" is now ${after.energy} energy`;
     } else if (before.firstStep !== after.firstStep) {
@@ -811,6 +820,211 @@ export function restoreChore(db: Db, actor: Actor, timezone: string, id: number)
       summary: `Brought back "${chore.title}"`,
     });
     return chore;
+  });
+}
+
+// ---------------------------------------------------------------- tags
+
+// The order tags show in everywhere: the built-in one first, then by name.
+const TAG_ORDER = "t.builtin DESC, t.name COLLATE NOCASE, t.id";
+
+function toTag(row: Row): Tag {
+  return {
+    id: row.id as number,
+    name: row.name as string,
+    color: row.color as string,
+    points: row.points as number,
+    goesFirst: row.goes_first === 1,
+    builtin: row.builtin === 1,
+  };
+}
+
+/** Every tag nobody has deleted. */
+export function listTags(db: Db): Tag[] {
+  return (
+    db.prepare(`SELECT t.* FROM tags t WHERE t.archived = 0 ORDER BY ${TAG_ORDER}`).all() as Row[]
+  ).map(toTag);
+}
+
+function getTag(db: Db, id: number): Tag {
+  const tag = listTags(db).find((t) => t.id === id);
+  if (!tag) throw new NotFoundError(`No tag ${id}`);
+  return tag;
+}
+
+/** Each chore's tags in order, for one chore or for all of them. */
+function choreTags(db: Db, choreId?: number): Map<number, Tag[]> {
+  const rows = db
+    .prepare(
+      `SELECT ct.chore_id, t.* FROM chore_tags ct JOIN tags t ON t.id = ct.tag_id
+       WHERE t.archived = 0 ${choreId === undefined ? "" : "AND ct.chore_id = ?"}
+       ORDER BY ${TAG_ORDER}`,
+    )
+    .all(...(choreId === undefined ? [] : [choreId])) as Row[];
+  const out = new Map<number, Tag[]>();
+  for (const row of rows) {
+    const id = row.chore_id as number;
+    out.set(id, [...(out.get(id) ?? []), toTag(row)]);
+  }
+  return out;
+}
+
+/**
+ * Give a chore exactly these tags. Call inside the write that records it. A
+ * link to a deleted tag stays, so undoing the delete still finds it.
+ */
+function setChoreTags(db: Db, choreId: number, tagIds: readonly number[]): void {
+  const live = new Set(listTags(db).map((t) => t.id));
+  const wanted = new Set(tagIds);
+  for (const id of wanted) {
+    if (!live.has(id)) throw new ChoreInputError(`There is no tag ${id}.`);
+  }
+  db.prepare(
+    `DELETE FROM chore_tags WHERE chore_id = ?
+     AND tag_id IN (SELECT id FROM tags WHERE archived = 0)`,
+  ).run(choreId);
+  const add = db.prepare("INSERT INTO chore_tags (chore_id, tag_id) VALUES (?, ?)");
+  for (const id of wanted) add.run(choreId, id);
+}
+
+/** "Outside", "Outside and Errand". */
+function tagNames(tags: Tag[]): string {
+  const names = tags.map((t) => t.name);
+  return names.length <= 1
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+/** What changed about a chore's tags, for the history. Null if nothing did. */
+function tagChange(before: Chore, after: Chore): string | null {
+  const gained = after.tags.filter((t) => !before.tags.some((b) => b.id === t.id));
+  const lost = before.tags.filter((t) => !after.tags.some((a) => a.id === t.id));
+  if (gained.length > 0) {
+    const instead = lost.length > 0 ? `, and no longer ${tagNames(lost)}` : "";
+    return `"${after.title}" is now tagged ${tagNames(gained)}${instead}`;
+  }
+  return lost.length > 0 ? `"${after.title}" is no longer tagged ${tagNames(lost)}` : null;
+}
+
+/** Throw if another tag already has this name, whatever its case. */
+function checkTagName(db: Db, name: string, ownId: number | null): void {
+  const key = name.toLowerCase();
+  const taken = listTags(db).find((t) => t.id !== ownId && t.name.toLowerCase() === key);
+  if (taken) throw new TagError(`There is already a tag called ${taken.name}.`);
+}
+
+export interface TagInput {
+  name: string;
+  color: string;
+  /** From 0 to 3. */
+  points: number;
+  goesFirst: boolean;
+}
+
+export function createTag(db: Db, actor: Actor, input: TagInput): Tag {
+  const name = input.name.trim();
+  guardWrite(name);
+  return transaction(db, () => {
+    checkTagName(db, name, null);
+    const id = insertId(
+      db
+        .prepare("INSERT INTO tags (name, color, points, goes_first) VALUES (?, ?, ?, ?)")
+        .run(name, input.color, input.points, input.goesFirst ? 1 : 0),
+    );
+    const tag = getTag(db, id);
+    recordChange(
+      db,
+      actor,
+      { entity: "tag", entityId: id, action: "create", summary: `Added the ${tag.name} tag` },
+      null,
+      tag,
+    );
+    return tag;
+  });
+}
+
+/**
+ * Change a tag. Its chores pay the new points from now on, and points already
+ * earned stay. The built-in tag keeps its name and goes first, because the
+ * nudge and the Summary page call it the minimum.
+ */
+export function updateTag(db: Db, actor: Actor, id: number, input: Partial<TagInput>): Tag {
+  const newName = input.name?.trim();
+  guardWrite(newName);
+  return transaction(db, () => {
+    const before = getTag(db, id);
+    const next = {
+      name: newName ?? before.name,
+      color: input.color ?? before.color,
+      points: input.points ?? before.points,
+      goesFirst: input.goesFirst ?? before.goesFirst,
+    };
+    if (before.builtin && (next.name !== before.name || !next.goesFirst)) {
+      throw new TagError(`The ${before.name} tag keeps its name and always goes first.`);
+    }
+    checkTagName(db, next.name, id);
+    db.prepare("UPDATE tags SET name = ?, color = ?, points = ?, goes_first = ? WHERE id = ?").run(
+      next.name,
+      next.color,
+      next.points,
+      next.goesFirst ? 1 : 0,
+      id,
+    );
+    const after = getTag(db, id);
+    let summary = `Changed the ${after.name} tag`;
+    if (before.name !== after.name) {
+      summary = `Renamed the ${before.name} tag to ${after.name}`;
+    } else if (before.points !== after.points) {
+      summary =
+        after.points === 0
+          ? `The ${after.name} tag no longer adds points`
+          : `The ${after.name} tag now adds ${after.points === 1 ? "1 point" : `${after.points} points`}`;
+    } else if (before.goesFirst !== after.goesFirst) {
+      summary = after.goesFirst
+        ? `Chores tagged ${after.name} now go first`
+        : `Chores tagged ${after.name} no longer go first`;
+    }
+    recordChange(
+      db,
+      actor,
+      { entity: "tag", entityId: id, action: "update", summary },
+      before,
+      after,
+    );
+    return after;
+  });
+}
+
+/** Delete a tag. It comes off every chore, and undo puts it back on them. */
+export function archiveTag(db: Db, actor: Actor, id: number): void {
+  transaction(db, () => {
+    const before = getTag(db, id);
+    if (before.builtin) throw new TagError(`The ${before.name} tag can't be deleted.`);
+    db.prepare("UPDATE tags SET archived = 1 WHERE id = ?").run(id);
+    recordChange(
+      db,
+      actor,
+      { entity: "tag", entityId: id, action: "archive", summary: `Deleted the ${before.name} tag` },
+      before,
+    );
+  });
+}
+
+/** Bring back a deleted tag, on the chores it had. Used by undo. */
+export function restoreTag(db: Db, actor: Actor, id: number): Tag {
+  return transaction(db, () => {
+    const row = db.prepare("SELECT * FROM tags WHERE id = ?").get(id) as Row | undefined;
+    if (!row) throw new NotFoundError(`No tag ${id}`);
+    checkTagName(db, row.name as string, id);
+    db.prepare("UPDATE tags SET archived = 0 WHERE id = ?").run(id);
+    const tag = getTag(db, id);
+    recordChange(db, actor, {
+      entity: "tag",
+      entityId: id,
+      action: "restore",
+      summary: `Brought back the ${tag.name} tag`,
+    });
+    return tag;
   });
 }
 
@@ -1045,6 +1259,9 @@ const UNDOABLE = new Set([
   "chore:complete",
   "chore:archive",
   "chore:steps",
+  "tag:create",
+  "tag:update",
+  "tag:archive",
   "area:update",
   "note:create",
   "note:update",
@@ -1203,12 +1420,12 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
     )
     .all(monday) as Row[];
   const mine = listChores(db, timezone, me.id, at).filter((c) => c.effectiveAssigneeId === me.id);
-  const minimum = mine.filter((c) => c.minimum);
+  const minimum = mine.filter(isMinimum);
   return {
     me,
     dueForMe: mine
       .filter((c) => c.due)
-      .sort((a, b) => Number(b.minimum) - Number(a.minimum) || a.title.localeCompare(b.title)),
+      .sort((a, b) => byGoesFirst(a, b) || a.title.localeCompare(b.title)),
     minimum: { total: minimum.length, done: minimum.filter((c) => !c.due).length },
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
     recent: listHistory(db, SUMMARY_RECENT, me.id),

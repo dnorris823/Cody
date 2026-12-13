@@ -30,18 +30,35 @@ const kitchen = repo.createArea(db, system, { name: "Kitchen", ownerId: alex.id 
 const laundry = repo.createArea(db, system, { name: "Laundry", ownerId: sam.id });
 const nursery = repo.createArea(db, system, { name: "Nursery", ownerId: sam.id });
 
+const minimum = repo.listTags(db).find((t) => t.builtin);
+const tonight = minimum ? [minimum.id] : [];
+const outside = repo.createTag(db, system, {
+  name: "Outside",
+  color: "#3f8f5a",
+  points: 0,
+  goesFirst: false,
+});
+const yuck = repo.createTag(db, system, {
+  name: "Nobody's favorite",
+  color: "#c9a227",
+  points: 2,
+  goesFirst: false,
+});
+
 const tz = config.timezone;
 repo.createChore(db, system, tz, {
   title: "Run the dishwasher",
   areaId: kitchen.id,
   assigneeId: null,
   cadence: "daily",
+  tagIds: tonight,
 });
 repo.createChore(db, system, tz, {
   title: "Wash bottles",
   areaId: kitchen.id,
   assigneeId: null,
   cadence: "daily",
+  tagIds: tonight,
 });
 repo.createChore(db, system, tz, {
   title: "Wipe the counters",
@@ -74,6 +91,16 @@ repo.createChore(db, system, tz, {
   cadence: "every",
   everyDays: 3,
   flexible: true,
+  tagIds: [outside.id],
+});
+
+repo.createChore(db, system, tz, {
+  title: "Scrub the trash can",
+  areaId: kitchen.id,
+  assigneeId: null,
+  cadence: "every",
+  everyDays: 30,
+  tagIds: [outside.id, yuck.id],
 });
 
 createPerk(db, system, { title: "Pick the movie", price: 20 });
@@ -81,5 +108,5 @@ createPerk(db, system, { title: "Skip dishes for a night", price: 30 });
 createPerk(db, system, { title: "Choose takeout", price: 50 });
 
 console.log(
-  `Seeded ${repo.listUsers(db).length} people, 3 areas, 7 chores and 3 perks into ${config.dbPath}.`,
+  `Seeded ${repo.listUsers(db).length} people, 3 areas, 8 chores, 2 tags and 3 perks into ${config.dbPath}.`,
 );

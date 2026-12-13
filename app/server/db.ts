@@ -448,6 +448,34 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   );
   CREATE INDEX briefs_user ON briefs(user_id, kind, id);
   `,
+  // Tags on chores (issue 199). The minimum evening becomes the one built-in
+  // tag, with the point it always paid. A deleted tag is archived and keeps its
+  // chore_tags rows, so undo brings it back to the same chores. DROP COLUMN
+  // changes chores in place. Nothing drops the table, so nothing cascades, and
+  // every other column stays whatever else main has added.
+  `
+  CREATE TABLE tags (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    color TEXT NOT NULL,
+    points INTEGER NOT NULL DEFAULT 0 CHECK (points BETWEEN 0 AND 3),
+    goes_first INTEGER NOT NULL DEFAULT 0 CHECK (goes_first IN (0, 1)),
+    builtin INTEGER NOT NULL DEFAULT 0 CHECK (builtin IN (0, 1)),
+    archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
+    CHECK (builtin = 0 OR archived = 0)
+  );
+  CREATE UNIQUE INDEX tags_name ON tags(name COLLATE NOCASE) WHERE archived = 0;
+  CREATE TABLE chore_tags (
+    chore_id INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+    tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+    PRIMARY KEY (chore_id, tag_id)
+  );
+  CREATE INDEX chore_tags_tag ON chore_tags(tag_id);
+  INSERT INTO tags (name, color, points, goes_first, builtin) VALUES ('Minimum', '#2e6fab', 1, 1, 1);
+  INSERT INTO chore_tags (chore_id, tag_id)
+    SELECT c.id, t.id FROM chores c JOIN tags t ON t.builtin = 1 WHERE c.minimum = 1;
+  ALTER TABLE chores DROP COLUMN minimum;
+  `,
 ];
 
 export function openDb(path: string): Db {

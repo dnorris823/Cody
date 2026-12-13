@@ -1,7 +1,8 @@
 // The tired-evening features: the nudge before the couch (issue 31) and the
-// shared tidy timer (issue 33). The minimum evening (issue 32) lives on each
-// chore as its `minimum` flag and shapes both messages.
+// shared tidy timer (issue 33). The minimum evening (issue 32) is the
+// built-in Minimum tag on a chore, and it shapes the nudge.
 
+import { byGoesFirst, goesFirst, isMinimum } from "../shared/tags.ts";
 import type { Chore, Timer, User } from "../shared/types.ts";
 import type { Config } from "./config.ts";
 import type { Db } from "./db.ts";
@@ -25,9 +26,12 @@ function list(titles: string[]): string {
 function startWith(chores: Chore[]): string {
   const step = chores.find((c) => c.firstStep)?.firstStep;
   if (!step) return "";
-  // Lowercase "Open" but leave "TV" and other capitalised words alone.
-  const lead = /^[A-Z][a-z]/.test(step) ? step[0]?.toLowerCase() + step.slice(1) : step;
-  return ` Start with: ${lead.replace(/[.!]+$/, "")}.`;
+  return ` Start with: ${midSentence(step).replace(/[.!]+$/, "")}.`;
+}
+
+/** "Open the door" as "open the door". Leaves "TV" and other capitals alone. */
+function midSentence(text: string): string {
+  return /^[A-Z][a-z]/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
 }
 
 /**
@@ -42,16 +46,19 @@ export function nudgeMessage(due: Chore[]): PushMessage | null {
 
 function nudgeText(due: Chore[]): PushMessage | null {
   if (due.length === 0) return null;
-  const minimum = due.filter((c) => c.minimum);
-  const rest = due.length - minimum.length;
+  const minimum = due.filter(isMinimum);
+  // Other tags can go first too. They get named, and only the rest can wait.
+  const next = due.filter((c) => goesFirst(c) && !isMinimum(c));
+  const rest = due.length - minimum.length - next.length;
   if (minimum.length > 0) {
     const titles = list(minimum.map((c) => c.title));
+    const then = next.length > 0 ? ` Then ${list(next.map((c) => midSentence(c.title)))}.` : "";
     return {
       title: "Tonight's minimum",
       body:
         (rest > 0
-          ? `${titles}. The other ${rest} can wait if tonight is hard.`
-          : `${titles}. That's all tonight.`) + startWith(minimum),
+          ? `${titles}.${then} The other ${rest} can wait if tonight is hard.`
+          : `${titles}.${then} That's all tonight.`) + startWith([...minimum, ...next]),
       url: "/",
       tag: "nudge",
     };
@@ -79,7 +86,7 @@ export function nudgeJobs(db: Db, notifier: Notifier, timezone: string): Job[] {
         const due = listChores(db, timezone, user.id, ctx.now).filter(
           (c) => c.due && c.effectiveAssigneeId === user.id,
         );
-        const message = nudgeMessage(due.sort((a, b) => Number(b.minimum) - Number(a.minimum)));
+        const message = nudgeMessage(due.sort(byGoesFirst));
         if (message) await notifyUser(db, notifier, user.id, message);
       },
     ),

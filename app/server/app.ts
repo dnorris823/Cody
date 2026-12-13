@@ -13,8 +13,10 @@ import { CHAT_EFFORT_IDS, CHAT_MODEL_IDS, CHAT_MODELS } from "../shared/chatMode
 import { TYPED_MAX } from "../shared/estimate.ts";
 import { HISTORY_GROUPS, HISTORY_MAX, WHEN_DAYS } from "../shared/history.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
+import { TAG_POINTS_MAX } from "../shared/points.ts";
 import { ANSWER_MAX } from "../shared/questionnaire.ts";
 import { MAX_STEP_LENGTH, MAX_STEPS, STEP_DETAILS } from "../shared/steps.ts";
+import { TAG_COLORS, TAG_NAME_MAX } from "../shared/tags.ts";
 import {
   type ChatState,
   type ChoreDone,
@@ -126,12 +128,20 @@ const choreCreate = z.object({
   // left out counts 7 days from the last time it was done.
   weekday: z.number().int().min(0).max(6).nullable().optional(),
   flexible: z.boolean().optional(),
-  minimum: z.boolean().optional(),
+  // All of the chore's tags. repo.ts checks that each one exists.
+  tagIds: z.array(z.number().int().positive()).max(50).optional(),
   energy: energy.optional(),
   firstStep: z.string().trim().max(100).nullable().optional(),
   typedEstimateMinutes: z.number().int().min(1).max(TYPED_MAX).nullable().optional(),
 });
 const choreUpdate = choreCreate.partial();
+const tagCreate = z.object({
+  name: z.string().trim().min(1).max(TAG_NAME_MAX),
+  color: z.enum(TAG_COLORS.map((c) => c.value)),
+  points: z.number().int().min(0).max(TAG_POINTS_MAX),
+  goesFirst: z.boolean(),
+});
+const tagUpdate = tagCreate.partial();
 const noteCreate = z.object({
   title: text,
   body: z.string().max(20_000),
@@ -278,6 +288,7 @@ export function createApp(
     if (error instanceof BreakDownError) return c.json({ error: error.message }, 424);
     if (error instanceof BriefError) return c.json({ error: error.message }, error.status);
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
+    if (error instanceof repo.TagError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
     if (error instanceof PerkError) return c.json({ error: error.message }, 409);
     if (error instanceof HandoffError) return c.json({ error: error.message }, 409);
@@ -361,6 +372,20 @@ export function createApp(
     const after = repo.updateArea(db, c.var.actor, areaId, body);
     if (before) later(areaAssigned(db, notifier, c.var.actor, before, after));
     return c.json(after);
+  });
+
+  // Tags (issue 199). A chore's own tags change through PATCH /chores/:id.
+  app.get("/tags", (c) => c.json(repo.listTags(db)));
+  app.post("/tags", async (c) =>
+    c.json(repo.createTag(db, c.var.actor, tagCreate.parse(await c.req.json())), 201),
+  );
+  app.patch("/tags/:id", async (c) => {
+    const body = tagUpdate.parse(await c.req.json());
+    return c.json(repo.updateTag(db, c.var.actor, id.parse(c.req.param("id")), body));
+  });
+  app.delete("/tags/:id", (c) => {
+    repo.archiveTag(db, c.var.actor, id.parse(c.req.param("id")));
+    return c.body(null, 204);
   });
 
   app.get("/chores", (c) => c.json(repo.listChores(db, tz, c.var.user.id)));

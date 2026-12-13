@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { byJustOneOrder, dueSince, pickNext } from "../shared/pickChore.ts";
 import type { Chore } from "../shared/types.ts";
 import { pointsWorth } from "./pointsFixture.ts";
+import { MINIMUM } from "./tagFixture.ts";
 
 function chore(id: number, fields: Partial<Chore> = {}): Chore {
   return {
@@ -16,7 +17,7 @@ function chore(id: number, fields: Partial<Chore> = {}): Chore {
     everyDays: null,
     weekday: null,
     flexible: false,
-    minimum: false,
+    tags: [],
     energy: "medium",
     firstStep: null,
     steps: [],
@@ -55,7 +56,7 @@ describe("dueSince", () => {
 describe("byJustOneOrder", () => {
   it("puts minimum chores before the longest overdue", () => {
     const oldest = chore(1, { createdAt: "2026-01-01T00:00:00.000Z" });
-    const minimum = chore(2, { minimum: true, createdAt: "2026-12-05T00:00:00.000Z" });
+    const minimum = chore(2, { tags: [MINIMUM], createdAt: "2026-12-05T00:00:00.000Z" });
     expect([oldest, minimum].sort(byJustOneOrder).map((c) => c.id)).toEqual([2, 1]);
   });
 
@@ -75,7 +76,7 @@ describe("pickNext", () => {
   const due = [
     chore(1, { createdAt: "2026-11-20T00:00:00.000Z" }),
     chore(2, { createdAt: "2026-11-10T00:00:00.000Z" }),
-    chore(3, { minimum: true, createdAt: "2026-12-05T00:00:00.000Z" }),
+    chore(3, { tags: [MINIMUM], createdAt: "2026-12-05T00:00:00.000Z" }),
   ];
 
   it("picks the minimum chore first, then the longest overdue", () => {

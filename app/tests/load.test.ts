@@ -12,6 +12,7 @@ import {
   wholePercents,
 } from "../shared/load.ts";
 import type { Chore } from "../shared/types.ts";
+import { MINIMUM } from "./tagFixture.ts";
 
 let nextId = 1;
 function chore(fields: Partial<Chore>): Chore {
@@ -25,7 +26,7 @@ function chore(fields: Partial<Chore>): Chore {
     everyDays: null,
     estimateMinutes: 10,
     due: false,
-    minimum: false,
+    tags: [],
     lastDoneAt: null,
     lastDoneBy: null,
     ...fields,
@@ -189,7 +190,7 @@ describe("tonight", () => {
     const [plate] = tonight(
       [
         chore({ title: "Alpha", due: true, effectiveAssigneeId: 1 }),
-        chore({ title: "Zulu", due: true, effectiveAssigneeId: 1, minimum: true }),
+        chore({ title: "Zulu", due: true, effectiveAssigneeId: 1, tags: [MINIMUM] }),
       ],
       [1],
       today,

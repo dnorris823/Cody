@@ -16,5 +16,6 @@ export const ON_TIME_POINTS = 1;
 /** Rescue pays 1 a day past due, up to this. */
 export const RESCUE_MAX = 5;
 export const TOGETHER_POINTS = 1;
-export const MINIMUM_POINTS = 1;
+/** The most one tag can add, and the most all of a chore's tags add together. */
+export const TAG_POINTS_MAX = 3;
 export const WELCOME_BACK_POINTS = 2;

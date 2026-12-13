@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import type { AreaWithHealth, Chore } from "../../shared/types.ts";
+import type { AreaWithHealth, Chore, Tag } from "../../shared/types.ts";
 import { AddArea, AddChore, OwnerPicker } from "../components/ChoreForms.tsx";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { HealthMeter } from "../components/HealthMeter.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { JoinCard } from "../components/JoinCard.tsx";
 import { Sheet } from "../components/Sheet.tsx";
+import { TagsSheet } from "../components/Tags.tsx";
 import { TellCody } from "../components/TellCody.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
@@ -26,6 +27,7 @@ import {
   type ShowFilter,
   SORT_LABEL,
   type SortOrder,
+  type TagFilter,
   useChoreView,
   viewChores,
   type WhoFilter,
@@ -36,7 +38,7 @@ import { useLoad } from "../lib/useLoad.ts";
 import { JustOneLink } from "./JustOnePage.tsx";
 
 type Tab = "chores" | "areas";
-type Open = "tell" | "add-chore" | "add-area" | null;
+type Open = "tell" | "add-chore" | "add-area" | "tags" | null;
 
 const INTRO: Record<Tab, string> = {
   chores: "Each area has an owner. Its chores go to the owner unless you pin one to someone else.",
@@ -52,11 +54,12 @@ export function ChoresPage() {
   const [choreView, setChoreView] = useChoreView();
   const [open, setOpen] = useState<Open>(null);
   const { data, error } = useLoad(async () => {
-    const [areas, chores] = await Promise.all([
+    const [areas, chores, tags] = await Promise.all([
       api<AreaWithHealth[]>("/areas"),
       api<Chore[]>("/chores"),
+      api<Tag[]>("/tags"),
     ]);
-    return { areas, chores };
+    return { areas, chores, tags };
   });
 
   // A tap on a chore notification opens /chores#chore-12. The rows load after
@@ -81,7 +84,7 @@ export function ChoresPage() {
 
   /** From the Areas tab: show every chore in one area. */
   function showAreaChores(areaId: number) {
-    setChoreView({ who: "everyone", area: areaId, show: "all" });
+    setChoreView({ who: "everyone", area: areaId, tag: "all", show: "all" });
     goTo("chores");
   }
 
@@ -141,9 +144,11 @@ export function ChoresPage() {
             <ChoresTab
               areas={areas}
               chores={chores}
+              tags={data?.tags ?? []}
               loaded={loaded}
               view={choreView}
               setView={setChoreView}
+              onTags={() => setOpen("tags")}
             />
           ) : (
             <AreasTab areas={areas} chores={chores} loaded={loaded} onShowChores={showAreaChores} />
@@ -161,6 +166,7 @@ export function ChoresPage() {
           <AddChore areas={areas} onAdded={close} />
         </Sheet>
       )}
+      {open === "tags" && <TagsSheet chores={chores} onClose={close} />}
       {open === "add-area" && (
         <Sheet title="Add an area" onClose={close}>
           <AddArea onAdded={close} />
@@ -173,25 +179,33 @@ export function ChoresPage() {
 function ChoresTab({
   areas,
   chores,
+  tags,
   loaded,
-  view,
+  view: saved,
   setView,
+  onTags,
 }: {
   areas: AreaWithHealth[];
   chores: Chore[];
+  tags: Tag[];
   loaded: boolean;
   view: ChoreView;
   setView: (patch: Partial<ChoreView>) => void;
+  onTags: () => void;
 }) {
+  // Someone may have deleted the tag this phone was filtering by.
+  const gone = typeof saved.tag === "number" && !tags.some((t) => t.id === saved.tag);
+  const view: ChoreView = gone ? { ...saved, tag: DEFAULT_VIEW.tag } : saved;
   const { me } = useSession();
   const lowBattery = useLowBattery();
   const areaName = (id: number | null) => areas.find((a) => a.id === id)?.name;
   const shown = viewChores(lowBatteryChores(chores, lowBattery.on), view, me.id, areaName);
-  // How many of the four choices differ from the default. The button shows it,
+  // How many of the five choices differ from the default. The button shows it,
   // so a closed toolbar never hides a filter that is on.
   const changed = [
     view.who !== DEFAULT_VIEW.who,
     view.area !== DEFAULT_VIEW.area,
+    view.tag !== DEFAULT_VIEW.tag,
     view.show !== DEFAULT_VIEW.show,
     view.sort !== DEFAULT_VIEW.sort,
   ].filter(Boolean).length;
@@ -199,11 +213,17 @@ function ChoresTab({
     lowBattery.on ||
     view.who !== DEFAULT_VIEW.who ||
     view.area !== DEFAULT_VIEW.area ||
+    view.tag !== DEFAULT_VIEW.tag ||
     view.show !== DEFAULT_VIEW.show;
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   function showEverything() {
-    setView({ who: DEFAULT_VIEW.who, area: DEFAULT_VIEW.area, show: DEFAULT_VIEW.show });
+    setView({
+      who: DEFAULT_VIEW.who,
+      area: DEFAULT_VIEW.area,
+      tag: DEFAULT_VIEW.tag,
+      show: DEFAULT_VIEW.show,
+    });
     if (lowBattery.on) lowBattery.toggle();
   }
 
@@ -228,7 +248,10 @@ function ChoresTab({
         >
           Low battery
         </button>
-        {filtersOpen && <ChoreFilters view={view} setView={setView} areas={areas} />}
+        <button type="button" className="pill" onClick={onTags}>
+          Tags
+        </button>
+        {filtersOpen && <ChoreFilters view={view} setView={setView} areas={areas} tags={tags} />}
       </div>
       {loaded && shown.length === 0 ? (
         chores.length === 0 ? (
@@ -254,15 +277,17 @@ function ChoresTab({
   );
 }
 
-/** Who, area, show and sort. They open from the Filter and sort button. */
+/** Who, area, tag, show and sort. They open from the Filter and sort button. */
 function ChoreFilters({
   view,
   setView,
   areas,
+  tags,
 }: {
   view: ChoreView;
   setView: (patch: Partial<ChoreView>) => void;
   areas: AreaWithHealth[];
+  tags: Tag[];
 }) {
   const { me, users } = useSession();
   return (
@@ -291,7 +316,7 @@ function ChoreFilters({
         <select
           id="chores-area"
           value={String(view.area)}
-          onChange={(e) => setView({ area: parseArea(e.target.value) })}
+          onChange={(e) => setView({ area: parseAllOrId(e.target.value) })}
         >
           <option value="all">All areas</option>
           {areas.map((a) => (
@@ -300,6 +325,22 @@ function ChoreFilters({
             </option>
           ))}
           <option value="none">No area</option>
+        </select>
+      </label>
+      <label>
+        Tag
+        <select
+          id="chores-tag"
+          value={String(view.tag)}
+          onChange={(e) => setView({ tag: parseAllOrId(e.target.value) })}
+        >
+          <option value="all">Any tag</option>
+          {tags.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+          <option value="none">No tag</option>
         </select>
       </label>
       <label>
@@ -467,7 +508,7 @@ function parseOwner(value: string): OwnerFilter {
   return Number(value);
 }
 
-function parseArea(value: string): AreaFilter {
+function parseAllOrId(value: string): AreaFilter & TagFilter {
   if (value === "all" || value === "none") return value;
   return Number(value);
 }

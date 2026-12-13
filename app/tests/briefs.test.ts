@@ -15,6 +15,7 @@ import * as repo from "../server/repo.ts";
 import { jobStatuses, tick } from "../server/scheduler.ts";
 import type { BriefsResponse, CalendarEvent, User } from "../shared/types.ts";
 import { makeApp, testConfig } from "./helpers.ts";
+import { minimumId } from "./tagFixture.ts";
 
 const tz = "America/Los_Angeles";
 // Thursday, January 15, 2026. Los Angeles is 8 hours behind UTC in winter.
@@ -128,7 +129,7 @@ describe("what goes in", () => {
       areaId: null,
       assigneeId: t.alex.id,
       cadence: "daily",
-      minimum: true,
+      tagIds: [minimumId(t.db)],
     });
     repo.createChore(t.db, { userId: t.sam.id, via: "app" }, tz, {
       title: "Mow the lawn",

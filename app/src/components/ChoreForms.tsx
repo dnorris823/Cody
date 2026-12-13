@@ -5,33 +5,15 @@ import { type FormEvent, useState } from "react";
 import { type Area, ENERGIES, type Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
+import { useSubmit } from "../lib/useSubmit.ts";
 import { ENERGY_LABEL } from "./ChoreRow.tsx";
 import { HowOftenSelect, type HowOftenValue } from "./HowOften.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
+import { NewTagSheet, TagPicker, useTags } from "./Tags.tsx";
 import { ErrorNote } from "./ui.tsx";
 
 /** The longest area description the server takes. */
 export const DESCRIPTION_MAX = 500;
-
-export function useSubmit() {
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function submit(action: () => Promise<unknown>): Promise<boolean> {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      notifyChanged();
-      return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-  return { error, busy, submit };
-}
 
 export function OwnerPicker({ area }: { area: Area }) {
   const { users, userById } = useSession();
@@ -84,7 +66,9 @@ export function AddChore({
     weekday: null,
   });
   const [flexible, setFlexible] = useState(false);
-  const [minimum, setMinimum] = useState(false);
+  const { data: tags } = useTags();
+  const [tagIds, setTagIds] = useState<number[]>([]);
+  const [addingTag, setAddingTag] = useState(false);
   const [energy, setEnergy] = useState<Energy>("medium");
   const [firstStep, setFirstStep] = useState("");
   const { error, busy, submit } = useSubmit();
@@ -98,7 +82,7 @@ export function AddChore({
         assigneeId: assigneeId === "" ? null : Number(assigneeId),
         ...howOften,
         flexible: howOften.cadence !== "once" && flexible,
-        minimum,
+        tagIds,
         energy,
         firstStep: firstStep.trim() || null,
       }),
@@ -106,7 +90,7 @@ export function AddChore({
     if (ok) onAdded();
   }
 
-  return (
+  const form = (
     <form className="form" onSubmit={onSubmit}>
       <label>
         What
@@ -171,15 +155,15 @@ export function AddChore({
           </select>
         </label>
       </div>
-      <label className="inline">
-        <input
-          id="chore-minimum"
-          type="checkbox"
-          checked={minimum}
-          onChange={(e) => setMinimum(e.target.checked)}
+      <div className="field">
+        <span>Tags (optional)</span>
+        <TagPicker
+          tags={tags ?? []}
+          value={tagIds}
+          onChange={setTagIds}
+          onNew={() => setAddingTag(true)}
         />
-        Part of the minimum evening
-      </label>
+      </div>
       {howOften.cadence !== "once" && (
         <label className="inline">
           <input
@@ -196,6 +180,20 @@ export function AddChore({
         Add chore
       </button>
     </form>
+  );
+
+  // The new tag's sheet sits beside the form, because a form can't hold another.
+  return (
+    <>
+      {form}
+      {addingTag && (
+        <NewTagSheet
+          tags={tags ?? []}
+          onClose={() => setAddingTag(false)}
+          onCreated={(tag) => setTagIds((ids) => [...ids, tag.id])}
+        />
+      )}
+    </>
   );
 }
 

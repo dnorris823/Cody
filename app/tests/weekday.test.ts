@@ -75,7 +75,7 @@ describe("a weekly chore on a set day", () => {
       energy: "low" as const,
       estimateMinutes: null,
       estimateSource: null,
-      minimum: false,
+      tags: [],
       effectiveAssigneeId: 1,
     };
     expect(fellDueOn(chore, tz)).toBe("2026-12-10");
