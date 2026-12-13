@@ -250,8 +250,8 @@ function UpdateTemplate({
       {changes.length > 0 && (
         <ul className="rows">
           {changes.map((change, i) => (
-            <li key={change.key}>
-              <label className="draft-row template-change" htmlFor={`${id}-${i}`}>
+            <li key={change.key} className="draft-row">
+              <label className="template-change" htmlFor={`${id}-${i}`}>
                 <input
                   id={`${id}-${i}`}
                   type="checkbox"
@@ -267,7 +267,7 @@ function UpdateTemplate({
                 <span className="chore-main">
                   <span className="chore-title">{change.title}</span>
                   <span className="muted small">
-                    {[ACTION[change.action], change.details.join(". ")].filter(Boolean).join(": ")}
+                    {[ACTION[change.action], ...change.details].join(". ")}
                   </span>
                 </span>
               </label>

@@ -54,6 +54,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - tasks, which are done once, with a day to show from and a day they are due by
 - plans, an event with a date and the tasks to do for it
 - Cody drafting a plan's tasks, for a person to change and save
+- plan templates, which a person or Cody starts a plan from
 - chores and tasks that wait for others, with later dates when one runs late
 - the Family page's split, and handing one round of a chore to someone
 - tags on chores, with optional points. "Minimum" is the built-in one
@@ -156,6 +157,7 @@ app/
     app.ts           Routes, request validation, identity
     repo.ts          Every read and write of family data
     plans.ts         Plans and their tasks, written through repo.ts
+    planTemplates.ts Plan templates, and saving a plan back to one
     db.ts            SQLite connection and migrations
     dates.ts         When a chore is due, in the family's timezone
   shared/            Types, settings and the never-store guard, used by both sides

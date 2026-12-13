@@ -2335,11 +2335,15 @@ textarea {
 /* A change to a template. The whole row is the label of its tick. */
 .form label.template-change {
   display: flex;
+  flex: 1;
   gap: 12px;
   font-weight: inherit;
 }
-.rows > li:first-child > .template-change {
-  border-top: 0;
+.template-change input {
+  flex: none;
+}
+.template-choices .pill {
+  min-height: 38px;
 }
 .draft-waits select {
   inline-size: 100%;
