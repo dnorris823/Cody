@@ -693,6 +693,7 @@ function waitRows(db: Db, choreId?: number): WaitRow[] {
  *
  * Only the current round matters, so it reads what happened since the chore was last
  * done. History keeps the links that were taken off and the day a chore was removed.
+ * Only chores have an "unwait", and naming the entity too would skip the index for it.
  */
 function waitedSpans(db: Db, timezone: string, at: Date): Map<number, DaySpan[]> {
   const rows = db
@@ -701,7 +702,7 @@ function waitedSpans(db: Db, timezone: string, at: Date): Map<number, DaySpan[]>
          SELECT chore_id, waits_for_id, created_at, NULL AS off_at FROM chore_waits
          UNION ALL
          SELECT entity_id, json_extract(before, '$.waitsForId'), json_extract(before, '$.createdAt'), at
-         FROM history WHERE entity = 'chore' AND action = 'unwait'
+         FROM history WHERE action = 'unwait'
        ), rounds AS (
          SELECT l.*, (SELECT MAX(done_at) FROM completions WHERE chore_id = l.chore_id) AS last_done
          FROM links l JOIN chores c ON c.id = l.chore_id AND c.archived = 0
