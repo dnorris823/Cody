@@ -97,7 +97,12 @@ function WaitLine({
   return (
     <li className={`detail-row${end.done ? " wait-done" : ""}`}>
       <div className="detail-label">
-        <Link to={choreLink(end.id)} className="detail-name row-link">
+        {/* The next page is this same one with another chore, so it would stay scrolled. */}
+        <Link
+          to={choreLink(end.id)}
+          className="detail-name row-link"
+          onClick={() => window.scrollTo(0, 0)}
+        >
           {end.title}
         </Link>
         <span className="muted small">{detail}</span>
