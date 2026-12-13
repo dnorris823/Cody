@@ -627,8 +627,8 @@ school. They are plain, so make them ours.
   they are.
 
 A day that moved because [a task was done late](#when-a-task-is-done-late) doesn't
-go into the template. Neither does one that was squeezed because the plan started
-late.
+go into the template. When you update one, a day that was squeezed because the plan
+started late stays out too.
 
 ### A plan's page
 

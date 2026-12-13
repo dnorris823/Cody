@@ -2,8 +2,9 @@
 //
 // `PlanReviewForm` is the one sheet every draft ends in. It takes a `PlanReview`
 // made with `startReview`, so the draft can come from the New plan box, the chat,
-// a template or a stored draft. A template's own form uses its list of tasks too. Whoever opens the sheet holds the state, so
+// a template or a stored draft. Whoever opens the sheet holds the state, so
 // closing it by accident loses nothing. Only its Save button writes.
+// A template's own form shows its tasks with the same `DraftTasks`.
 
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { PLAN_KIND_LABEL, planDates, withTasks } from "../../shared/plans.ts";
