@@ -8,6 +8,7 @@
 import type { Area, Chore, Note, Perk, Plan, Tag } from "../shared/types.ts";
 import type { Db } from "./db.ts";
 import { archiveNote, restoreNote, updateNote } from "./notes.ts";
+import { showOffers } from "./offers.ts";
 import {
   archivePerk,
   offerDetail,
@@ -235,6 +236,9 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
       updatePlan(db, actor, timezone, id, { title, kind, eventOn, endsOn });
       break;
     }
+    case "event_offer:hide":
+      showOffers(db, actor, id, parse<unknown>(row.after));
+      break;
     case "tag:create":
       archiveTag(db, actor, id);
       break;

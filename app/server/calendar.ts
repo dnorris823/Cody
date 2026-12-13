@@ -163,6 +163,11 @@ export interface Calendar {
 /** An event from the long read, which must know what repeats. */
 export interface UpcomingEvent extends CalendarEvent {
   /**
+   * Google's ID for the event, on whichever calendar it sits. It stays when the
+   * event moves. Every occurrence of a repeating event has the same one.
+   */
+  eventId: string;
+  /**
    * The same for every occurrence of a repeating event, on whichever calendar
    * it sits. Null for an event that happens once.
    */
@@ -189,6 +194,7 @@ interface Found {
 interface Copy {
   /** The same for every copy of one event at one time. */
   dedupe: string;
+  eventId: string;
   seriesId: string | null;
   event: CalendarEvent;
 }
@@ -306,9 +312,11 @@ export function calendarFor(google: Google, timezone: string): Calendar {
           // Google writes a time with each calendar's own offset, so compare
           // the instant and not the text.
           const at = allDay ? start : Date.parse(start);
+          const seriesId = seriesIdOf(item.iCalUID, item.recurringEventId);
           copies.push({
             dedupe: `${item.iCalUID ?? `${cal.id}/${item.id}`}@${at}`,
-            seriesId: seriesIdOf(item.iCalUID, item.recurringEventId),
+            eventId: seriesId ?? item.iCalUID ?? item.id,
+            seriesId,
             event,
           });
         }
@@ -345,6 +353,7 @@ export function calendarFor(google: Google, timezone: string): Calendar {
     );
     const events = mergeCopies(titledOnly(copies)).map((c) => ({
       ...c.event,
+      eventId: c.eventId,
       seriesId: c.seriesId,
     }));
     return { from, to, events };

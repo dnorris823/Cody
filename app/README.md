@@ -311,6 +311,31 @@ A person looks it over in one sheet, and only their save writes.
   tasks at most, so there is room to add some.
 - A person who gets several tasks gets one notification.
 
+### Cody offers a plan for an event
+
+The `plan-offers` job reads the calendar once a day and offers a plan for trips,
+birthdays, holidays, visitors and school events.
+
+- `server/offerJob.ts` is the job. It runs at 5 a.m., or an hour before the
+  earliest morning brief if that is sooner. Code drops seen events, holiday labels,
+  titles that look like a secret, and anything that repeats more than once a year.
+- `sortEvents` in `server/agent/sortEvents.ts` gives what is left a kind, or none.
+  It is one Haiku call with no tools, 1 turn, $0.02 and 100 titles at most. A real
+  call costs under $0.001. It goes in `agent_runs` as kind `offers`.
+- `server/offers.ts` holds the reads and writes. `event_offers` has a row for each
+  event Cody looked at, with no title. Every read joins the rows to
+  `calendar.yearAhead()`, so a deleted or moved event shows at once.
+- A row follows one event, and every year of a repeating one. When the next year's
+  comes into view, the row starts afresh with the kind it had.
+- `offersShown` decides who sees what, two at most. `event_offer_people` holds who
+  said "Not this one" and whose brief named it.
+- `POST /plans` takes `offer`, and `settleOffer` ties the plan to its event in the
+  same batch. A second plan for one event answers 409 and saves nothing.
+- With "Draft a plan", the job stores a `PlanDraft` on the row, two a day at most.
+  It tries a list three times, and then leaves it to the button.
+- `movedTo` compares a plan with its event on the calendar now. Only
+  `POST /plans/:id/moved` moves it.
+
 ## Waiting for another chore
 
 A row in `chore_waits` says that `chore_id` can't start until `waits_for_id` is
@@ -538,7 +563,7 @@ A brief is one call to the Messages API with no tools, in `server/briefs.ts`.
 The model sees the person's events, their due chores and the notes
 `notesForAgent` allows. It never sees sensitive notes. Each brief passes the
 never-store guard before it is saved, and appends a history entry marked as
-Cody. A saved brief can name calendar events, so those titles reach the
+Cody. Code adds one sentence to a morning brief when Cody offers a new plan. A saved brief can name calendar events, so those titles reach the
 database and the backups, as they do when you ask about the week in chat.
 
 Each call's cost goes into `agent_runs`, so "What Cody costs" counts it. The
