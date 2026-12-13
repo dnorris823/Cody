@@ -58,8 +58,9 @@ The TypeScript app in `app/` is the MVP. It has:
 - push notifications for the evening nudge, assignments and handoffs
 - the read-only Google Calendar page
 - chat with Cody, and Tell Cody for adding chores in bulk
+- morning and weekly briefs, per person
 
-Briefs, forwarded mail and Cody sending email are not built. GitHub issues
+Forwarded mail and Cody sending email are not built. GitHub issues
 track the rest, grouped into phase milestones.
 
 The Python code in `src/` is the earlier design. It stays until the app does
@@ -82,8 +83,9 @@ entry. A write that skips the history entry is a bug.
 The SDK (`claude-agent-sdk`) is Claude Code packaged as a library, and it drives
 the Claude Code CLI as a subprocess. It is a different package from the
 Anthropic API SDK (`anthropic`). Do not substitute one for the other. In the
-app, `@anthropic-ai/claude-agent-sdk` brings the CLI as a per-platform binary,
-so nothing else needs installing. The Python container installs
+app, briefs use `@anthropic-ai/sdk`, one call with no tools. Everything else
+Cody writes uses `@anthropic-ai/claude-agent-sdk`, which brings the CLI as a
+per-platform binary, so nothing else needs installing. The Python container installs
 `@anthropic-ai/claude-code` instead; without it the first query raises
 `CLINotFoundError`.
 

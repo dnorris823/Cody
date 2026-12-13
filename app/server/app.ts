@@ -36,6 +36,7 @@ import {
   readAttachment,
   saveAttachment,
 } from "./attachments.ts";
+import { anthropicWriter, askForBrief, BriefError, type BriefWriter, briefsFor } from "./briefs.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
 import {
   deleteConversation,
@@ -255,6 +256,10 @@ export function createApp(
   ),
   /** The Agent SDK's query. Tests pass a fake, so CI never calls the API. */
   queryFn?: QueryFn,
+  /** Writes briefs. Tests pass a fake. Null turns briefs off. */
+  briefWriter: BriefWriter | null = config.anthropicApiKey
+    ? anthropicWriter(config.anthropicApiKey, config.briefModel)
+    : null,
 ): Hono<Env> {
   const app = new Hono<Env>().basePath("/api");
   const tz = config.timezone;
@@ -271,6 +276,7 @@ export function createApp(
     if (error instanceof TellCodyError) return c.json({ error: error.message }, 424);
     if (error instanceof StockPerksError) return c.json({ error: error.message }, 424);
     if (error instanceof BreakDownError) return c.json({ error: error.message }, 424);
+    if (error instanceof BriefError) return c.json({ error: error.message }, error.status);
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
     if (error instanceof PerkError) return c.json({ error: error.message }, 409);
@@ -573,6 +579,14 @@ export function createApp(
     if (isBusy(me.id)) return c.json({ error: "Wait for Cody to finish answering." }, 409);
     deleteConversation(db, me.id, id.parse(c.req.param("id")));
     return c.body(null, 204);
+  });
+
+  const briefDeps = { db, timezone: tz, calendar, notifier, writer: briefWriter };
+  app.get("/briefs", (c) => c.json(briefsFor(briefDeps, c.var.user)));
+  app.post("/briefs/:kind", async (c) => {
+    const kind = z.enum(["morning", "weekly"]).parse(c.req.param("kind"));
+    await askForBrief(briefDeps, c.var.user, kind);
+    return c.json(briefsFor(briefDeps, c.var.user), 201);
   });
 
   const calendarQuery = z.object({

@@ -135,6 +135,7 @@ From the top:
 - **Getting started.** Only until you finish setting up.
 - **Can you take these?** Only when someone asked you to take a chore for them.
   See [Ask for a hand](#ask-for-a-hand).
+- **Today** and **This week.** Your briefs from Cody. See [Briefs](#your-briefs).
 - **Tidying now.** Only when someone else is doing a chore right now. Tap Join
   to do one alongside them.
 - **Yours tonight.** Your chores that are due. The tag at the top, such as
@@ -149,6 +150,23 @@ From the top:
 - **Around the house.** How fresh each area is. See [Areas](#areas).
 - **Recently.** The last few changes anyone made. "All history" opens the
   [History](#history-and-undo) page.
+
+### Your briefs
+
+Cody writes you a short message about your day and another about your week.
+
+- **Morning brief.** Today's events and your chores that are due. It comes at
+  7:00 a.m.
+- **Weekly brief.** The next 7 days, what got done and what is waiting. It comes
+  on Sunday at 6:00 p.m.
+
+Each one shows on the Summary page and sends a notification with its first
+sentence. If the computer Cody runs on was off and the morning brief is more
+than 3 hours late, Cody skips it.
+
+You choose how each brief works in Settings, under Briefs. "Only when I ask"
+puts a "Write it now" button on the Summary page instead. You can ask for up to
+5 a day. "Off" hides the card.
 
 ## Chores
 
@@ -684,6 +702,11 @@ each has a light and a dark version.
 Your choice is yours alone. The card also offers to use the family default, or
 to make your choice the family default.
 
+### Briefs
+
+Whether each brief comes on its own, only when you ask, or not at all, and what
+time it comes. See [Briefs](#your-briefs).
+
 ### Chat
 
 "How Cody talks in chat" sets your chat style. See
@@ -704,6 +727,7 @@ such as last night's backup. Everyone can see it. Most people never need it.
 
 Cody sends a notification when:
 
+- **Your brief is ready.** See [Briefs](#your-briefs).
 - **It's evening and you have chores due.** One nudge at your nudge time. If
   minimum evening chores are due, the nudge is titled "Tonight's minimum". It
   ends with the first step of a chore, so you know where to start. Nothing comes
@@ -724,8 +748,6 @@ iPhone doesn't show these buttons, so tap the notification instead.
 
 These are planned but not built:
 
-- **A morning message.** A short note each morning about the day ahead.
-- **A Sunday summary** of the week ahead.
 - **Reading forwarded mail.** Forwarding mail to Cody's address does nothing
   useful yet.
 
@@ -743,7 +765,8 @@ Cody is built to be private and still useful. Here is exactly where things go.
   the internet, and there is no website anyone else can find.
 - **What goes to Anthropic.** Cody's AI is Claude, made by Anthropic. When you
   chat, tap a spark button, or use Tell Cody, Cody sends your question to
-  Anthropic. It also sends what it looks up to answer, such as the chores, notes
+  Anthropic. To write a brief, it sends the events, your chores and the notes
+  that aren't marked sensitive. It also sends what it looks up to answer, such as the chores, notes
   or the week's events, and any file you attach. Under Anthropic's terms for
   paying customers, they don't train their models on it. Pages, buttons and
   lists without the spark send nothing to Anthropic.

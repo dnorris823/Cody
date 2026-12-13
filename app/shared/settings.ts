@@ -20,11 +20,12 @@ export interface SettingChoice {
  * closed section at the bottom, for whoever runs Cody. "look" settings have
  * their own card.
  */
-export type SettingGroup = "notifications" | "chat" | "perks" | "look" | "admin";
+export type SettingGroup = "notifications" | "briefs" | "chat" | "perks" | "look" | "admin";
 
 /** The Settings page's sections, in order, with their headings. */
 export const SETTING_GROUPS: ReadonlyArray<{ group: SettingGroup; title: string }> = [
   { group: "notifications", title: "Notifications" },
+  { group: "briefs", title: "Briefs" },
   { group: "chat", title: "Chat" },
   { group: "perks", title: "Perks" },
 ];
@@ -40,6 +41,15 @@ export interface SettingDef<T> {
   /** Every value a choice setting takes, in the order the page shows them. */
   choices?: readonly SettingChoice[];
 }
+
+/** How a brief arrives: on a schedule, only when asked for, or never. */
+export type BriefMode = "scheduled" | "on-demand" | "off";
+
+const BRIEF_MODES = [
+  { value: "scheduled", label: "On" },
+  { value: "on-demand", label: "Only when I ask" },
+  { value: "off", label: "Off" },
+] as const satisfies ReadonlyArray<{ value: BriefMode; label: string }>;
 
 export const SETTINGS = {
   eveningNudge: {
@@ -98,6 +108,36 @@ export const SETTINGS = {
     default: false,
     kind: "boolean",
   } satisfies SettingDef<boolean>,
+  morningBrief: {
+    label: "Morning brief",
+    help: "Today's events and chores in a few lines. On sends it at the time below. Only when I ask puts a button on the Summary page instead.",
+    group: "briefs",
+    default: "scheduled",
+    kind: "choice",
+    choices: BRIEF_MODES,
+  } satisfies SettingDef<string>,
+  briefTime: {
+    label: "Morning brief time",
+    help: "When the morning brief arrives. One more than 3 hours late is skipped.",
+    group: "briefs",
+    default: "07:00",
+    kind: "time",
+  } satisfies SettingDef<string>,
+  weeklyBrief: {
+    label: "Weekly brief",
+    help: "The week ahead and the week just done. On sends it every Sunday at the time below.",
+    group: "briefs",
+    default: "scheduled",
+    kind: "choice",
+    choices: BRIEF_MODES,
+  } satisfies SettingDef<string>,
+  weeklyBriefTime: {
+    label: "Weekly brief time",
+    help: "When the Sunday brief arrives.",
+    group: "briefs",
+    default: "18:00",
+    kind: "time",
+  } satisfies SettingDef<string>,
   perkSpendLimit: {
     label: "Most a perk may cost in money",
     help: "Cody never suggests a perk that needs buying something over this many dollars. 0 means nothing that costs money.",

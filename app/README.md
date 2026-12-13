@@ -125,7 +125,7 @@ restore needs no new sign-in. For the Docker copy, sign in on the PC and copy
 browser's redirect. If Cody's Google password changes, Google drops the token
 and the Calendar page asks you to run step 2 again.
 
-Events are never stored. Cody asks Google each time, and keeps the answer in
+Cody keeps no copy of the events. It asks Google each time, and keeps the answer in
 memory for 30 seconds. An open Calendar page asks again every 30 seconds, and
 again when you come back to it, so a change in Google shows within about a
 minute. Google can push changes only to a public address, and Cody has none.
@@ -360,6 +360,35 @@ Cody's answer.
 - A tick counts until the chore comes due again. Ticks from before the last
   completion stop counting then, so nothing needs a scheduled job to reset
   them.
+
+## Briefs
+
+Cody writes each person a morning brief and a weekly brief. Each one shows on
+the summary page. A scheduled brief also arrives as a notification with its
+first sentence.
+
+Each person picks a mode for each brief in Settings:
+
+| Mode            | What happens                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| On              | Written at the brief time. The weekly brief comes on Sunday. A morning brief more than 3 hours late is skipped. |
+| Only when I ask | Nothing on a schedule. The summary page has a button.                                                           |
+| Off             | Nothing, and no card on the summary page.                                                                       |
+
+A person can ask for 5 briefs a day. Briefs use `CODY_ANTHROPIC_API_KEY`, and
+`CODY_BRIEF_MODEL` picks the model, default `claude-sonnet-5-5`. It takes one of
+the models in `shared/chatModels.ts`.
+
+A brief is one call to the Messages API with no tools, in `server/briefs.ts`.
+The model sees the person's events, their due chores and the notes
+`notesForAgent` allows. It never sees sensitive notes. Each brief passes the
+never-store guard before it is saved, and appends a history entry marked as
+Cody. A saved brief can name calendar events, so those titles reach the
+database and the backups, as they do when you ask about the week in chat.
+
+Each call's cost goes into `agent_runs`, so "What Cody costs" counts it. The
+Messages API reports tokens and not dollars, so the prices are in
+`shared/chatModels.ts`. Update them there when Anthropic's change.
 
 ## The family guide
 

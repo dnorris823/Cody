@@ -26,6 +26,17 @@ export const CHAT_MODELS = [
 
 export type ChatModelId = (typeof CHAT_MODELS)[number]["value"];
 
+/**
+ * Dollars per million tokens, from Anthropic's price list on 2026-11-03. The
+ * Agent SDK reports what each run cost. A plain Messages API call, such as a
+ * brief, reports only tokens, so its cost comes from here.
+ */
+export const MODEL_PRICES: Record<ChatModelId, { input: number; output: number }> = {
+  "claude-haiku-5-5": { input: 0.1, output: 0.5 },
+  "claude-sonnet-5-5": { input: 2, output: 10 },
+  "claude-opus-5-5": { input: 4, output: 20 },
+};
+
 /** Off turns thinking off. The rest are the SDK's effort levels, least first. */
 export const CHAT_EFFORTS = [
   { value: "off", label: "Off", help: "No thinking. The fastest answer." },

@@ -5,7 +5,7 @@
 // slept happens as soon as it wakes. One job failing never stops the others.
 
 import type { Db } from "./db.ts";
-import { dailyDue } from "./schedule.ts";
+import { dailyDue, weeklyDue } from "./schedule.ts";
 
 export interface JobContext {
   db: Db;
@@ -31,6 +31,30 @@ export function daily(
     name,
     due: (last, ctx) =>
       dailyDue(typeof hhmm === "function" ? hhmm(ctx) : hhmm, last, ctx.now, ctx.timezone),
+    run,
+  };
+}
+
+/**
+ * A job that runs once a week, on `weekday` (0 is Sunday) at `hhmm`, or at
+ * whatever `hhmm()` returns now.
+ */
+export function weekly(
+  name: string,
+  weekday: number,
+  hhmm: string | ((ctx: JobContext) => string),
+  run: Job["run"],
+): Job {
+  return {
+    name,
+    due: (last, ctx) =>
+      weeklyDue(
+        weekday,
+        typeof hhmm === "function" ? hhmm(ctx) : hhmm,
+        last,
+        ctx.now,
+        ctx.timezone,
+      ),
     run,
   };
 }

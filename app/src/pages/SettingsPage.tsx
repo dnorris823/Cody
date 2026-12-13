@@ -273,6 +273,7 @@ const KIND_LABEL: Record<string, string> = {
   breakdown: "Break down",
   perks: "Perks",
   title: "Chat titles",
+  brief: "Briefs",
 };
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
