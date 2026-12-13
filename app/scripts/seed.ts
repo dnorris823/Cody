@@ -112,7 +112,8 @@ repo.createChore(db, system, tz, {
   seasonTo: "10-31",
 });
 
-// Tasks, done once. One is due soon, one shows later, and one has no dates.
+// Tasks, done once. One is due soon, one shows later, one has no dates, and
+// one has nobody, so it is up for grabs.
 const today = localDate(new Date(), tz);
 repo.createChore(db, system, tz, {
   title: "Return the library books",
@@ -137,11 +138,19 @@ repo.createChore(db, system, tz, {
   assigneeId: null,
   cadence: "once",
 });
+repo.createChore(db, system, tz, {
+  title: "Book the pet sitter",
+  areaId: null,
+  assigneeId: null,
+  cadence: "once",
+  energy: "low",
+  dueOn: addDays(today, 3),
+});
 
 createPerk(db, system, { title: "Pick the movie", price: 20 });
 createPerk(db, system, { title: "Skip dishes for a night", price: 30 });
 createPerk(db, system, { title: "Choose takeout", price: 50 });
 
 console.log(
-  `Seeded ${repo.listUsers(db).length} people, 3 areas, 9 chores, 3 tasks, 2 tags and 3 perks into ${config.dbPath}.`,
+  `Seeded ${repo.listUsers(db).length} people, 3 areas, 9 chores, 4 tasks, 2 tags and 3 perks into ${config.dbPath}.`,
 );

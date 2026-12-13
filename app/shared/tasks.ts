@@ -4,6 +4,7 @@
 
 import { addDays, isYmd } from "./calendarDates.ts";
 import type { ChoreDates } from "./choreDates.ts";
+import { byJustOneOrder } from "./pickChore.ts";
 import type { Chore } from "./types.ts";
 
 /** Whether this is done once, and not on a schedule. */
@@ -14,6 +15,20 @@ export function isTask(chore: Pick<Chore, "cadence">): boolean {
 /** A task someone did. It leaves the lists for good. A repeating chore never finishes. */
 export function isFinished(chore: Pick<Chore, "cadence" | "lastDoneAt">): boolean {
   return isTask(chore) && chore.lastDoneAt !== null;
+}
+
+/**
+ * A task nobody owns (issue 198): no person is set, and it has no area or its
+ * area has no owner. Anyone can take it. A repeating chore is never one, even
+ * with no owner.
+ */
+export function isUnowned(chore: Pick<Chore, "cadence" | "effectiveAssigneeId">): boolean {
+  return isTask(chore) && chore.effectiveAssigneeId === null;
+}
+
+/** The tasks nobody owns that are ready to do, the soonest due first. */
+export function upForGrabs(chores: readonly Chore[]): Chore[] {
+  return chores.filter((c) => c.due && isUnowned(c)).sort(byJustOneOrder);
 }
 
 /** "task" or "chore", for a sentence about one of them. */

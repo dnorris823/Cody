@@ -390,6 +390,8 @@ export interface Summary {
   me: User;
   /** Due chores for me, those with a "goes first" tag on top. */
   dueForMe: Chore[];
+  /** Tasks nobody owns that are ready to do. Everyone sees the same ones. */
+  upForGrabs: Chore[];
   /** My minimum-evening chores, and how many are done for now. */
   minimum: { total: number; done: number };
   /** Chores each person has done since Monday, in the family's timezone. */

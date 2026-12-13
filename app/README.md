@@ -244,6 +244,25 @@ screen agrees.
 - `isFinished` is a task someone did. Lists leave it out, apart from the "Done
   for now" filter. It is never a duplicate in Tell Cody.
 
+## Tasks nobody owns
+
+A task with no person, and no area owner to fall back on, belongs to nobody. It
+shows to everyone until someone takes it.
+
+- `isUnowned` in `shared/tasks.ts` is the one test for it. `upForGrabs` lists
+  the ones that are ready, the soonest due first.
+- `GET /summary` returns them as `upForGrabs`, the same for everyone. The Family
+  page lists them in their own card, and `tonight` in `shared/load.ts` leaves
+  them off every plate.
+- "I'll take it" is `POST /chores/:id/take`. `takeTask` in `repo.ts` checks that
+  nobody has the task, then sets the person through `updateChore`. If someone
+  has it or did it, the answer is 409 with a sentence that names them.
+- `TakeButton` in `src/components/UpForGrabs.tsx` is the button on its own. Pass
+  it to `ChoreRow` as `action`, or use it in any other list of tasks.
+- The evening nudge adds these tasks for everyone, on each person's own
+  `taskNudgeDays`. A nudge about one of them and nothing else has "I'll take
+  it" in place of Start. "Later" brings it back only while nobody has the task.
+
 ## How often a chore repeats
 
 | Choice                        | When it falls due                                             |

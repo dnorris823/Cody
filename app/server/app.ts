@@ -296,6 +296,7 @@ export function createApp(
     if (error instanceof BreakDownError) return c.json({ error: error.message }, 424);
     if (error instanceof BriefError) return c.json({ error: error.message }, error.status);
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
+    if (error instanceof repo.TakeError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.TagError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
     if (error instanceof PerkError) return c.json({ error: error.message }, 409);
@@ -471,6 +472,10 @@ export function createApp(
     if (session.id !== before?.id) later(sessionStarted(db, notifier, session));
     return c.json(session, 201);
   });
+  // "I'll take it" on a task nobody owns (issue 198). The nudge's button posts here too.
+  app.post("/chores/:id/take", (c) =>
+    c.json(repo.takeTask(db, c.var.actor, tz, id.parse(c.req.param("id")))),
+  );
   // "Later" on a chore notification: the same push again in an hour.
   app.post("/chores/:id/later", async (c) => {
     const body = laterRequest.parse(await c.req.json());

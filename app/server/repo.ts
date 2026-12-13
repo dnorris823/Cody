@@ -24,7 +24,7 @@ import {
   type SettingValue,
 } from "../shared/settings.ts";
 import { byGoesFirst, isMinimum } from "../shared/tags.ts";
-import { isFinished, isTask } from "../shared/tasks.ts";
+import { isFinished, isTask, isUnowned, upForGrabs } from "../shared/tasks.ts";
 import {
   type AgentSpend,
   type Area,
@@ -815,6 +815,33 @@ export function updateChore(
   });
 }
 
+/** A task that can't be taken. The message says why, such as who has it. */
+export class TakeError extends Error {
+  override name = "TakeError";
+}
+
+/**
+ * "I'll take it" (issue 198): give a task nobody owns to the person asking.
+ * When two people tap at once, the first one gets it and the second hears who
+ * has it. A second tap from the person who has it changes nothing.
+ */
+export function takeTask(db: Db, actor: Actor, timezone: string, id: number): Chore {
+  return transaction(db, () => {
+    const task = getChore(db, id, timezone, actor.userId);
+    if (actor.userId === null) throw new TakeError("Only a person can take a task.");
+    if (!isTask(task)) throw new TakeError(`"${task.title}" repeats. Only a task can be taken.`);
+    if (isFinished(task)) {
+      const by = task.lastDoneBy === null ? "Someone" : userName(db, task.lastDoneBy);
+      throw new TakeError(`${by} already did "${task.title}".`);
+    }
+    if (task.effectiveAssigneeId === actor.userId) return task;
+    if (!isUnowned(task)) {
+      throw new TakeError(`${userName(db, task.effectiveAssigneeId)} already has "${task.title}".`);
+    }
+    return updateChore(db, actor, timezone, id, { assigneeId: actor.userId });
+  });
+}
+
 /**
  * Mark a chore done, and pay the person doing it (issue 135). The points
  * row holds the total, and the history entry holds the lines, so undo can
@@ -1517,7 +1544,8 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
        WHERE done_at >= ? AND user_id IS NOT NULL GROUP BY user_id`,
     )
     .all(monday) as Row[];
-  const mine = listChores(db, timezone, me.id, at).filter((c) => c.effectiveAssigneeId === me.id);
+  const chores = listChores(db, timezone, me.id, at);
+  const mine = chores.filter((c) => c.effectiveAssigneeId === me.id);
   // A chore outside its dates or season is neither left nor done tonight. A
   // finished task never comes back, so it counts only on the day it was done.
   const today = localDate(at, timezone);
@@ -1529,6 +1557,7 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
     dueForMe: mine
       .filter((c) => c.due)
       .sort((a, b) => byGoesFirst(a, b) || a.title.localeCompare(b.title)),
+    upForGrabs: upForGrabs(chores),
     minimum: { total: minimum.length, done: minimum.filter((c) => !c.due).length },
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
     recent: listHistory(db, SUMMARY_RECENT, me.id),

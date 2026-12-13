@@ -7,9 +7,17 @@
 // tick late.
 
 import { guardWrite } from "../shared/neverStore.ts";
+import { isUnowned } from "../shared/tasks.ts";
 import { type Db, transaction } from "./db.ts";
-import { aboutChore, type Notifier, notifyUser, type PushMessage } from "./push.ts";
-import { NotFoundError } from "./repo.ts";
+import {
+  aboutChore,
+  aboutTaskToTake,
+  type Notifier,
+  notifyUser,
+  type PushMessage,
+  TAKE_TAG,
+} from "./push.ts";
+import { getChore, NotFoundError } from "./repo.ts";
 import type { Job } from "./scheduler.ts";
 
 export const LATER_MS = 60 * 60_000;
@@ -64,7 +72,8 @@ interface PendingRow {
  * Send every re-send that is due. Returns how many went out.
  *
  * Each row is deleted before it is sent, so the timer and the job never both
- * send it. A chore done or removed since "Later" was tapped needs no reminder.
+ * send it. A chore done or removed since "Later" was tapped needs no reminder,
+ * and neither does a task up for grabs that someone took.
  */
 export async function sendDueLater(db: Db, notifier: Notifier, now = new Date()): Promise<number> {
   const due = transaction(db, () => {
@@ -78,8 +87,9 @@ export async function sendDueLater(db: Db, notifier: Notifier, now = new Date())
   let sent = 0;
   for (const row of due) {
     if (stillWanted(db, row)) {
-      const message = aboutChore(JSON.parse(row.message) as PushMessage, row.chore_id);
-      await notifyUser(db, notifier, row.user_id, message);
+      const message = JSON.parse(row.message) as PushMessage;
+      const about = message.tag === TAKE_TAG ? aboutTaskToTake : aboutChore;
+      await notifyUser(db, notifier, row.user_id, about(message, row.chore_id));
       sent++;
     }
   }
@@ -94,7 +104,10 @@ function stillWanted(db: Db, row: PendingRow): boolean {
   const doneSince = db
     .prepare("SELECT 1 FROM completions WHERE chore_id = ? AND done_at >= ? LIMIT 1")
     .get(row.chore_id, row.created_at);
-  return !doneSince;
+  if (doneSince) return false;
+  // "Nobody has it yet" must still be true. Who has it doesn't depend on the timezone.
+  const toTake = (JSON.parse(row.message) as PushMessage).tag === TAKE_TAG;
+  return !toTake || isUnowned(getChore(db, row.chore_id, "UTC", null));
 }
 
 /** Checks for due re-sends on every tick, which covers any a restart interrupted. */

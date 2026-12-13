@@ -14,10 +14,11 @@ import {
   weeklyLabel,
   wholePercents,
 } from "../../shared/load.ts";
-import { countChoresAndTasks } from "../../shared/tasks.ts";
+import { countChoresAndTasks, upForGrabs } from "../../shared/tasks.ts";
 import type { Area, Chore } from "../../shared/types.ts";
 import { OwnerPicker } from "../components/ChoreForms.tsx";
 import { AskForHand, OpenHandoffs } from "../components/Handoffs.tsx";
+import { UpForGrabs } from "../components/UpForGrabs.tsx";
 import { Card, Empty, ErrorNote, Page, Person } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { todayHere } from "../lib/points.ts";
@@ -61,6 +62,7 @@ export function FamilyPage() {
               ))}
             </ul>
           </Card>
+          <UpForGrabs tasks={upForGrabs(data.chores)} areas={data.areas} />
           <Card title="The split">
             {result.totalMinutes === 0 ? (
               <Empty>No repeating chores yet, so there is nothing to split.</Empty>
