@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { starterTemplatesSql } from "./starterTemplates.ts";
 
 export type Db = DatabaseSync;
 
@@ -542,6 +543,39 @@ export const MIGRATIONS: Array<string | Rebuild> = [
     CHECK (chore_id != waits_for_id)
   );
   CREATE INDEX chore_waits_for ON chore_waits(waits_for_id);
+  `,
+  // Plan templates (issue 203): lists of tasks to start a plan from. due_offset
+  // counts from the event's first day, or from its last when from_end is 1. steps
+  // is a JSON list of texts. tag_ids and waits_for are JSON lists of ids and of
+  // positions, read and written whole with the task. A deleted tag's id stays in
+  // tag_ids, so undo brings it back. A removed template is archived, and a plan
+  // keeps the link to the one it came from. The last part writes the six starters.
+  `
+  CREATE TABLE plan_templates (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    kind TEXT NOT NULL
+      CHECK (kind IN ('trip', 'birthday', 'holiday', 'visitors', 'school', 'other')),
+    archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
+    created_at TEXT NOT NULL
+  );
+  CREATE UNIQUE INDEX plan_templates_title ON plan_templates(title COLLATE NOCASE)
+    WHERE archived = 0;
+  CREATE TABLE plan_template_tasks (
+    template_id INTEGER NOT NULL REFERENCES plan_templates(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    due_offset INTEGER NOT NULL,
+    from_end INTEGER NOT NULL CHECK (from_end IN (0, 1)),
+    show_days INTEGER NOT NULL CHECK (show_days >= 0),
+    estimate_minutes INTEGER,
+    steps TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(steps)),
+    tag_ids TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(tag_ids)),
+    waits_for TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(waits_for)),
+    PRIMARY KEY (template_id, position)
+  );
+  ALTER TABLE plans ADD COLUMN template_id INTEGER REFERENCES plan_templates(id);
+  ${starterTemplatesSql()}
   `,
 ];
 

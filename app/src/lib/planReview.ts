@@ -8,7 +8,7 @@ import { scanForNeverStore } from "../../shared/neverStore.ts";
 import { MAX_NEW_PLAN_TASKS, wouldCircle } from "../../shared/planDraft.ts";
 import { daysFrom, offsetLabel, PLAN_DAYS_MAX } from "../../shared/plans.ts";
 import { cleanSteps } from "../../shared/steps.ts";
-import type { PlanDraft, PlanKind } from "../../shared/types.ts";
+import type { PlanDraft, PlanDraftTask, PlanKind, PlanTemplateTask } from "../../shared/types.ts";
 import { NEW_TASK, type TaskDays, taskDaysInput, taskDaysOf } from "./taskDays.ts";
 
 /** One task in the sheet. Numbers and steps stay as typed until the save. */
@@ -47,6 +47,8 @@ export interface PlanReview {
   suggest: boolean;
   /** Cody wrote the draft, so history records the save as Cody's. */
   fromCody: boolean;
+  /** The template it started from, which the saved plan keeps. */
+  templateId: number | null;
   tasks: ReviewTask[];
 }
 
@@ -64,12 +66,13 @@ export function startReview(draft: PlanDraft, fromCody: boolean): PlanReview {
     note: draft.note,
     suggest: false,
     fromCody,
+    templateId: draft.templateId ?? null,
     tasks: draft.tasks.map((task, i) => ({
       key: keys[i] as number,
       keep: true,
       title: task.title,
       days: taskDaysOf(task, null),
-      afterEnd: task.dueOffset > length ? task.dueOffset - length : null,
+      afterEnd: afterEndOf(task, length),
       minutes: task.estimateMinutes === null ? "" : String(task.estimateMinutes),
       steps: task.steps.join("\n"),
       tagIds: task.tagIds,
@@ -78,6 +81,12 @@ export function startReview(draft: PlanDraft, fromCody: boolean): PlanReview {
       pickedId: undefined,
     })),
   };
+}
+
+/** Days after the last day. A template's task says so itself, because no day is known yet. */
+function afterEndOf({ dueOffset, fromEnd }: PlanDraftTask, length: number): number | null {
+  if (fromEnd !== undefined) return fromEnd ? dueOffset : null;
+  return dueOffset > length ? dueOffset - length : null;
 }
 
 /** A blank task for someone to fill in. */
@@ -106,6 +115,11 @@ function lengthOf({ eventOn, endsOn }: PlanReview): number {
 export function daysOf(review: PlanReview, task: ReviewTask): TaskDays {
   if (task.afterEnd === null) return task.days;
   return { ...task.days, unit: "days-after", count: String(lengthOf(review) + task.afterEnd) };
+}
+
+/** Days after the event, when that is what the fields say. Null for anything else. */
+export function daysAfter({ unit, count }: TaskDays): number | null {
+  return unit === "days-after" && wholeNumber(count, 1, PLAN_DAYS_MAX) ? Number(count) : null;
 }
 
 interface When {
@@ -195,6 +209,23 @@ function daysProblem(task: ReviewTask): string | null {
   return wholeNumber(count, 1, most) ? null : "Say how many days or weeks from the event it's due.";
 }
 
+/** The first thing wrong with any of these tasks. */
+function tasksProblem(kept: readonly ReviewTask[]): { key: number; message: string } | null {
+  const about = (key: number, message: string) => ({ key, message });
+  for (const task of kept) {
+    if (task.title.trim() === "") return about(task.key, "Give this task a name, or untick it.");
+    if (scanForNeverStore(`${task.title}\n${task.steps}`).length > 0) {
+      return about(task.key, "This looks like it has a password or a number Cody never stores.");
+    }
+    const days = daysProblem(task);
+    if (days) return about(task.key, days);
+    if (task.minutes.trim() !== "" && !wholeNumber(task.minutes, 1, TYPED_MAX)) {
+      return about(task.key, `Minutes go from 1 to ${TYPED_MAX}, or stay blank.`);
+    }
+  }
+  return null;
+}
+
 /**
  * What stops the save, with the task it is about, or null for the plan itself.
  * The server checks all of this again.
@@ -214,18 +245,7 @@ export function reviewProblem(
   if (kept.length > MAX_NEW_PLAN_TASKS) {
     return about(null, `A new plan holds ${MAX_NEW_PLAN_TASKS} tasks at most. Untick a few.`);
   }
-  for (const task of kept) {
-    if (task.title.trim() === "") return about(task.key, "Give this task a name, or untick it.");
-    if (scanForNeverStore(`${task.title}\n${task.steps}`).length > 0) {
-      return about(task.key, "This looks like it has a password or a number Cody never stores.");
-    }
-    const days = daysProblem(task);
-    if (days) return about(task.key, days);
-    if (task.minutes.trim() !== "" && !wholeNumber(task.minutes, 1, TYPED_MAX)) {
-      return about(task.key, `Minutes go from 1 to ${TYPED_MAX}, or stay blank.`);
-    }
-  }
-  return null;
+  return tasksProblem(kept);
 }
 
 /** What POST /plans takes: the plan, and the ticked tasks with their waits by place. */
@@ -238,6 +258,7 @@ export function planBody(review: PlanReview, today: string) {
     eventOn: review.eventOn,
     endsOn: review.endsOn || review.eventOn,
     fromCody: review.fromCody,
+    templateId: review.templateId,
     tasks: kept.map((task) => {
       const { dueOffset, dueOn } = whenDue(review, task, today);
       return {
@@ -254,4 +275,40 @@ export function planBody(review: PlanReview, today: string) {
       };
     }),
   };
+}
+
+/**
+ * What saving a template takes: the ticked tasks, each counted from the event's
+ * first day, or from its last for one after it. The template has no day, so the
+ * fields show the same "days after" for both.
+ */
+export function templateBody(review: PlanReview) {
+  const kept = review.tasks.filter((t) => t.keep);
+  const place = new Map(kept.map((t, i) => [t.key, i]));
+  return {
+    title: review.title.trim(),
+    kind: review.kind,
+    tasks: kept.map(
+      (task): PlanTemplateTask => ({
+        title: task.title.trim(),
+        dueOffset: task.afterEnd ?? taskDaysInput(task.days).dueOffset ?? 0,
+        fromEnd: task.afterEnd !== null,
+        showDays: Number(task.days.showDays),
+        estimateMinutes: task.minutes.trim() === "" ? null : Number(task.minutes),
+        steps: cleanSteps(task.steps.split("\n")),
+        tagIds: task.tagIds,
+        waitsFor: task.waitsFor.flatMap((key) => place.get(key) ?? []),
+      }),
+    ),
+  };
+}
+
+/** What stops a template's save, with the task it is about, or null for its name. */
+export function templateProblem(
+  review: PlanReview,
+): { key: number | null; message: string } | null {
+  if (review.title.trim() === "") return { key: null, message: "Give the template a name." };
+  const kept = review.tasks.filter((t) => t.keep);
+  if (kept.length === 0) return { key: null, message: "Keep at least one task." };
+  return tasksProblem(kept);
 }

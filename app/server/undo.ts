@@ -5,7 +5,7 @@
 // history like any other change, and can itself be undone. Several writes in one
 // undo are one batch, so they show as one line too.
 
-import type { Area, Chore, Note, Perk, Plan, Tag } from "../shared/types.ts";
+import type { Area, Chore, Note, Perk, Plan, PlanTemplate, Tag } from "../shared/types.ts";
 import type { Db } from "./db.ts";
 import { archiveNote, restoreNote, updateNote } from "./notes.ts";
 import {
@@ -18,6 +18,7 @@ import {
   withdrawOffer,
 } from "./perks.ts";
 import { archivePlan, restorePlan, updatePlan } from "./plans.ts";
+import { archivePlanTemplate, restorePlanTemplate, updatePlanTemplate } from "./planTemplates.ts";
 import {
   type Actor,
   addWait,
@@ -233,6 +234,17 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
     case "plan:update": {
       const { title, kind, eventOn, endsOn } = parse<Plan>(row.before);
       updatePlan(db, actor, timezone, id, { title, kind, eventOn, endsOn });
+      break;
+    }
+    case "plan_template:create":
+      archivePlanTemplate(db, actor, id);
+      break;
+    case "plan_template:archive":
+      restorePlanTemplate(db, actor, id);
+      break;
+    case "plan_template:update": {
+      const { title, kind, tasks } = parse<PlanTemplate>(row.before);
+      updatePlanTemplate(db, actor, id, { title, kind, tasks });
       break;
     }
     case "tag:create":

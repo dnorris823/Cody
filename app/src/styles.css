@@ -1135,6 +1135,7 @@ button:disabled {
   gap: 4px;
 }
 .tag-colors legend,
+.template-choices legend,
 .draft-waits legend {
   padding: 0 0 4px;
   font-size: var(--type-md);
@@ -2330,6 +2331,15 @@ textarea {
 }
 .draft-fields {
   padding: 8px 0 4px;
+}
+/* A change to a template. The whole row is the label of its tick. */
+.form label.template-change {
+  display: flex;
+  gap: 12px;
+  font-weight: inherit;
+}
+.rows > li:first-child > .template-change {
+  border-top: 0;
 }
 .draft-waits select {
   inline-size: 100%;

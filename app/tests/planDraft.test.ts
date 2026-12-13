@@ -13,7 +13,8 @@ import {
 import { type DraftRequest, planTools } from "../server/agent/tools.ts";
 import { createApp } from "../server/app.ts";
 import type { Calendar } from "../server/calendar.ts";
-import { listPlans } from "../server/plans.ts";
+import { createPlan, listPlans } from "../server/plans.ts";
+import { listPlanTemplates } from "../server/planTemplates.ts";
 import * as repo from "../server/repo.ts";
 import { MAX_DRAFT_TASKS, MAX_NEW_PLAN_TASKS } from "../shared/planDraft.ts";
 import type { ChatEvent, Chore, Plan, PlanDraft } from "../shared/types.ts";
@@ -274,7 +275,7 @@ describe("the run", () => {
     });
     expect([DRAFT_MAX_TURNS, DRAFT_MAX_BUDGET_USD]).toEqual([3, 0.15]);
     const names = planTools({ db: t.db, timezone: tz, calendar }).map((x) => x.name);
-    expect(names).toEqual(["list_tags", "find_events", "list_open_work"]);
+    expect(names).toEqual(["list_tags", "find_events", "list_plan_templates", "list_open_work"]);
 
     const use = (name: string) =>
       options.canUseTool?.(name, {}, { signal: new AbortController().signal } as never);
@@ -347,6 +348,73 @@ describe("the run", () => {
       ],
       tasks: [{ title: "Renew the parking pass", dueBy: "2027-05-20", doneBy: null, plan: null }],
     });
+  });
+});
+
+describe("a draft from a template or a past plan", () => {
+  const CAKE: RawTask[] = [{ title: "Order the cake", days_before: 14 }];
+  const birthday = () => listPlanTemplates(t.db).find((x) => x.title === "Birthday")?.id as number;
+
+  it("is asked for in the first turn, and the run sees the one that matches", async () => {
+    const looked: unknown[] = [];
+    // A run that looks before it answers, as the real one does.
+    const queryFn = ((params: Call) => {
+      const server = params.options.mcpServers?.cody as unknown as {
+        instance: {
+          _registeredTools: Record<string, { handler: (a: unknown, b: unknown) => unknown }>;
+        };
+      };
+      return (async function* () {
+        const name = "mcp__cody__list_plan_templates";
+        looked.push(await params.options.canUseTool?.(name, {}, {} as never));
+        const tool = server.instance._registeredTools.list_plan_templates;
+        looked.push(await tool?.handler({ kinds: ["birthday"] }, {}));
+        const note = "I used your Birthday template.";
+        yield* fakeQuery(answerWith(CAKE, { template_id: birthday(), note }))({ prompt: "" });
+      })();
+    }) as unknown as QueryFn;
+    const deps = { db: t.db, config, calendar, queryFn };
+    const draft = await draftPlan(deps, t.alex, { text: "Sam turns 40 on June 12" });
+    expect(looked[0]).toMatchObject({ behavior: "allow" });
+    const found = (looked[1] as { content: Array<{ text: string }> }).content[0]?.text ?? "";
+    expect(JSON.parse(found).templates[0]).toMatchObject({
+      id: birthday(),
+      title: "Birthday",
+      tasks: expect.arrayContaining([expect.objectContaining({ title: "Order the cake" })]),
+    });
+    expect(draft).toMatchObject({
+      templateId: birthday(),
+      note: "I used your Birthday template.",
+    });
+    expect(draftPrompt([t.alex], "2027-05-03")).toContain(
+      "In your first turn, call list_tags, list_open_work and list_plan_templates together.",
+    );
+  });
+
+  it("says so even when the model forgets to", async () => {
+    const note = "No birthday cake is booked.";
+    const draft = await ask(answerWith(CAKE, { template_id: birthday(), note }));
+    expect(draft.note).toBe(`I started from your Birthday template. ${note}`);
+  });
+
+  it("keeps the template of the past plan it started from", async () => {
+    const { plan } = createPlan(t.db, { userId: t.alex.id, via: "app" }, tz, {
+      title: "Sam turns 39",
+      kind: "birthday",
+      eventOn: "2027-04-12",
+      templateId: birthday(),
+      tasks: [{ title: "Order the cake", dueOffset: -14 }],
+    });
+    const draft = await ask(answerWith(CAKE, { past_plan_id: plan.id }));
+    expect(draft).toMatchObject({
+      templateId: birthday(),
+      note: "I started from your Sam turns 39 plan.",
+    });
+  });
+
+  it("is its own list when the template or the plan isn't there", async () => {
+    const draft = await ask(answerWith(CAKE, { template_id: 999, past_plan_id: 999 }));
+    expect(draft).toMatchObject({ templateId: null, note: null });
   });
 });
 

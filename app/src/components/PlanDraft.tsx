@@ -2,15 +2,17 @@
 //
 // `PlanReviewForm` is the one sheet every draft ends in. It takes a `PlanReview`
 // made with `startReview`, so the draft can come from the New plan box, the chat,
-// a template or a stored draft. Whoever opens the sheet holds the state, so
+// a template or a stored draft. A template's own form uses its list of tasks too. Whoever opens the sheet holds the state, so
 // closing it by accident loses nothing. Only its Save button writes.
 
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { PLAN_KIND_LABEL, planDates, withTasks } from "../../shared/plans.ts";
-import type { Plan, PlanDraft, Tag } from "../../shared/types.ts";
+import { draftFromTemplate } from "../../shared/planTemplates.ts";
+import type { Plan, PlanDraft, PlanTemplate } from "../../shared/types.ts";
 import { api, send } from "../lib/api.ts";
 import {
   blankTask,
+  daysAfter,
   daysOf,
   type PlanReview,
   personFor,
@@ -32,7 +34,7 @@ import { PlanFields, PlanForm, TaskDaysFields } from "./PlanForms.tsx";
 import { TagPicker, useTags } from "./Tags.tsx";
 import { CodyButton, CodyLegend, ErrorNote } from "./ui.tsx";
 
-type SetReview = (change: (review: PlanReview) => PlanReview) => void;
+export type SetReview = (change: (review: PlanReview) => PlanReview) => void;
 
 /**
  * The New plan box and the draft it led to. The page holds this, so both survive
@@ -56,16 +58,52 @@ export function usePlanDrafting() {
     }
   }
 
+  /** Fill the sheet from a template. It asks nobody, so it is at once and free. */
+  function pick(template: PlanTemplate) {
+    setReview(startReview(draftFromTemplate(template), false));
+  }
+
   /** Back to an empty box, after a save or a change of mind. */
   function clear() {
     setReview(null);
     setText("");
     setError(null);
   }
-  return { text, setText, review, setReview, busy, error, ask, clear };
+  return { text, setText, review, setReview, busy, error, ask, pick, clear };
 }
 
-/** What New plan opens: tell Cody what is coming up, or make an empty plan. */
+/** Every template, loaded again whenever one changes. */
+export const usePlanTemplates = () => useLoad(() => api<PlanTemplate[]>("/plan-templates"));
+
+/** A button for each template. Nothing when the household has none. */
+function TemplateChoices({
+  onPick,
+  disabled,
+}: {
+  onPick: (template: PlanTemplate) => void;
+  disabled: boolean;
+}) {
+  const { data: templates } = usePlanTemplates();
+  if (!templates || templates.length === 0) return null;
+  return (
+    <fieldset className="tag-picker template-choices">
+      <legend>Or start from a template</legend>
+      {templates.map((template) => (
+        <button
+          key={template.id}
+          type="button"
+          className="pill"
+          onClick={() => onPick(template)}
+          disabled={disabled}
+        >
+          {template.title}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+/** What New plan opens: tell Cody what is coming up, pick a template, or make an empty plan. */
 export function NewPlan({
   drafting,
   onSaved,
@@ -75,7 +113,7 @@ export function NewPlan({
 }) {
   const { data: state } = useLoad(() => api<{ enabled: boolean }>("/plans/draft"));
   const [byHand, setByHand] = useState(false);
-  const { text, setText, review, setReview, busy, error, ask, clear } = drafting;
+  const { text, setText, review, setReview, busy, error, ask, pick, clear } = drafting;
 
   if (review) {
     return (
@@ -90,7 +128,15 @@ export function NewPlan({
       />
     );
   }
-  if (byHand || state?.enabled === false) return <PlanForm onSaved={onSaved} />;
+  if (byHand) return <PlanForm onSaved={onSaved} />;
+  if (state?.enabled === false) {
+    return (
+      <>
+        <PlanForm onSaved={onSaved} />
+        <TemplateChoices onPick={pick} disabled={false} />
+      </>
+    );
+  }
 
   const label = busy ? "Cody is writing the list…" : "Write the list";
   return (
@@ -130,6 +176,7 @@ export function NewPlan({
         </button>
       </div>
       <CodyLegend />
+      <TemplateChoices onPick={pick} disabled={busy} />
     </form>
   );
 }
@@ -146,7 +193,6 @@ export function PlanReviewForm({
   onSaved: (plan: Plan) => void;
   onDiscard: () => void;
 }) {
-  const { data: tags } = useTags();
   const today = todayHere();
   // The plan's own fields stay folded, unless nobody knows the day.
   const [editing, setEditing] = useState(review.eventOn === "");
@@ -167,19 +213,6 @@ export function PlanReviewForm({
     setProblem(null);
     setReview((r) => ({ ...r, ...patch }));
   };
-  const changeTask = (key: number, patch: Partial<ReviewTask>) => {
-    setProblem(null);
-    setReview((r) => ({
-      ...r,
-      tasks: r.tasks.map((t) => (t.key === key ? { ...t, ...patch } : t)),
-    }));
-  };
-
-  function addTask() {
-    const task = blankTask();
-    setReview((r) => ({ ...r, tasks: [...r.tasks, task] }));
-    setOpenKey(task.key);
-  }
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -205,7 +238,9 @@ export function PlanReviewForm({
         <>
           {unknownDay && (
             <p>
-              <strong>When is it?</strong> Cody doesn't know the day. The tasks count from it.
+              <strong>When is it?</strong>{" "}
+              {review.fromCody ? "Cody doesn't know the day. The tasks" : "The tasks"} count from
+              it.
             </p>
           )}
           <PlanFields value={review} onChange={change} />
@@ -237,26 +272,16 @@ export function PlanReviewForm({
           Suggest who does each
         </label>
       )}
-      <ul className="rows">
-        {review.tasks.map((task) => (
-          <DraftRow
-            key={task.key}
-            review={review}
-            task={task}
-            today={today}
-            tags={tags ?? []}
-            open={openKey === task.key}
-            onToggle={() => setOpenKey(openKey === task.key ? null : task.key)}
-            change={(patch) => changeTask(task.key, patch)}
-            problem={problem?.key === task.key ? problem.message : null}
-          />
-        ))}
-      </ul>
-      <div>
-        <button type="button" className="ghost small" onClick={addTask}>
-          Add a task
-        </button>
-      </div>
+      <DraftTasks
+        review={review}
+        setReview={(next) => {
+          setProblem(null);
+          setReview(next);
+        }}
+        openKey={openKey}
+        setOpenKey={setOpenKey}
+        problem={problem}
+      />
       <ErrorNote error={error} />
       <div className="button-row">
         <button type="submit" className="primary" disabled={busy}>
@@ -278,14 +303,69 @@ export function PlanReviewForm({
 }
 
 /**
+ * The tasks in a draft or in a template, one row each, and a button for one more.
+ * `template` leaves out what a template never has: real days and people.
+ */
+export function DraftTasks({
+  review,
+  setReview,
+  openKey,
+  setOpenKey,
+  problem,
+  template = false,
+}: {
+  review: PlanReview;
+  setReview: SetReview;
+  openKey: number | null;
+  setOpenKey: (key: number | null) => void;
+  problem: ReturnType<typeof reviewProblem>;
+  template?: boolean;
+}) {
+  const changeTask = (key: number, patch: Partial<ReviewTask>) =>
+    setReview((r) => ({
+      ...r,
+      tasks: r.tasks.map((t) => (t.key === key ? { ...t, ...patch } : t)),
+    }));
+
+  function addTask() {
+    const task = blankTask();
+    setReview((r) => ({ ...r, tasks: [...r.tasks, task] }));
+    setOpenKey(task.key);
+  }
+
+  return (
+    <>
+      <ul className="rows">
+        {review.tasks.map((task) => (
+          <DraftRow
+            key={task.key}
+            review={review}
+            task={task}
+            template={template}
+            open={openKey === task.key}
+            onToggle={() => setOpenKey(openKey === task.key ? null : task.key)}
+            change={(patch) => changeTask(task.key, patch)}
+            problem={problem?.key === task.key ? problem.message : null}
+          />
+        ))}
+      </ul>
+      <div>
+        <button type="button" className="ghost small" onClick={addTask}>
+          Add a task
+        </button>
+      </div>
+    </>
+  );
+}
+
+/**
  * One task: a tick, its name and its day on two lines. Tapping it opens the
  * fields under it, one task at a time.
  */
 function DraftRow({
   review,
   task,
-  today,
-  tags,
+  template,
   open,
   onToggle,
   change,
@@ -293,14 +373,14 @@ function DraftRow({
 }: {
   review: PlanReview;
   task: ReviewTask;
-  today: string;
-  tags: Tag[];
+  template: boolean;
   open: boolean;
   onToggle: () => void;
   change: (patch: Partial<ReviewTask>) => void;
   problem: string | null;
 }) {
   const { users, userById } = useSession();
+  const today = todayHere();
   const id = useId();
   const name = task.title.trim() || "New task";
   const who = userById(personFor(review, task));
@@ -311,11 +391,14 @@ function DraftRow({
   // A problem can be in the folded part. Typing clears it, and the part stays open.
   if (problem !== null && !more) setMore(true);
 
-  /** Picking another day stops the task from following the event's last day. */
+  /**
+   * Picking another day stops the task from following the event's last day. A
+   * template has no days yet, so there "days after" always follows the last one.
+   */
   function setDays(days: TaskDays) {
     const was = daysOf(review, task);
     const sameDay = days.unit === was.unit && days.count === was.count;
-    change({ days, ...(sameDay ? {} : { afterEnd: null }) });
+    change({ days, ...(sameDay ? {} : { afterEnd: template ? daysAfter(days) : null }) });
   }
 
   return (
@@ -368,33 +451,29 @@ function DraftRow({
               eventOn={review.eventOn}
               value={daysOf(review, task)}
               onChange={setDays}
+              template={template}
             />
-            <label>
-              Who
-              <select
-                id={`${id}-who`}
-                value={personFor(review, task) ?? ""}
-                onChange={(e) =>
-                  change({ pickedId: e.target.value === "" ? null : Number(e.target.value) })
-                }
-              >
-                <option value="">Nobody yet</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {!template && (
+              <label>
+                Who
+                <select
+                  id={`${id}-who`}
+                  value={personFor(review, task) ?? ""}
+                  onChange={(e) =>
+                    change({ pickedId: e.target.value === "" ? null : Number(e.target.value) })
+                  }
+                >
+                  <option value="">Nobody yet</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {more ? (
-              <DraftRowMore
-                id={id}
-                review={review}
-                task={task}
-                tags={tags}
-                change={change}
-                steps={steps}
-              />
+              <DraftRowMore id={id} review={review} task={task} change={change} steps={steps} />
             ) : (
               <div>
                 <button type="button" className="ghost small" onClick={() => setMore(true)}>
@@ -415,18 +494,17 @@ function DraftRowMore({
   id,
   review,
   task,
-  tags,
   change,
   steps,
 }: {
   id: string;
   review: PlanReview;
   task: ReviewTask;
-  tags: Tag[];
   change: (patch: Partial<ReviewTask>) => void;
   /** How many steps it has, for the height of the box. */
   steps: number;
 }) {
+  const { data: tags } = useTags();
   const waits = waitsOf(review, task);
   const choices = waitChoices(review, task);
   return (
@@ -486,7 +564,7 @@ function DraftRowMore({
           onChange={(e) => change({ minutes: e.target.value })}
         />
       </label>
-      {tags.length > 0 && (
+      {tags && tags.length > 0 && (
         <TagPicker tags={tags} value={task.tagIds} onChange={(tagIds) => change({ tagIds })} />
       )}
     </>
