@@ -290,16 +290,16 @@ At the top are Done and Start, the same as in the list. Below that:
 
 The details are:
 
-| Setting         | What it does                                                                          |
-| --------------- | ------------------------------------------------------------------------------------- |
-| Name            | What the chore is called                                                              |
-| First step      | Shows as "Start with" on the chore and in the evening nudge                           |
-| Who does it     | A person, or "The area's owner"                                                       |
-| Area            | Which part of the house                                                               |
-| How often       | See [How often a chore repeats](#how-often-a-chore-repeats). Flexible sits next to it |
-| Energy          | Low, medium or high. Low battery shows only the low ones                              |
-| Tags            | Tap a tag to put it on or take it off. New tag makes one. See [Tags](#tags)           |
-| How long        | Your guess in minutes, until Cody learns the real time                                |
+| Setting     | What it does                                                                          |
+| ----------- | ------------------------------------------------------------------------------------- |
+| Name        | What the chore is called                                                              |
+| First step  | Shows as "Start with" on the chore and in the evening nudge                           |
+| Who does it | A person, or "The area's owner"                                                       |
+| Area        | Which part of the house                                                               |
+| How often   | See [How often a chore repeats](#how-often-a-chore-repeats). Flexible sits next to it |
+| Energy      | Low, medium or high. Low battery shows only the low ones                              |
+| Tags        | Tap a tag to put it on or take it off. New tag makes one. See [Tags](#tags)           |
+| How long    | Your guess in minutes, until Cody learns the real time                                |
 
 Cody learns how long a chore takes. After 3 times someone taps Start and then
 finishes, it uses the middle of the last 5 real times. Your guess then goes
@@ -605,15 +605,15 @@ agrees on, such as picking the movie.
 Every chore shows its points. Tap the points to see the receipt, one line per
 reason. One chore pays at most 15 points.
 
-| Line            | Points                                                                                   | Who gets it                            |
-| --------------- | ---------------------------------------------------------------------------------------- | -------------------------------------- |
-| Effort          | Low 1, medium 2, high 3                                                                  | Everyone                               |
-| Size            | +1 for every 15 minutes it usually takes, up to +4. A guessed time counts for +1 at most | Everyone                               |
-| On time         | +1 when done on or before the day it's due                                               | The person it belongs to               |
-| Rescue          | +1 for each day it waited past due, up to +5                                             | Anyone except the person it belongs to |
-| Together        | +1 when done in a joined session                                                         | Each person who finishes a chore in it |
-| Tags            | What each of its [tags](#tags) adds, up to +3 for all of them. Minimum adds 1 to start   | Everyone                               |
-| Welcome back    | +2 on your first chore after 3 or more quiet days                                        | The person doing it                    |
+| Line         | Points                                                                                   | Who gets it                            |
+| ------------ | ---------------------------------------------------------------------------------------- | -------------------------------------- |
+| Effort       | Low 1, medium 2, high 3                                                                  | Everyone                               |
+| Size         | +1 for every 15 minutes it usually takes, up to +4. A guessed time counts for +1 at most | Everyone                               |
+| On time      | +1 when done on or before the day it's due                                               | The person it belongs to               |
+| Rescue       | +1 for each day it waited past due, up to +5                                             | Anyone except the person it belongs to |
+| Together     | +1 when done in a joined session                                                         | Each person who finishes a chore in it |
+| Tags         | What each of its [tags](#tags) adds, up to +3 for all of them. Minimum adds 1 to start   | Everyone                               |
+| Welcome back | +2 on your first chore after 3 or more quiet days                                        | The person doing it                    |
 
 A chore pays once each time it comes round. Leaving your own chore late never
 earns you more. A chore nobody owns pays the rescue to anyone.
