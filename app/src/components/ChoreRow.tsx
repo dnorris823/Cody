@@ -103,6 +103,7 @@ export function ChoreRow({
         {chore.firstStep && <span className="chore-step">Start with: {chore.firstStep}</span>}
         <span className="chore-meta">
           {areaName && <span className={compact ? "tag area quiet" : "tag area"}>{areaName}</span>}
+          {chore.plan && <span className="tag">{chore.plan.title}</span>}
           {!compact && who && <span className="tag">{who.name}</span>}
           {handoff && <span className="tag minimum">{handoff}</span>}
           <span className="tag">

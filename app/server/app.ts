@@ -24,6 +24,8 @@ import {
   EVERY_DAYS_MAX,
   EVERY_DAYS_MIN,
   PERK_SPANS,
+  PLAN_KINDS,
+  type Summary,
   type User,
 } from "../shared/types.ts";
 import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
@@ -84,6 +86,7 @@ import {
   updatePerk,
   usePerk,
 } from "./perks.ts";
+import { archivePlan, createPlan, listPlans, planCards, updatePlan } from "./plans.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
 import {
   answerQuestionnaire,
@@ -141,8 +144,22 @@ const choreCreate = z.object({
   energy: energy.optional(),
   firstStep: z.string().trim().max(100).nullable().optional(),
   typedEstimateMinutes: z.number().int().min(1).max(TYPED_MAX).nullable().optional(),
+  // A task in a plan. dueOffset counts days from the event, and null means dueOn
+  // is an exact date. showDays before its due day is when it shows. repo.ts
+  // works out both days and checks their range.
+  planId: nullableId.optional(),
+  dueOffset: z.number().int().nullable().optional(),
+  showDays: z.number().int().nullable().optional(),
 });
 const choreUpdate = choreCreate.partial();
+const planCreate = z.object({
+  title: text,
+  kind: z.enum(PLAN_KINDS),
+  // YYYY-MM-DD. plans.ts checks that they are real days in order.
+  eventOn: z.string().max(10),
+  endsOn: z.string().max(10).nullable().optional(),
+});
+const planUpdate = planCreate.partial();
 const tagCreate = z.object({
   name: z.string().trim().min(1).max(TAG_NAME_MAX),
   color: z.enum(TAG_COLORS.map((c) => c.value)),
@@ -337,7 +354,13 @@ export function createApp(
     c.json({ thisWeek: repo.highFivesThisWeek(db, c.var.user.id, tz) }),
   );
   app.get("/users", (c) => c.json(repo.listUsers(db)));
-  app.get("/summary", (c) => c.json(repo.summary(db, c.var.user, tz)));
+  app.get("/summary", (c) => {
+    const body: Summary = {
+      ...repo.summary(db, c.var.user, tz),
+      plans: planCards(db, c.var.user, tz),
+    };
+    return c.json(body);
+  });
   app.get("/points", (c) => c.json(repo.points(db, c.var.user.id)));
   app.get("/history", (c) => {
     const q = historyQuery.parse(c.req.query());
@@ -484,6 +507,21 @@ export function createApp(
   });
   app.delete("/chores/:id", (c) => {
     repo.archiveChore(db, c.var.actor, tz, id.parse(c.req.param("id")));
+    return c.body(null, 204);
+  });
+
+  // Plans (issue 201). A plan's tasks come from /chores, and change there too.
+  app.get("/plans", (c) => c.json(listPlans(db)));
+  app.post("/plans", async (c) => {
+    const body = planCreate.parse(await c.req.json());
+    return c.json(createPlan(db, c.var.actor, tz, body).plan, 201);
+  });
+  app.patch("/plans/:id", async (c) => {
+    const body = planUpdate.parse(await c.req.json());
+    return c.json(updatePlan(db, c.var.actor, tz, id.parse(c.req.param("id")), body));
+  });
+  app.delete("/plans/:id", (c) => {
+    archivePlan(db, c.var.actor, tz, id.parse(c.req.param("id")));
     return c.body(null, 204);
   });
 

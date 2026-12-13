@@ -263,6 +263,41 @@ shows to everyone until someone takes it.
   `taskNudgeDays`. A nudge about one of them and nothing else has "I'll take
   it" in place of Start. "Later" brings it back only while nobody has the task.
 
+## Plans
+
+A plan is an event with a date, and the tasks to do for it. A task in a plan is
+an ordinary row in `chores` with a `plan_id`, so points, steps, sessions and
+"I'll take it" work on it with no code of their own.
+
+- `server/plans.ts` holds the reads and writes. `createPlan` takes the plan and
+  its tasks and saves them all or none. `updatePlan` moves the tasks when the
+  event moves. `archivePlan` and `restorePlan` take the tasks along.
+- A chore on the API carries `plan`, null outside a plan. It holds the plan's
+  `id`, `title` and `eventOn`, and the task's `dueOffset` and `showDays`.
+- `dueOffset` counts days from the event's first day, negative for before. Null
+  means an exact date. `showDays` is how long before its due day it shows, 7 at
+  first. `repo.ts` works out `starts_on` and `due_on` from them and stores both,
+  so every rule about dates reads the same two columns as for any task.
+- To push a counted task back by N days, write `dueOffset` plus N. A new `dueOn`
+  on its own turns it into an exact date.
+- `PLAN_TASKS_SHOW` in `shared/plans.ts` says which lists show a plan's tasks,
+  and `showsIn` reads it. Change the layout there. `planCard` in the same file
+  decides when a plan has a card on Summary and what is on it.
+- `closed_at` is set on a plan that is over. Nothing sets it yet. The Plans tab
+  and the card already leave a closed plan out.
+
+## One action, many changes
+
+`inBatch` in `repo.ts` runs several writes in one transaction and gives their
+history entries one `batch_id`, the id of the first entry. The history page shows
+only that first entry, with one undo. So the write that names the action goes
+first. A batch inside another joins it, and a batch of one is an ordinary entry.
+
+Undo takes a batch back last change first. It refuses if anything in the batch
+changed again since. A batch that starts with a plan is different. Undo replays
+only the plan's own change, which carries its tasks with it, so a task someone
+did in between doesn't block it.
+
 ## How often a chore repeats
 
 | Choice                        | When it falls due                                             |

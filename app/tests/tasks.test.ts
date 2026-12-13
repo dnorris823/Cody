@@ -563,6 +563,7 @@ describe("a view saved before the Type filter", () => {
         who: "mine",
         area: "all",
         tag: "all",
+        plan: "usual",
         show: "due",
         sort: "name",
       });
@@ -601,10 +602,11 @@ describe("the migration", () => {
     const before = all("chores");
     const others = tables.map(all);
 
-    migrate(db);
+    migrate(db, index + 1);
 
     expect(all("chores")).toEqual(before.map((row) => ({ ...row, due_on: null })));
     expect(tables.map(all)).toEqual(others);
+    migrate(db);
     const tasks = repo.listChores(db, tz, 1, on("2026-03-05")).filter(isTask);
     expect(tasks.map((c) => [c.title, c.due, isFinished(c)])).toEqual([
       ["Fix the shelf", true, false],

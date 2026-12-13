@@ -21,6 +21,7 @@ import { MePage } from "./MePage.tsx";
 import { MorePage } from "./MorePage.tsx";
 import { NotesPage } from "./NotesPage.tsx";
 import { PerksPage } from "./PerksPage.tsx";
+import { PlanPage } from "./PlanPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 import { SummaryPage } from "./SummaryPage.tsx";
 
@@ -30,6 +31,8 @@ export interface PageDef {
   description: string;
   icon: IconName;
   nav: "primary" | "secondary" | "hidden";
+  /** For a details page at a path of its own: the page whose tab stays lit. */
+  parent?: string;
   component: ComponentType;
 }
 
@@ -138,5 +141,14 @@ export const pages: PageDef[] = [
     icon: "chores",
     nav: "hidden",
     component: AreaPage,
+  },
+  {
+    path: "/plans/:id",
+    title: "Plan",
+    description: "One event and everything to do before it",
+    icon: "chores",
+    nav: "hidden",
+    parent: "/chores",
+    component: PlanPage,
   },
 ];

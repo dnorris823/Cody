@@ -8,6 +8,7 @@ import { formatDuration } from "../../shared/bestTime.ts";
 import { diceButton, rollDice, rollsAfter } from "../../shared/choreDice.ts";
 import { estimateLabel } from "../../shared/estimate.ts";
 import { type ChorePicker, pickNext } from "../../shared/pickChore.ts";
+import { showsIn } from "../../shared/plans.ts";
 import type { Chore } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
 import { PointsChip } from "../components/PointsChip.tsx";
@@ -72,9 +73,10 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
 
   const [phase, setPhase] = useState<Phase>("chore");
   // Start on a chore notification opens /one?chore=12, so that chore comes first.
-  const [currentId, setCurrentId] = useState<number | null>(
+  const [namedId] = useState<number | null>(
     () => Number(new URLSearchParams(location.search).get("chore")) || null,
   );
+  const [currentId, setCurrentId] = useState<number | null>(namedId);
   const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set());
   const [doneIds, setDoneIds] = useState<ReadonlySet<number>>(new Set());
   const [lastDone, setLastDone] = useState<Chore | null>(null);
@@ -86,9 +88,14 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
   const [error, setError] = useState<string | null>(null);
 
   // My due chores, only the low-energy ones with low battery on. A chore just
-  // marked done stays out even before the reload lands.
+  // marked done stays out even before the reload lands. A plan's tasks stay with
+  // their plan, unless a notification opened this one.
   const left = lowBatteryChores(data ?? [], lowBattery.on).filter(
-    (c) => c.due && c.effectiveAssigneeId === me.id && !doneIds.has(c.id),
+    (c) =>
+      c.due &&
+      c.effectiveAssigneeId === me.id &&
+      !doneIds.has(c.id) &&
+      (c.id === namedId || showsIn("justOne", c)),
   );
   // Keep showing the same chore while it is still due. Once every chore has
   // been skipped, start again from the top.

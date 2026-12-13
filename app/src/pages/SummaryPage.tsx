@@ -6,6 +6,7 @@ import { GettingStarted } from "../components/GettingStarted.tsx";
 import { AsksForMe } from "../components/Handoffs.tsx";
 import { HouseHealth } from "../components/HealthMeter.tsx";
 import { HighFiveButton } from "../components/HighFive.tsx";
+import { PlanCards } from "../components/Plans.tsx";
 import { TidyingNow } from "../components/TidyingNow.tsx";
 import { TimerCard } from "../components/TimerCard.tsx";
 import { UpForGrabs } from "../components/UpForGrabs.tsx";
@@ -67,6 +68,8 @@ export function SummaryPage() {
         </Card>
 
         <UpForGrabs tasks={data?.upForGrabs ?? []} areas={areas ?? []} />
+
+        <PlanCards cards={data?.plans ?? []} />
 
         <Card title="Done this week">
           <ul className="wins">

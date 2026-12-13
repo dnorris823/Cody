@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 import { dueSince } from "../../shared/pickChore.ts";
+import { showsIn } from "../../shared/plans.ts";
 import { byGoesFirst } from "../../shared/tags.ts";
 import { isFinished, isTask } from "../../shared/tasks.ts";
 import type { Chore } from "../../shared/types.ts";
@@ -16,6 +17,11 @@ export type WhoFilter = "everyone" | "mine" | "nobody" | number;
 export type AreaFilter = "all" | "none" | number;
 /** Which tag: any, one by id, or chores with no tag. */
 export type TagFilter = "all" | "none" | number;
+/**
+ * Which plan: one by id, every task there is, or the usual list, which leaves a
+ * plan's tasks to the plan. `PLAN_TASKS_SHOW` says whether it does.
+ */
+export type PlanFilter = "usual" | "all" | number;
 /** Chores, which repeat, tasks, which are done once, or both. */
 export type KindFilter = "all" | "chores" | "tasks";
 export type ShowFilter = "all" | "due" | "done";
@@ -26,6 +32,7 @@ export interface ChoreView {
   who: WhoFilter;
   area: AreaFilter;
   tag: TagFilter;
+  plan: PlanFilter;
   show: ShowFilter;
   sort: SortOrder;
 }
@@ -35,6 +42,7 @@ export const DEFAULT_VIEW: ChoreView = {
   who: "everyone",
   area: "all",
   tag: "all",
+  plan: "usual",
   show: "all",
   sort: "due",
 };
@@ -91,6 +99,12 @@ function matchesTag(chore: Chore, tag: TagFilter): boolean {
   return chore.tags.some((t) => t.id === tag);
 }
 
+function matchesPlan(chore: Chore, plan: PlanFilter): boolean {
+  if (plan === "all") return true;
+  if (plan === "usual") return showsIn("choresList", chore);
+  return chore.plan?.id === plan;
+}
+
 function matchesKind(chore: Chore, kind: KindFilter): boolean {
   return kind === "all" || isTask(chore) === (kind === "tasks");
 }
@@ -115,6 +129,7 @@ export function viewChores(
       matchesWho(c, view.who, meId) &&
       matchesArea(c, view.area) &&
       matchesTag(c, view.tag) &&
+      matchesPlan(c, view.plan) &&
       matchesShow(c, view.show),
   );
   const order: Record<SortOrder, (a: Chore, b: Chore) => number> = {
@@ -141,12 +156,14 @@ function isView(value: unknown): value is ChoreView {
     v.who === "everyone" || v.who === "mine" || v.who === "nobody" || typeof v.who === "number";
   const area = v.area === "all" || v.area === "none" || typeof v.area === "number";
   const tag = v.tag === "all" || v.tag === "none" || typeof v.tag === "number";
+  const plan = v.plan === "usual" || v.plan === "all" || typeof v.plan === "number";
   return (
     typeof v.kind === "string" &&
     v.kind in KIND_LABEL &&
     who &&
     area &&
     tag &&
+    plan &&
     typeof v.show === "string" &&
     v.show in SHOW_LABEL &&
     typeof v.sort === "string" &&

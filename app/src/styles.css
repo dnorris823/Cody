@@ -317,6 +317,10 @@ main {
 .card-head a {
   font-size: var(--type-md);
 }
+/* A title that opens a page reads like any other title. */
+.card-head h2 a {
+  font-size: inherit;
+}
 
 .empty {
   color: var(--text-muted);
@@ -529,6 +533,23 @@ main {
   .bar span {
     transition: none;
   }
+}
+
+/* How much of a plan is done, as a bar and in words. */
+.plan-progress {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  align-items: center;
+  gap: 12px;
+}
+.plan-progress .bar span {
+  background: var(--good);
+}
+.plan-progress + .rows {
+  margin-top: 6px;
+}
+.plan-more {
+  margin: 8px 0 0;
 }
 
 /* Area health. The fill fades from --good toward --text-muted as the area goes
@@ -2479,7 +2500,7 @@ textarea {
   padding: var(--space-row) 0;
   border-top: 1px solid var(--line);
 }
-.area-list .area-row:first-child {
+.rows .area-row:first-child {
   border-top: 0;
 }
 .area-row-head {
@@ -2489,9 +2510,9 @@ textarea {
   justify-content: space-between;
   gap: 8px;
 }
-/* The Chores and Areas tabs, shaped like the labels on a file folder. The
+/* The Chores, Areas and Plans tabs, shaped like the labels on a file folder. The
    chosen tab shares the list's colour and border, and joins the list with no
-   line between them. The other tab sits a little lower and darker, behind. The
+   line between them. The others sit a little lower and darker, behind. The
    tabs start in from the corner, so the list keeps its rounded corners. */
 .folder-tabs {
   display: flex;

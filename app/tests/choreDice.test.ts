@@ -40,6 +40,7 @@ function chore(id: number, days: number, fields: Partial<Chore> = {}): Chore {
     estimateMinutes: null,
     estimateSource: null,
     typedEstimateMinutes: null,
+    plan: null,
     handoff: null,
     lastDoneAt: null,
     lastDoneBy: null,

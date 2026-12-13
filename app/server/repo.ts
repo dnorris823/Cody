@@ -15,6 +15,7 @@ import {
 } from "../shared/choreDates.ts";
 import { LEARN_FROM, learnedMinutes, minutesLabel } from "../shared/estimate.ts";
 import { guardWrite } from "../shared/neverStore.ts";
+import { daysFrom, PLAN_DAYS_MAX, SHOW_DAYS_DEFAULT, showsIn } from "../shared/plans.ts";
 import {
   choiceLabel,
   isSettingKey,
@@ -36,6 +37,7 @@ import {
   type CalendarChores,
   type Chore,
   type ChoreHandoff,
+  type ChorePlan,
   type ChoreSession,
   type ChoreStep,
   type CompletedChore,
@@ -98,6 +100,32 @@ function insertId(result: { lastInsertRowid: number | bigint }): number {
   return Number(result.lastInsertRowid);
 }
 
+/** The batch each database is in the middle of. `lead` is its first history entry. */
+const batches = new WeakMap<Db, { lead: number | null; size: number }>();
+
+/**
+ * Run several writes as one action, in one transaction. The history page shows
+ * them as one line, the summary of the first entry they record, with one undo
+ * for them all. So make the write that names the action first. A batch inside
+ * another joins it. An action that records one entry is an ordinary change.
+ */
+export function inBatch<T>(db: Db, run: () => T): T {
+  if (batches.has(db)) return run();
+  return transaction(db, () => {
+    const batch: { lead: number | null; size: number } = { lead: null, size: 0 };
+    batches.set(db, batch);
+    try {
+      const result = run();
+      if (batch.size === 1) {
+        db.prepare("UPDATE history SET batch_id = NULL WHERE id = ?").run(batch.lead);
+      }
+      return result;
+    } finally {
+      batches.delete(db);
+    }
+  });
+}
+
 /** Append a history entry. Call inside the same transaction as the change. */
 export function recordChange(
   db: Db,
@@ -106,20 +134,30 @@ export function recordChange(
   before: unknown = null,
   after: unknown = null,
 ): void {
-  db.prepare(
-    `INSERT INTO history (at, actor_id, via, entity, entity_id, action, summary, before, after)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(
-    now(),
-    actor.userId,
-    actor.via,
-    entry.entity,
-    entry.entityId,
-    entry.action,
-    entry.summary,
-    before === null ? null : JSON.stringify(before),
-    after === null ? null : JSON.stringify(after),
+  const id = insertId(
+    db
+      .prepare(
+        `INSERT INTO history (at, actor_id, via, entity, entity_id, action, summary, before, after)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        now(),
+        actor.userId,
+        actor.via,
+        entry.entity,
+        entry.entityId,
+        entry.action,
+        entry.summary,
+        before === null ? null : JSON.stringify(before),
+        after === null ? null : JSON.stringify(after),
+      ),
   );
+  const batch = batches.get(db);
+  if (batch) {
+    batch.lead ??= id;
+    batch.size++;
+    db.prepare("UPDATE history SET batch_id = ? WHERE id = ?").run(batch.lead, id);
+  }
 }
 
 // ---------------------------------------------------------------- users
@@ -310,8 +348,10 @@ const CHORE_SELECT = `
          (SELECT p.id FROM points p JOIN completions k ON k.id = p.completion_id
           WHERE k.chore_id = c.id ORDER BY p.created_at DESC, p.id DESC LIMIT 1) AS last_paid_id,
          h.id AS handoff_id, h.from_id AS handoff_from, h.to_id AS handoff_to,
-         h.state AS handoff_state
+         h.state AS handoff_state,
+         pl.id AS live_plan_id, pl.title AS plan_title, pl.event_on AS plan_event_on
   FROM chores c LEFT JOIN areas a ON a.id = c.area_id
+  LEFT JOIN plans pl ON pl.id = c.plan_id AND pl.archived = 0
   LEFT JOIN handoffs h ON h.chore_id = c.id AND h.state IN ('asked', 'accepted')
 `;
 
@@ -418,6 +458,17 @@ function toChore(
           toId: (row.handoff_to as number | null) ?? null,
           state: row.handoff_state as "asked" | "accepted",
         };
+  // A task brought back while its plan is still removed stands on its own.
+  const plan: ChorePlan | null =
+    row.live_plan_id === null || row.live_plan_id === undefined
+      ? null
+      : {
+          id: row.live_plan_id as number,
+          title: row.plan_title as string,
+          eventOn: row.plan_event_on as string,
+          dueOffset: (row.due_offset as number | null) ?? null,
+          showDays: row.show_days as number,
+        };
   // Whoever accepted a handoff carries the chore until it is done.
   const coveredBy = handoff?.state === "accepted" ? handoff.toId : null;
   const effectiveAssigneeId =
@@ -468,6 +519,7 @@ function toChore(
     estimateMinutes,
     estimateSource,
     typedEstimateMinutes: typed,
+    plan,
     handoff,
   };
 }
@@ -571,6 +623,66 @@ export interface ChoreInput extends Partial<ChoreDates> {
   firstStep?: string | null;
   /** A person's guess in whole minutes. Null clears it. */
   typedEstimateMinutes?: number | null;
+  /**
+   * The plan a task belongs to. Null for none. Ignored for a repeating chore. A
+   * task in a plan always has a due day, and shows `showDays` before it, so
+   * `startsOn` follows. With no date at all, it is due on the event's day.
+   */
+  planId?: number | null;
+  /** Days from the event to the due day, negative for before. Null for an exact `dueOn`. */
+  dueOffset?: number | null;
+  /** How many days before its due day a plan's task first shows. 7 unless set. */
+  showDays?: number | null;
+}
+
+/** Where a task sits in a plan, as `chores` stores it, and the days that follow from it. */
+interface PlanFields {
+  planId: number | null;
+  dueOffset: number | null;
+  showDays: number | null;
+  startsOn?: string;
+  dueOn?: string;
+}
+
+const NO_PLAN: PlanFields = { planId: null, dueOffset: null, showDays: null };
+
+/**
+ * Work out a plan task's dates. A `dueOffset` counts from the event, else
+ * `dueOn` is an exact date. Throws a NotFoundError for a plan that is gone, and
+ * a ChoreInputError for days that make no sense.
+ */
+function planFields(
+  db: Db,
+  cadence: Cadence,
+  input: Pick<ChoreInput, "planId" | "dueOffset" | "showDays" | "startsOn" | "dueOn">,
+): PlanFields {
+  const planId = input.planId ?? null;
+  if (planId === null || cadence !== "once") return NO_PLAN;
+  const plan = db.prepare("SELECT event_on FROM plans WHERE id = ? AND archived = 0").get(planId) as
+    | { event_on: string }
+    | undefined;
+  if (!plan) throw new NotFoundError("That plan isn't here any more.");
+  const exact = input.dueOn ?? null;
+  const dueOffset = input.dueOffset ?? (exact === null ? 0 : null);
+  if (
+    dueOffset !== null &&
+    !(Number.isInteger(dueOffset) && Math.abs(dueOffset) <= PLAN_DAYS_MAX)
+  ) {
+    throw new ChoreInputError(`A plan's task is at most ${PLAN_DAYS_MAX} days from the event.`);
+  }
+  if (dueOffset === null && (exact === null || !isYmd(exact))) {
+    throw new ChoreInputError('"Due by" is a real day, written YYYY-MM-DD.');
+  }
+  const dueOn = dueOffset === null ? (exact as string) : addDays(plan.event_on, dueOffset);
+  const showDays =
+    input.showDays ??
+    (input.startsOn && isYmd(input.startsOn) ? daysFrom(input.startsOn, dueOn) : SHOW_DAYS_DEFAULT);
+  if (!Number.isInteger(showDays) || showDays < 0 || showDays > PLAN_DAYS_MAX) {
+    throw new ChoreInputError(
+      `A plan's task shows from 0 to ${PLAN_DAYS_MAX} days before it is due.`,
+    );
+  }
+  return { planId, dueOffset, showDays, startsOn: addDays(dueOn, -showDays), dueOn };
 }
 
 /**
@@ -678,12 +790,13 @@ function cleanStep(step: string | null | undefined): string | null {
 export function createChore(db: Db, actor: Actor, timezone: string, input: ChoreInput): Chore {
   guardWrite(input.title, input.firstStep);
   const repeat = repeatFields(input.cadence, input.everyDays, input.weekday, input.flexible);
-  const dates = dateFields(input.cadence, input);
   return transaction(db, () => {
+    const plan = planFields(db, input.cadence, input);
+    const dates = dateFields(input.cadence, { ...input, ...plan });
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, weekday, flexible, energy, first_step, estimate_minutes, starts_on, ends_on, season_from, season_to, due_on, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, weekday, flexible, energy, first_step, estimate_minutes, starts_on, ends_on, season_from, season_to, due_on, plan_id, due_offset, show_days, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           input.title,
@@ -701,6 +814,9 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           dates.seasonFrom,
           dates.seasonTo,
           dates.dueOn,
+          plan.planId,
+          plan.dueOffset,
+          plan.showDays,
           now(),
         ),
     );
@@ -713,7 +829,12 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
         entity: "chore",
         entityId: id,
         action: "create",
-        summary: `Added "${chore.title}" for ${userName(db, chore.effectiveAssigneeId)}`,
+        summary:
+          chore.plan === null
+            ? `Added "${chore.title}" for ${userName(db, chore.effectiveAssigneeId)}`
+            : chore.effectiveAssigneeId === null
+              ? `Added "${chore.title}" to ${chore.plan.title}`
+              : `Added "${chore.title}" to ${chore.plan.title}, for ${userName(db, chore.effectiveAssigneeId)}`,
       },
       null,
       chore,
@@ -733,6 +854,7 @@ export function updateChore(
   return transaction(db, () => {
     const before = getChore(db, id, timezone, actor.userId);
     const cadence = input.cadence ?? before.cadence;
+    const plan = planAfter(db, cadence, before, input);
     const next = {
       title: input.title ?? before.title,
       areaId: input.areaId === undefined ? before.areaId : input.areaId,
@@ -750,6 +872,7 @@ export function updateChore(
         seasonFrom: input.seasonFrom === undefined ? before.seasonFrom : input.seasonFrom,
         seasonTo: input.seasonTo === undefined ? before.seasonTo : input.seasonTo,
         dueOn: input.dueOn === undefined ? before.dueOn : input.dueOn,
+        ...plan,
       }),
       energy: input.energy ?? before.energy,
       firstStep: input.firstStep === undefined ? before.firstStep : cleanStep(input.firstStep),
@@ -759,7 +882,7 @@ export function updateChore(
           : input.typedEstimateMinutes,
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, weekday = ?, flexible = ?, energy = ?, first_step = ?, estimate_minutes = ?, starts_on = ?, ends_on = ?, season_from = ?, season_to = ?, due_on = ? WHERE id = ?",
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, weekday = ?, flexible = ?, energy = ?, first_step = ?, estimate_minutes = ?, starts_on = ?, ends_on = ?, season_from = ?, season_to = ?, due_on = ?, plan_id = ?, due_offset = ?, show_days = ? WHERE id = ?",
     ).run(
       next.title,
       next.areaId,
@@ -776,6 +899,9 @@ export function updateChore(
       next.seasonFrom,
       next.seasonTo,
       next.dueOn,
+      plan.planId,
+      plan.dueOffset,
+      plan.showDays,
       id,
     );
     if (input.tagIds) setChoreTags(db, id, input.tagIds);
@@ -788,6 +914,10 @@ export function updateChore(
       summary = isTask(after)
         ? `"${after.title}" is now a task, done once`
         : `"${after.title}" now repeats ${howOften(after)}`;
+    } else if (before.plan?.id !== after.plan?.id) {
+      summary = after.plan
+        ? `"${after.title}" is now part of ${after.plan.title}`
+        : `"${after.title}" is no longer part of ${before.plan?.title}`;
     } else if (whenItRuns(before) !== whenItRuns(after)) {
       summary = `"${after.title}" ${whenItRuns(after)}`;
     } else if (tagged !== null) {
@@ -840,6 +970,53 @@ export function takeTask(db: Db, actor: Actor, timezone: string, id: number): Ch
     }
     return updateChore(db, actor, timezone, id, { assigneeId: actor.userId });
   });
+}
+
+/**
+ * The plan fields a change leaves a chore with. A change that touches no date
+ * keeps the days it has, so editing a finished task never moves it to where the
+ * event has gone since.
+ */
+function planAfter(
+  db: Db,
+  cadence: Cadence,
+  before: Chore,
+  input: Partial<ChoreInput>,
+): PlanFields {
+  const was = before.plan;
+  const planId = input.planId === undefined ? (was?.id ?? null) : input.planId;
+  const redated =
+    planId !== (was?.id ?? null) ||
+    [input.dueOffset, input.showDays, input.startsOn, input.dueOn].some((v) => v !== undefined);
+  if (was && !redated && cadence === "once") {
+    return { planId, dueOffset: was.dueOffset, showDays: was.showDays };
+  }
+  // A new due day, or no say about it: an exact day replaces a count, and a
+  // task new to a plan keeps the days it had on its own.
+  const dueOffset =
+    input.dueOffset !== undefined ? input.dueOffset : input.dueOn ? null : was?.dueOffset;
+  return planFields(db, cadence, {
+    planId,
+    dueOffset: dueOffset ?? null,
+    dueOn: input.dueOn === undefined ? before.dueOn : input.dueOn,
+    startsOn:
+      input.startsOn === undefined && !was && before.dueOn !== null
+        ? before.startsOn
+        : (input.startsOn ?? null),
+    showDays: input.showDays ?? (input.startsOn ? null : (was?.showDays ?? null)),
+  });
+}
+
+/**
+ * Move an unfinished task that counts from its plan's event to where the event
+ * is now. Does nothing to any other chore, or to one already in place.
+ */
+export function followEvent(db: Db, actor: Actor, timezone: string, id: number): void {
+  const chore = getChore(db, id, timezone, actor.userId);
+  const { plan } = chore;
+  if (!plan || plan.dueOffset === null || isFinished(chore)) return;
+  if (chore.dueOn === addDays(plan.eventOn, plan.dueOffset)) return;
+  updateChore(db, actor, timezone, id, { dueOffset: plan.dueOffset });
 }
 
 /**
@@ -933,9 +1110,9 @@ export function archiveChore(db: Db, actor: Actor, timezone: string, id: number)
   });
 }
 
-/** Bring back a removed chore. Used by undo. */
+/** Bring back a removed chore. Used by undo. A plan's task goes to where its event is now. */
 export function restoreChore(db: Db, actor: Actor, timezone: string, id: number): Chore {
-  return transaction(db, () => {
+  return inBatch(db, () => {
     db.prepare("UPDATE chores SET archived = 0 WHERE id = ?").run(id);
     const chore = getChore(db, id, timezone, actor.userId);
     recordChange(db, actor, {
@@ -944,7 +1121,8 @@ export function restoreChore(db: Db, actor: Actor, timezone: string, id: number)
       action: "restore",
       summary: `Brought back "${chore.title}"`,
     });
-    return chore;
+    followEvent(db, actor, timezone, id);
+    return getChore(db, id, timezone, actor.userId);
   });
 }
 
@@ -1272,6 +1450,23 @@ export interface HistoryFilter {
   thing?: { entity: string; id: number };
 }
 
+/**
+ * Whether anything in the batch that entry `h` leads changed again after it.
+ * Later entries of the same batch don't count.
+ */
+const BATCH_TOUCHED = `EXISTS (
+  SELECT 1 FROM history b JOIN history n
+    ON n.entity = b.entity AND n.entity_id IS b.entity_id AND n.id > b.id
+  WHERE b.batch_id = h.batch_id AND n.batch_id IS NOT b.batch_id)`;
+
+/** Whether a batch can still be undone as it was, from its first entry's id. */
+export function batchTouched(db: Db, leadId: number): boolean {
+  const row = db
+    .prepare(`SELECT ${BATCH_TOUCHED} AS touched FROM history h WHERE h.id = ?`)
+    .get(leadId) as { touched: number };
+  return row.touched === 1;
+}
+
 /** `%`, `_` and `\` match literally in a LIKE pattern built from this. */
 function likeEscape(text: string): string {
   return text.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -1281,6 +1476,11 @@ function likeEscape(text: string): string {
  * History entries, newest first unless the filter says otherwise. `viewerId`
  * is the person reading, so each completion's high fives can say whether that
  * person already gave one.
+ *
+ * A batch shows as its first entry alone. It shows if the filter finds any entry
+ * in it, so a search for one task finds the plan it came with. The changes to
+ * one thing show every entry about it, because there the batch's own line would
+ * be missing.
  */
 export function listHistory(
   db: Db,
@@ -1315,7 +1515,15 @@ export function listHistory(
     where.push("h.summary LIKE ? ESCAPE '\\'");
     params.push(`%${likeEscape(search)}%`);
   }
+  const undoable = [...UNDOABLE].map((kind) => `'${kind}'`).join(", ");
   const order = filter.order === "oldest" ? "ASC" : "DESC";
+  const found = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
+  const matching =
+    filter.thing !== undefined
+      ? found
+      : found === ""
+        ? "WHERE h.batch_id IS NULL OR h.batch_id = h.id"
+        : `WHERE h.id IN (SELECT COALESCE(h.batch_id, h.id) FROM history h ${found})`;
 
   // A completion's entry holds its completion id. The join finds the
   // completion only while it stands: undo deletes the row.
@@ -1324,6 +1532,11 @@ export function listHistory(
   // would throw away everything that happened to it since. The check runs
   // over the whole table, not the filtered rows, so a filter never makes an
   // older change look like the newest.
+  //
+  // A batch needs every thing in it untouched since, and every change in it to be
+  // one that undo knows. One that starts with a plan needs only the plan
+  // untouched, because removing or moving a plan back is the same whatever its
+  // tasks did in between (see undo.ts).
   const rows = db
     .prepare(
       `SELECT h.*, k.id AS hf_completion_id, k.user_id AS hf_doer_id,
@@ -1332,7 +1545,15 @@ export function listHistory(
                       WHERE f.completion_id = k.id AND f.from_user_id = ?) AS hf_mine,
               NOT EXISTS (SELECT 1 FROM history n
                           WHERE n.entity = h.entity AND n.entity_id IS h.entity_id
-                            AND n.id > h.id) AS is_newest,
+                            AND n.id > h.id AND n.batch_id IS NOT h.id) AS is_newest,
+              h.entity != 'plan' AND h.batch_id = h.id AND (${BATCH_TOUCHED}
+                OR EXISTS (SELECT 1 FROM history b WHERE b.batch_id = h.id
+                           AND b.entity || ':' || b.action NOT IN (${undoable}))) AS batch_stuck,
+              (SELECT COUNT(*) FROM chores t
+               WHERE h.entity = 'plan' AND t.plan_id = h.entity_id AND t.archived = 0) AS plan_tasks,
+              (SELECT COUNT(*) FROM chores t
+               WHERE h.entity = 'plan' AND t.plan_id = h.entity_id AND t.archived = 0
+                 AND EXISTS (SELECT 1 FROM completions d WHERE d.chore_id = t.id)) AS plan_done,
               EXISTS (SELECT 1 FROM points u
                       WHERE h.entity = 'purchase' AND u.id = h.entity_id
                         AND u.used_at IS NOT NULL) AS purchase_used
@@ -1340,12 +1561,13 @@ export function listHistory(
        LEFT JOIN completions k
          ON h.entity = 'chore' AND h.action = 'complete' AND h.after IS NOT NULL
         AND k.id = json_extract(h.after, '$.completionId')
-       ${where.length > 0 ? `WHERE ${where.join(" AND ")}` : ""}
+       ${matching}
        ORDER BY h.id ${order} LIMIT ?`,
     )
     .all(viewerId, ...params, limit) as Row[];
   return rows.map((row) => {
-    const newest = row.is_newest === 1;
+    const inside = row.batch_id !== null && row.batch_id !== row.id;
+    const newest = row.is_newest === 1 && row.batch_stuck !== 1 && !inside;
     const undone = row.undone_by !== null && row.undone_by !== undefined;
     return {
       id: row.id as number,
@@ -1365,6 +1587,10 @@ export function listHistory(
         isUndoable(row.entity as string, row.action as string) &&
         // Undo needs the old state, or for a completion, which one to remove.
         (row.action === "create" || row.action === "archive" || hasDetail(row)),
+      removesPlan:
+        row.entity === "plan" && row.action === "create"
+          ? { tasks: row.plan_tasks as number, done: row.plan_done as number }
+          : null,
       highFives:
         row.hf_completion_id === null || row.hf_doer_id === null
           ? null
@@ -1384,6 +1610,9 @@ const UNDOABLE = new Set([
   "chore:complete",
   "chore:archive",
   "chore:steps",
+  "plan:create",
+  "plan:update",
+  "plan:archive",
   "tag:create",
   "tag:update",
   "tag:archive",
@@ -1534,7 +1763,13 @@ export function points(db: Db, userId: number, limit = 10): Points {
 /** How many recent changes the Summary page shows. */
 const SUMMARY_RECENT = 4;
 
-export function summary(db: Db, me: User, timezone: string, at = new Date()): Summary {
+/** Everything on one person's Summary page but its plan cards, which plans.ts adds. */
+export function summary(
+  db: Db,
+  me: User,
+  timezone: string,
+  at = new Date(),
+): Omit<Summary, "plans"> {
   // The calendar week, Monday to Sunday. A rolling 7 days could drop with
   // nothing missed, and Cody's totals only go up (see DECISIONS.md).
   const monday = localMidnight(weekStart(localDate(at, timezone)), timezone).toISOString();
@@ -1545,7 +1780,7 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
     )
     .all(monday) as Row[];
   const chores = listChores(db, timezone, me.id, at);
-  const mine = chores.filter((c) => c.effectiveAssigneeId === me.id);
+  const mine = chores.filter((c) => c.effectiveAssigneeId === me.id && showsIn("yoursTonight", c));
   // A chore outside its dates or season is neither left nor done tonight. A
   // finished task never comes back, so it counts only on the day it was done.
   const today = localDate(at, timezone);
@@ -1557,7 +1792,7 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
     dueForMe: mine
       .filter((c) => c.due)
       .sort((a, b) => byGoesFirst(a, b) || a.title.localeCompare(b.title)),
-    upForGrabs: upForGrabs(chores),
+    upForGrabs: upForGrabs(chores.filter((c) => showsIn("upForGrabs", c))),
     minimum: { total: minimum.length, done: minimum.filter((c) => !c.due).length },
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
     recent: listHistory(db, SUMMARY_RECENT, me.id),

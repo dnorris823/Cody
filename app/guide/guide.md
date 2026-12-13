@@ -99,7 +99,7 @@ On a phone, a bar along the bottom holds the four main pages:
 | Tab      | What it's for                                          |
 | -------- | ------------------------------------------------------ |
 | Summary  | Your chores tonight, and what the family did this week |
-| Chores   | Every chore, every task and every area of the house    |
+| Chores   | Every chore, task and area of the house, and our plans |
 | Calendar | The family calendars Cody can see                      |
 | Family   | Who has what tonight, and handing chores to each other |
 | More     | Notes, Perks, History, Me and Settings                 |
@@ -147,6 +147,8 @@ From the top:
   have to choose. See [Just one](#just-one).
 - **Up for grabs.** Only when a task has nobody to do it. Tap "I'll take it" to
   make it yours. See [Up for grabs](#up-for-grabs).
+- **A card for each plan.** What is ready to do for a trip, a birthday or
+  something else that is coming up. See [Plans](#plans).
 - **Done this week.** How many chores each person did since Monday.
 - **15-minute tidy.** Start a shared timer. See
   [The 15-minute tidy](#the-15-minute-tidy).
@@ -173,7 +175,7 @@ puts a "Write it now" button on the Summary page instead. You can ask for up to
 
 ## Chores
 
-The Chores page has two tabs, Chores and Areas.
+The Chores page has three tabs, Chores, Areas and [Plans](#plans).
 
 ![The Chores page](images/chores.webp)
 
@@ -225,6 +227,8 @@ Tap Filter and sort to choose:
 - **Who.** Everyone, Mine, one person, or Nobody.
 - **Area.** One area, or chores with no area.
 - **Tag.** One [tag](#tags), or chores with no tag.
+- **Plan.** The list leaves out a [plan's](#plans) tasks unless you ask. Pick one
+  plan, or "With every plan" to see everything together.
 - **Show.** All, Due now, or Done for now. A chore that isn't running now shows
   only under All. A finished task shows only under Done for now.
 - **Sort.** Due first, Quickest first, Most points, By area, or A to Z.
@@ -315,7 +319,8 @@ days before the task is due, the same as for your own [tasks](#tasks). On
 Android, a nudge about only that task has an "I'll take it" button.
 
 This is for tasks only. A chore that repeats and has no owner doesn't show
-under Up for grabs.
+under Up for grabs. A task in a [plan](#plans) shows on that plan's card instead,
+with the same button.
 
 ### How often a chore repeats
 
@@ -368,7 +373,7 @@ should clean the oven."
 
 ![The Tell Cody box](images/tell-cody.webp)
 
-1. Tap Tell Cody, on either tab.
+1. Tap Tell Cody, on the Chores tab or the Areas tab.
 2. Type or paste your list, then tap Sort it out.
 3. Cody shows what it understood: new areas, then chores and tasks, each with an
    area, a schedule and a person.
@@ -408,6 +413,7 @@ The details are:
 | Area        | Which part of the house                                                               |
 | How often   | See [How often a chore repeats](#how-often-a-chore-repeats). Flexible sits next to it |
 | When        | See [When a chore runs](#when-a-chore-runs). For a task, see [Tasks](#tasks)          |
+| Plan        | Only on a task. Put it in a [plan](#plans), move it to another, or take it out        |
 | Energy      | Low, medium or high. Low battery shows only the low ones                              |
 | Tags        | Tap a tag to put it on or take it off. New tag makes one. See [Tags](#tags)           |
 | How long    | Your guess in minutes, until Cody learns the real time                                |
@@ -487,6 +493,65 @@ it.
 Tap Add an area to make a new one. Give it a name, a few words on what it
 covers, and an owner.
 
+## Plans
+
+A plan is something that is coming up, and everything to do before it. A trip, a
+birthday, a holiday, visitors or the start of school can all be a plan. Each job
+in it is a [task](#tasks), and the plan counts them down for you.
+
+### Make a plan
+
+1. On the Chores page, tap the Plans tab, then New plan.
+2. Say what's coming up, such as "Beach trip", and pick what kind it is.
+3. Pick the day, or the first day. Add a last day if it's longer than one.
+4. Tap Make the plan. Its page opens.
+
+### A plan's page
+
+![A plan's page](images/plan.webp)
+
+The page shows how many days are left, how many tasks are done, and every task
+in the order it's due. A task that is past its day says Late. Tap a task's name
+to open its own page, where you can add steps, tags and the rest.
+
+Tap Add a task to fill the plan. Besides the name, each task has:
+
+- **Due.** Count it from the event, such as "3 weeks before", "On the day" or "1
+  day after". Or pick On a date for a day that never moves, such as when a
+  booking closes.
+- **Days early to show it.** How long before its due day it first shows up. It
+  starts at 7. Until then, only the plan's page shows it.
+- **Who.** It starts with nobody, so anyone can take it.
+
+The form stays open after each task, so you can add several in a row.
+
+### If the date moves
+
+Tap Change the plan and pick the new first day. Every unfinished task that counts
+from the event moves with it. A task with an exact date stays, and so does a task
+someone already did. The last day moves too, so a week away stays a week.
+
+### Where a plan's tasks show
+
+![A plan's card on the Summary page](images/plan-card.webp)
+
+Each plan has its own card on the Summary page. It names up to 3 tasks that are
+ready and are yours or nobody's. Tap the box when one is done, or "I'll take it"
+to make it yours. Tap the plan's name to see the rest.
+
+The card goes away while there is nothing to do and the event is more than a week
+off. It comes back by itself.
+
+A plan's tasks stay out of Yours tonight, Just one and the Chores list, so a trip
+doesn't bury tonight's chores. They still show in the evening nudge, on the
+Family page and on the Calendar page, and they pay points like any other task.
+
+### Remove a plan
+
+Tap Remove this plan at the bottom of its page. Cody asks first, because its tasks
+go too. Points you earned for them stay. Undo on the
+[History](#history-and-undo) page brings the plan back with its tasks.
+
 ## Just one
 
 Just one shows a single chore from your list, full screen. You don't have to
@@ -536,8 +601,8 @@ The Family page shows the whole household side by side. It never ranks people.
 - **Tonight.** Each person's chores and tasks left tonight, roughly how long
   they'll take, and how many they've done today.
 - **Up for grabs.** Tasks that nobody has yet and that are ready to do. They
-  count on nobody's list. Tap "I'll take it" to make one yours. See
-  [Up for grabs](#up-for-grabs).
+  count on nobody's list. Tap "I'll take it" to make one yours. A task in a
+  [plan](#plans) carries the plan's name. See [Up for grabs](#up-for-grabs).
 - **The split.** How the week's repeating chore time divides between people, as
   one coloured bar. Tasks don't count here, because they don't come back. A chore
   with no time yet counts as 10 minutes. Time a chore with Start once and the
@@ -636,6 +701,7 @@ undo it.
 Do these yourself in the app:
 
 - Remove a chore or a task, or change how often it repeats or its dates.
+- Make or change a [plan](#plans), or add a task to one.
 - Ask for a hand, or answer someone's ask.
 - Buy, add or use perks.
 - Change settings.
@@ -789,6 +855,7 @@ Tap Undo next to a change to reverse it. You can undo:
 
 - adding, changing, finishing or removing a chore
 - saving a chore's steps
+- making, changing or removing a plan
 - changing an area
 - adding, changing or deleting a note
 - adding, changing or retiring a perk, and putting one on sale
@@ -796,6 +863,11 @@ Tap Undo next to a change to reverse it. You can undo:
 
 An undo is a change too, so it shows in History and you can undo it. If
 something changed again since, undo the newer change first.
+
+One action that touches many things is one line with one Undo. Moving a plan
+says "Moved Beach trip to June 12, 2027 with 9 tasks", and Undo moves them all
+back. Undoing a plan you made asks first, because it removes the plan with every
+task in it. It works even if some of the tasks are done.
 
 Some things have no Undo button because they have their own way back. A
 handoff has Cancel and Give it back. A running timer has Stop.

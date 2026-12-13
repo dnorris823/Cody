@@ -495,6 +495,38 @@ export const MIGRATIONS: Array<string | Rebuild> = [
     due_on IS NULL OR (cadence = 'once' AND (starts_on IS NULL OR starts_on <= due_on))
   );
   `,
+  // Plans (issue 201): an event, and the tasks to do for it. A task in a plan
+  // always has a due day. due_offset counts it from the event, and is null for
+  // an exact date. show_days before it is the day it shows, so starts_on and
+  // due_on always hold the real days and every other rule reads only those. A
+  // removed plan is archived, like its tasks, so the link never dangles.
+  //
+  // batch_id is the id of the first history entry of one action that made
+  // several. Null for an action that made one, as for every entry so far.
+  `
+  CREATE TABLE plans (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL,
+    kind TEXT NOT NULL
+      CHECK (kind IN ('trip', 'birthday', 'holiday', 'visitors', 'school', 'other')),
+    event_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL,
+    closed_at TEXT,
+    archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
+    created_at TEXT NOT NULL,
+    CHECK (event_on <= ends_on)
+  );
+  ALTER TABLE chores ADD COLUMN plan_id INTEGER REFERENCES plans(id) CHECK (
+    plan_id IS NULL OR (cadence = 'once' AND due_on IS NOT NULL)
+  );
+  ALTER TABLE chores ADD COLUMN due_offset INTEGER CHECK (due_offset IS NULL OR plan_id IS NOT NULL);
+  ALTER TABLE chores ADD COLUMN show_days INTEGER CHECK (
+    (show_days IS NULL) = (plan_id IS NULL) AND (show_days IS NULL OR show_days >= 0)
+  );
+  CREATE INDEX chores_plan ON chores(plan_id) WHERE plan_id IS NOT NULL;
+  ALTER TABLE history ADD COLUMN batch_id INTEGER REFERENCES history(id);
+  CREATE INDEX history_batch ON history(batch_id) WHERE batch_id IS NOT NULL;
+  `,
 ];
 
 export function openDb(path: string): Db {
