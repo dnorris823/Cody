@@ -227,10 +227,14 @@ function UpdateTemplate({
       `/plans/${plan.id}/template-changes`,
     ),
   );
-  const [leaveOut, setLeaveOut] = useState<readonly string[]>([]);
+  const [chosen, setLeaveOut] = useState<readonly string[] | null>(null);
   const { error, busy, submit } = useSubmit();
   if (!data) return <ErrorNote error={loadError} />;
   const { template, changes } = data;
+  // Closing a plan took out what was left in it. That says nothing about next time, so
+  // a closed plan removes no task from its template unless someone ticks it.
+  const removed = plan.closedAt === null ? [] : changes.filter((c) => c.action === "remove");
+  const leaveOut = chosen ?? removed.map((c) => c.key);
   const ticked = changes.filter((c) => !leaveOut.includes(c.key)).length;
 
   async function save(event: FormEvent) {
@@ -245,7 +249,7 @@ function UpdateTemplate({
       <p>
         {changes.length === 0
           ? `This plan came from ${template.title}, and they still match.`
-          : `This plan came from ${template.title}. Untick what shouldn't change there.`}
+          : `This plan came from ${template.title}. Tick what should change there.`}
       </p>
       {changes.length > 0 && (
         <ul className="rows">
@@ -257,10 +261,10 @@ function UpdateTemplate({
                   type="checkbox"
                   checked={!leaveOut.includes(change.key)}
                   onChange={(e) =>
-                    setLeaveOut((keys) =>
+                    setLeaveOut(
                       e.target.checked
-                        ? keys.filter((key) => key !== change.key)
-                        : [...keys, change.key],
+                        ? leaveOut.filter((key) => key !== change.key)
+                        : [...leaveOut, change.key],
                     )
                   }
                 />

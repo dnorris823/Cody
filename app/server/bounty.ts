@@ -24,6 +24,7 @@
 // of that day, and waits for a rescue only after it.
 
 import type { ChoreDates } from "../shared/choreDates.ts";
+import { isOver } from "../shared/plans.ts";
 import {
   EFFORT_POINTS,
   ON_TIME_POINTS,
@@ -38,6 +39,8 @@ import {
 } from "../shared/points.ts";
 import type {
   Cadence,
+  ChorePlan,
+  DaySpan,
   Energy,
   EstimateSource,
   PointsInfo,
@@ -61,6 +64,10 @@ export interface Bountiable extends Partial<ChoreDates> {
   weekday?: number | null;
   lastDoneAt: string | null;
   createdAt: string;
+  /** The spells it waited for another chore. Nobody earns rescue points for those. */
+  waited?: readonly DaySpan[] | undefined;
+  /** The plan a task is in. Once that is over, nothing in it is late. */
+  plan?: Pick<ChorePlan, "endsOn"> | null;
   /**
    * The chore's newest payment, from the `points` table. Null if it never
    * paid, or if undo took the points back.
@@ -98,8 +105,9 @@ export function fellDueOn(chore: Bountiable, timezone: string, now: Date): strin
 /** Whole days a chore has been overdue at `now`. 0 on the day it falls due. */
 export function daysOverdue(chore: Bountiable, now: Date, timezone: string): number {
   const dueOn = fellDueOn(chore, timezone, now);
-  if (dueOn === null) return 0;
-  return Math.max(0, daysBetween(dueOn, localDate(now, timezone)));
+  const today = localDate(now, timezone);
+  if (dueOn === null || (chore.plan && isOver(chore.plan, today))) return 0;
+  return Math.max(0, daysBetween(dueOn, today));
 }
 
 /**

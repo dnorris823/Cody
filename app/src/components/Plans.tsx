@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { Link } from "react-router";
-import { daysLeftLabel, offsetLabel } from "../../shared/plans.ts";
+import { daysLeftLabel, isLeftover, offsetLabel, overLabel } from "../../shared/plans.ts";
 import { dueByLabel, isFinished, isUnowned } from "../../shared/tasks.ts";
 import type { Chore, Plan, PlanCard } from "../../shared/types.ts";
 import { notifyChanged } from "../lib/api.ts";
@@ -12,6 +12,7 @@ import { todayHere } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
 import { DoneMark, useJustDone } from "../themes/justDone.tsx";
 import { CheckButton, choreLink, LastDone } from "./ChoreRow.tsx";
+import { ClosePlan } from "./ClosePlan.tsx";
 import { Icon } from "./Icon.tsx";
 import { TakeButton } from "./UpForGrabs.tsx";
 import { Card, Empty } from "./ui.tsx";
@@ -112,12 +113,44 @@ export function PlanTaskRow({ chore, counted = false }: { chore: Chore; counted?
   );
 }
 
+/** "The trip is over. 3 tasks are left.", with the button that settles it. */
+export function PlanOver({ plan, onSettle }: { plan: Plan; onSettle: () => void }) {
+  return (
+    <>
+      <p>{overLabel(plan)}</p>
+      <div className="button-row">
+        <button
+          type="button"
+          className="primary"
+          aria-label={`Close the plan ${plan.title}`}
+          onClick={onSettle}
+        >
+          Close the plan
+        </button>
+      </div>
+    </>
+  );
+}
+
 /** One card per open plan, for Summary. `planCard` decides which show and what is on them. */
 export function PlanCards({ cards }: { cards: readonly PlanCard[] }) {
+  // Held here and not in the card, which goes as soon as the last task is ticked off.
+  const [closing, setClosing] = useState<Plan | null>(null);
+  return (
+    <>
+      {cards.map((card) => (
+        <OneCard key={card.plan.id} card={card} onSettle={() => setClosing(card.plan)} />
+      ))}
+      {closing && <ClosePlan plan={closing} onClose={() => setClosing(null)} />}
+    </>
+  );
+}
+
+function OneCard({ card, onSettle }: { card: PlanCard; onSettle: () => void }) {
+  const { plan, over, ready, more } = card;
   const today = todayHere();
-  return cards.map(({ plan, ready, more }) => (
+  return (
     <Card
-      key={plan.id}
       title={
         <Link to={planLink(plan.id)} className="row-link">
           {plan.title}
@@ -125,15 +158,17 @@ export function PlanCards({ cards }: { cards: readonly PlanCard[] }) {
       }
       aside={<span className="tag">{daysLeftLabel(plan, today)}</span>}
     >
-      <PlanProgress plan={plan} />
+      {over ? <PlanOver plan={plan} onSettle={onSettle} /> : <PlanProgress plan={plan} />}
       {ready.length === 0 ? (
-        <Empty>
-          {plan.tasks === 0
-            ? "No tasks yet."
-            : plan.done === plan.tasks
-              ? "Everything is done."
-              : "Nothing for you to do right now."}
-        </Empty>
+        !over && (
+          <Empty>
+            {plan.tasks === 0
+              ? "No tasks yet."
+              : plan.done === plan.tasks
+                ? "Everything is done."
+                : "Nothing for you to do right now."}
+          </Empty>
+        )
       ) : (
         <ul className="rows">
           {ready.map((chore) => (
@@ -147,5 +182,5 @@ export function PlanCards({ cards }: { cards: readonly PlanCard[] }) {
         </p>
       )}
     </Card>
-  ));
+  );
 }

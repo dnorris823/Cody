@@ -235,7 +235,7 @@ function AreaProposalRow({
 
   if (row.duplicateOf) {
     return (
-      <li className="chore proposal">
+      <li className="draft-row">
         <input
           type="checkbox"
           className="proposal-keep"
@@ -254,7 +254,7 @@ function AreaProposalRow({
   }
 
   return (
-    <li className="chore proposal">
+    <li className="draft-row">
       <input
         id={`${id}-keep`}
         type="checkbox"
@@ -316,7 +316,7 @@ function ProposalRow({
 
   if (row.duplicateOf) {
     return (
-      <li className="chore proposal">
+      <li className="draft-row">
         <input
           type="checkbox"
           className="proposal-keep"
@@ -346,7 +346,7 @@ function ProposalRow({
   }
 
   return (
-    <li className="chore proposal">
+    <li className="draft-row">
       <input
         id={`${id}-keep`}
         type="checkbox"

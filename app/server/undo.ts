@@ -6,6 +6,7 @@
 // undo are one batch, so they show as one line too.
 
 import type { Area, Chore, Note, Perk, Plan, PlanTemplate, Tag } from "../shared/types.ts";
+import { reopenPlan } from "./closePlans.ts";
 import type { Db } from "./db.ts";
 import { archiveNote, restoreNote, updateNote } from "./notes.ts";
 import { showOffers } from "./offers.ts";
@@ -113,7 +114,7 @@ function daysBefore(before: Partial<Chore>, after: Partial<Chore>): Partial<Chor
   };
 }
 
-/** The tasks that went when a plan was removed, from that history entry's id. */
+/** The tasks that went when a plan was removed or closed, from that history entry's id. */
 function removedWith(db: Db, historyId: number): number[] {
   const rows = db
     .prepare(
@@ -123,11 +124,22 @@ function removedWith(db: Db, historyId: number): number[] {
   return rows.map((r) => r.entity_id);
 }
 
+/** The tasks that left a plan when it closed, as they were in it. */
+function keptWith(db: Db, historyId: number): Chore[] {
+  const rows = db
+    .prepare(
+      "SELECT before FROM history WHERE batch_id = ? AND entity = 'chore' AND action = 'update' ORDER BY id",
+    )
+    .all(historyId) as Array<{ before: string | null }>;
+  return rows.map((r) => parse<Chore>(r.before));
+}
+
 /**
  * Undo a change. A batch comes back as a whole, through its first entry. Undoing
  * one that started with a plan replays only the plan's own change, because that
  * already carries its tasks: making a plan is undone by removing it with the
- * tasks it has now, and moving its event by moving it back. So a task someone
+ * tasks it has now, and moving its event by moving it back. Reopening one brings back
+ * the tasks that went when it closed. So a task someone
  * did or changed in between doesn't stand in the way. Any other batch is undone
  * entry by entry, the last one first.
  */
@@ -231,6 +243,9 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
       break;
     case "plan:archive":
       restorePlan(db, actor, timezone, id, removedWith(db, row.id));
+      break;
+    case "plan:close":
+      reopenPlan(db, actor, timezone, id, removedWith(db, row.id), keptWith(db, row.id));
       break;
     case "plan:update": {
       const { title, kind, eventOn, endsOn } = parse<Plan>(row.before);

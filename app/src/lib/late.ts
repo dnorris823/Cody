@@ -1,4 +1,4 @@
-import { isTask } from "../../shared/tasks.ts";
+import { isDoneForNow } from "../../shared/tasks.ts";
 import type { Chore } from "../../shared/types.ts";
 
 /**
@@ -14,12 +14,11 @@ export function isLate(chore: Pick<Chore, "due" | "flexible" | "points">, today:
 
 /**
  * The state classes a chore's row and page carry for the themes: `due`, `done`
- * or `later`, plus `late`. A task before its "Show from" day is `later`, and so is
- * anything that waits for something else. Nobody did it yet, so it must not look
- * ticked off.
+ * or `later`, plus `late`. `later` is anything that is neither ready nor done: before
+ * its first day, out of season, waiting for something else, or left over from a plan
+ * that is over. It must not look ticked off.
  */
 export function stateClass(chore: Chore, today: string): string {
-  const notYet = chore.waiting || (isTask(chore) && chore.closed !== null);
-  const state = chore.due ? "due" : notYet ? "later" : "done";
+  const state = chore.due ? "due" : isDoneForNow(chore) ? "done" : "later";
   return isLate(chore, today) ? `${state} late` : state;
 }

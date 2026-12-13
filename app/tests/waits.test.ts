@@ -272,6 +272,143 @@ describe("waiting", () => {
   });
 });
 
+describe("days spent waiting", () => {
+  /** Sam's weekly "Fold" was last done on May 3, so it falls due on May 10. */
+  function weekly(first: Partial<repo.ChoreInput> = {}, fields: Partial<repo.ChoreInput> = {}) {
+    const wash = f.add("Wash", { cadence: "weekly", ...first });
+    const fold = f.add("Fold", { cadence: "weekly", assigneeId: f.t.sam.id, ...fields });
+    f.done(fold, f.sam);
+    return { wash, fold };
+  }
+  const at = (day: string) => vi.setSystemTime(on(day));
+  /** The days late that Alex would earn for, and the day it fell due. */
+  const late = (id: number) => {
+    const { lines, dueOn } = f.get(id).points;
+    return [dueOn, lines.find((l) => l.kind === "rescue")?.amount ?? 0];
+  };
+
+  it("never count as late once it is free again", () => {
+    const { wash, fold } = weekly();
+    f.wait(fold, wash);
+    at("2027-05-15");
+    expect(f.get(fold)).toMatchObject({ waiting: true });
+    expect(late(fold)).toEqual(["2027-05-15", 0]);
+    expect(f.get(fold).points.tomorrow).toBe(f.get(fold).points.now);
+    f.done(wash);
+    expect(f.get(fold)).toMatchObject({ waiting: false, due: true, freshness: "due" });
+    expect(late(fold)).toEqual(["2027-05-15", 0]);
+    expect(stateClass(f.get(fold), "2027-05-15")).toBe("due");
+    // It is late only from the next day, and everything that asks agrees.
+    at("2027-05-17");
+    f.done(wash);
+    expect(late(fold)).toEqual(["2027-05-15", 2]);
+    const day = repo.choresByDay(f.t.db, tz, "2027-05-17", 1, null).days[0];
+    expect(day?.chores).toMatchObject([{ chore: { id: fold }, overdue: true }]);
+    expect(f.done(fold).pointsLines).toContainEqual({
+      kind: "rescue",
+      label: "Waited 2 days",
+      amount: 2,
+    });
+  });
+
+  it("pay no rescue points to someone who does it while it waits", () => {
+    const { wash, fold } = weekly();
+    f.wait(fold, wash);
+    at("2027-05-15");
+    expect(f.done(fold).pointsLines.map((l) => l.kind)).not.toContain("rescue");
+  });
+
+  it("leave the days it was late before and after", () => {
+    const { wash, fold } = weekly();
+    at("2027-05-12");
+    f.wait(fold, wash);
+    at("2027-05-15");
+    expect(late(fold)).toEqual(["2027-05-13", 2]);
+    f.done(wash);
+    at("2027-05-16");
+    expect(late(fold)).toEqual(["2027-05-13", 3]);
+  });
+
+  it("count once when it waits for two things at a time", () => {
+    const { wash, fold } = weekly();
+    const iron = f.add("Fix the iron");
+    f.wait(fold, wash, iron);
+    at("2027-05-12");
+    f.done(wash);
+    at("2027-05-14");
+    f.done(iron);
+    at("2027-05-15");
+    expect(late(fold)).toEqual(["2027-05-14", 1]);
+  });
+
+  it("end when the other chore is removed, or the wait is taken off", () => {
+    const { t, alex } = f;
+    const { wash, fold } = weekly();
+    const hang = f.add("Hang", { cadence: "weekly", assigneeId: t.sam.id });
+    f.done(hang, f.sam);
+    f.wait(fold, wash);
+    f.wait(hang, wash);
+    at("2027-05-13");
+    repo.removeWait(t.db, alex, tz, hang, wash);
+    at("2027-05-14");
+    repo.archiveChore(t.db, alex, tz, wash);
+    at("2027-05-15");
+    expect(late(hang)).toEqual(["2027-05-13", 2]);
+    expect(late(fold)).toEqual(["2027-05-14", 1]);
+    // The undo makes it wait again, as if nothing had happened.
+    f.undoLatest();
+    expect(f.get(fold).waiting).toBe(true);
+    expect(late(fold)).toEqual(["2027-05-15", 0]);
+  });
+
+  it("end when the other chore stops running", () => {
+    const { wash, fold } = weekly({ endsOn: "2027-05-12" });
+    const mow = f.add("Mow", { cadence: "daily", seasonFrom: "04-01", seasonTo: "05-13" });
+    const bags = f.add("Empty the bags", { cadence: "daily", assigneeId: f.t.sam.id });
+    f.done(bags, f.sam);
+    f.wait(fold, wash);
+    f.wait(bags, mow);
+    at("2027-05-15");
+    expect(late(fold)).toEqual(["2027-05-13", 2]);
+    expect(late(bags)).toEqual(["2027-05-14", 1]);
+  });
+
+  it("change nothing for a wait that never held it up", () => {
+    const { wash, fold } = weekly();
+    at("2027-05-12");
+    f.done(wash);
+    at("2027-05-13");
+    f.wait(fold, wash);
+    expect(f.get(fold).waiting).toBe(false);
+    expect(late(fold)).toEqual(["2027-05-10", 3]);
+    expect(f.get(fold).waited).toBeUndefined();
+  });
+
+  it("keep an area fresh while it can't be helped", () => {
+    const { t, alex } = f;
+    const laundry = repo.createArea(t.db, alex, { name: "Laundry", ownerId: t.sam.id });
+    const { wash, fold } = weekly({}, { areaId: laundry.id });
+    f.wait(fold, wash);
+    at("2027-05-17");
+    f.done(wash);
+    const health = () => repo.listAreasWithHealth(t.db, tz)[0]?.health;
+    // As fresh as any weekly chore on the day it falls due.
+    expect(health()).toBe(0.5);
+  });
+
+  it("start the clock again for a task with no due day, and never move one that has it", () => {
+    const first = f.add("Pick the dates");
+    const open = f.add("Buy a map", { assigneeId: f.t.sam.id });
+    const dated = f.add("Book the train", { dueOn: "2027-05-10", assigneeId: f.t.sam.id });
+    f.wait(open, first);
+    f.wait(dated, first);
+    at("2027-05-12");
+    f.done(first);
+    expect(late(open)).toEqual(["2027-05-12", 0]);
+    expect(late(dated)).toEqual(["2027-05-10", 2]);
+  });
+});
+
 describe("where a waiting chore shows", () => {
   /** Alex's "Fold" waits for Sam's "Wash". Both would be ready. */
   function pair(fields: Partial<repo.ChoreInput> = {}) {

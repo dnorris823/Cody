@@ -191,6 +191,7 @@ export function codyTools(ctx: ToolContext) {
         "kind is chore for one that repeats, and task for one done once. " +
         "A task can have showsFrom, the day it first shows, and dueBy, the last day it is on time. Its due is true from the day it shows until someone does it, so say its dueBy day, and call it late only after that day. " +
         "plan is the plan a task belongs to, such as a trip or a birthday, and null for the rest. You can draft a new plan with draft_plan. Only a person can change a plan, on its own page. " +
+        "Once a plan's event is over, what is left in it is not due and not late. Summary asks the family once whether to keep or drop it, so don't bring it up unless asked. " +
         "Finished tasks are left out. Set include_finished to see them too, with lastDoneAt. " +
         "estimateMinutes is how long it usually takes, in whole minutes, where 0 means under a minute. " +
         "estimateSource says whether that comes from timed sessions (learned) or a person's guess (typed). Both are null with neither. " +
@@ -487,6 +488,7 @@ export function codyTools(ctx: ToolContext) {
             by: h.actorId,
             via: h.via,
             summary: h.summary,
+            ...(h.dropped.length > 0 ? { dropped: h.dropped } : {}),
           })),
         );
       },

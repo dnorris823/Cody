@@ -212,6 +212,9 @@ export function HistoryPage() {
                     {entry.via === "cody" && <span className="tag">Cody</span>}
                     {entry.undone && <span className="tag">Undone</span>}
                     <HighFiveButton highFives={entry.highFives} />
+                    {entry.dropped.length > 0 && (
+                      <span className="history-dropped">Dropped: {entry.dropped.join(", ")}</span>
+                    )}
                     {entry.undoable && (
                       <button
                         type="button"

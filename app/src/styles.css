@@ -551,6 +551,17 @@ main {
 .plan-more {
   margin: 8px 0 0;
 }
+/* Closing a plan: the offer to keep its tasks for next time. */
+.close-template {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.close-template p {
+  margin: 0;
+}
 
 /* Area health. The fill fades from --good toward --text-muted as the area goes
    stale, so a neglected room reads as gray, never as red. */
@@ -1771,6 +1782,12 @@ textarea {
 .undone .tag {
   text-decoration: none;
 }
+/* The tasks that went when a plan closed. */
+.history-dropped {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
 
 .person-picker {
   position: relative;
@@ -2300,7 +2317,7 @@ textarea {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* Not a .chore: themes dress those rows up, and a drafted task isn't one yet. */
+/* Not a .chore: themes dress those rows up, and nothing here is one yet. */
 .draft-row {
   display: flex;
   align-items: flex-start;

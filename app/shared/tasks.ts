@@ -18,6 +18,17 @@ export function isFinished(chore: Pick<Chore, "cadence" | "lastDoneAt">): boolea
 }
 
 /**
+ * Whether someone did it and it hasn't come round again. A chore outside its dates or
+ * season, one that waits for another and one nobody ever did are not due either, but
+ * nobody may read them as ticked off.
+ */
+export function isDoneForNow(
+  chore: Pick<Chore, "due" | "closed" | "waiting" | "lastDoneAt">,
+): boolean {
+  return !chore.due && chore.closed === null && !chore.waiting && chore.lastDoneAt !== null;
+}
+
+/**
  * A task nobody owns (issue 198): no person is set, and it has no area or its
  * area has no owner. Anyone can take it. A repeating chore is never one, even
  * with no owner.

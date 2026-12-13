@@ -610,6 +610,11 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   ALTER TABLE plans ADD COLUMN template_id INTEGER REFERENCES plan_templates(id);
   ${starterTemplatesSql()}
   `,
+  // Every list of chores looks for the waits someone took off, so that days spent
+  // waiting don't count as late. This keeps it from reading the whole history.
+  `
+  CREATE INDEX history_unwait ON history(entity_id) WHERE action = 'unwait';
+  `,
 ];
 
 export function openDb(path: string): Db {
