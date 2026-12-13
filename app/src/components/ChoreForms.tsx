@@ -2,6 +2,7 @@
 // Chores page and the area details page both use them.
 
 import { type FormEvent, useState } from "react";
+import { ALWAYS, type ChoreDates } from "../../shared/choreDates.ts";
 import { type Area, ENERGIES, type Energy } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -9,6 +10,7 @@ import { ENERGY_LABEL } from "./ChoreRow.tsx";
 import { HowOftenSelect, type HowOftenValue } from "./HowOften.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { ErrorNote } from "./ui.tsx";
+import { WhenFields } from "./WhenFields.tsx";
 
 /** The longest area description the server takes. */
 export const DESCRIPTION_MAX = 500;
@@ -83,6 +85,7 @@ export function AddChore({
     everyDays: null,
     weekday: null,
   });
+  const [dates, setDates] = useState<ChoreDates>(ALWAYS);
   const [flexible, setFlexible] = useState(false);
   const [minimum, setMinimum] = useState(false);
   const [energy, setEnergy] = useState<Energy>("medium");
@@ -97,6 +100,7 @@ export function AddChore({
         areaId: areaId === "" ? null : Number(areaId),
         assigneeId: assigneeId === "" ? null : Number(assigneeId),
         ...howOften,
+        ...(howOften.cadence === "once" ? ALWAYS : dates),
         flexible: howOften.cadence !== "once" && flexible,
         minimum,
         energy,
@@ -171,6 +175,7 @@ export function AddChore({
           </select>
         </label>
       </div>
+      {howOften.cadence !== "once" && <WhenFields id="chore" value={dates} onChange={setDates} />}
       <label className="inline">
         <input
           id="chore-minimum"

@@ -853,6 +853,7 @@ select {
 input[type="text"],
 input:not([type]),
 input[type="time"],
+input[type="date"],
 input[type="number"],
 select {
   min-height: 44px;
@@ -2285,6 +2286,17 @@ textarea {
   gap: 4px;
   font-size: var(--type-md);
   font-weight: 600;
+}
+/* The first and last day of a season, each a month and a day side by side. They
+   stack on a phone, because four selects don't fit on one line. */
+.month-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15em, 100%), 1fr));
+  gap: 12px;
+}
+.month-day {
+  display: flex;
+  gap: 8px;
 }
 .setting-number {
   width: 6em;
