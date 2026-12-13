@@ -22,6 +22,27 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-12 The server reads a year of events, and the model gets 20 at most
+
+Decision: the `find_events` tool searches event titles up to 12 months ahead.
+The server reads the whole year from Google and keeps it in memory for 10
+minutes, apart from the Calendar page's 30-second cache. It never writes the
+year to the database. Code matches the words, with no AI. The model gets at
+most 20 events with title, date, time and calendar. Long titles are cut. A
+repeating event comes back once. `read_calendar` still returns 14 days at most,
+and can now start on any date.
+
+A busy-only copy of an event never matches, but a full copy on another shared
+calendar does. An event marked private on any full-detail calendar never
+matches.
+
+Reason: reading Google costs no tokens, and every event sent to the model does.
+A wider `read_calendar` would send months of events on each question. The cost
+is that a search matches words and not meaning. "Holiday" does not find "Beach
+trip". Cody can search again with another word, and that costs one short
+answer. The private rule is stricter than the Calendar page's, because the
+person who marked the event private meant to hide it.
+
 ## 2026-12-12 The chat agent can search the web, and can't open pages
 
 Decision: the chat agent gets one built-in tool, `WebSearch`. Every other

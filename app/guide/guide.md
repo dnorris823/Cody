@@ -445,6 +445,8 @@ it repeats. Cody fetches these from Google when you tap and doesn't keep them.
 - **One event.** Mark it Private in Google Calendar. Cody sees only its time.
 - A calendar shared as "free and busy only" shows its events as Busy.
 
+Cody can't find a private or Busy event by name when you ask about it in chat.
+
 ## Ask Cody
 
 Tap the round button on any page to chat with Cody.
@@ -454,6 +456,8 @@ Tap the round button on any page to chat with Cody.
 ### What Cody can do in chat
 
 - Answer questions about chores, areas, notes, the calendar and recent changes.
+- Find an event by a word in its title, up to a year ahead. One you added in
+  the last 10 minutes may not turn up yet.
 - Add a chore.
 - Mark a chore done.
 - Give a chore to someone, or back to the area's owner.
@@ -467,6 +471,7 @@ Some things to try:
 
 - "What's left for me tonight?"
 - "When is the dentist?"
+- "When is the beach trip, and what else is on that week?"
 - "What's happening this weekend?"
 - "Add a weekly chore to clean the fridge."
 - "Give the bathroom chores to me."
@@ -767,7 +772,9 @@ Cody is built to be private and still useful. Here is exactly where things go.
   chat, tap a spark button, or use Tell Cody, Cody sends your question to
   Anthropic. To write a brief, it sends the events, your chores and the notes
   that aren't marked sensitive. It also sends what it looks up to answer, such as the chores, notes
-  or the week's events, and any file you attach. Under Anthropic's terms for
+  or the week's events, and any file you attach. To find an event months away,
+  Cody's own server searches the calendar and sends only the matches, 20 at
+  most. Under Anthropic's terms for
   paying customers, they don't train their models on it. Pages, buttons and
   lists without the spark send nothing to Anthropic.
 - **What a web search sends.** When Cody looks something up, a few search words
