@@ -214,6 +214,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <ul>
 <li><strong>Getting started.</strong> Only until you finish setting up.</li>
 <li><strong>Can you take these?</strong> Only when someone asked you to take a chore for them. See <a href="#ask-for-a-hand">Ask for a hand</a>.</li>
+<li><strong>Today</strong> and <strong>This week.</strong> Your briefs from Cody. See <a href="#your-briefs">Briefs</a>.</li>
 <li><strong>Tidying now.</strong> Only when someone else is doing a chore right now. Tap Join to do one alongside them.</li>
 <li><strong>Yours tonight.</strong> Your chores that are due. The tag at the top, such as &quot;Minimum 1 of 2&quot;, counts your <a href="#the-minimum-evening">minimum evening</a> chores. When the list is empty, it says &quot;Nothing on your list. Enjoy the couch.&quot;</li>
 <li><strong>Just one.</strong> Under your list. It shows one chore at a time, so you don't have to choose. See <a href="#just-one">Just one</a>.</li>
@@ -222,6 +223,14 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li><strong>Around the house.</strong> How fresh each area is. See <a href="#areas">Areas</a>.</li>
 <li><strong>Recently.</strong> The last few changes anyone made. &quot;All history&quot; opens the <a href="#history-and-undo">History</a> page.</li>
 </ul>
+<h3 id="your-briefs">Your briefs</h3>
+<p>Cody writes you a short message about your day and another about your week.</p>
+<ul>
+<li><strong>Morning brief.</strong> Today's events and your chores that are due. It comes at 7:00 a.m.</li>
+<li><strong>Weekly brief.</strong> The next 7 days, what got done and what is waiting. It comes on Sunday at 6:00 p.m.</li>
+</ul>
+<p>Each one shows on the Summary page and sends a notification with its first sentence. If the computer Cody runs on was off and the morning brief is more than 3 hours late, Cody skips it.</p>
+<p>You choose how each brief works in Settings, under Briefs. &quot;Only when I ask&quot; puts a &quot;Write it now&quot; button on the Summary page instead. You can ask for up to 5 a day. &quot;Off&quot; hides the card.</p>
 <p class="to-top"><a href="#contents">Back to contents</a></p>
 <h2 id="chores">Chores</h2>
 <p>The Chores page has two tabs, Chores and Areas.</p>
@@ -564,6 +573,8 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li><strong>Light or dark.</strong> Auto follows your phone.</li>
 </ul>
 <p>Your choice is yours alone. The card also offers to use the family default, or to make your choice the family default.</p>
+<h3 id="briefs">Briefs</h3>
+<p>Whether each brief comes on its own, only when you ask, or not at all, and what time it comes. See <a href="#your-briefs">Briefs</a>.</p>
 <h3 id="chat">Chat</h3>
 <p>&quot;How Cody talks in chat&quot; sets your chat style. See <a href="#model-thinking-and-style">Model, thinking and style</a>.</p>
 <h3 id="perks">Perks</h3>
@@ -574,6 +585,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <h2 id="notifications">Notifications</h2>
 <p>Cody sends a notification when:</p>
 <ul>
+<li><strong>Your brief is ready.</strong> See <a href="#your-briefs">Briefs</a>.</li>
 <li><strong>It's evening and you have chores due.</strong> One nudge at your nudge time. If minimum evening chores are due, the nudge is titled &quot;Tonight's minimum&quot;. It ends with the first step of a chore, so you know where to start. Nothing comes if nothing is due.</li>
 <li><strong>Someone gives you a chore</strong> or an area.</li>
 <li><strong>Someone asks you for a hand</strong>, and when they hear back.</li>
@@ -586,8 +598,6 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <h2 id="what-cody-doesnt-do-yet">What Cody doesn't do yet</h2>
 <p>These are planned but not built:</p>
 <ul>
-<li><strong>A morning message.</strong> A short note each morning about the day ahead.</li>
-<li><strong>A Sunday summary</strong> of the week ahead.</li>
 <li><strong>Reading forwarded mail.</strong> Forwarding mail to Cody's address does nothing useful yet.</li>
 </ul>
 <p>Cody also never sends email and never changes the calendar.</p>
@@ -597,7 +607,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <ul>
 <li><strong>Where it lives.</strong> Our chores, notes, chats and settings sit in one file. It runs on a computer at home for now, and later on a small server rented from a hosting company. That company runs the machine, so it could in principle read the disk.</li>
 <li><strong>Who can reach it.</strong> Only phones on our Tailscale network. Nothing is open to the internet, and there is no website anyone else can find.</li>
-<li><strong>What goes to Anthropic.</strong> Cody's AI is Claude, made by Anthropic. When you chat, tap a spark button, or use Tell Cody, Cody sends your question to Anthropic. It also sends what it looks up to answer, such as the chores, notes or the week's events, and any file you attach. Under Anthropic's terms for paying customers, they don't train their models on it. Pages, buttons and lists without the spark send nothing to Anthropic.</li>
+<li><strong>What goes to Anthropic.</strong> Cody's AI is Claude, made by Anthropic. When you chat, tap a spark button, or use Tell Cody, Cody sends your question to Anthropic. To write a brief, it sends the events, your chores and the notes that aren't marked sensitive. It also sends what it looks up to answer, such as the chores, notes or the week's events, and any file you attach. Under Anthropic's terms for paying customers, they don't train their models on it. Pages, buttons and lists without the spark send nothing to Anthropic.</li>
 <li><strong>What a web search sends.</strong> When Cody looks something up, a few search words go out through Anthropic's search. Cody is told to leave out our names, our address, and anything from the notes or the calendar. If you ask about a health question, the topic goes in the search, but not whose it is.</li>
 <li><strong>What Google holds.</strong> Cody has its own Google account. It can see only the calendars we share with it. It never signs in to your account.</li>
 <li><strong>What Cody never stores.</strong> No passwords, account numbers, card numbers or keys. This is built into the code. If you type one into a chore, a note or a chat, Cody refuses to save it and says so.</li>

@@ -19,6 +19,9 @@ import {
   type AgentSpend,
   type Area,
   type AreaWithHealth,
+  type Brief,
+  type BriefKind,
+  type BriefTrigger,
   type Cadence,
   type CalendarChores,
   type Chore,
@@ -895,6 +898,24 @@ export function tickChoreStep(
   });
 }
 
+/** Every chore done since `since`, oldest first. */
+export function completionsSince(
+  db: Db,
+  since: Date,
+): Array<{ userId: number | null; title: string; doneAt: string }> {
+  const rows = db
+    .prepare(
+      `SELECT c.user_id, ch.title, c.done_at FROM completions c
+       JOIN chores ch ON ch.id = c.chore_id WHERE c.done_at >= ? ORDER BY c.done_at`,
+    )
+    .all(since.toISOString()) as Row[];
+  return rows.map((r) => ({
+    userId: (r.user_id as number | null) ?? null,
+    title: r.title as string,
+    doneAt: r.done_at as string,
+  }));
+}
+
 // ---------------------------------------------------------------- history
 
 /** Narrows the history list. Every field is optional. */
@@ -1349,6 +1370,9 @@ export function setSetting(
     throw new TypeError(`${key} takes a ${typeof def.default}`);
   }
   if (typeof value === "string") guardWrite(value);
+  if (def.kind === "time" && value !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value))) {
+    throw new TypeError(`${key} takes a time as HH:MM`);
+  }
   if (value !== null && "choices" in def && !def.choices.some((c) => c.value === value)) {
     throw new TypeError(`${key} takes one of ${def.choices.map((c) => c.value).join(", ")}`);
   }
@@ -1379,6 +1403,91 @@ export function setSetting(
       summary: `${def.label} for ${who}: ${value === null ? "back to the family default" : choiceLabel(key, value)}`,
     });
   });
+}
+
+// ---------------------------------------------------------------- briefs
+
+function toBrief(row: Row): Brief {
+  return {
+    id: row.id as number,
+    userId: row.user_id as number,
+    kind: row.kind as BriefKind,
+    forDate: row.for_date as string,
+    body: row.body as string,
+    trigger: row.trigger as BriefTrigger,
+    createdAt: row.created_at as string,
+  };
+}
+
+export interface BriefInput {
+  userId: number;
+  kind: BriefKind;
+  /** The family date the brief is for, YYYY-MM-DD. */
+  forDate: string;
+  body: string;
+  trigger: BriefTrigger;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+const BRIEF_NAME: Record<BriefKind, string> = { morning: "morning brief", weekly: "weekly brief" };
+
+/**
+ * Save a brief Cody wrote. The body is model output about the family, so it
+ * passes the never-store guard like any other free text. A guard failure
+ * saves nothing.
+ */
+export function saveBrief(db: Db, input: BriefInput): Brief {
+  guardWrite(input.body);
+  return transaction(db, () => {
+    const id = insertId(
+      db
+        .prepare(
+          `INSERT INTO briefs (user_id, kind, for_date, body, trigger, model, input_tokens,
+             output_tokens, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          input.userId,
+          input.kind,
+          input.forDate,
+          input.body,
+          input.trigger,
+          input.model,
+          input.inputTokens,
+          input.outputTokens,
+          now(),
+        ),
+    );
+    recordChange(
+      db,
+      { userId: input.userId, via: "cody" },
+      {
+        entity: "brief",
+        entityId: id,
+        action: "create",
+        summary: `Wrote ${userName(db, input.userId)}'s ${BRIEF_NAME[input.kind]}`,
+      },
+    );
+    return toBrief(db.prepare("SELECT * FROM briefs WHERE id = ?").get(id) as Row);
+  });
+}
+
+export function latestBrief(db: Db, userId: number, kind: BriefKind): Brief | null {
+  const row = db
+    .prepare("SELECT * FROM briefs WHERE user_id = ? AND kind = ? ORDER BY id DESC LIMIT 1")
+    .get(userId, kind) as Row | undefined;
+  return row ? toBrief(row) : null;
+}
+
+/** How many briefs a person asked for since `since`. Bounds the spend on the button. */
+export function onDemandBriefsSince(db: Db, userId: number, since: Date): number {
+  const row = db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM briefs WHERE user_id = ? AND trigger = 'on-demand' AND created_at >= ?",
+    )
+    .get(userId, since.toISOString()) as { n: number };
+  return row.n;
 }
 
 // ---------------------------------------------------------------- chore sessions

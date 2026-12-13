@@ -28,7 +28,7 @@ forward the mail we want it to see. It never signs in to your account or mine.
 
 ## What works today
 
-Updated 9 December 2026. The rest of this page is the plan. This part is what
+Updated 12 December 2026. The rest of this page is the plan. This part is what
 you can use now.
 
 - **Chores, by room.** Each area of the house has an owner, and its chores go
@@ -48,8 +48,11 @@ you can use now.
 - **Points and perks.** Doing chores earns points to spend on small treats we
   agree on. You can ignore this part completely.
 
-Not built yet: the morning message below, the Sunday summary, and reading the
-mail we forward.
+- **Briefs.** A short message each morning about your day, and one on Sunday
+  about the week. Each of us can set them to come only when asked, or turn them
+  off.
+
+Not built yet: reading the mail we forward.
 
 ## A message it would send on its own
 
@@ -65,7 +68,8 @@ mail we forward.
 >
 > Nothing else needs you today.
 
-Example of the daily message. Not real data. Cody doesn't send this yet.
+Example of the daily message. Not real data. Cody can't read renewal dates from
+our mail yet.
 
 ## How you would use it
 

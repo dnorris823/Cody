@@ -1,5 +1,5 @@
 import { env } from "node:process";
-import type { ChatModelId } from "../shared/chatModels.ts";
+import { CHAT_MODEL_IDS, type ChatModelId } from "../shared/chatModels.ts";
 
 export interface Config {
   port: number;
@@ -28,6 +28,8 @@ export interface Config {
   anthropicApiKey: string | null;
   /** The model Cody's other runs use: Tell Cody, break down and perks. */
   chatModel: string;
+  /** The model that writes briefs. One of `CHAT_MODELS`, so its cost can be counted. */
+  briefModel: ChatModelId;
   /**
    * The most one chat answer may cost on each model, in dollars. The run
    * stops when it reaches this. CLAUDE.md: bound the spend.
@@ -39,6 +41,14 @@ export interface Config {
 function dollars(value: string | undefined, fallback: number): number {
   const n = Number(value);
   return value && Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+/** A model Cody knows the price of, from the environment, or Sonnet. */
+function model(value: string | undefined): ChatModelId {
+  if (!value) return "claude-sonnet-5-5";
+  const known = CHAT_MODEL_IDS.find((id) => id === value);
+  if (!known) throw new Error(`${value} isn't one of ${CHAT_MODEL_IDS.join(", ")}`);
+  return known;
 }
 
 export function loadConfig(): Config {
@@ -56,6 +66,7 @@ export function loadConfig(): Config {
         : null,
     anthropicApiKey: env.CODY_ANTHROPIC_API_KEY || null,
     chatModel: env.CODY_CHAT_MODEL ?? "claude-sonnet-5-5",
+    briefModel: model(env.CODY_BRIEF_MODEL),
     chatBudgets: {
       "claude-haiku-5-5": dollars(env.CODY_CHAT_BUDGET_HAIKU, 0.1),
       "claude-sonnet-5-5": dollars(env.CODY_CHAT_BUDGET_SONNET, 0.25),

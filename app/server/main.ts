@@ -3,8 +3,11 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { createApp } from "./app.ts";
+import { anthropicWriter } from "./briefs.ts";
+import { calendarFor } from "./calendar.ts";
 import { loadConfig } from "./config.ts";
 import { openDb } from "./db.ts";
+import { googleFor, tokenPath } from "./google.ts";
 import { allJobs } from "./jobs.ts";
 import { webPushNotifier } from "./push.ts";
 import { startScheduler } from "./scheduler.ts";
@@ -12,16 +15,30 @@ import { startScheduler } from "./scheduler.ts";
 const config = loadConfig();
 const db = openDb(config.dbPath);
 const notifier = webPushNotifier(config.dataDir, config.pushContact);
+const calendar = calendarFor(
+  googleFor(config.googleClient, tokenPath(config.dataDir)),
+  config.timezone,
+);
+const briefWriter = config.anthropicApiKey
+  ? anthropicWriter(config.anthropicApiKey, config.briefModel)
+  : null;
 
 startScheduler(
   db,
   config.timezone,
-  (d) => allJobs(d, { notifier, timezone: config.timezone, dataDir: config.dataDir }),
+  (d) =>
+    allJobs(d, {
+      notifier,
+      timezone: config.timezone,
+      dataDir: config.dataDir,
+      calendar,
+      briefWriter,
+    }),
   config.tickMinutes * 60_000,
 );
 
 const root = new Hono();
-root.route("/", createApp(db, config, notifier));
+root.route("/", createApp(db, config, notifier, calendar, undefined, briefWriter));
 
 // The built frontend, when there is one. In development Vite serves it instead.
 if (existsSync("./dist/index.html")) {

@@ -1,6 +1,6 @@
 // When a scheduled job is due, worked out in the family's timezone.
 
-import { localDate } from "./dates.ts";
+import { dayOfWeek, localDate } from "./dates.ts";
 
 /** Offset of `timezone` from UTC at `instant`, in milliseconds. */
 function offsetMs(instant: number, timezone: string): number {
@@ -57,4 +57,29 @@ export function lastSlot(hhmm: string, now: Date, timezone: string): Date {
  */
 export function dailyDue(hhmm: string, lastRunAt: string, now: Date, timezone: string): boolean {
   return Date.parse(lastRunAt) < lastSlot(hhmm, now, timezone).getTime();
+}
+
+/** The latest moment at or before `now` when it was `weekday` at `hhmm`. */
+export function lastWeeklySlot(weekday: number, hhmm: string, now: Date, timezone: string): Date {
+  let day = localDate(now, timezone);
+  // Eight days covers the case where this week's slot is still ahead.
+  for (let i = 0; i < 8; i++) {
+    if (dayOfWeek(day) === weekday) {
+      const slot = zonedInstant(day, hhmm, timezone);
+      if (slot.getTime() <= now.getTime()) return slot;
+    }
+    day = previousDay(day);
+  }
+  throw new RangeError(`No weekday ${weekday}`);
+}
+
+/** Whether a weekly job should run now. Like `dailyDue`, missed weeks run once. */
+export function weeklyDue(
+  weekday: number,
+  hhmm: string,
+  lastRunAt: string,
+  now: Date,
+  timezone: string,
+): boolean {
+  return Date.parse(lastRunAt) < lastWeeklySlot(weekday, hhmm, now, timezone).getTime();
 }
