@@ -505,6 +505,21 @@ describe("never a pile", () => {
     archivePlan(h.db, actor, tz, plan.id);
     expect(await h.titles(h.alex)).toEqual(["Beach trip"]);
   });
+
+  it("stays settled once its plan is closed, and comes back only the next year", async () => {
+    h.series("Robin's birthday", ["2027-05-08", "2028-05-08"], "birthday");
+    await h.look();
+    const saved = await h.save(h.alex, await h.offer(h.alex));
+    vi.setSystemTime(noon("2027-05-09"));
+    const closed = await h.call(h.alex, `/plans/${saved.body.id}/close`, "POST", { keep: [] });
+    expect(closed.status).toBe(200);
+    for (const day of ["2027-05-09", "2027-05-10", "2027-06-01"]) {
+      await h.look(day);
+      for (const user of [h.alex, h.sam]) expect(await h.titles(user)).toEqual([]);
+    }
+    await h.look("2028-04-20");
+    expect(await h.titles(h.sam)).toEqual(["Robin's birthday"]);
+  });
 });
 
 describe("an event that changes", () => {

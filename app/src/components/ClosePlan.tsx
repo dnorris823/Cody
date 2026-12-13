@@ -37,9 +37,11 @@ export function ClosePlan({ plan, onClose }: { plan: Plan; onClose: () => void }
             setSaving(false);
           }}
         />
-        <button type="button" className="ghost" onClick={() => setSaving(false)}>
-          Back
-        </button>
+        <div className="button-row">
+          <button type="button" className="ghost" onClick={() => setSaving(false)}>
+            Back
+          </button>
+        </div>
       </Sheet>
     );
   }

@@ -551,6 +551,13 @@ main {
 .plan-more {
   margin: 8px 0 0;
 }
+/* "The trip is over." and the button that settles it. */
+.plan-over:not(:last-child) {
+  margin-bottom: 14px;
+}
+.plan-over p {
+  margin: 0 0 10px;
+}
 /* Closing a plan: the offer to keep its tasks for next time. */
 .close-template {
   display: grid;

@@ -22,6 +22,36 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-13 A plan closes as one answer, and waiting never counts as late
+
+Decision: the day after a plan's last day, its card on Summary asks everyone what to
+do with the tasks that are left. The card has one button, and a sheet holds the list.
+"Keep it" and "Drop it" stay in the sheet until someone closes the plan. Closing then
+saves every answer as one batch, with one undo. The first person to close it settles it.
+
+A task whose day passed before its plan was over is a leftover. It is not `due`, so it
+leaves every list that shows what is ready, and it is never late. A task due after the
+event stays ready until its own day has passed. A kept task leaves the plan with no due
+day and shows from that day, so its weeks in the plan don't count against it.
+
+A plan with nothing left closes itself. So does one with no answer for 7 days. The 7
+days start no sooner than the last task's own day. They start again when someone undoes
+the close. The job reads only dates, so it works late too. A closed plan takes no tasks
+and no changes. An unfinished task that comes back to one through an undo stands on its
+own.
+
+A round of a repeating chore that came due while the chore waited for another one moves
+later by the days it waited. The history says when each wait ended, so there is nothing
+new to store. A task with no due day follows the same rule. A chore looks ticked off only
+if someone did it and it is not due again.
+
+Reason: saving each answer at once would take a kept task out of the plan before
+the template is saved, so the template would lose it. It would also leave one history
+line for each task. Dropping "Unpack" the day after a trip would drop it on the day it
+is due. Without a new start, the next tick would close a plan again minutes after
+someone undid the close. Rescue points pay for helping out, and nobody can help a chore
+that can't start.
+
 ## 2026-12-13 A template counts from the event, and Cody starts from what we did before
 
 Decision: a plan template keeps each task's days from the event, steps, tags,

@@ -28,12 +28,25 @@ forward the mail we want it to see. It never signs in to your account or mine.
 
 ## What works today
 
-Updated 12 December 2026. The rest of this page is the plan. This part is what
+Updated 13 December 2026. The rest of this page is the plan. This part is what
 you can use now.
 
 - **Chores, by room.** Each area of the house has an owner, and its chores go
   to that person. A chore can repeat every day, every few days, every week, on
   one day each week such as trash on Tuesday, or once a month.
+- **Tasks, done once.** Something like "Return the library books" has a day it
+  is due by, and can stay out of sight until it's time. A task nobody has shows
+  to both of us, and either one can take it. One thing can wait for another, so
+  "Book the train" doesn't show before "Pick the dates" is done.
+- **Tags.** A label on a chore, such as "Outside". A tag can add points or put
+  its chores first. One tag marks the few things that are enough on a hard
+  evening.
+- **Plans.** A trip, a birthday or a visit, with everything to do before it.
+  Each job shows up when it's time. Cody can write the list from one sentence,
+  and nothing is saved until one of us has looked it over. A plan can also start
+  from a template, and a good plan can become one for next time. When a trip or
+  a birthday on the calendar gets close, Cody offers to make the plan. The day
+  after it's over, Cody asks once what to do with the jobs that are left.
 - **The Family page.** What is left on each plate tonight, and how the week's
   chore time splits between us.
 - **Ask for a hand.** Ask the other person to take one chore this time. They
@@ -47,7 +60,6 @@ you can use now.
   and a note when someone gives you a chore.
 - **Points and perks.** Doing chores earns points to spend on small treats we
   agree on. You can ignore this part completely.
-
 - **Briefs.** A short message each morning about your day, and one on Sunday
   about the week. Each of us can set them to come only when asked, or turn them
   off.

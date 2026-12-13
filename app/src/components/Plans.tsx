@@ -116,19 +116,17 @@ export function PlanTaskRow({ chore, counted = false }: { chore: Chore; counted?
 /** "The trip is over. 3 tasks are left.", with the button that settles it. */
 export function PlanOver({ plan, onSettle }: { plan: Plan; onSettle: () => void }) {
   return (
-    <>
+    <div className="plan-over">
       <p>{overLabel(plan)}</p>
-      <div className="button-row">
-        <button
-          type="button"
-          className="primary"
-          aria-label={`Close the plan ${plan.title}`}
-          onClick={onSettle}
-        >
-          Close the plan
-        </button>
-      </div>
-    </>
+      <button
+        type="button"
+        className="primary"
+        aria-label={`Close the plan ${plan.title}`}
+        onClick={onSettle}
+      >
+        Close the plan
+      </button>
+    </div>
   );
 }
 
