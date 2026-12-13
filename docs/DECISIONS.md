@@ -22,6 +22,22 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-12 A repeating chore can run between dates or for a season
+
+Decision: a repeating chore always runs, runs between exact dates, or runs for
+one season that comes back every year. Both end days count as inside. Outside
+its window a chore is never due and never late. It leaves the area's health,
+the minimum evening count and the weekly split on the Family page. A round that
+came due while the chore was closed, or before it last closed, moves to the day
+it opens, or to its first set weekday after that. `nextDueOn` in
+`app/server/dates.ts` holds the rule, so it now needs the time it is asked
+about.
+
+Reason: mowing the lawn showed up in January, and the only fix was to remove it
+and add it again in spring. Days a chore was closed are not days somebody left
+it waiting, so they must not read as late or pay a rescue. A chore that takes no
+time this month would also skew a split that says "a week".
+
 ## 2026-12-12 The chat agent can search the web, and can't open pages
 
 Decision: the chat agent gets one built-in tool, `WebSearch`. Every other
