@@ -3,8 +3,9 @@
 
 import { useState } from "react";
 import { useParams } from "react-router";
+import { byGoesFirst } from "../../shared/tags.ts";
 import type { AreaWithHealth, Chore } from "../../shared/types.ts";
-import { AddChore, DESCRIPTION_MAX, OwnerPicker, useSubmit } from "../components/ChoreForms.tsx";
+import { AddChore, DESCRIPTION_MAX, OwnerPicker } from "../components/ChoreForms.tsx";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { HealthMeter } from "../components/HealthMeter.tsx";
 import { RecentChanges } from "../components/RecentChanges.tsx";
@@ -12,6 +13,7 @@ import { Sheet } from "../components/Sheet.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, send } from "../lib/api.ts";
 import { useLoad } from "../lib/useLoad.ts";
+import { useSubmit } from "../lib/useSubmit.ts";
 import { TextSetting } from "./ChorePage.tsx";
 
 const BACK = { to: "/chores?tab=areas", label: "Areas" };
@@ -65,8 +67,10 @@ function AreaDetails({
   const { error, busy, submit } = useSubmit();
   const patch = (body: Record<string, unknown>) =>
     submit(() => send("PATCH", `/areas/${area.id}`, body));
-  // Due first, so what needs doing is at the top.
-  const sorted = [...chores].sort((a, b) => Number(b.due) - Number(a.due));
+  // Due first, so what needs doing is at the top. A "goes first" tag leads those.
+  const sorted = [...chores].sort(
+    (a, b) => Number(b.due) - Number(a.due) || (a.due ? byGoesFirst(a, b) : 0),
+  );
 
   return (
     <Page

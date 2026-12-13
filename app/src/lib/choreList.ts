@@ -6,23 +6,33 @@
 
 import { useState } from "react";
 import { dueSince } from "../../shared/pickChore.ts";
+import { byGoesFirst } from "../../shared/tags.ts";
 import type { Chore } from "../../shared/types.ts";
 
 /** Whose chores: everyone's, mine, one person's by id, or nobody's. */
 export type WhoFilter = "everyone" | "mine" | "nobody" | number;
 /** Which area: all of them, one by id, or chores with no area. */
 export type AreaFilter = "all" | "none" | number;
+/** Which tag: any, one by id, or chores with no tag. */
+export type TagFilter = "all" | "none" | number;
 export type ShowFilter = "all" | "due" | "done";
 export type SortOrder = "due" | "name" | "area" | "quickest" | "points";
 
 export interface ChoreView {
   who: WhoFilter;
   area: AreaFilter;
+  tag: TagFilter;
   show: ShowFilter;
   sort: SortOrder;
 }
 
-export const DEFAULT_VIEW: ChoreView = { who: "everyone", area: "all", show: "all", sort: "due" };
+export const DEFAULT_VIEW: ChoreView = {
+  who: "everyone",
+  area: "all",
+  tag: "all",
+  show: "all",
+  sort: "due",
+};
 
 export const SHOW_LABEL: Record<ShowFilter, string> = {
   all: "All chores",
@@ -38,11 +48,14 @@ export const SORT_LABEL: Record<SortOrder, string> = {
   name: "A to Z",
 };
 
-/** Due chores first, then the one that fell due longest ago, then by name. */
+/**
+ * Due chores first. Among those, the ones with a "goes first" tag, then the one
+ * that fell due longest ago, then by name.
+ */
 function byDue(a: Chore, b: Chore): number {
   return (
     Number(b.due) - Number(a.due) ||
-    (a.due ? dueSince(a) - dueSince(b) : 0) ||
+    (a.due ? byGoesFirst(a, b) || dueSince(a) - dueSince(b) : 0) ||
     a.title.localeCompare(b.title) ||
     a.id - b.id
   );
@@ -61,6 +74,12 @@ function matchesArea(chore: Chore, area: AreaFilter): boolean {
   return chore.areaId === area;
 }
 
+function matchesTag(chore: Chore, tag: TagFilter): boolean {
+  if (tag === "all") return true;
+  if (tag === "none") return chore.tags.length === 0;
+  return chore.tags.some((t) => t.id === tag);
+}
+
 function matchesShow(chore: Chore, show: ShowFilter): boolean {
   if (show === "all") return true;
   // A chore outside its dates or season is neither due nor done for now.
@@ -75,7 +94,11 @@ export function viewChores(
   areaName: (id: number | null) => string | undefined,
 ): Chore[] {
   const shown = chores.filter(
-    (c) => matchesWho(c, view.who, meId) && matchesArea(c, view.area) && matchesShow(c, view.show),
+    (c) =>
+      matchesWho(c, view.who, meId) &&
+      matchesArea(c, view.area) &&
+      matchesTag(c, view.tag) &&
+      matchesShow(c, view.show),
   );
   const order: Record<SortOrder, (a: Chore, b: Chore) => number> = {
     due: byDue,
@@ -100,9 +123,11 @@ function isView(value: unknown): value is ChoreView {
   const who =
     v.who === "everyone" || v.who === "mine" || v.who === "nobody" || typeof v.who === "number";
   const area = v.area === "all" || v.area === "none" || typeof v.area === "number";
+  const tag = v.tag === "all" || v.tag === "none" || typeof v.tag === "number";
   return (
     who &&
     area &&
+    tag &&
     typeof v.show === "string" &&
     v.show in SHOW_LABEL &&
     typeof v.sort === "string" &&
@@ -114,8 +139,10 @@ function isView(value: unknown): value is ChoreView {
 export function readView(): ChoreView {
   try {
     const raw = localStorage.getItem(VIEW_KEY);
-    const parsed: unknown = raw === null ? null : JSON.parse(raw);
-    return isView(parsed) ? parsed : DEFAULT_VIEW;
+    const saved: unknown = raw === null ? null : JSON.parse(raw);
+    // A view saved before the tag filter has no tag. It keeps its other choices.
+    const view = typeof saved === "object" ? { ...DEFAULT_VIEW, ...saved } : null;
+    return isView(view) ? view : DEFAULT_VIEW;
   } catch {
     return DEFAULT_VIEW;
   }

@@ -11,6 +11,7 @@ import { ALWAYS } from "../shared/choreDates.ts";
 import type { Chore, HistoryEntry } from "../shared/types.ts";
 import { makeApp } from "./helpers.ts";
 import { pointsWorth } from "./pointsFixture.ts";
+import { MINIMUM } from "./tagFixture.ts";
 
 const tz = "America/Los_Angeles";
 let t: ReturnType<typeof makeApp>;
@@ -41,7 +42,7 @@ const due = (title: string, firstStep: string | null, minimum = false): Chore =>
   ...ALWAYS,
   closed: null,
   flexible: false,
-  minimum,
+  tags: minimum ? [MINIMUM] : [],
   energy: "medium",
   points: pointsWorth(),
   estimateMinutes: null,
@@ -90,7 +91,7 @@ describe("the first step", () => {
   it("stays put when another field changes", async () => {
     const chore = await t.json<Chore>(addChore({ firstStep: "Open the window" }));
     const after = await t.json<Chore>(
-      t.request(t.alex, `/api/chores/${chore.id}`, "PATCH", { minimum: true }),
+      t.request(t.alex, `/api/chores/${chore.id}`, "PATCH", { energy: "low" }),
     );
     expect(after.firstStep).toBe("Open the window");
   });

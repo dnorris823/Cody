@@ -12,6 +12,7 @@ import type { Chore } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
 import { PointsChip } from "../components/PointsChip.tsx";
 import { Stopwatch } from "../components/Stopwatch.tsx";
+import { TagChip } from "../components/Tags.tsx";
 import { ErrorNote } from "../components/ui.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
 import { api, notifyChanged } from "../lib/api.ts";
@@ -235,7 +236,9 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
     body = (
       <div className="one-card" key={current.id}>
         <p className="one-tags">
-          {current.minimum && <span className="tag minimum">Minimum</span>}
+          {current.tags.map((tag) => (
+            <TagChip key={tag.id} tag={tag} />
+          ))}
           <PointsChip chore={current} />
         </p>
         <h1 className="one-title">{current.title}</h1>

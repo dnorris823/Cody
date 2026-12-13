@@ -12,6 +12,7 @@ import {
   writeView,
 } from "../src/lib/choreList.ts";
 import { pointsWorth } from "./pointsFixture.ts";
+import { MINIMUM, tagOf } from "./tagFixture.ts";
 
 const ME = 1;
 const SAM = 2;
@@ -31,7 +32,7 @@ function chore(id: number, fields: Partial<Chore> = {}): Chore {
     ...ALWAYS,
     closed: null,
     flexible: false,
-    minimum: false,
+    tags: [],
     energy: "medium",
     firstStep: null,
     steps: [],
@@ -74,6 +75,18 @@ describe("filters", () => {
     expect(ids(viewChores(chores, view({ area: "none" }), ME, areaName))).toEqual([3]);
   });
 
+  it("filters by tag, including chores with no tag", () => {
+    const tagged = [
+      chore(1, { tags: [MINIMUM, tagOf("Outside")] }),
+      chore(2, { tags: [tagOf("Outside")] }),
+      chore(3),
+    ];
+    const outside = tagOf("Outside").id;
+    expect(ids(viewChores(tagged, view({ tag: outside }), ME, areaName))).toEqual([1, 2]);
+    expect(ids(viewChores(tagged, view({ tag: MINIMUM.id }), ME, areaName))).toEqual([1]);
+    expect(ids(viewChores(tagged, view({ tag: "none" }), ME, areaName))).toEqual([3]);
+  });
+
   it("filters by due or done", () => {
     expect(ids(viewChores(chores, view({ show: "due" }), ME, areaName))).toEqual([1, 2]);
     expect(ids(viewChores(chores, view({ show: "done" }), ME, areaName))).toEqual([3]);
@@ -88,6 +101,16 @@ describe("sorting", () => {
       chore(3, { createdAt: "2026-11-02T12:00:00.000Z" }),
     ];
     expect(ids(viewChores(chores, DEFAULT_VIEW, ME, areaName))).toEqual([3, 2, 1]);
+  });
+
+  it("puts due chores with a goes-first tag on top, and leaves done ones in place", () => {
+    const chores = [
+      chore(1, { createdAt: "2026-10-01T12:00:00.000Z" }),
+      chore(2, { tags: [MINIMUM] }),
+      chore(3, { title: "Z", due: false, tags: [MINIMUM] }),
+      chore(4, { title: "A", due: false }),
+    ];
+    expect(ids(viewChores(chores, DEFAULT_VIEW, ME, areaName))).toEqual([2, 1, 4, 3]);
   });
 
   it("sorts quickest first, with no estimate last", () => {
@@ -139,6 +162,12 @@ describe("the saved view", () => {
   it("comes back after a reload", () => {
     writeView(view({ who: "mine", sort: "quickest" }));
     expect(readView()).toEqual(view({ who: "mine", sort: "quickest" }));
+  });
+
+  it("keeps a view saved before the tag filter", () => {
+    const { tag, ...old } = view({ who: "mine", area: 20 });
+    store.set(VIEW_KEY, JSON.stringify(old));
+    expect(readView()).toEqual(view({ who: "mine", area: 20 }));
   });
 
   it("falls back to the default when the saved value is broken", () => {

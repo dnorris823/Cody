@@ -276,7 +276,7 @@ anything wrong, then confirm. Nothing saves before that.
 ## How chores pay points
 
 Every chore shows a points chip. Tap it to see the receipt: one line each for
-effort, size, on time, rescue and the minimum evening, then the total. The
+effort, size, on time, rescue and each tag that pays, then the total. The
 value depends on who looks, because only someone other than the owner gets the
 rescue line. The Perks page explains the rules under "How points work".
 
@@ -286,6 +286,26 @@ rescue line. The Perks page explains the rules under "How points work".
   particular, which drops the on-time and rescue lines.
 - `completeChore` adds together and welcome back, which only a completion can
   earn. It saves the total in `points` and the lines in the history entry.
+
+## Tags
+
+A chore can have any number of tags. The Tags button on the Chores page lists
+them. Each tag can add 0 to 3 points, and can put its chores first in the lists
+and the nudge.
+
+- `tags` holds the tags and `chore_tags` links them to chores. A chore write
+  takes `tagIds`, the whole list, and refuses an id that doesn't exist.
+- Read a chore's rules through `goesFirst` and `isMinimum` in
+  `shared/tags.ts`. Never match a tag by name, because people rename them.
+- "Minimum" is the one built-in tag. It drives "Minimum 1 of 2" and "Tonight's
+  minimum". Its points and color can change. `repo.ts` refuses to rename it,
+  delete it, or turn off "goes first".
+- `bounty.ts` pays the tags in the order the chore shows them and stops at 3
+  points for all of them.
+- Deleting a tag archives it and keeps its links, so undo puts it back on the
+  same chores.
+- The agent reads tags with `list_tags` and uses them in `add_chore`. It has no
+  tool that makes one.
 
 ## Stock the perks store
 

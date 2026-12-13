@@ -102,7 +102,8 @@ export function codyTools(ctx: ToolContext) {
         "runs says when in the year it runs, or Always. notRunning is set while today is outside that, such as 'Starts April 1' or 'Ended'. It is then not due, and not late. " +
         "freshness is fresh, soon or due. On a tired evening, suggest due chores with low energy. " +
         "points is what the chore pays the person you are talking to if they do it now, 0 if it already paid this time round. " +
-        "It counts effort, size, being on time for your own chore, rescuing someone else's overdue chore, and the minimum evening. " +
+        "It counts effort, size, being on time for your own chore, rescuing someone else's overdue chore, and the chore's tags. " +
+        "tags are the chore's tag names. A chore tagged Minimum counts as done-enough on a hard day, so mention it first. " +
         "Use it to answer what is worth the most right now.",
       {},
       async () => {
@@ -122,7 +123,7 @@ export function codyTools(ctx: ToolContext) {
             runs: whenLabel(c),
             notRunning: closedLabel(c, today),
             flexible: c.flexible,
-            minimum: c.minimum,
+            tags: c.tags.map((t) => t.name),
             energy: c.energy,
             firstStep: c.firstStep,
             estimateMinutes: c.estimateMinutes,
@@ -145,8 +146,21 @@ export function codyTools(ctx: ToolContext) {
       },
     ),
     tool(
+      "list_tags",
+      "The tags a chore can have. points is what each tag adds to a chore's points. " +
+        "goesFirst means its chores lead the evening nudge and the lists. " +
+        "The builtin tag, Minimum, marks what counts as done on a hard day. " +
+        "You can use these tags but not make, change or delete one. A person does that with the Tags button on the Chores page.",
+      {},
+      async () => {
+        named("list_tags");
+        return ok(repo.listTags(db));
+      },
+    ),
+    tool(
       "add_chore",
       "Add a chore. It goes to the area's owner unless assignee_id pins it to someone else. " +
+        "tag_ids are tags from list_tags. Set them only when the person asks for a tag, or for the minimum evening. " +
         "Energy is how much the chore takes out of you, medium if left out. " +
         "first_step is the first physical move, such as 'Open the dishwasher'. " +
         "For a chore that repeats every few days, use cadence 'every' with every_days from 2 to 30. " +
@@ -169,7 +183,7 @@ export function codyTools(ctx: ToolContext) {
         season_to: z.string().max(5).nullable().optional(),
         area_id: id.nullable().optional(),
         assignee_id: id.nullable().optional(),
-        minimum: z.boolean().optional(),
+        tag_ids: z.array(id).max(50).optional(),
         energy: energy.optional(),
         first_step: z.string().trim().max(100).nullable().optional(),
       },
@@ -188,7 +202,7 @@ export function codyTools(ctx: ToolContext) {
             seasonTo: args.season_to ?? null,
             areaId: args.area_id ?? null,
             assigneeId: args.assignee_id ?? null,
-            minimum: args.minimum ?? false,
+            tagIds: args.tag_ids ?? [],
             energy: args.energy ?? "medium",
             firstStep: args.first_step ?? null,
           });

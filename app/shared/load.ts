@@ -5,6 +5,7 @@
 // A chore with no estimate counts as GUESS_MINUTES, and the split says how many
 // chores that covers. One-time chores don't recur, so they never count.
 
+import { byGoesFirst } from "./tags.ts";
 import type { Area, Chore } from "./types.ts";
 
 /** What a chore with no estimate counts as, in minutes. */
@@ -146,7 +147,7 @@ export function wholePercents(shares: readonly number[]): number[] {
 export interface Plate {
   /** A person's id, or null for due chores nobody carries. */
   userId: number | null;
-  /** Their due chores, minimum-evening ones first, then by title. */
+  /** Their due chores, those with a "goes first" tag on top, then by title. */
   due: Chore[];
   /** The estimated time of the due chores, with GUESS_MINUTES for any without one. */
   minutes: number;
@@ -189,7 +190,7 @@ export function tonight(
     plates.set(key, p);
   }
   for (const p of plates.values()) {
-    p.due.sort((a, b) => Number(b.minimum) - Number(a.minimum) || a.title.localeCompare(b.title));
+    p.due.sort((a, b) => byGoesFirst(a, b) || a.title.localeCompare(b.title));
   }
   return [...plates.values()];
 }

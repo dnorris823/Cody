@@ -15,6 +15,7 @@ import * as repo from "../server/repo.ts";
 import { jobStatuses, tick } from "../server/scheduler.ts";
 import type { BriefsResponse, CalendarEvent, User } from "../shared/types.ts";
 import { makeApp, testConfig } from "./helpers.ts";
+import { minimumId } from "./tagFixture.ts";
 
 const tz = "America/Los_Angeles";
 // Thursday, January 15, 2026. Los Angeles is 8 hours behind UTC in winter.
@@ -129,7 +130,21 @@ describe("what goes in", () => {
       areaId: null,
       assigneeId: t.alex.id,
       cadence: "daily",
-      minimum: true,
+      tagIds: [minimumId(t.db)],
+    });
+    const me = { userId: t.alex.id, via: "app" } as const;
+    const pets = repo.createTag(t.db, me, {
+      name: "Pets",
+      color: "#1b7f79",
+      points: 0,
+      goesFirst: true,
+    });
+    repo.createChore(t.db, me, tz, {
+      title: "Feed the fish",
+      areaId: null,
+      assigneeId: t.alex.id,
+      cadence: "daily",
+      tagIds: [pets.id],
     });
     repo.createChore(t.db, { userId: t.sam.id, via: "app" }, tz, {
       title: "Mow the lawn",
@@ -145,6 +160,7 @@ describe("what goes in", () => {
     const prompt = fake.calls[0]?.prompt ?? "";
     expect(prompt).toContain("Dentist, on the Family calendar (overlaps School run)");
     expect(prompt).toContain("- Wash bottles (minimum)");
+    expect(prompt).toContain("- Feed the fish (goes first)");
     expect(prompt).not.toContain("Mow the lawn");
   });
 

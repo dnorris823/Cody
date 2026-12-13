@@ -12,7 +12,7 @@ function setup() {
   const actor: repo.Actor = { userId: t.alex.id, via: "app" };
   const area = (name: string): Area => repo.createArea(t.db, actor, { name, ownerId: t.alex.id });
   const chore = (title: string, areaId: number, cadence: Cadence) =>
-    repo.createChore(t.db, actor, tz, { title, areaId, assigneeId: null, cadence, minimum: false });
+    repo.createChore(t.db, actor, tz, { title, areaId, assigneeId: null, cadence });
   const done = (id: number) => repo.completeChore(t.db, actor, tz, id);
   const areas = async () => t.json<AreaWithHealth[]>(t.request(t.alex, "/api/areas"));
   return { ...t, area, chore, done, areas };

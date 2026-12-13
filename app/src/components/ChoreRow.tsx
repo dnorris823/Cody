@@ -14,6 +14,7 @@ import { FRESHNESS_LABEL, freshnessTag, howOftenLabel } from "./HowOften.tsx";
 import { Icon } from "./Icon.tsx";
 import { PointsChip } from "./PointsChip.tsx";
 import { Stopwatch } from "./Stopwatch.tsx";
+import { TagChip } from "./Tags.tsx";
 import { timeAgo } from "./ui.tsx";
 import { markDone } from "./WelcomeBack.tsx";
 import { ClosedTag } from "./WhenFields.tsx";
@@ -30,7 +31,7 @@ export const choreLink = (id: number) => `/chores/${id}`;
 /**
  * One chore in a list: done, the title, a few tags, and Start. Everything
  * else lives on the chore's details page, which the title opens. `compact`
- * adds the minimum and low-energy tags for short lists like the summary page.
+ * adds the low-energy tag for short lists like the summary page.
  */
 export function ChoreRow({
   chore,
@@ -108,7 +109,9 @@ export function ChoreRow({
               {stepsDone}/{chore.steps.length} steps
             </span>
           )}
-          {chore.minimum && compact && <span className="tag minimum">Minimum</span>}
+          {chore.tags.map((tag) => (
+            <TagChip key={tag.id} tag={tag} />
+          ))}
           <PointsChip chore={chore} />
           {mine && (
             <span className="tag minimum" title={`Started ${timeAgo(mine.startedAt)}`}>

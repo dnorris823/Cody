@@ -2,7 +2,10 @@
 
 /** Kinds of thing a change can be about. Each groups one or more history entities. */
 export const HISTORY_GROUPS = {
-  chores: { label: "Chores", entities: ["chore", "chore_step", "session", "high_five", "handoff"] },
+  chores: {
+    label: "Chores",
+    entities: ["chore", "chore_step", "session", "high_five", "handoff", "tag"],
+  },
   areas: { label: "Areas", entities: ["area"] },
   notes: { label: "Notes", entities: ["note"] },
   briefs: { label: "Briefs", entities: ["brief"] },

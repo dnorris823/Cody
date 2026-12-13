@@ -4,7 +4,7 @@
 // recorded functions the app uses for any change. So an undo shows up in
 // history like any other change, and can itself be undone.
 
-import type { Area, Chore, Note, Perk } from "../shared/types.ts";
+import type { Area, Chore, Note, Perk, Tag } from "../shared/types.ts";
 import { type Db, transaction } from "./db.ts";
 import { archiveNote, restoreNote, updateNote } from "./notes.ts";
 import {
@@ -19,12 +19,17 @@ import {
 import {
   type Actor,
   archiveChore,
+  archiveTag,
+  getChore,
   isUndoable,
+  listTags,
   NotFoundError,
   restoreChore,
+  restoreTag,
   saveChoreSteps,
   updateArea,
   updateChore,
+  updateTag,
 } from "./repo.ts";
 
 export class UndoError extends Error {
@@ -46,6 +51,24 @@ const parse = <T>(json: string | null): T => {
   if (json === null) throw new UndoError("This change didn't keep enough detail to undo.");
   return JSON.parse(json) as T;
 };
+
+/** A chore as a history entry kept it. Entries from before issue 199 hold `minimum`, not tags. */
+type LoggedChore = Partial<Pick<Chore, "tags">> & { minimum?: boolean };
+
+/**
+ * The tags a chore has once an entry's tag changes are taken back. It reverses
+ * only what that entry changed, so a tag deleted or brought back since then
+ * keeps its place. A tag that is gone now stays gone.
+ */
+function tagsBefore(chore: Chore, live: Tag[], before: LoggedChore, after: LoggedChore): number[] {
+  const had = (c: LoggedChore) =>
+    new Set((c.tags ?? (c.minimum ? live.filter((t) => t.builtin) : [])).map((t) => t.id));
+  const [was, became] = [had(before), had(after)];
+  const now = new Set(chore.tags.map((t) => t.id));
+  return live
+    .map((t) => t.id)
+    .filter((id) => (was.has(id) === became.has(id) ? now.has(id) : was.has(id)));
+}
 
 export function undo(db: Db, actor: Actor, timezone: string, historyId: number): void {
   transaction(db, () => {
@@ -93,7 +116,12 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
                 seasonTo: before.seasonTo,
               }),
           ...(before.flexible === undefined ? {} : { flexible: before.flexible }),
-          minimum: before.minimum,
+          tagIds: tagsBefore(
+            getChore(db, id, timezone, actor.userId),
+            listTags(db),
+            before,
+            parse<LoggedChore>(row.after),
+          ),
           // Entries from before energy tags have none. Leave the tag alone.
           ...(before.energy ? { energy: before.energy } : {}),
           // Entries from before issue 87 carry no first step. Leave it alone.
@@ -101,6 +129,17 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
           // Entries from before issue 86 carry no typed estimate. Leave it alone.
           typedEstimateMinutes: before.typedEstimateMinutes,
         });
+        break;
+      }
+      case "tag:create":
+        archiveTag(db, actor, id);
+        break;
+      case "tag:archive":
+        restoreTag(db, actor, id);
+        break;
+      case "tag:update": {
+        const { name, color, points, goesFirst } = parse<Tag>(row.before);
+        updateTag(db, actor, id, { name, color, points, goesFirst });
         break;
       }
       case "chore:steps":

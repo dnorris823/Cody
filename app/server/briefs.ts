@@ -12,6 +12,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { type ChatModelId, MODEL_PRICES } from "../shared/chatModels.ts";
 import type { BriefMode } from "../shared/settings.ts";
+import { goesFirst, isMinimum } from "../shared/tags.ts";
 import type {
   Brief,
   BriefKind,
@@ -19,6 +20,7 @@ import type {
   BriefsResponse,
   BriefTrigger,
   CalendarDay,
+  Chore,
   User,
 } from "../shared/types.ts";
 import { addDays, type Calendar, groupByDay } from "./calendar.ts";
@@ -157,7 +159,7 @@ export function briefSystemPrompt(kind: BriefKind): string {
   return [
     `You are Cody, the assistant for one household. You write one person's ${NAME[kind]}.`,
     "Write plain text in under 120 words. No greeting, no sign-off, no markdown, no headings.",
-    "Put overlapping events first, then what matters most. Mention a chore marked minimum before the others.",
+    "Put overlapping events first, then what matters most. Mention a chore marked minimum or goes first before the others.",
     kind === "weekly"
       ? "Cover the week ahead, then a sentence on the week just done. Name what got done, without scoring people against each other."
       : "Cover today only.",
@@ -174,6 +176,12 @@ export interface BriefFacts {
   today: string;
   /** Null when the calendar couldn't be read. */
   days: CalendarDay[] | null;
+}
+
+/** What puts a chore ahead of the others, if anything does. */
+function mark(chore: Chore): string {
+  if (isMinimum(chore)) return " (minimum)";
+  return goesFirst(chore) ? " (goes first)" : "";
 }
 
 /** The facts the model writes from. Sensitive notes are never included. */
@@ -198,7 +206,7 @@ export function briefPrompt(
   if (kind === "morning") {
     const mine = chores
       .filter((c) => c.due && c.effectiveAssigneeId === user.id)
-      .map((c) => `- ${c.title}${c.minimum ? " (minimum)" : ""}`);
+      .map((c) => `- ${c.title}${mark(c)}`);
     parts.push(
       `Today's events:\n${eventLines(days, false)}`,
       `${user.name}'s chores due today:\n${list(mine, "None.")}`,
@@ -209,9 +217,7 @@ export function briefPrompt(
       .map((c) => `- ${name(c.userId)}: ${c.title}`);
     const waiting = chores
       .filter((c) => c.due)
-      .map(
-        (c) => `- ${c.title}, for ${name(c.effectiveAssigneeId)}${c.minimum ? " (minimum)" : ""}`,
-      );
+      .map((c) => `- ${c.title}, for ${name(c.effectiveAssigneeId)}${mark(c)}`);
     parts.push(
       `The next 7 days:\n${eventLines(days, true)}`,
       `Chores done in the last 7 days:\n${list(done, "None.")}`,

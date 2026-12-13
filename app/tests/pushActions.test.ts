@@ -77,7 +77,7 @@ describe("chore notifications", () => {
     expect(lastPush().actions).toBeUndefined();
 
     const two = [{ id: 1 }, { id: 2 }].map(
-      (c) => ({ ...c, title: `Chore ${c.id}`, minimum: false }) as Chore,
+      (c) => ({ ...c, title: `Chore ${c.id}`, tags: [] as Chore["tags"] }) as Chore,
     );
     expect(nudgeMessage(two)?.actions).toBeUndefined();
     expect(nudgeMessage(two.slice(0, 1))).toMatchObject({ choreId: 1, url: "/chores#chore-1" });

@@ -6,6 +6,7 @@ import { ALWAYS } from "../shared/choreDates.ts";
 import type { Chore, Summary, Timer } from "../shared/types.ts";
 import { makeApp } from "./helpers.ts";
 import { pointsWorth } from "./pointsFixture.ts";
+import { MINIMUM, minimumId } from "./tagFixture.ts";
 
 const tz = "America/Los_Angeles";
 let t: ReturnType<typeof makeApp>;
@@ -26,7 +27,7 @@ const chore = (title: string, minimum = false): Chore => ({
   ...ALWAYS,
   closed: null,
   flexible: false,
-  minimum,
+  tags: minimum ? [MINIMUM] : [],
   energy: "medium",
   firstStep: null,
   steps: [],
@@ -50,7 +51,7 @@ async function addChore(title: string, assigneeId: number, minimum = false) {
       areaId: null,
       assigneeId,
       cadence: "daily",
-      minimum,
+      tagIds: minimum ? [minimumId(t.db)] : [],
     }),
   );
 }
@@ -71,11 +72,11 @@ describe("the minimum evening", () => {
   it("can be switched on and off for a chore, and says so in history", async () => {
     const c = await addChore("Run the dishwasher", t.alex.id);
     const on = await t.json<Chore>(
-      t.request(t.alex, `/api/chores/${c.id}`, "PATCH", { minimum: true }),
+      t.request(t.alex, `/api/chores/${c.id}`, "PATCH", { tagIds: [minimumId(t.db)] }),
     );
-    expect(on.minimum).toBe(true);
+    expect(on.tags.map((x) => x.name)).toEqual(["Minimum"]);
     const history = repo.listHistory(t.db, 1);
-    expect(history[0]?.summary).toBe('"Run the dishwasher" is now part of the minimum evening');
+    expect(history[0]?.summary).toBe('"Run the dishwasher" is now tagged Minimum');
   });
 });
 

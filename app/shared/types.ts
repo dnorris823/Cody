@@ -53,6 +53,23 @@ export interface Area {
   description: string;
 }
 
+/**
+ * A label on chores (issue 199). Its rules are optional: `points` adds to what
+ * its chores pay, and `goesFirst` puts them ahead of the others.
+ */
+export interface Tag {
+  id: number;
+  name: string;
+  /** Data, like a person's colour. One of TAG_COLORS. */
+  color: string;
+  /** Extra points for each of its chores, from 0 to 3. */
+  points: number;
+  /** Its chores lead the nudge and the lists, and count double in the dice. */
+  goesFirst: boolean;
+  /** The Minimum tag. Nobody can rename or delete it. */
+  builtin: boolean;
+}
+
 /** An area as `GET /areas` returns it. */
 export interface AreaWithHealth extends Area {
   /**
@@ -85,8 +102,8 @@ export interface Chore extends ChoreDates {
    * so". It shows fresh, soon or due, and never shows as overdue.
    */
   flexible: boolean;
-  /** Part of the minimum evening: what counts as done on a hard day. */
-  minimum: boolean;
+  /** Its tags, the built-in one first, then by name. Often none. */
+  tags: Tag[];
   /** Medium unless someone tagged it. The low-battery filter shows only low ones. */
   energy: Energy;
   /** The first physical move, such as "Open the dishwasher". Null when unset. */
@@ -179,7 +196,7 @@ export type PointsKind =
   | "on_time"
   | "rescue"
   | "together"
-  | "minimum"
+  | "tag"
   | "welcome_back";
 
 /** One line of a chore's points receipt, such as "High effort 3". */
@@ -357,7 +374,7 @@ export interface Note {
 
 export interface Summary {
   me: User;
-  /** Due chores for me, minimum ones first. */
+  /** Due chores for me, those with a "goes first" tag on top. */
   dueForMe: Chore[];
   /** My minimum-evening chores, and how many are done for now. */
   minimum: { total: number; done: number };

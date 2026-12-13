@@ -208,7 +208,7 @@ describe("a typed estimate", () => {
 
   it("stays put when another field changes", async () => {
     const chore = await addChore({ typedEstimateMinutes: 15 });
-    const after = await t.json<Chore>(patch(chore.id, { minimum: true }));
+    const after = await t.json<Chore>(patch(chore.id, { energy: "low" }));
     expect(after.typedEstimateMinutes).toBe(15);
   });
 

@@ -26,6 +26,7 @@ import type { AreaWithHealth, CalendarChores, Chore, HistoryEntry } from "../sha
 import { viewChores } from "../src/lib/choreList.ts";
 import { isLate } from "../src/lib/late.ts";
 import { makeApp } from "./helpers.ts";
+import { minimumId } from "./tagFixture.ts";
 
 const tz = "America/Los_Angeles";
 /** Midday in Los Angeles on a date. */
@@ -50,7 +51,7 @@ const pointable = (chore: Repeatable): Pointable => ({
   energy: "low",
   estimateMinutes: null,
   estimateSource: null,
-  minimum: false,
+  tags: [],
   effectiveAssigneeId: 1,
 });
 
@@ -349,7 +350,7 @@ describe("chores with dates through the app", () => {
 
   it("is never due, late or in its area's health in January, and is due on April 1", () => {
     const yard = repo.createArea(t.db, system, { name: "Yard", ownerId: t.alex.id });
-    const { id } = add({ ...SUMMER, areaId: yard.id, minimum: true });
+    const { id } = add({ ...SUMMER, areaId: yard.id, tagIds: [minimumId(t.db)] });
     doneInOctober(id);
     const at = (ymd: string) => repo.getChore(t.db, id, tz, t.sam.id, on(ymd));
     const health = (ymd: string): AreaWithHealth | undefined =>
@@ -381,7 +382,7 @@ describe("chores with dates through the app", () => {
     doneInOctober(id);
     const on15 = repo.listChores(t.db, tz, null, on("2027-01-15"));
     expect(split(on15, [], [t.alex.id]).totalMinutes).toBe(0);
-    const view = { who: "everyone", area: "all", sort: "due" } as const;
+    const view = { who: "everyone", area: "all", tag: "all", sort: "due" } as const;
     const list = (show: "all" | "due" | "done") =>
       viewChores(on15, { ...view, show }, t.alex.id, () => undefined).length;
     expect([list("all"), list("due"), list("done")]).toEqual([1, 0, 0]);
