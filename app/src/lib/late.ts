@@ -14,10 +14,12 @@ export function isLate(chore: Pick<Chore, "due" | "flexible" | "points">, today:
 
 /**
  * The state classes a chore's row and page carry for the themes: `due`, `done`
- * or `later`, plus `late`. A task before its "Show from" day is `later`. Nobody
- * did it yet, so it must not look ticked off.
+ * or `later`, plus `late`. A task before its "Show from" day is `later`, and so is
+ * anything that waits for something else. Nobody did it yet, so it must not look
+ * ticked off.
  */
 export function stateClass(chore: Chore, today: string): string {
-  const state = chore.due ? "due" : isTask(chore) && chore.closed ? "later" : "done";
+  const notYet = chore.waiting || (isTask(chore) && chore.closed !== null);
+  const state = chore.due ? "due" : notYet ? "later" : "done";
   return isLate(chore, today) ? `${state} late` : state;
 }

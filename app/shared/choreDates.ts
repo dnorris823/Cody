@@ -105,7 +105,7 @@ export function taskWhenLabel({ startsOn, dueOn }: Pick<ChoreDates, "startsOn" |
  * another year names the year. `today` is YYYY-MM-DD.
  */
 export function closedLabel(
-  chore: ChoreDates & { closed: Closed | null; cadence?: Cadence },
+  chore: Pick<ChoreDates, "startsOn"> & { closed: Closed | null; cadence?: Cadence },
   today: string,
 ): string | null {
   if (chore.closed === null) return null;

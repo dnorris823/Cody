@@ -104,6 +104,9 @@ export function codyTools(ctx: ToolContext) {
         "estimateMinutes is how long it usually takes, in whole minutes, where 0 means under a minute. " +
         "estimateSource says whether that comes from timed sessions (learned) or a person's guess (typed). Both are null with neither. " +
         "everyDays is set when cadence is 'every'. weekday is the day a weekly chore falls on, or null for 7 days after it was last done. A flexible chore is fine a little late: never call it overdue. " +
+        "waitsFor lists what has to finish before this can start, with done true for what already has. " +
+        "waiting is true while something there still holds it up. It is then not due and not late, so never suggest it. Name what it waits for instead. " +
+        "Only a person can add or remove a wait, on the chore's own page. " +
         "runs says when in the year a repeating chore runs, or Always. notRunning is set while today is outside that, such as 'Starts April 1' or 'Ended', or before a task shows. It is then not due, and not late. " +
         "freshness is fresh, soon or due. On a tired evening, suggest due chores with low energy. " +
         "points is what the chore pays the person you are talking to if they do it now, 0 if it already paid this time round. " +
@@ -139,6 +142,8 @@ export function codyTools(ctx: ToolContext) {
             estimateSource: c.estimateSource,
             plan: c.plan?.title ?? null,
             due: c.due,
+            waiting: c.waiting,
+            waitsFor: c.waitsFor.map((w) => ({ id: w.id, title: w.title, done: w.done })),
             freshness: c.freshness,
             lastDoneAt: c.lastDoneAt,
             points: c.points.now,

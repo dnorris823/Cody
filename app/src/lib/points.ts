@@ -60,9 +60,9 @@ export function pointsChip(points: PointsInfo, due: boolean, today: string, task
     const text = `${pts(points.now)} from ${dayLabel(points.dueOn, today)}`;
     return { text, muted: true, label: `${text}. ${open}` };
   }
-  // It has ended, or it ends before it comes round again. Or it is a task that
-  // doesn't show yet.
-  if (!due && (task || points.dueOn === null)) {
+  // It has ended, or it ends before it comes round again, or it waits for
+  // something else. Or it is a task that doesn't show yet.
+  if (!due) {
     return { text: pts(points.now), muted: true, label: `${pointsWord(points.now)}. ${open}` };
   }
   if (points.now >= points.cap) {

@@ -68,12 +68,19 @@ repo.createChore(db, system, tz, {
   assigneeId: null,
   cadence: "daily",
 });
-repo.createChore(db, system, tz, {
+const washer = repo.createChore(db, system, tz, {
+  title: "Run the washer",
+  areaId: laundry.id,
+  assigneeId: alex.id,
+  cadence: "weekly",
+});
+const fold = repo.createChore(db, system, tz, {
   title: "Fold and put away",
   areaId: laundry.id,
   assigneeId: null,
   cadence: "weekly",
 });
+repo.addWait(db, system, tz, fold.id, washer.id);
 repo.createChore(db, system, tz, {
   title: "Change the sheets",
   areaId: laundry.id,
@@ -149,6 +156,7 @@ repo.createChore(db, system, tz, {
 });
 
 // A plan with tasks behind it, ready now and still to come, and one exact date.
+// Some of them wait for others.
 const { tasks } = createPlan(db, system, tz, {
   title: "Beach trip",
   kind: "trip",
@@ -167,12 +175,21 @@ const { tasks } = createPlan(db, system, tz, {
     { title: "Unpack and start the laundry", dueOffset: 8, showDays: 1 },
   ],
 });
-if (tasks[0]) repo.completeChore(db, { userId: sam.id, via: "app" }, tz, tasks[0].id);
+const [dates, train, , documents, , , , snacks, lockUp] = tasks;
+for (const [then, first] of [
+  [train, dates],
+  [documents, train],
+  [snacks, train],
+  [lockUp, snacks],
+]) {
+  if (then && first) repo.addWait(db, system, tz, then.id, first.id);
+}
+if (dates) repo.completeChore(db, { userId: sam.id, via: "app" }, tz, dates.id);
 
 createPerk(db, system, { title: "Pick the movie", price: 20 });
 createPerk(db, system, { title: "Skip dishes for a night", price: 30 });
 createPerk(db, system, { title: "Choose takeout", price: 50 });
 
 console.log(
-  `Seeded ${repo.listUsers(db).length} people, 3 areas, 9 chores, 4 tasks, 1 plan, 2 tags and 3 perks into ${config.dbPath}.`,
+  `Seeded ${repo.listUsers(db).length} people, 3 areas, 10 chores, 4 tasks, 1 plan, 2 tags and 3 perks into ${config.dbPath}.`,
 );

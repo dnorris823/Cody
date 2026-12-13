@@ -527,6 +527,22 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   ALTER TABLE history ADD COLUMN batch_id INTEGER REFERENCES history(id);
   CREATE INDEX history_batch ON history(batch_id) WHERE batch_id IS NOT NULL;
   `,
+  // One chore or task waits for another (issue 200). chore_id can't start until
+  // waits_for_id is done. repo.ts refuses a link that would make a circle. A
+  // removed chore keeps its links, so undo brings them back with it. late_days is
+  // how many days late waits_for_id has run since the link was made. The waiting
+  // task's dates already moved for it, so a second late task adds nothing.
+  `
+  CREATE TABLE chore_waits (
+    chore_id INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+    waits_for_id INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+    late_days INTEGER NOT NULL DEFAULT 0 CHECK (late_days >= 0),
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (chore_id, waits_for_id),
+    CHECK (chore_id != waits_for_id)
+  );
+  CREATE INDEX chore_waits_for ON chore_waits(waits_for_id);
+  `,
 ];
 
 export function openDb(path: string): Db {

@@ -201,13 +201,16 @@ Each row shows:
 - **Small labels.** The area, who does it, how often, how long it takes, its
   [tags](#tags), and the points it pays. A chore that isn't running now shows
   when it starts, such as "Starts April 1", or "Ended". A task says "Task" and
-  the day it's due, such as "Due Friday".
+  the day it's due, such as "Due Friday". One that can't start yet says what it
+  waits for, such as "Waiting for Run the washer". See
+  [When one thing waits for another](#when-one-thing-waits-for-another).
 - **Start.** Tap it when you begin. See
   [Start, and doing chores together](#start-and-doing-chores-together).
 - **When it was last done**, and by whom.
 
 A chore that isn't due yet shows a filled tick in its box and a lighter name. A
-task keeps an empty box until someone does it.
+task keeps an empty box until someone does it, and so does a chore that waits for
+another.
 
 ### Mark a chore done
 
@@ -229,8 +232,8 @@ Tap Filter and sort to choose:
 - **Tag.** One [tag](#tags), or chores with no tag.
 - **Plan.** The list leaves out a [plan's](#plans) tasks unless you ask. Pick one
   plan, or "With every plan" to see everything together.
-- **Show.** All, Due now, or Done for now. A chore that isn't running now shows
-  only under All. A finished task shows only under Done for now.
+- **Show.** All, Due now, or Done for now. A chore that isn't running now, or
+  that waits for another, shows only under All. A finished task shows only under Done for now.
 - **Sort.** Due first, Quickest first, Most points, By area, or A to Z.
 
 The button shows a number when a filter is on, so you can tell the list is
@@ -398,6 +401,9 @@ Tap a chore's name to open its page.
 At the top are Done and Start, the same as in the list. Below that:
 
 - **Steps.** A short checklist. See [Steps](#steps).
+- **Waits for** and **Holds up.** What has to finish before this can start, and
+  what can't start until this is done. See
+  [When one thing waits for another](#when-one-thing-waits-for-another).
 - **Details.** Every setting for the chore. Change any of them here. Text
   fields show Save once you change them.
 - **Recent changes.** What happened to this chore lately.
@@ -434,6 +440,57 @@ A big chore is easier as a few small steps.
 
 Tick steps as you go. Ticking every step does not mark the chore done. Tap the
 box for that. The ticks clear by themselves when the chore comes due again.
+
+### When one thing waits for another
+
+"Book the pet sitter" makes no sense before "Pick the dates". Say that one
+waits for the other, and it stays out of your way until it's time.
+
+![A task that waits for another one](images/waits.webp)
+
+Every chore's and task's own page has two lists:
+
+- **Waits for.** What has to finish before this can start. Tap Add what it waits
+  for and pick from the list. Add as many as you need. The X takes one off.
+- **Holds up.** What can't start until this is done.
+
+Each line says who has it, and whether it's done or when it's due. Tap a name to
+open its page.
+
+While something waits, it stays off your Summary page, the evening nudge, your
+morning brief, Just one, Up for grabs, and Tonight on the Family page. The Chores
+list still shows it, with the tag "Waiting for" and the name. Once the last thing it waits for is done, it
+comes back on its own dates. You can still mark it done early if you did it
+anyway.
+
+What counts as done depends on what it waits for:
+
+- **A task** has to be done once.
+- **A chore that repeats** has to be done again each time. So "Fold the laundry"
+  can wait for "Run the washer" every week.
+- **A chore that is removed, ended or out of season** holds nothing up.
+
+Two things can't wait for each other, even the long way round. Cody then says
+which ones make the circle, and saves nothing.
+
+### When a task is done late
+
+Say you pick the dates 3 days after they were due. Every task that waits for it
+then moves 3 days later, and so do the tasks that wait for those. Both dates
+move, Show from and Due by.
+
+- If several late tasks hold up the same one, only the longest delay counts.
+- A task with no Due by day stays as it is. A chore that repeats never moves.
+- A task in a [plan](#plans) never moves past the plan's last day. One that is due
+  by the event never moves past the event's first day. If it has no room left, it
+  says "Tight".
+
+Undo on the [History](#history-and-undo) page puts the task and all the dates
+back.
+
+When you change a Due by day yourself, Cody asks whether to move the tasks waiting
+for it too, and shows their new days. Pick Only this one to leave them. Close the
+question and nothing changes.
 
 ### Tags
 
@@ -511,8 +568,10 @@ in it is a [task](#tasks), and the plan counts them down for you.
 ![A plan's page](images/plan.webp)
 
 The page shows how many days are left, how many tasks are done, and every task
-in the order it's due. A task that is past its day says Late. Tap a task's name
-to open its own page, where you can add steps, tags and the rest.
+in the order it's due. A task that is past its day says Late. One that can't start
+yet says what it's waiting for, and one with no days to spare says Tight. Tap a
+task's name to open its own page, where you can add steps, tags, what it
+[waits for](#when-one-thing-waits-for-another) and the rest.
 
 Tap Add a task to fill the plan. Besides the name, each task has:
 
@@ -682,6 +741,7 @@ Tap the round button on any page to chat with Cody.
 Some things to try:
 
 - "What's left for me tonight?"
+- "What is folding the laundry waiting for?"
 - "When is the dentist?"
 - "When is the beach trip, and what else is on that week?"
 - "What's happening this weekend?"
@@ -702,6 +762,7 @@ Do these yourself in the app:
 
 - Remove a chore or a task, or change how often it repeats or its dates.
 - Make or change a [plan](#plans), or add a task to one.
+- Say that one chore [waits for another](#when-one-thing-waits-for-another).
 - Ask for a hand, or answer someone's ask.
 - Buy, add or use perks.
 - Change settings.
@@ -855,6 +916,7 @@ Tap Undo next to a change to reverse it. You can undo:
 
 - adding, changing, finishing or removing a chore
 - saving a chore's steps
+- adding or removing something a chore waits for
 - making, changing or removing a plan
 - changing an area
 - adding, changing or deleting a note
@@ -866,7 +928,10 @@ something changed again since, undo the newer change first.
 
 One action that touches many things is one line with one Undo. Moving a plan
 says "Moved Beach trip to June 12, 2027 with 9 tasks", and Undo moves them all
-back. Undoing a plan you made asks first, because it removes the plan with every
+back. Finishing a task late is one line too, with the tasks it moved, such as "Sam
+did "Pick the dates" for 3 points. 2 tasks waiting for it moved later".
+
+Undoing a plan you made asks first, because it removes the plan with every
 task in it. It works even if some of the tasks are done.
 
 Some things have no Undo button because they have their own way back. A

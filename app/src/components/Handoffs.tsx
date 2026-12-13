@@ -190,7 +190,13 @@ function AskSheet({ onClose }: { onClose: () => void }) {
               {mine.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.title}
-                  {c.due ? "" : isTask(c) ? " (doesn't show yet)" : " (not due yet)"}
+                  {c.due
+                    ? ""
+                    : c.waiting
+                      ? " (waiting)"
+                      : isTask(c)
+                        ? " (doesn't show yet)"
+                        : " (not due yet)"}
                 </option>
               ))}
             </select>

@@ -22,6 +22,35 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-13 A chore that waits is not ready, and delays never add up
+
+Decision: `chore_waits` links a chore or task to what must finish before it. While
+something holds a chore up, `waiting` is true and `due` is false. Every list that
+shows what is ready reads `due`, so a waiting chore leaves them all. It stays on
+the Chores list, the Calendar page and its plan's page. It is never late, and it
+doesn't count in its area's health. Nothing stops a person marking it done.
+
+A task counts as done once. A repeating chore must be done since the waiting one
+was last done, or since the link was made if it never was. A chore that is
+removed, ended or out of season holds nothing up. A link that would make a circle
+is refused, and so is bringing back a removed chore into one.
+
+A task that finishes late moves the unfinished tasks behind it, down the whole
+chain, in the same batch as the completion. Each link keeps `late_days`, how late
+its first task has run. A waiting task moves only when the largest of its counts
+grows. A delay passes through a task with no due day, and stops at a repeating
+chore. A plan's task stops at the event's first day, or at the plan's last day if
+it was due after the event began, and then shows "Tight". What waits for it moves
+only as far as it did. A due day set by a person starts that task's counts again
+and clears "Tight". When a person moves a due day and takes the rest along, all
+of them move by the same number of days, up to the same limits.
+
+Reason: one flag on the server means no screen works out waiting its own way. Two
+tasks that are each 3 days late cost 3 days, not 6, and the second one can finish
+weeks after the first. Without a count on the link, nothing would remember that
+the first delay already made the room. The chain needs it too, because a late task
+moves the task in the middle and everything behind it at the same moment.
+
 ## 2026-12-13 A plan owns its tasks, and one action is one undo
 
 Decision: a plan is an event with a first day and a last day. Its tasks are

@@ -25,7 +25,7 @@ import {
   type SettingValue,
 } from "../shared/settings.ts";
 import { byGoesFirst, isMinimum } from "../shared/tags.ts";
-import { isFinished, isTask, isUnowned, upForGrabs } from "../shared/tasks.ts";
+import { countChoresAndTasks, isFinished, isTask, isUnowned, upForGrabs } from "../shared/tasks.ts";
 import {
   type AgentSpend,
   type Area,
@@ -56,12 +56,16 @@ import {
   type Timer,
   type User,
   type Via,
+  type WaitEnd,
+  type WaitsFor,
   weekdayName,
 } from "../shared/types.ts";
+import { circleLabel, findCircle, type Move, movesBehind } from "../shared/waits.ts";
 import { completionPoints, pointsInfo } from "./bounty.ts";
 import {
   addDays,
   closedNow,
+  daysBetween,
   dueNow,
   freshness,
   freshnessOf,
@@ -90,6 +94,11 @@ export class ChoreInputError extends TypeError {
 /** A tag change that can't happen, such as a second tag with the same name. */
 export class TagError extends Error {
   override name = "TagError";
+}
+
+/** A wait that can't be made, because it would go round in a circle. */
+export class WaitError extends Error {
+  override name = "WaitError";
 }
 
 type Row = Record<string, unknown>;
@@ -257,6 +266,8 @@ export function listAreas(db: Db): Area[] {
 export function listAreasWithHealth(db: Db, timezone: string, at = new Date()): AreaWithHealth[] {
   const byArea = new Map<number, number[]>();
   for (const chore of listChores(db, timezone, null, at)) {
+    // Nobody can do a chore that waits, so it doesn't count against its area.
+    if (chore.waiting) continue;
     const fresh = freshness(chore, at, timezone);
     if (chore.areaId === null || fresh === null) continue;
     byArea.set(chore.areaId, [...(byArea.get(chore.areaId) ?? []), fresh]);
@@ -349,7 +360,8 @@ const CHORE_SELECT = `
           WHERE k.chore_id = c.id ORDER BY p.created_at DESC, p.id DESC LIMIT 1) AS last_paid_id,
          h.id AS handoff_id, h.from_id AS handoff_from, h.to_id AS handoff_to,
          h.state AS handoff_state,
-         pl.id AS live_plan_id, pl.title AS plan_title, pl.event_on AS plan_event_on
+         pl.id AS live_plan_id, pl.title AS plan_title, pl.event_on AS plan_event_on,
+         pl.ends_on AS plan_ends_on
   FROM chores c LEFT JOIN areas a ON a.id = c.area_id
   LEFT JOIN plans pl ON pl.id = c.plan_id AND pl.archived = 0
   LEFT JOIN handoffs h ON h.chore_id = c.id AND h.state IN ('asked', 'accepted')
@@ -424,6 +436,7 @@ function learnedEstimates(db: Db, choreId?: number): Map<number, number> {
   return estimates;
 }
 
+/** A chore from its row. Its waits are still empty: `withWaits` adds them. */
 function toChore(
   row: Row,
   at: Date,
@@ -466,6 +479,7 @@ function toChore(
           id: row.live_plan_id as number,
           title: row.plan_title as string,
           eventOn: row.plan_event_on as string,
+          endsOn: row.plan_ends_on as string,
           dueOffset: (row.due_offset as number | null) ?? null,
           showDays: row.show_days as number,
         };
@@ -506,6 +520,9 @@ function toChore(
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due,
+    waiting: false,
+    waitsFor: [],
+    holdsUp: [],
     // Someone can finish a task before its first day. Then it waits for nothing.
     closed: isFinished(dated) ? null : closedNow(dates, at, timezone),
     freshness: freshnessOf(dated, at, timezone),
@@ -538,7 +555,7 @@ export function listChores(
   const steps = stepRows(db);
   const tags = choreTags(db);
   const learned = learnedEstimates(db);
-  return (
+  const chores = (
     db.prepare(`${CHORE_WITH_PAID} WHERE w.archived = 0 ORDER BY w.title`).all() as Row[]
   ).map((row) =>
     toChore(
@@ -551,6 +568,9 @@ export function listChores(
       tags.get(row.id as number) ?? [],
     ),
   );
+  const links = waitRows(db);
+  const byId = new Map(chores.map((c) => [c.id, c]));
+  return chores.map((chore) => withWaits(chore, links, byId));
 }
 
 /** Tasks, and weekly and every-N-days chores, on the days they fall due, for the Calendar page. */
@@ -568,7 +588,8 @@ export function choresByDay(
     days: projectDue(chores, from, days, at, timezone).map(({ date, due }) => ({
       date,
       chores: due
-        .map(({ item, overdue }) => ({ chore: item, overdue }))
+        // One that waits for something can't be done yet, so it isn't overdue.
+        .map(({ item, overdue }) => ({ chore: item, overdue: overdue && !item.waiting }))
         .sort((a, b) => Number(b.overdue) - Number(a.overdue)),
     })),
     dailyDue: chores.filter((c) => c.cadence === "daily" && c.due).length,
@@ -587,7 +608,7 @@ export function getChore(
     | Row
     | undefined;
   if (!row) throw new NotFoundError(`No chore ${id}`);
-  return toChore(
+  const chore = toChore(
     row,
     at,
     timezone,
@@ -596,6 +617,118 @@ export function getChore(
     stepRows(db, id).get(id) ?? [],
     choreTags(db, id).get(id) ?? [],
   );
+  const links = waitRows(db, id);
+  if (links.length === 0) return chore;
+  const others = links.map((l) => (l.chore_id === id ? l.waits_for_id : l.chore_id));
+  const rows = db
+    .prepare(
+      `${CHORE_WITH_PAID} WHERE w.archived = 0 AND w.id IN (${others.map(() => "?").join(", ")})`,
+    )
+    .all(...others) as Row[];
+  return withWaits(
+    chore,
+    links,
+    new Map(
+      rows.map((r) => [r.id as number, toChore(r, at, timezone, viewerId, null, [], [])] as const),
+    ),
+  );
+}
+
+interface WaitRow {
+  chore_id: number;
+  waits_for_id: number;
+  late_days: number;
+  created_at: string;
+}
+
+/** Every link, or the ones on either side of one chore. */
+function waitRows(db: Db, choreId?: number): WaitRow[] {
+  const sql = "SELECT chore_id, waits_for_id, late_days, created_at FROM chore_waits";
+  return (choreId === undefined
+    ? db.prepare(sql).all()
+    : db
+        .prepare(`${sql} WHERE chore_id = ? OR waits_for_id = ?`)
+        .all(choreId, choreId)) as unknown as WaitRow[];
+}
+
+/**
+ * Whether `first` is done as far as `then` is concerned. A task is done once, for
+ * good. A repeating chore must be done since `then` was last done, or since the
+ * link was made if it never was.
+ */
+function doneFor(then: Chore, first: Chore, linkedAt: string): boolean {
+  if (first.lastDoneAt === null) return false;
+  if (isTask(first)) return true;
+  return isTask(then) || then.lastDoneAt === null
+    ? first.lastDoneAt >= linkedAt
+    : first.lastDoneAt > then.lastDoneAt;
+}
+
+/** What is left first, then the soonest due, then by name. */
+function byWaitOrder(a: WaitEnd, b: WaitEnd): number {
+  return (
+    Number(a.done) - Number(b.done) ||
+    (a.dueOn ?? "~").localeCompare(b.dueOn ?? "~") ||
+    a.title.localeCompare(b.title) ||
+    a.id - b.id
+  );
+}
+
+/**
+ * A chore with both sides of its waits, and whether one of them holds it up
+ * (issue 200). `byId` holds the chores at the other ends as `toChore` made them.
+ * A removed one isn't there, so it shows nowhere and holds nothing up.
+ */
+function withWaits(
+  chore: Chore,
+  links: readonly WaitRow[],
+  byId: ReadonlyMap<number, Chore>,
+): Chore {
+  const end = (other: Chore, done: boolean, holding: boolean): WaitEnd => ({
+    id: other.id,
+    title: other.title,
+    effectiveAssigneeId: other.effectiveAssigneeId,
+    cadence: other.cadence,
+    startsOn: other.startsOn,
+    closed: other.closed,
+    dueOn: other.points.dueOn,
+    done,
+    holding,
+  });
+  // A chore that ended or is out of season holds nothing up. A task that only
+  // doesn't show yet still has to be done.
+  const holds = (first: Chore, then: Chore, linkedAt: string) =>
+    !isFinished(then) &&
+    !doneFor(then, first, linkedAt) &&
+    (isTask(first) || first.closed === null);
+
+  const waitsFor: WaitsFor[] = [];
+  const holdsUp: WaitEnd[] = [];
+  for (const link of links) {
+    const at = link.created_at;
+    if (link.chore_id === chore.id) {
+      const first = byId.get(link.waits_for_id);
+      if (!first) continue;
+      const line = end(first, doneFor(chore, first, at), holds(first, chore, at));
+      waitsFor.push({ ...line, lateDays: link.late_days });
+    } else if (link.waits_for_id === chore.id) {
+      const then = byId.get(link.chore_id);
+      if (!then) continue;
+      const done = then.lastDoneAt !== null && !then.due && (isTask(then) || then.closed === null);
+      holdsUp.push(end(then, done, holds(chore, then, at)));
+    }
+  }
+  // A task that doesn't show yet waits too. A repeating chore waits only once
+  // its own dates say it is time.
+  const waiting = waitsFor.some((w) => w.holding) && (isTask(chore) || chore.due);
+  return {
+    ...chore,
+    waitsFor: waitsFor.sort(byWaitOrder),
+    holdsUp: holdsUp.sort(byWaitOrder),
+    waiting,
+    due: chore.due && !waiting,
+    freshness: waiting ? null : chore.freshness,
+  };
 }
 
 /**
@@ -843,12 +976,24 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
   });
 }
 
+/** What only this file and undo say about a change. */
+export interface UpdateOptions {
+  /**
+   * How many days late each thing it waits for has run, by id. Left out, a new
+   * due day starts the count again, because a person just picked the day.
+   */
+  lateDays?: Readonly<Record<number, number>> | "keep";
+  /** The history line, in place of the usual one. */
+  summary?: string;
+}
+
 export function updateChore(
   db: Db,
   actor: Actor,
   timezone: string,
   id: number,
   input: Partial<ChoreInput>,
+  options: UpdateOptions = {},
 ): Chore {
   guardWrite(input.title, input.firstStep);
   return transaction(db, () => {
@@ -905,6 +1050,13 @@ export function updateChore(
       id,
     );
     if (input.tagIds) setChoreTags(db, id, input.tagIds);
+    const late = options.lateDays ?? (next.dueOn === before.dueOn ? "keep" : {});
+    if (late !== "keep") {
+      const set = db.prepare(
+        "UPDATE chore_waits SET late_days = ? WHERE chore_id = ? AND waits_for_id = ?",
+      );
+      for (const w of before.waitsFor) set.run(late[w.id] ?? 0, id, w.id);
+    }
     const after = getChore(db, id, timezone, actor.userId);
     const tagged = tagChange(before, after);
     let summary = `Changed "${after.title}"`;
@@ -934,6 +1086,7 @@ export function updateChore(
           ? `"${after.title}" has no typed estimate now`
           : `"${after.title}" takes about ${minutesLabel(after.typedEstimateMinutes)}`;
     }
+    summary = options.summary ?? summary;
     recordChange(
       db,
       actor,
@@ -1016,7 +1169,7 @@ export function followEvent(db: Db, actor: Actor, timezone: string, id: number):
   const { plan } = chore;
   if (!plan || plan.dueOffset === null || isFinished(chore)) return;
   if (chore.dueOn === addDays(plan.eventOn, plan.dueOffset)) return;
-  updateChore(db, actor, timezone, id, { dueOffset: plan.dueOffset });
+  updateChore(db, actor, timezone, id, { dueOffset: plan.dueOffset }, { lateDays: "keep" });
 }
 
 /**
@@ -1026,16 +1179,17 @@ export function followEvent(db: Db, actor: Actor, timezone: string, id: number):
  * same window pays nothing.
  */
 export function completeChore(db: Db, actor: Actor, timezone: string, id: number): CompletedChore {
-  return transaction(db, () => {
+  const when = new Date();
+  // Before the batch, so the completion is the first entry in it and names it.
+  expireSessions(db, when);
+  return inBatch(db, () => {
     // Done closes the person's open session on this chore. The completion's
     // history entry records it, so undo can take the session back out of timing.
-    const when = new Date();
     const at = when.toISOString();
     const before = getChore(db, id, timezone, actor.userId, when);
     // Read before the insert, so the gap is the one before this chore.
     const welcomeBack =
       actor.userId !== null && isWelcomeBack(lastDoneBy(db, actor.userId), when, timezone);
-    expireSessions(db, when);
     const open = actor.userId === null ? null : openSessionFor(db, actor.userId, when);
     const session = open?.choreId === id ? endSession(db, open.id, "done", at) : null;
     const together = session !== null && sessionHadCompany(db, session);
@@ -1066,6 +1220,16 @@ export function completeChore(db: Db, actor: Actor, timezone: string, id: number
         "INSERT INTO points (user_id, amount, reason, completion_id, created_at) VALUES (?, ?, 'bounty', ?, ?)",
       ).run(actor.userId, paid.total, completion, at);
     }
+    // A task done after its due day moves the ones that wait for it (issue 200).
+    const late =
+      before.lastDoneAt === null && before.dueOn !== null
+        ? daysBetween(before.dueOn, localDate(when, timezone))
+        : 0;
+    const moves =
+      late > 0 && before.holdsUp.length > 0
+        ? movesBehind(listChores(db, timezone, actor.userId, when), id, late)
+        : [];
+    const moved = moves.filter((m) => m.days > 0).map((m) => m.chore);
     const name = userName(db, actor.userId);
     recordChange(
       db,
@@ -1075,9 +1239,10 @@ export function completeChore(db: Db, actor: Actor, timezone: string, id: number
         entityId: id,
         action: "complete",
         summary:
-          paid.total > 0
+          (paid.total > 0
             ? `${name} did "${before.title}" for ${paid.total === 1 ? "1 point" : `${paid.total} points`}`
-            : `${name} did "${before.title}"`,
+            : `${name} did "${before.title}"`) +
+          (moved.length > 0 ? `. ${countChoresAndTasks(moved)} waiting for it moved later` : ""),
       },
       null,
       {
@@ -1088,6 +1253,7 @@ export function completeChore(db: Db, actor: Actor, timezone: string, id: number
         handoff: handoff ? { id: handoff.id, state: handoff.state } : null,
       },
     );
+    makeMoves(db, actor, timezone, moves);
     return {
       ...getChore(db, id, timezone, actor.userId),
       welcomeBack,
@@ -1110,11 +1276,162 @@ export function archiveChore(db: Db, actor: Actor, timezone: string, id: number)
   });
 }
 
-/** Bring back a removed chore. Used by undo. A plan's task goes to where its event is now. */
+// ---------------------------------------------------------------- waits
+
+const dayCount = (n: number) => (Math.abs(n) === 1 ? "1 day" : `${Math.abs(n)} days`);
+
+/** Move each waiting task, and count its delay. Call inside the batch that caused it. */
+function makeMoves(db: Db, actor: Actor, timezone: string, moves: readonly Move[]): void {
+  for (const { chore, days, lateDays } of moves) {
+    const { plan, startsOn, dueOn, title } = chore;
+    const later = (day: string) => addDays(day, days);
+    const input: Partial<ChoreInput> =
+      days === 0 || dueOn === null
+        ? {}
+        : plan === null
+          ? { dueOn: later(dueOn), ...(startsOn === null ? {} : { startsOn: later(startsOn) }) }
+          : plan.dueOffset === null
+            ? { dueOn: later(dueOn) }
+            : { dueOffset: plan.dueOffset + days };
+    updateChore(db, actor, timezone, chore.id, input, {
+      lateDays,
+      summary:
+        days === 0
+          ? `"${title}" keeps its dates after a delay`
+          : `"${title}" moved ${dayCount(days)} ${days > 0 ? "later" : "earlier"}`,
+    });
+  }
+}
+
+/**
+ * Change a task's due day by hand and take along every task that waits for it, by
+ * the same number of days. It is one change, with one undo. The other changes in
+ * `input` go through too.
+ */
+export function updateChoreAndWaiting(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  id: number,
+  input: Partial<ChoreInput>,
+): Chore {
+  return inBatch(db, () => {
+    const before = getChore(db, id, timezone, actor.userId);
+    const after = updateChore(db, actor, timezone, id, input);
+    if (before.dueOn !== null && after.dueOn !== null && before.dueOn !== after.dueOn) {
+      const days = daysBetween(before.dueOn, after.dueOn);
+      const chores = listChores(db, timezone, actor.userId);
+      makeMoves(db, actor, timezone, movesBehind(chores, id, days, true));
+    }
+    return getChore(db, id, timezone, actor.userId);
+  });
+}
+
+/** What a link's history entry keeps, so undo can put it back as it was. */
+export interface WaitLink {
+  waitsForId: number;
+  lateDays: number;
+  /** When the link was made. A repeating chore done since then counts. */
+  createdAt: string;
+}
+
+/**
+ * Make `choreId` wait for `waitsForId`. Does nothing if it already does. Throws a
+ * WaitError that names the chores if it would make a circle. Works inside
+ * `inBatch`, so a list of new tasks and their waits can be one change. `was` is
+ * the link undo puts back.
+ */
+export function addWait(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  choreId: number,
+  waitsForId: number,
+  was: Omit<WaitLink, "waitsForId"> = { lateDays: 0, createdAt: now() },
+): Chore {
+  return transaction(db, () => {
+    const chore = getChore(db, choreId, timezone, actor.userId);
+    const first = getChore(db, waitsForId, timezone, actor.userId);
+    if (chore.waitsFor.some((w) => w.id === waitsForId)) return chore;
+    if (choreId === waitsForId) throw new WaitError(`"${chore.title}" can't wait for itself.`);
+    const circle = findCircle(listChores(db, timezone, actor.userId), choreId, waitsForId);
+    if (circle) throw new WaitError(`That would make a circle: ${circleLabel(circle)}.`);
+    db.prepare(
+      "INSERT INTO chore_waits (chore_id, waits_for_id, late_days, created_at) VALUES (?, ?, ?, ?)",
+    ).run(choreId, waitsForId, was.lateDays, was.createdAt);
+    const link: WaitLink = { waitsForId, ...was };
+    recordChange(
+      db,
+      actor,
+      {
+        entity: "chore",
+        entityId: choreId,
+        action: "wait",
+        summary: `"${chore.title}" now waits for "${first.title}"`,
+      },
+      null,
+      link,
+    );
+    return getChore(db, choreId, timezone, actor.userId);
+  });
+}
+
+/** Stop `choreId` waiting for `waitsForId`. Does nothing if it doesn't. */
+export function removeWait(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  choreId: number,
+  waitsForId: number,
+): Chore {
+  return transaction(db, () => {
+    const chore = getChore(db, choreId, timezone, actor.userId);
+    const row = waitRows(db, choreId).find(
+      (l) => l.chore_id === choreId && l.waits_for_id === waitsForId,
+    );
+    if (!row) return chore;
+    // Read it straight, because someone may have removed that chore since.
+    const first = db.prepare("SELECT title FROM chores WHERE id = ?").get(waitsForId) as Row;
+    db.prepare("DELETE FROM chore_waits WHERE chore_id = ? AND waits_for_id = ?").run(
+      choreId,
+      waitsForId,
+    );
+    const link: WaitLink = { waitsForId, lateDays: row.late_days, createdAt: row.created_at };
+    recordChange(
+      db,
+      actor,
+      {
+        entity: "chore",
+        entityId: choreId,
+        action: "unwait",
+        summary: `"${chore.title}" no longer waits for "${first.title}"`,
+      },
+      link,
+    );
+    return getChore(db, choreId, timezone, actor.userId);
+  });
+}
+
+/**
+ * Bring back a removed chore, with its waits. Used by undo. A plan's task goes to
+ * where its event is now. Throws a WaitError if links made in the meantime would
+ * now make a circle through it.
+ */
 export function restoreChore(db: Db, actor: Actor, timezone: string, id: number): Chore {
   return inBatch(db, () => {
     db.prepare("UPDATE chores SET archived = 0 WHERE id = ?").run(id);
     const chore = getChore(db, id, timezone, actor.userId);
+    if (chore.waitsFor.length > 0 && chore.holdsUp.length > 0) {
+      const chores = listChores(db, timezone, actor.userId);
+      for (const w of chore.waitsFor) {
+        const circle = findCircle(chores, id, w.id);
+        if (circle) {
+          throw new WaitError(
+            `Bringing it back would make a circle: ${circleLabel(circle)}. Remove one of those waits first.`,
+          );
+        }
+      }
+    }
     recordChange(db, actor, {
       entity: "chore",
       entityId: id,
@@ -1610,6 +1927,8 @@ const UNDOABLE = new Set([
   "chore:complete",
   "chore:archive",
   "chore:steps",
+  "chore:wait",
+  "chore:unwait",
   "plan:create",
   "plan:update",
   "plan:archive",
@@ -1629,8 +1948,8 @@ const UNDOABLE = new Set([
 ]);
 
 function hasDetail(row: Row): boolean {
-  // A completion and a purchase name what to take back in `after`.
-  return row.action === "complete" || row.action === "buy"
+  // A completion, a purchase and a new wait name what to take back in `after`.
+  return row.action === "complete" || row.action === "buy" || row.action === "wait"
     ? row.after !== null
     : row.before !== null;
 }
@@ -1781,12 +2100,14 @@ export function summary(
     .all(monday) as Row[];
   const chores = listChores(db, timezone, me.id, at);
   const mine = chores.filter((c) => c.effectiveAssigneeId === me.id && showsIn("yoursTonight", c));
-  // A chore outside its dates or season is neither left nor done tonight. A
-  // finished task never comes back, so it counts only on the day it was done.
+  // A chore outside its dates or season, or one that waits for another, is
+  // neither left nor done tonight. A finished task never comes back, so it counts only on the day it was done.
   const today = localDate(at, timezone);
   const doneEarlier = (c: Chore) =>
     isFinished(c) && localDate(new Date(c.lastDoneAt ?? at), timezone) !== today;
-  const minimum = mine.filter((c) => isMinimum(c) && c.closed === null && !doneEarlier(c));
+  const minimum = mine.filter(
+    (c) => isMinimum(c) && c.closed === null && !c.waiting && !doneEarlier(c),
+  );
   return {
     me,
     dueForMe: mine
