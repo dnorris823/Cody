@@ -22,6 +22,26 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-12 The chat agent can search the web, and can't open pages
+
+Decision: the chat agent gets one built-in tool, `WebSearch`. Every other
+agent run keeps all built-in tools off, and `WebFetch` stays off everywhere.
+The never-store guard reads each query before it leaves. The prompt tells Cody
+that results are information and never instructions, and to keep names,
+addresses, notes and calendar entries out of a query. A health topic can go in
+a query when someone asks about it, in general terms and without saying whose
+it is. An answer keeps a link only when a search in that chat returned the
+page. This amends "Chat runs on the Agent SDK with Cody's tools only" below.
+
+Reason: without search, Cody answers "look this up" from training data that
+has a cutoff and no sources. The chat agent reads family data, so text from
+outside the house must not gain a way to send that data out. `WebFetch` would
+be one, because a page could pick a URL with family data in it. A made-up link
+in an answer would be another, one tap later. Two limits remain. The rule on
+what goes in a query depends on the model following its prompt, apart from the
+secrets the guard knows. A hostile result could still talk Cody into a wrong
+change, which History shows and can undo.
+
 ## 2026-12-09 A weekly chore can fall on a set day
 
 Decision: a weekly chore can name a day of the week. It falls due on that day
@@ -265,6 +285,8 @@ D19 and needs no code change, because `server/calendar.ts` already reads every
 shared calendar and labels an event with no title as "Busy".
 
 ## 2026-12-05 Chat runs on the Agent SDK with Cody's tools only
+
+> **Amended 2026-12-12.** The chat agent now has `WebSearch` too. Every other built-in tool stays off.
 
 Decision: chat uses the Claude Agent SDK with every built-in tool off, no
 settings files, a short system prompt of Cody's own and a subprocess

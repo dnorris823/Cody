@@ -200,14 +200,19 @@ person sees only their own chats.
 
 The agent is the Claude Agent SDK, locked down in `server/agent/chat.ts`:
 
-- No built-in tools, so no shell, no files and no web. Only Cody's tools in
-  `server/agent/tools.ts`, which write through `repo.ts` like the app does.
+- No shell and no files. Cody's tools in `server/agent/tools.ts` write through
+  `repo.ts` like the app does.
+- One built-in tool, `WebSearch`, and only in the chat. Tell Cody, chore steps,
+  perk ideas and chat titles have no web access. `WebFetch` stays off
+  everywhere. `server/agent/webSearch.ts` runs the never-store guard on every
+  query, and drops any link from an answer that no search returned.
 - No settings files, and a subprocess environment with the API key and none
   of the server's other secrets.
 - At most 10 turns per question. A cap per model of $0.10 on Haiku, $0.25 on
   Sonnet and $0.75 on Opus, set with `CODY_CHAT_BUDGET_HAIKU`, `_SONNET` and
   `_OPUS`. A timeout of 2 minutes, rising to 5 at the highest thinking level.
-- Each question's cost goes into the `agent_runs` table.
+- Each question's cost goes into the `agent_runs` table. A question that
+  searches costs more. One search on Sonnet came to about $0.07 in testing.
 
 Messages pass the never-store guard before they are saved or sent. The
 conversation lives in the database, so it moves and backs up with everything
