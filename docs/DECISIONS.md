@@ -22,6 +22,41 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-13 Cody offers plans for calendar events, and stores no titles
+
+Decision: a daily job sends the titles of new calendar events to Haiku, each one
+once, to find trips, birthdays, holidays, visitors and school events. Code first
+drops holiday labels, busy-only and private events, titles that look like a secret,
+and anything that repeats more than once a year. How many days an event lasts goes
+with its title. Nothing goes while everyone has "Wait until I ask".
+
+`event_offers` holds Google's event ID, the kind, the first day and the answer. It
+holds no title. The Summary card and the plan's page read the title and the day
+from the calendar each time. A row covers every year of a repeating event, so next
+year's birthday needs no second look.
+
+There is one exception. For someone who chose "Draft a plan", the job stores the
+list it wrote, and that list names the event. It passes the never-store guard. It
+is deleted once someone makes the plan, once nobody who gets offers can open it, or
+when the event leaves the calendar. A list written on a tap is never stored. A
+brief can name an offered event, as it names the day's other events.
+
+"Make a plan" settles the offer for the household when the plan is saved, not when
+the button is tapped. "Not this one" counts for one person. A person sees two
+offers at most, and one they said no to keeps its place until the next day. An
+event has no offer while a plan of the same kind, or with the same name, covers its
+days. Removing the plan doesn't bring the offer back.
+
+The job writes one history entry for each batch of events it looked at, and one for
+each offer it moves, drops or drafts. Marking which brief named an offer, and the
+clean-up of events that are over or need no plan, leave none.
+
+Reason: an ID, a kind and a day say little if the file leaks, where a year of titles
+says a lot. Reading the title from the calendar also means a deleted, moved or
+newly private event changes the offer at once. A draft takes 15 seconds and 2
+cents, so writing it early only makes sense if it is kept. A first run can find ten
+events, and ten cards is the pile that stops a person opening the app.
+
 ## 2026-12-13 Cody drafts a plan in one run, and one sheet saves every draft
 
 Decision: a `PlanDraft` is a plan's tasks with nothing saved. `draftPlan` makes one
