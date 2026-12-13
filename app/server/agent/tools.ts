@@ -21,6 +21,7 @@ import {
 import { choreAssigned } from "../assignments.ts";
 import type { Calendar } from "../calendar.ts";
 import type { Db } from "../db.ts";
+import { guideForAgent } from "../guide.ts";
 import { createNote, notesForAgent, updateNote } from "../notes.ts";
 import { perkLibrary, pointsPace } from "../perks.ts";
 import type { Notifier } from "../push.ts";
@@ -302,6 +303,17 @@ export function codyTools(ctx: ToolContext) {
             summary: h.summary,
           })),
         );
+      },
+    ),
+    tool(
+      "read_guide",
+      "The family's guide to using Cody: setting up a phone, every page and button, " +
+        "notifications, points and perks, privacy, and what to do when something goes wrong. " +
+        "Read it before answering any question about how Cody itself works.",
+      {},
+      async () => {
+        named("read_guide");
+        return { content: [{ type: "text" as const, text: guideForAgent() }] };
       },
     ),
   ];

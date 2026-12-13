@@ -44,6 +44,7 @@ const TOOL_LABEL: Record<string, string> = {
   read_calendar: "Reading the calendar",
   recent_history: "Checking history",
   break_down_chore: "Breaking it down",
+  read_guide: "Reading the guide",
   WebSearch: "Searching the web",
 };
 

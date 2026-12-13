@@ -3,3 +3,7 @@
 app/** text=auto eol=lf
 *.png binary
 *.ico binary
+
+# Built by "npm run guide" from app/guide/guide.md, with screenshots inlined.
+docs/guide.html linguist-generated=true -diff
+*.webp binary

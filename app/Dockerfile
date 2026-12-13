@@ -35,6 +35,8 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/server ./server
 COPY --from=build /app/shared ./shared
 COPY --from=build /app/scripts ./scripts
+# Cody's read_guide tool reads the family guide. The screenshots stay out.
+COPY --from=build /app/guide/guide.md ./guide/guide.md
 
 # The node image ships a non-root user with uid 1000.
 RUN mkdir -p /data && chown node:node /data

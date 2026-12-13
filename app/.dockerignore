@@ -7,3 +7,4 @@ live
 !.env.example
 *.db
 *.db-*
+guide/images
