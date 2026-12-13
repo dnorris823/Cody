@@ -5,8 +5,9 @@
 // answer stays in memory for 30 seconds and never reaches the database, so it
 // stays out of the backups.
 //
-// None of this goes to the chat agent. Its read_calendar tool sends a fixed
-// list of fields, and location, description and attendees are not on it.
+// None of this goes to the chat agent. Its read_calendar and find_events tools
+// send a fixed list of fields, and location, description and attendees are not
+// on it.
 
 import { z } from "zod";
 import type { CalendarEventDetails, CalendarEventResponse, EventPerson } from "../shared/types.ts";

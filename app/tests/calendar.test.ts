@@ -541,6 +541,7 @@ describe("GET /api/calendar", () => {
   type Asked = { from: string | undefined; days: number };
   const stub = (answer: CalendarResponse, seen: Asked[] = []): Calendar => ({
     eventsBetween: async () => [],
+    yearAhead: async () => ({ from: "2026-12-07", to: "2027-12-07", events: [] }),
     details: async () => ({ status: "not-found" }),
     range: async (from, days) => {
       seen.push({ from, days });

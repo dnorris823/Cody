@@ -163,6 +163,7 @@ describe("Cody's add_chore tool", () => {
   const calendar: Calendar = {
     eventsBetween: async () => [],
     range: async () => ({ status: "not-connected" }),
+    yearAhead: async () => ({ from: "2026-12-07", to: "2027-12-07", events: [] }),
     details: async () => ({ status: "not-found" }),
   };
 

@@ -418,6 +418,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li><strong>One event.</strong> Mark it Private in Google Calendar. Cody sees only its time.</li>
 <li>A calendar shared as &quot;free and busy only&quot; shows its events as Busy.</li>
 </ul>
+<p>Cody can't find a private or Busy event by name when you ask about it in chat.</p>
 <p class="to-top"><a href="#contents">Back to contents</a></p>
 <h2 id="ask-cody">Ask Cody</h2>
 <p>Tap the round button on any page to chat with Cody.</p>
@@ -425,6 +426,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <h3 id="what-cody-can-do-in-chat">What Cody can do in chat</h3>
 <ul>
 <li>Answer questions about chores, areas, notes, the calendar and recent changes.</li>
+<li>Find an event by a word in its title, up to a year ahead. One you added in the last 10 minutes may not turn up yet.</li>
 <li>Add a chore.</li>
 <li>Mark a chore done.</li>
 <li>Give a chore to someone, or back to the area's owner.</li>
@@ -437,6 +439,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <ul>
 <li>&quot;What's left for me tonight?&quot;</li>
 <li>&quot;When is the dentist?&quot;</li>
+<li>&quot;When is the beach trip, and what else is on that week?&quot;</li>
 <li>&quot;What's happening this weekend?&quot;</li>
 <li>&quot;Add a weekly chore to clean the fridge.&quot;</li>
 <li>&quot;Add mowing the lawn every week from April to October.&quot;</li>
@@ -620,7 +623,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <ul>
 <li><strong>Where it lives.</strong> Our chores, notes, chats and settings sit in one file. It runs on a computer at home for now, and later on a small server rented from a hosting company. That company runs the machine, so it could in principle read the disk.</li>
 <li><strong>Who can reach it.</strong> Only phones on our Tailscale network. Nothing is open to the internet, and there is no website anyone else can find.</li>
-<li><strong>What goes to Anthropic.</strong> Cody's AI is Claude, made by Anthropic. When you chat, tap a spark button, or use Tell Cody, Cody sends your question to Anthropic. To write a brief, it sends the events, your chores and the notes that aren't marked sensitive. It also sends what it looks up to answer, such as the chores, notes or the week's events, and any file you attach. Under Anthropic's terms for paying customers, they don't train their models on it. Pages, buttons and lists without the spark send nothing to Anthropic.</li>
+<li><strong>What goes to Anthropic.</strong> Cody's AI is Claude, made by Anthropic. When you chat, tap a spark button, or use Tell Cody, Cody sends your question to Anthropic. To write a brief, it sends the events, your chores and the notes that aren't marked sensitive. It also sends what it looks up to answer, such as the chores, notes or the week's events, and any file you attach. To find an event months away, Cody's own server searches the calendar and sends only the matches, 20 at most. Under Anthropic's terms for paying customers, they don't train their models on it. Pages, buttons and lists without the spark send nothing to Anthropic.</li>
 <li><strong>What a web search sends.</strong> When Cody looks something up, a few search words go out through Anthropic's search. Cody is told to leave out our names, our address, and anything from the notes or the calendar. If you ask about a health question, the topic goes in the search, but not whose it is.</li>
 <li><strong>What Google holds.</strong> Cody has its own Google account. It can see only the calendars we share with it. It never signs in to your account.</li>
 <li><strong>What Cody never stores.</strong> No passwords, account numbers, card numbers or keys. This is built into the code. If you type one into a chore, a note or a chat, Cody refuses to save it and says so.</li>

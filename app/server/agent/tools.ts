@@ -7,6 +7,7 @@
 
 import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
+import { isYmd } from "../../shared/calendarDates.ts";
 import { closedLabel, whenLabel } from "../../shared/choreDates.ts";
 import { NeverStoreError } from "../../shared/neverStore.ts";
 import { cleanSteps, DETAIL_STEPS, MAX_STEPS } from "../../shared/steps.ts";
@@ -20,9 +21,10 @@ import {
   weekdayName,
 } from "../../shared/types.ts";
 import { choreAssigned } from "../assignments.ts";
-import type { Calendar } from "../calendar.ts";
+import { type Calendar, calendarProblem } from "../calendar.ts";
 import { localDate } from "../dates.ts";
 import type { Db } from "../db.ts";
+import { findEvents, MAX_FOUND } from "../findEvents.ts";
 import { guideForAgent } from "../guide.ts";
 import { createNote, notesForAgent, updateNote } from "../notes.ts";
 import { perkLibrary, pointsPace } from "../perks.ts";
@@ -75,6 +77,7 @@ const weekdayNames = WEEKDAYS.map((d) => d.name.toLowerCase()) as [string, ...st
 const weekday = z.enum(weekdayNames);
 const energy = z.enum(ENERGIES);
 const title = z.string().trim().min(1).max(200);
+const ymd = z.string().refine(isYmd, "Use a YYYY-MM-DD date.");
 
 /** A weekday's number, 0 for Sunday, from its lowercase name. */
 function dayNumber(name: string): number | null {
@@ -287,11 +290,13 @@ export function codyTools(ctx: ToolContext) {
     ),
     tool(
       "read_calendar",
-      "Events from the family's shared Google calendars for the next few days, starting today.",
-      { days: z.number().int().min(1).max(14).optional() },
+      "Every event on the family's shared Google calendars over a few days, in full. " +
+        "It covers 7 days from today. Set from (YYYY-MM-DD) to start on another date, and days for a different length, 14 at most. " +
+        "Use it to see what is on around a date. To find one event, or when you don't know its date, use find_events.",
+      { from: ymd.optional(), days: z.number().int().min(1).max(14).optional() },
       async (args) => {
         named("read_calendar");
-        const result = await calendar.range(undefined, args.days ?? 7);
+        const result = await calendar.range(args.from, args.days ?? 7);
         if (result.status !== "ok") return fail(`The calendar isn't available: ${result.status}.`);
         return ok(
           result.days.map((d) => ({
@@ -305,6 +310,36 @@ export function codyTools(ctx: ToolContext) {
             })),
           })),
         );
+      },
+    ),
+    tool(
+      "find_events",
+      "Find events on the family's shared Google calendars by title, up to 12 months ahead. " +
+        "Use it for a question such as 'when is the trip?'. " +
+        "words is one or two words from the title, such as 'dentist'. Every word must be in the title. " +
+        "first_date and last_date (YYYY-MM-DD) narrow the search. " +
+        `It returns the ${MAX_FOUND} soonest matches at most. A repeating event comes once, with its next date and repeats true. ` +
+        "To see everything on the days around an event, use read_calendar.",
+      {
+        words: z.string().trim().min(1).max(100),
+        first_date: ymd.optional(),
+        last_date: ymd.optional(),
+      },
+      async (args) => {
+        named("find_events");
+        try {
+          return ok(
+            await findEvents(calendar, tz, {
+              words: args.words,
+              firstDate: args.first_date,
+              lastDate: args.last_date,
+            }),
+          );
+        } catch (error) {
+          const problem = calendarProblem(error);
+          if (problem) return fail(`The calendar isn't available: ${problem}.`);
+          throw error;
+        }
       },
     ),
     tool(
