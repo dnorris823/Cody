@@ -150,7 +150,8 @@ From the top:
 - **Coming up.** Only when Cody spotted something on the calendar that could use
   a plan. See [When Cody spots an event](#when-cody-spots-an-event).
 - **A card for each plan.** What is ready to do for a trip, a birthday or
-  something else that is coming up. See [Plans](#plans).
+  something else that is coming up. Once it is over, the card asks what to do with
+  the tasks that are left. See [Plans](#plans).
 - **Done this week.** How many chores each person did since Monday.
 - **15-minute tidy.** Start a shared timer. See
   [The 15-minute tidy](#the-15-minute-tidy).
@@ -213,9 +214,9 @@ Each row shows:
   [Start, and doing chores together](#start-and-doing-chores-together).
 - **When it was last done**, and by whom.
 
-A chore that isn't due yet shows a filled tick in its box and a lighter name. A
-task keeps an empty box until someone does it, and so does a chore that waits for
-another.
+Once someone does a chore, its box shows a filled tick and its name turns lighter,
+until it is due again. A task keeps an empty box until someone does it. So does a
+chore that waits for another, or that isn't running now.
 
 ### Mark a chore done
 
@@ -468,6 +469,10 @@ list still shows it, with the tag "Waiting for" and the name. Once the last thin
 comes back on its own dates. You can still mark it done early if you did it
 anyway.
 
+The days a repeating chore spent waiting don't count as late. So "Fold the laundry"
+doesn't come back 5 days late because nobody ran the washer, and nobody earns rescue
+points for those days.
+
 What counts as done depends on what it waits for:
 
 - **A task** has to be done once.
@@ -710,6 +715,40 @@ the day someone makes it and the day after.
 A plan's tasks stay out of Yours tonight, Just one and the Chores list, so a trip
 doesn't bury tonight's chores. They still show in the evening nudge, on the
 Family page and on the Calendar page, and they pay points like any other task.
+
+### When a plan is over
+
+The day after the event's last day, the plan's card changes. It says "The trip is
+over. 3 tasks are left." Everyone sees it, whoever has the tasks.
+
+![A plan that is over, on the Summary page](images/plan-over.webp)
+
+Those tasks stop showing as late, and they leave the evening nudge and every list of
+what is ready. A task due after the event, such as "Unpack", stays until its own day
+has passed.
+
+Tap Close the plan, on the card or on the plan's page. A list of the tasks opens. Keep
+it and Drop it only count once you tap Close the plan at the bottom.
+
+![Closing a plan](images/close-plan.webp)
+
+- **The box.** Tap it if the task got done after all. It pays its points, but nothing
+  extra for being late.
+- **Keep it.** The task leaves the plan and becomes a [task](#tasks) of its own, with
+  no due day. It keeps its person.
+- **Drop it.** The task goes away. So does every task you give no answer for.
+- **Save as a template.** Keeps the list for next time. If the plan came from a
+  [template](#templates), the button says Update the template, and you see what would
+  change in it first. The list still has every task, also the ones you drop.
+
+The first one of us to close the plan settles it, and the card goes away for everyone.
+Find closed plans on the Plans tab. Set Show to Closed.
+
+A plan closes by itself when nothing is left to do. It also closes after 7 days with
+no answer, and drops what is left. It never drops a task before its own due day.
+
+[History](#history-and-undo) lists the tasks that were dropped. One Undo there opens
+the plan again and brings back the tasks, both the dropped and the kept ones.
 
 ### Remove a plan
 
@@ -1028,7 +1067,7 @@ Tap Undo next to a change to reverse it. You can undo:
 - adding, changing, finishing or removing a chore
 - saving a chore's steps
 - adding or removing something a chore waits for
-- making, changing or removing a plan
+- making, changing, closing or removing a plan
 - saving, changing or removing a template
 - saying no to a plan Cody offered
 - changing an area
@@ -1043,6 +1082,8 @@ One action that touches many things is one line with one Undo. Moving a plan
 says "Moved Beach trip to June 12, 2027 with 9 tasks", and Undo moves them all
 back. Finishing a task late is one line too, with the tasks it moved, such as "Sam
 did "Pick the dates" for 3 points. 2 tasks waiting for it moved later".
+
+Closing a plan is one line as well. The names of the tasks it dropped are under it.
 
 Undoing a plan you made asks first, because it removes the plan with every
 task in it. It works even if some of the tasks are done.

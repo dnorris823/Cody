@@ -61,7 +61,7 @@ describe("filters", () => {
   const chores = [
     chore(1, { areaId: 10 }),
     chore(2, { areaId: 20, effectiveAssigneeId: SAM }),
-    chore(3, { effectiveAssigneeId: null, due: false }),
+    chore(3, { effectiveAssigneeId: null, due: false, lastDoneAt: "2026-11-05T12:00:00.000Z" }),
   ];
 
   it("shows everything by default", () => {

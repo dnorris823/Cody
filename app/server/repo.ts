@@ -15,7 +15,13 @@ import {
 } from "../shared/choreDates.ts";
 import { LEARN_FROM, learnedMinutes, minutesLabel } from "../shared/estimate.ts";
 import { guardWrite } from "../shared/neverStore.ts";
-import { daysFrom, PLAN_DAYS_MAX, SHOW_DAYS_DEFAULT, showsIn } from "../shared/plans.ts";
+import {
+  daysFrom,
+  isLeftover,
+  PLAN_DAYS_MAX,
+  SHOW_DAYS_DEFAULT,
+  showsIn,
+} from "../shared/plans.ts";
 import {
   choiceLabel,
   isSettingKey,
@@ -41,6 +47,7 @@ import {
   type ChoreSession,
   type ChoreStep,
   type CompletedChore,
+  type DaySpan,
   type DoneTotals,
   type Energy,
   EVERY_DAYS_MAX,
@@ -65,10 +72,12 @@ import { completionPoints, pointsInfo } from "./bounty.ts";
 import {
   addDays,
   closedNow,
+  closedSince,
   daysBetween,
   dueNow,
   freshness,
   freshnessOf,
+  isOpen,
   localDate,
   localMidnight,
   projectDue,
@@ -99,6 +108,11 @@ export class TagError extends Error {
 /** A wait that can't be made, because it would go round in a circle. */
 export class WaitError extends Error {
   override name = "WaitError";
+}
+
+/** A change to a plan that can't happen, such as closing one twice. */
+export class PlanError extends Error {
+  override name = "PlanError";
 }
 
 type Row = Record<string, unknown>;
@@ -242,7 +256,7 @@ export function createUser(
   });
 }
 
-function userName(db: Db, id: number | null): string {
+export function userName(db: Db, id: number | null): string {
   if (id === null) return "nobody";
   return getUser(db, id)?.name ?? "someone";
 }
@@ -445,6 +459,7 @@ function toChore(
   learned: number | null,
   steps: StepRow[],
   tags: Tag[],
+  waited: readonly DaySpan[],
 ): Chore {
   const assigneeId = (row.assignee_id as number | null) ?? null;
   const cadence = row.cadence as Cadence;
@@ -459,8 +474,10 @@ function toChore(
     seasonTo: (row.season_to as string | null) ?? null,
     dueOn: (row.due_on as string | null) ?? null,
   };
-  const dated = { cadence, everyDays, weekday, lastDoneAt, createdAt, ...dates };
-  const due = dueNow(dated, at, timezone);
+  const dated = {
+    ...{ cadence, everyDays, weekday, lastDoneAt, createdAt, ...dates },
+    ...(waited.length > 0 ? { waited: [...waited] } : {}),
+  };
   const typed = (row.estimate_minutes as number | null) ?? null;
   const handoff: ChoreHandoff | null =
     row.handoff_id === null || row.handoff_id === undefined
@@ -483,6 +500,8 @@ function toChore(
           dueOffset: (row.due_offset as number | null) ?? null,
           showDays: row.show_days as number,
         };
+  const due =
+    dueNow(dated, at, timezone) && !isLeftover({ ...dated, plan }, localDate(at, timezone));
   // Whoever accepted a handoff carries the chore until it is done.
   const coveredBy = handoff?.state === "accepted" ? handoff.toId : null;
   const effectiveAssigneeId =
@@ -521,6 +540,7 @@ function toChore(
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due,
     waiting: false,
+    ...(dated.waited ? { waited: dated.waited } : {}),
     waitsFor: [],
     holdsUp: [],
     // Someone can finish a task before its first day. Then it waits for nothing.
@@ -528,7 +548,10 @@ function toChore(
     freshness: freshnessOf(dated, at, timezone),
     createdAt,
     points: pointsInfo(
-      { ...dated, lastPaid, energy, estimateMinutes, estimateSource, tags, effectiveAssigneeId },
+      {
+        ...dated,
+        ...{ plan, lastPaid, energy, estimateMinutes, estimateSource, tags, effectiveAssigneeId },
+      },
       viewerId,
       at,
       timezone,
@@ -555,6 +578,7 @@ export function listChores(
   const steps = stepRows(db);
   const tags = choreTags(db);
   const learned = learnedEstimates(db);
+  const waited = waitedSpans(db, timezone, at);
   const chores = (
     db.prepare(`${CHORE_WITH_PAID} WHERE w.archived = 0 ORDER BY w.title`).all() as Row[]
   ).map((row) =>
@@ -566,6 +590,7 @@ export function listChores(
       learned.get(row.id as number) ?? null,
       steps.get(row.id as number) ?? [],
       tags.get(row.id as number) ?? [],
+      waited.get(row.id as number) ?? [],
     ),
   );
   const links = waitRows(db);
@@ -582,10 +607,13 @@ export function choresByDay(
   viewerId: number | null,
   at = new Date(),
 ): CalendarChores {
+  const today = localDate(at, timezone);
   const chores = listChores(db, timezone, viewerId, at);
+  // What is left of a plan that is over is not on any day. The plan's card asks about it.
+  const dated = chores.filter((c) => !isLeftover(c, today));
   return {
-    today: localDate(at, timezone),
-    days: projectDue(chores, from, days, at, timezone).map(({ date, due }) => ({
+    today,
+    days: projectDue(dated, from, days, at, timezone).map(({ date, due }) => ({
       date,
       chores: due
         // One that waits for something can't be done yet, so it isn't overdue.
@@ -608,6 +636,7 @@ export function getChore(
     | Row
     | undefined;
   if (!row) throw new NotFoundError(`No chore ${id}`);
+  const waited = waitedSpans(db, timezone, at);
   const chore = toChore(
     row,
     at,
@@ -616,6 +645,7 @@ export function getChore(
     learnedEstimates(db, id).get(id) ?? null,
     stepRows(db, id).get(id) ?? [],
     choreTags(db, id).get(id) ?? [],
+    waited.get(id) ?? [],
   );
   const links = waitRows(db, id);
   if (links.length === 0) return chore;
@@ -629,7 +659,11 @@ export function getChore(
     chore,
     links,
     new Map(
-      rows.map((r) => [r.id as number, toChore(r, at, timezone, viewerId, null, [], [])] as const),
+      rows.map((r) => {
+        const otherId = r.id as number;
+        const spans = waited.get(otherId) ?? [];
+        return [otherId, toChore(r, at, timezone, viewerId, null, [], [], spans)] as const;
+      }),
     ),
   );
 }
@@ -649,6 +683,63 @@ function waitRows(db: Db, choreId?: number): WaitRow[] {
     : db
         .prepare(`${sql} WHERE chore_id = ? OR waits_for_id = ?`)
         .all(choreId, choreId)) as unknown as WaitRow[];
+}
+
+/**
+ * The spells each chore spent waiting for another, so those days never count as late.
+ * A spell starts when the link was made, and ends on the day the other chore was
+ * done, was removed or stopped running, or when someone took the link off. One that
+ * still holds the chore up lasts until today.
+ *
+ * Only the current round matters, so it reads what happened since the chore was last
+ * done. History keeps the links that were taken off and the day a chore was removed.
+ * Only chores have an "unwait", and naming the entity too would skip the index for it.
+ */
+function waitedSpans(db: Db, timezone: string, at: Date): Map<number, DaySpan[]> {
+  const rows = db
+    .prepare(
+      `WITH links AS (
+         SELECT chore_id, waits_for_id, created_at, NULL AS off_at FROM chore_waits
+         UNION ALL
+         SELECT entity_id, json_extract(before, '$.waitsForId'), json_extract(before, '$.createdAt'), at
+         FROM history WHERE action = 'unwait'
+       ), rounds AS (
+         SELECT l.*, (SELECT MAX(done_at) FROM completions WHERE chore_id = l.chore_id) AS last_done
+         FROM links l JOIN chores c ON c.id = l.chore_id AND c.archived = 0
+       )
+       SELECT r.chore_id, r.created_at, r.off_at,
+              f.cadence, f.starts_on, f.ends_on, f.season_from, f.season_to,
+              (SELECT MIN(k.done_at) FROM completions k WHERE k.chore_id = f.id AND (
+                 f.cadence = 'once' OR k.done_at > r.last_done
+                 OR (r.last_done IS NULL AND k.done_at >= r.created_at))) AS done_since,
+              CASE WHEN f.archived = 1 THEN
+                (SELECT MAX(h.at) FROM history h
+                 WHERE h.entity = 'chore' AND h.entity_id = f.id AND h.action = 'archive')
+              END AS gone_at
+       FROM rounds r JOIN chores f ON f.id = r.waits_for_id`,
+    )
+    .all() as Row[];
+  const today = localDate(at, timezone);
+  const out = new Map<number, DaySpan[]>();
+  for (const row of rows) {
+    const from = localDate(new Date(row.created_at as string), timezone);
+    const ends = [row.off_at, row.done_since, row.gone_at].flatMap((iso) =>
+      iso === null ? [] : [localDate(new Date(iso as string), timezone)],
+    );
+    const runs = {
+      startsOn: row.starts_on as string | null,
+      endsOn: row.ends_on as string | null,
+      seasonFrom: row.season_from as string | null,
+      seasonTo: row.season_to as string | null,
+    };
+    // A task that only doesn't show yet still holds things up.
+    if (row.cadence !== "once" && !isOpen(runs, today)) ends.push(closedSince(runs, today) ?? from);
+    const until = [today, ...ends].sort()[0] ?? today;
+    if (until <= from) continue;
+    const id = row.chore_id as number;
+    out.set(id, [...(out.get(id) ?? []), [from, until]]);
+  }
+  return out;
 }
 
 /**
@@ -728,6 +819,8 @@ function withWaits(
     waiting,
     due: chore.due && !waiting,
     freshness: waiting ? null : chore.freshness,
+    // It gains nothing by waiting, so tomorrow pays what today does.
+    points: waiting ? { ...chore.points, tomorrow: chore.points.now } : chore.points,
   };
 }
 
@@ -788,12 +881,17 @@ function planFields(
   db: Db,
   cadence: Cadence,
   input: Pick<ChoreInput, "planId" | "dueOffset" | "showDays" | "startsOn" | "dueOn">,
+  /** The plan it is in now. A task can stay in a closed plan, but not join one. */
+  wasIn: number | null = null,
 ): PlanFields {
   const planId = input.planId ?? null;
   if (planId === null || cadence !== "once") return NO_PLAN;
-  const plan = db.prepare("SELECT event_on FROM plans WHERE id = ? AND archived = 0").get(planId) as
-    | { event_on: string }
-    | undefined;
+  const plan = db
+    .prepare("SELECT title, event_on, closed_at FROM plans WHERE id = ? AND archived = 0")
+    .get(planId) as { title: string; event_on: string; closed_at: string | null } | undefined;
+  if (plan?.closed_at && planId !== wasIn) {
+    throw new PlanError(`${plan.title} is closed, so nothing can be added to it.`);
+  }
   if (!plan) throw new NotFoundError("That plan isn't here any more.");
   const exact = input.dueOn ?? null;
   const dueOffset = input.dueOffset ?? (exact === null ? 0 : null);
@@ -1148,7 +1246,7 @@ function planAfter(
   // task new to a plan keeps the days it had on its own.
   const dueOffset =
     input.dueOffset !== undefined ? input.dueOffset : input.dueOn ? null : was?.dueOffset;
-  return planFields(db, cadence, {
+  const fields = {
     planId,
     dueOffset: dueOffset ?? null,
     dueOn: input.dueOn === undefined ? before.dueOn : input.dueOn,
@@ -1157,17 +1255,44 @@ function planAfter(
         ? before.startsOn
         : (input.startsOn ?? null),
     showDays: input.showDays ?? (input.startsOn ? null : (was?.showDays ?? null)),
-  });
+  };
+  return planFields(db, cadence, fields, was?.id ?? null);
+}
+
+/**
+ * Take a task out of its plan, to stand on its own with no due day (issue 204). It
+ * shows from today, so the weeks it spent in the plan don't make it late.
+ */
+export function leavePlan(db: Db, actor: Actor, timezone: string, id: number): void {
+  const { title, plan } = getChore(db, id, timezone, actor.userId);
+  if (!plan) return;
+  const startsOn = localDate(new Date(), timezone);
+  updateChore(
+    db,
+    actor,
+    timezone,
+    id,
+    { planId: null, startsOn, dueOn: null },
+    { summary: `Kept "${title}" from ${plan.title}, with no due day` },
+  );
 }
 
 /**
  * Move an unfinished task that counts from its plan's event to where the event
- * is now. Does nothing to any other chore, or to one already in place.
+ * is now. If the plan closed meanwhile, it leaves the plan instead, because nothing
+ * shows what is left in a closed one. Does nothing to any other chore, or to one
+ * already in place.
  */
 export function followEvent(db: Db, actor: Actor, timezone: string, id: number): void {
   const chore = getChore(db, id, timezone, actor.userId);
   const { plan } = chore;
-  if (!plan || plan.dueOffset === null || isFinished(chore)) return;
+  if (!plan || isFinished(chore)) return;
+  const { closed_at } = db.prepare("SELECT closed_at FROM plans WHERE id = ?").get(plan.id) as Row;
+  if (closed_at !== null) {
+    leavePlan(db, actor, timezone, id);
+    return;
+  }
+  if (plan.dueOffset === null) return;
   if (chore.dueOn === addDays(plan.eventOn, plan.dueOffset)) return;
   updateChore(db, actor, timezone, id, { dueOffset: plan.dueOffset }, { lateDays: "keep" });
 }
@@ -1414,8 +1539,8 @@ export function removeWait(
 
 /**
  * Bring back a removed chore, with its waits. Used by undo. A plan's task goes to
- * where its event is now. Throws a WaitError if links made in the meantime would
- * now make a circle through it.
+ * where its event is now, or out of the plan if that closed. Throws a WaitError if
+ * links made in the meantime would now make a circle through it.
  */
 export function restoreChore(db: Db, actor: Actor, timezone: string, id: number): Chore {
   return inBatch(db, () => {
@@ -1882,6 +2007,10 @@ export function listHistory(
        ORDER BY h.id ${order} LIMIT ?`,
     )
     .all(viewerId, ...params, limit) as Row[];
+  const dropped = db.prepare(
+    `SELECT json_extract(before, '$.title') AS title FROM history
+     WHERE batch_id = ? AND entity = 'chore' AND action = 'archive' ORDER BY id`,
+  );
   return rows.map((row) => {
     const inside = row.batch_id !== null && row.batch_id !== row.id;
     const newest = row.is_newest === 1 && row.batch_stuck !== 1 && !inside;
@@ -1908,6 +2037,10 @@ export function listHistory(
         row.entity === "plan" && row.action === "create"
           ? { tasks: row.plan_tasks as number, done: row.plan_done as number }
           : null,
+      dropped:
+        row.entity === "plan" && row.action === "close"
+          ? (dropped.all(row.id as number) as Array<{ title: string }>).map((d) => d.title)
+          : [],
       highFives:
         row.hf_completion_id === null || row.hf_doer_id === null
           ? null
@@ -1932,6 +2065,7 @@ const UNDOABLE = new Set([
   "plan:create",
   "plan:update",
   "plan:archive",
+  "plan:close",
   "plan_template:create",
   "plan_template:update",
   "plan_template:archive",

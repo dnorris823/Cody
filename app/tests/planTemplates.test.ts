@@ -579,7 +579,7 @@ describe("the migration", () => {
                 '2027-01-29', 1, -35, 7),
                (2, 'Pack the boat', 'once', '2027-01-02T20:00:00.000Z', '2027-03-10',
                 '2027-03-03', 1, -2, 7);
-      INSERT INTO chore_waits (chore_id, waits_for_id, created_at) VALUES (2, 1, 'x');
+      INSERT INTO chore_waits (chore_id, waits_for_id, created_at) VALUES (2, 1, '2027-03-02T20:00:00.000Z');
     `);
     const all = () =>
       ["users", "chores", "chore_waits", "history", "tags"].map((x) =>

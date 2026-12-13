@@ -54,6 +54,7 @@ import {
   TITLE_MAX,
   updateConversation,
 } from "./chat.ts";
+import { closePlan } from "./closePlans.ts";
 import type { Config } from "./config.ts";
 import { addDays, localDate, localMidnight } from "./dates.ts";
 import type { Db } from "./db.ts";
@@ -211,6 +212,8 @@ const planSave = planCreate.extend({
   /** Cody's offer it came from, and the day the calendar had then. It settles the offer. */
   offer: z.object({ id: z.number().int().positive(), eventOn: ymd }).optional(),
 });
+/** The tasks to keep when a plan closes. Every other task that is left goes. */
+const planClose = z.object({ keep: z.array(z.number().int().positive()).max(400).default([]) });
 const planMoved = z.object({ eventOn: ymd, move: z.boolean() });
 /** A whole template, as its form sends it. */
 const templateUpdate = z.object({
@@ -393,6 +396,7 @@ export function createApp(
     if (error instanceof repo.TakeError) return c.json({ error: error.message }, 409);
     if (error instanceof TemplateError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.TagError) return c.json({ error: error.message }, 409);
+    if (error instanceof repo.PlanError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.WaitError) return c.json({ error: error.message }, 409);
     if (error instanceof OfferError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
@@ -647,6 +651,11 @@ export function createApp(
   app.patch("/plans/:id", async (c) => {
     const body = planUpdate.parse(await c.req.json());
     return c.json(updatePlan(db, c.var.actor, tz, id.parse(c.req.param("id")), body));
+  });
+  // The event is over: keep some of what is left, drop the rest (issue 204).
+  app.post("/plans/:id/close", async (c) => {
+    const { keep } = planClose.parse(await c.req.json());
+    return c.json(closePlan(db, c.var.actor, tz, id.parse(c.req.param("id")), keep));
   });
   app.delete("/plans/:id", (c) => {
     archivePlan(db, c.var.actor, tz, id.parse(c.req.param("id")));

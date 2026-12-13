@@ -2,18 +2,20 @@
 // every task in date order.
 
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import {
   byPlanOrder,
   daysLeftLabel,
+  isOver,
   PLAN_KIND_LABEL,
   planDates,
   removePlanQuestion,
 } from "../../shared/plans.ts";
 import type { Chore, Plan } from "../../shared/types.ts";
+import { ClosePlan } from "../components/ClosePlan.tsx";
 import { AddPlanTask, PlanForm } from "../components/PlanForms.tsx";
 import { MovedEvent } from "../components/PlanOffers.tsx";
-import { PlanProgress, PlanTaskRow } from "../components/Plans.tsx";
+import { PlanOver, PlanProgress, PlanTaskRow } from "../components/Plans.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { SaveTemplate } from "../components/Templates.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
@@ -50,10 +52,12 @@ export function PlanPage() {
 
 function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
   const navigate = useNavigate();
-  const [open, setOpen] = useState<"add" | "change" | "template" | null>(null);
+  const [open, setOpen] = useState<"add" | "change" | "template" | "close" | null>(null);
   const [kept, setKept] = useState<string | null>(null);
   const { error, busy, submit } = useSubmit();
   const close = () => setOpen(null);
+  const closed = plan.closedAt !== null;
+  const over = !closed && isOver(plan, todayHere());
 
   async function remove() {
     if (!window.confirm(removePlanQuestion(plan))) return;
@@ -66,22 +70,32 @@ function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
       intro={`${PLAN_KIND_LABEL[plan.kind]}, ${planDates(plan)}`}
       back={BACK}
       actions={
-        <div className="chores-actions">
-          <button type="button" className="secondary" onClick={() => setOpen("add")}>
-            Add a task
-          </button>
-          <button type="button" className="secondary" onClick={() => setOpen("change")}>
-            Change the plan
-          </button>
-        </div>
+        !closed && (
+          <div className="chores-actions">
+            <button type="button" className="secondary" onClick={() => setOpen("add")}>
+              Add a task
+            </button>
+            <button type="button" className="secondary" onClick={() => setOpen("change")}>
+              Change the plan
+            </button>
+          </div>
+        )
       }
     >
       <div className="stack">
         <MovedEvent plan={plan} />
-        <Card title={plan.closedAt === null ? daysLeftLabel(plan, todayHere()) : "Closed"}>
+        <Card title={closed ? "Closed" : daysLeftLabel(plan, todayHere())}>
+          {closed && (
+            <p className="muted small">
+              To open it again, undo it on the <Link to="/history">History</Link> page.
+            </p>
+          )}
+          {over && <PlanOver plan={plan} onSettle={() => setOpen("close")} />}
           <PlanProgress plan={plan} />
           {tasks.length === 0 ? (
-            <Empty>No tasks yet. Add the first thing that has to happen.</Empty>
+            <Empty>
+              {closed ? "No tasks." : "No tasks yet. Add the first thing that has to happen."}
+            </Empty>
           ) : (
             <ul className="rows">
               {tasks.map((task) => (
@@ -113,6 +127,7 @@ function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
           <AddPlanTask plan={plan} />
         </Sheet>
       )}
+      {open === "close" && <ClosePlan plan={plan} onClose={close} />}
       {open === "template" && (
         <Sheet title="Save as a template" onClose={close}>
           <SaveTemplate

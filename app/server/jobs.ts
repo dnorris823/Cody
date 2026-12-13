@@ -5,6 +5,7 @@ import { expireAttachmentsJob } from "./attachments.ts";
 import { backupNow, backupsEnabled } from "./backup.ts";
 import { type BriefWriter, briefJobs } from "./briefs.ts";
 import type { Calendar } from "./calendar.ts";
+import { closePlansJob } from "./closePlans.ts";
 import type { Db } from "./db.ts";
 import { nudgeJobs } from "./evening.ts";
 import { laterJob } from "./later.ts";
@@ -35,6 +36,7 @@ export function allJobs(db: Db, options: JobOptions): Job[] {
       : []),
     laterJob(db, notifier),
     expireSessionsJob,
+    closePlansJob,
     expireAttachmentsJob,
   ];
   // Development mode skips the nightly backup unless CODY_DEV_BACKUPS=1.

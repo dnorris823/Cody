@@ -119,7 +119,8 @@ export interface Chore extends ChoreDates {
   /**
    * Whether it is ready to do now. A repeating chore is ready from the day it
    * falls due. A task is ready from its "Show from" day until someone does it,
-   * which can be weeks before `dueOn`. Never true while `waiting` is.
+   * which can be weeks before `dueOn`. Never true while `waiting` is, or for a task
+   * left over from a plan that is over (`isLeftover` in plans.ts).
    */
   due: boolean;
   /**
@@ -128,6 +129,11 @@ export interface Chore extends ChoreDates {
    * isn't waiting.
    */
   waiting: boolean;
+  /**
+   * The spells this waited for something, as a first day and the day it was free
+   * again. Those days never count as late. Left out when there are none.
+   */
+  waited?: DaySpan[];
   /** What has to finish before this can start. What is left comes first. */
   waitsFor: WaitsFor[];
   /** What can't start until this is done. */
@@ -165,6 +171,9 @@ export interface Chore extends ChoreDates {
    */
   handoff: ChoreHandoff | null;
 }
+
+/** From one YYYY-MM-DD day up to another, which isn't part of it. */
+export type DaySpan = readonly [from: string, until: string];
 
 /** The chore at the other end of a wait, with what a line about it shows. */
 export interface WaitEnd
@@ -270,6 +279,8 @@ export interface ChorePlan {
 /** A plan's card on one person's Summary page. */
 export interface PlanCard {
   plan: Plan;
+  /** The event's last day has passed, so the card asks what to do with the tasks left. */
+  over: boolean;
   /** The soonest few tasks that are ready, and theirs or nobody's. */
   ready: Chore[];
   /** How many more are ready. */
@@ -493,6 +504,8 @@ export interface HistoryEntry {
    * first. Null when it doesn't.
    */
   removesPlan: { tasks: number; done: number } | null;
+  /** The tasks that went when this closed a plan, by name. Empty for anything else. */
+  dropped: string[];
   /**
    * On a chore completion that still stands and that a person did: its high
    * fives. Null on every other entry.

@@ -21,6 +21,7 @@ import {
   inBatch,
   listChores,
   NotFoundError,
+  PlanError,
   recordChange,
   restoreChore,
   saveChoreSteps,
@@ -71,7 +72,7 @@ export function getPlan(db: Db, id: number): Plan {
 }
 
 /** A plan's tasks, done or not. */
-function tasksIn(db: Db, actor: Actor, timezone: string, planId: number): Chore[] {
+export function tasksIn(db: Db, actor: Actor, timezone: string, planId: number): Chore[] {
   return listChores(db, timezone, actor.userId).filter((c) => c.plan?.id === planId);
 }
 
@@ -236,6 +237,11 @@ export function updatePlan(
   guardWrite(newTitle);
   return inBatch(db, () => {
     const before = getPlan(db, id);
+    if (before.closedAt !== null) {
+      throw new PlanError(
+        `${before.title} is closed. To change it, undo that on the History page.`,
+      );
+    }
     const title = newTitle ?? before.title;
     const eventOn = input.eventOn ?? before.eventOn;
     if (!isYmd(eventOn)) checkDays(eventOn, eventOn);

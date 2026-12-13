@@ -505,6 +505,21 @@ describe("never a pile", () => {
     archivePlan(h.db, actor, tz, plan.id);
     expect(await h.titles(h.alex)).toEqual(["Beach trip"]);
   });
+
+  it("stays settled once its plan is closed, and comes back only the next year", async () => {
+    h.series("Robin's birthday", ["2027-05-08", "2028-05-08"], "birthday");
+    await h.look();
+    const saved = await h.save(h.alex, await h.offer(h.alex));
+    vi.setSystemTime(noon("2027-05-09"));
+    const closed = await h.call(h.alex, `/plans/${saved.body.id}/close`, "POST", { keep: [] });
+    expect(closed.status).toBe(200);
+    for (const day of ["2027-05-09", "2027-05-10", "2027-06-01"]) {
+      await h.look(day);
+      for (const user of [h.alex, h.sam]) expect(await h.titles(user)).toEqual([]);
+    }
+    await h.look("2028-04-20");
+    expect(await h.titles(h.sam)).toEqual(["Robin's birthday"]);
+  });
 });
 
 describe("an event that changes", () => {
@@ -744,7 +759,7 @@ describe("the migration", () => {
       INSERT INTO chores (id, title, cadence, created_at, starts_on, due_on, plan_id, due_offset, show_days)
         VALUES (1, 'Pack', 'once', '2027-05-01T20:00:00.000Z', '2027-06-03', '2027-06-10', 1, -2, 7),
                (2, 'Feed the fish', 'daily', '2027-05-01T20:00:00.000Z', NULL, NULL, NULL, NULL, NULL);
-      INSERT INTO chore_waits (chore_id, waits_for_id, created_at) VALUES (1, 2, 'x');
+      INSERT INTO chore_waits (chore_id, waits_for_id, created_at) VALUES (1, 2, '2027-03-02T20:00:00.000Z');
       INSERT INTO history (id, at, actor_id, via, entity, entity_id, action, summary)
         VALUES (1, 'x', 1, 'app', 'plan', 1, 'create', 'Made the plan Beach trip');
     `);

@@ -283,8 +283,13 @@ an ordinary row in `chores` with a `plan_id`, so points, steps, sessions and
 - `PLAN_TASKS_SHOW` in `shared/plans.ts` says which lists show a plan's tasks,
   and `showsIn` reads it. Change the layout there. `planCard` in the same file
   decides when a plan has a card on Summary and what is on it.
-- `closed_at` is set on a plan that is over. Nothing sets it yet. The Plans tab
-  and the card already leave a closed plan out.
+- `closed_at` is set on a plan that is over and settled. `closePlan` in
+  `server/closePlans.ts` sets it, keeps the tasks named in `keep` and drops the rest.
+  `reopenPlan` takes that back, for undo. A closed plan takes no tasks and no changes.
+- The `close-plans` job runs on every tick. It closes a plan that is over with nothing
+  left, and one with no answer for `ANSWER_DAYS`.
+- `isLeftover` in `shared/plans.ts` is a task whose day passed before its plan was over.
+  The server never marks one `due`, so every list of what is ready leaves it out.
 
 ### Cody drafts a plan
 
@@ -372,7 +377,8 @@ done. Either end can be a chore or a task.
 - Every chore on the API carries both sides. `waitsFor` is what must finish
   first, and `holdsUp` is what can't start until this is done. `waiting` is true
   while something holds it up, and `due` is then never true. So a list that reads
-  `due` needs no code for waits. A list that reads "not due" as "done" does.
+  `due` needs no code for waits. "Not due" doesn't mean done. Ask `isDoneForNow` in
+  `shared/tasks.ts` for that.
 - `withWaits` in `repo.ts` holds the rules for what counts as done. A task counts
   once. A repeating chore must be done since the waiting one was last done, or
   since the link was made.
@@ -386,6 +392,10 @@ done. Either end can be a chore or a task.
   moves only when its largest count grows, so two delays never add up. A new due
   day set by a person starts the counts again. Pass `lateDays` to `updateChore`
   when the change isn't a person's choice.
+- `waited` on a repeating chore holds the days it spent waiting. `nextDueOn` moves the
+  round that came due meanwhile later by that many days, so they never count as late.
+  `waitedSpans` in `repo.ts` works them out from the links, the completions and the
+  history.
 - `isTight` is a plan's task that a delay pushed against its limit.
 
 ## One action, many changes

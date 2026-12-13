@@ -8,7 +8,7 @@ import { useState } from "react";
 import { dueSince } from "../../shared/pickChore.ts";
 import { showsIn } from "../../shared/plans.ts";
 import { byGoesFirst } from "../../shared/tags.ts";
-import { isFinished, isTask } from "../../shared/tasks.ts";
+import { isDoneForNow, isFinished, isTask } from "../../shared/tasks.ts";
 import type { Chore } from "../../shared/types.ts";
 
 /** Whose chores: everyone's, mine, one person's by id, or nobody's. */
@@ -112,9 +112,7 @@ function matchesKind(chore: Chore, kind: KindFilter): boolean {
 function matchesShow(chore: Chore, show: ShowFilter): boolean {
   // A finished task never comes back, so only "Done for now" lists it.
   if (show === "all") return !isFinished(chore);
-  // A chore outside its dates or season is neither due nor done for now, and
-  // neither is one that waits for another.
-  return show === "due" ? chore.due : !chore.due && !chore.closed && !chore.waiting;
+  return show === "due" ? chore.due : isDoneForNow(chore);
 }
 
 /** The chores to show for `view`, in its order. */

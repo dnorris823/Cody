@@ -1,5 +1,5 @@
 import type { ChoreDates, Closed } from "../shared/choreDates.ts";
-import type { Cadence, Freshness } from "../shared/types.ts";
+import type { Cadence, DaySpan, Freshness } from "../shared/types.ts";
 
 /** The calendar date of `when` in `timezone`, as YYYY-MM-DD. */
 export function localDate(when: Date, timezone: string): string {
@@ -50,6 +50,8 @@ export interface Repeatable extends Partial<ChoreDates> {
   weekday?: number | null;
   lastDoneAt: string | null;
   createdAt: string;
+  /** The spells it waited for another chore (issue 200). Those days never count as late. */
+  waited?: readonly DaySpan[] | undefined;
 }
 
 /** The day of the week of a YYYY-MM-DD date, 0 for Sunday. */
@@ -110,6 +112,38 @@ export function closedNow(dates: Partial<ChoreDates>, now: Date, timezone: strin
   return isOpen(dates, today) ? null : { opensOn: nextOpenDay(dates, today) };
 }
 
+/**
+ * The first day of the stretch without a run that holds `ymd`. Null on a day it runs,
+ * and for a chore that never ran before `ymd`.
+ */
+export function closedSince(dates: Partial<ChoreDates>, ymd: string): string | null {
+  if (isOpen(dates, ymd)) return null;
+  const { startsOn, endsOn } = dates;
+  if (endsOn && ymd > endsOn) return addDays(endsOn, 1);
+  if (startsOn && ymd < startsOn) return null;
+  let day = ymd;
+  // A season of February 29 alone can be closed for 8 years, across 2100.
+  for (let i = 0; i < 8 * 366; i++) {
+    const before = addDays(day, -1);
+    if (isOpen(dates, before)) return day;
+    day = before;
+  }
+  return null;
+}
+
+/** `day`, moved later by each day from then on that the chore spent waiting. */
+function pastWaits(day: string, waited: readonly DaySpan[]): string {
+  let days = 0;
+  let from = day;
+  for (const [start, until] of [...waited].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const first = start > from ? start : from;
+    if (until <= first) continue;
+    days += daysBetween(first, until);
+    from = until;
+  }
+  return addDays(day, days);
+}
+
 /** The set weekday of a weekly chore, or null for a chore that counts days. */
 function setWeekday(chore: Repeatable): number | null {
   return chore.cadence === "weekly" ? (chore.weekday ?? null) : null;
@@ -160,6 +194,10 @@ function roundAfter(chore: Repeatable, ymd: string): string | null {
  * the day it opens, or to its first set weekday after that. So the days it
  * was closed never count as late.
  *
+ * Days a chore spent waiting for another one don't count as late either. A round that
+ * came due meanwhile moves later by that many days, so it is due on the day it was
+ * free again.
+ *
  * A task falls due on its "Due by" day, whether it shows yet or not (issue
  * 197). Without one it falls due the day it first shows: its "Show from" day,
  * or the day it was added.
@@ -175,7 +213,8 @@ export function nextDueOn(chore: Repeatable, timezone: string, now: Date): strin
   const closed = closedNow(chore, now, timezone);
   if (closed !== null && closed.opensOn === null) return null;
   const opens = closed === null ? openedOn(chore, today) : closed.opensOn;
-  return dueDayFrom(chore, opens !== null && round < opens ? opens : round);
+  const day = dueDayFrom(chore, opens !== null && round < opens ? opens : round);
+  return day === null ? null : pastWaits(day, chore.waited ?? []);
 }
 
 /**
