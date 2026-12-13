@@ -1,6 +1,7 @@
 // Which chores the Chores page list shows, and in what order. Invented chores.
 
 import { beforeEach, describe, expect, it } from "vitest";
+import { ALWAYS } from "../shared/choreDates.ts";
 import type { Chore } from "../shared/types.ts";
 import {
   type ChoreView,
@@ -27,6 +28,8 @@ function chore(id: number, fields: Partial<Chore> = {}): Chore {
     cadence: "daily",
     everyDays: null,
     weekday: null,
+    ...ALWAYS,
+    closed: null,
     flexible: false,
     minimum: false,
     energy: "medium",

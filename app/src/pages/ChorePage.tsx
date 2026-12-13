@@ -20,6 +20,7 @@ import { RecentChanges } from "../components/RecentChanges.tsx";
 import { Stopwatch } from "../components/Stopwatch.tsx";
 import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
+import { ClosedTag, WhenSetting } from "../components/WhenFields.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { isLate } from "../lib/late.ts";
 import { todayHere } from "../lib/points.ts";
@@ -113,6 +114,7 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
             <div className="chore-main">
               {chore.firstStep && <span className="chore-step">Start with: {chore.firstStep}</span>}
               <span className="chore-meta">
+                <ClosedTag chore={chore} />
                 {fresh && <span className={`tag ${fresh}`}>{FRESHNESS_LABEL[fresh]}</span>}
                 <PointsChip chore={chore} />
                 {mine && (
@@ -247,6 +249,15 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
                 </button>
               )}
             </DetailRow>
+            {chore.cadence !== "once" && (
+              <DetailRow label="When" hint="All the time, or only part of it">
+                <WhenSetting
+                  chore={chore}
+                  disabled={busy}
+                  onSave={(dates) => patch({ ...dates })}
+                />
+              </DetailRow>
+            )}
             <DetailRow label="Energy">
               <select
                 id="chore-detail-energy"

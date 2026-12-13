@@ -83,6 +83,15 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
           ...(before.everyDays === undefined ? {} : { everyDays: before.everyDays }),
           // Entries from before weekday chores carry none. Leave it alone.
           ...(before.weekday === undefined ? {} : { weekday: before.weekday }),
+          // Entries from before issue 196 carry no dates. Leave them alone.
+          ...(before.startsOn === undefined
+            ? {}
+            : {
+                startsOn: before.startsOn,
+                endsOn: before.endsOn,
+                seasonFrom: before.seasonFrom,
+                seasonTo: before.seasonTo,
+              }),
           ...(before.flexible === undefined ? {} : { flexible: before.flexible }),
           minimum: before.minimum,
           // Entries from before energy tags have none. Leave the tag alone.

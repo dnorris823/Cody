@@ -30,7 +30,7 @@ function thursdayChore(addedDay: number, doneDay: number | null = null): Repeata
 describe("a weekly chore on a set day", () => {
   it("waits for its day when it is added earlier in the week", () => {
     const chore = thursdayChore(WED);
-    expect(nextDueOn(chore, tz)).toBe("2026-12-10");
+    expect(nextDueOn(chore, tz, noon(MON))).toBe("2026-12-10");
     expect(dueNow(chore, noon(WED), tz)).toBe(false);
     expect(dueNow(chore, noon(THU), tz)).toBe(true);
   });
@@ -45,14 +45,14 @@ describe("a weekly chore on a set day", () => {
 
   it("falls due again on the next Thursday once done", () => {
     const chore = thursdayChore(MON, THU);
-    expect(nextDueOn(chore, tz)).toBe("2026-12-17");
+    expect(nextDueOn(chore, tz, noon(MON))).toBe("2026-12-17");
     expect(dueNow(chore, noon(FRI), tz)).toBe(false);
     expect(dueNow(chore, new Date("2026-12-17T20:00:00Z"), tz)).toBe(true);
   });
 
   it("still falls due on its day when done early", () => {
     // Done Wednesday for a Thursday chore. Thursday still needs it.
-    expect(nextDueOn(thursdayChore(MON, WED), tz)).toBe("2026-12-10");
+    expect(nextDueOn(thursdayChore(MON, WED), tz, noon(WED))).toBe("2026-12-10");
   });
 
   it("goes soon the day before and due on the day", () => {
@@ -78,7 +78,7 @@ describe("a weekly chore on a set day", () => {
       minimum: false,
       effectiveAssigneeId: 1,
     };
-    expect(fellDueOn(chore, tz)).toBe("2026-12-10");
+    expect(fellDueOn(chore, tz, noon(MON))).toBe("2026-12-10");
     const onTime = pointsInfo(chore, 1, noon(THU), tz).lines.map((l) => l.kind);
     expect(onTime).toContain("on_time");
   });

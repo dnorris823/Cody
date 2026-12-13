@@ -75,11 +75,19 @@ repo.createChore(db, system, tz, {
   everyDays: 3,
   flexible: true,
 });
+repo.createChore(db, system, tz, {
+  title: "Mow the lawn",
+  areaId: null,
+  assigneeId: alex.id,
+  cadence: "weekly",
+  seasonFrom: "04-01",
+  seasonTo: "10-31",
+});
 
 createPerk(db, system, { title: "Pick the movie", price: 20 });
 createPerk(db, system, { title: "Skip dishes for a night", price: 30 });
 createPerk(db, system, { title: "Choose takeout", price: 50 });
 
 console.log(
-  `Seeded ${repo.listUsers(db).length} people, 3 areas, 7 chores and 3 perks into ${config.dbPath}.`,
+  `Seeded ${repo.listUsers(db).length} people, 3 areas, 8 chores and 3 perks into ${config.dbPath}.`,
 );

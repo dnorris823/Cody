@@ -5,6 +5,8 @@
 // The history log is what makes undo, the history page and a year-end review
 // possible, so a write that skips it is a bug.
 
+import { isYmd } from "../shared/calendarDates.ts";
+import { type ChoreDates, isMonthDay, whenLabel } from "../shared/choreDates.ts";
 import { LEARN_FROM, learnedMinutes, minutesLabel } from "../shared/estimate.ts";
 import { guardWrite } from "../shared/neverStore.ts";
 import {
@@ -48,6 +50,7 @@ import {
 import { completionPoints, pointsInfo } from "./bounty.ts";
 import {
   addDays,
+  closedNow,
   dueNow,
   freshness,
   freshnessOf,
@@ -381,7 +384,13 @@ function toChore(
   const weekday = (row.weekday as number | null) ?? null;
   const lastDoneAt = (row.last_done_at as string | null) ?? null;
   const createdAt = row.created_at as string;
-  const dated = { cadence, everyDays, weekday, lastDoneAt, createdAt };
+  const dates: ChoreDates = {
+    startsOn: (row.starts_on as string | null) ?? null,
+    endsOn: (row.ends_on as string | null) ?? null,
+    seasonFrom: (row.season_from as string | null) ?? null,
+    seasonTo: (row.season_to as string | null) ?? null,
+  };
+  const dated = { cadence, everyDays, weekday, lastDoneAt, createdAt, ...dates };
   const due = dueNow(dated, at, timezone);
   const typed = (row.estimate_minutes as number | null) ?? null;
   const handoff: ChoreHandoff | null =
@@ -420,6 +429,7 @@ function toChore(
     cadence,
     everyDays,
     weekday,
+    ...dates,
     flexible: row.flexible === 1,
     minimum,
     energy,
@@ -430,6 +440,7 @@ function toChore(
     lastDoneAt,
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due,
+    closed: closedNow(dates, at, timezone),
     freshness: freshnessOf(dated, at, timezone),
     createdAt,
     points: pointsInfo(
@@ -516,7 +527,11 @@ export function getChore(
   );
 }
 
-export interface ChoreInput {
+/**
+ * The days a chore runs, from `ChoreDates`, are optional here. Leaving one
+ * out of a new chore means no limit.
+ */
+export interface ChoreInput extends Partial<ChoreDates> {
   title: string;
   areaId: number | null;
   assigneeId: number | null;
@@ -571,6 +586,44 @@ function repeatFields(
   return { everyDays, weekday: null, flexible: flexible ?? false };
 }
 
+/**
+ * The dates a chore stores. A one-time chore keeps none. Throws a
+ * ChoreInputError for a day that doesn't exist, an end before the start, half
+ * a season, or exact dates and a season together.
+ */
+function dateFields(cadence: Cadence, input: Partial<ChoreDates>): ChoreDates {
+  const startsOn = input.startsOn ?? null;
+  const endsOn = input.endsOn ?? null;
+  const seasonFrom = input.seasonFrom ?? null;
+  const seasonTo = input.seasonTo ?? null;
+  if (cadence === "once") {
+    return { startsOn: null, endsOn: null, seasonFrom: null, seasonTo: null };
+  }
+  if ([startsOn, endsOn].some((d) => d !== null && !isYmd(d))) {
+    throw new ChoreInputError("A start or end date is a real day, written YYYY-MM-DD.");
+  }
+  if ([seasonFrom, seasonTo].some((d) => d !== null && !isMonthDay(d))) {
+    throw new ChoreInputError("A season's first and last day are real days, written MM-DD.");
+  }
+  if (startsOn !== null && endsOn !== null && endsOn < startsOn) {
+    throw new ChoreInputError("A chore can't end before it starts.");
+  }
+  if ((seasonFrom === null) !== (seasonTo === null)) {
+    throw new ChoreInputError("A season needs a first day and a last day.");
+  }
+  if (seasonFrom !== null && (startsOn !== null || endsOn !== null)) {
+    throw new ChoreInputError("A chore has exact dates or a season, not both.");
+  }
+  return { startsOn, endsOn, seasonFrom, seasonTo };
+}
+
+/** "runs April 1 to October 31", "has no start or end date". For history summaries. */
+function whenItRuns(dates: ChoreDates): string {
+  const label = whenLabel(dates);
+  if (label === "Always") return "has no start or end date";
+  return `runs ${label.replace(/^(From|Until)/, (word) => word.toLowerCase())}`;
+}
+
 /** "every 3 days", "every week", "every Tuesday". For history summaries. */
 function howOften(chore: Pick<Chore, "cadence" | "everyDays" | "weekday" | "flexible">): string {
   const base = {
@@ -591,11 +644,12 @@ function cleanStep(step: string | null | undefined): string | null {
 export function createChore(db: Db, actor: Actor, timezone: string, input: ChoreInput): Chore {
   guardWrite(input.title, input.firstStep);
   const repeat = repeatFields(input.cadence, input.everyDays, input.weekday, input.flexible);
+  const dates = dateFields(input.cadence, input);
   return transaction(db, () => {
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, weekday, flexible, minimum, energy, first_step, estimate_minutes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, weekday, flexible, minimum, energy, first_step, estimate_minutes, starts_on, ends_on, season_from, season_to, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           input.title,
@@ -609,6 +663,10 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           input.energy ?? "medium",
           cleanStep(input.firstStep),
           input.typedEstimateMinutes ?? null,
+          dates.startsOn,
+          dates.endsOn,
+          dates.seasonFrom,
+          dates.seasonTo,
           now(),
         ),
     );
@@ -651,6 +709,12 @@ export function updateChore(
         input.weekday === undefined ? before.weekday : input.weekday,
         input.flexible ?? before.flexible,
       ),
+      ...dateFields(cadence, {
+        startsOn: input.startsOn === undefined ? before.startsOn : input.startsOn,
+        endsOn: input.endsOn === undefined ? before.endsOn : input.endsOn,
+        seasonFrom: input.seasonFrom === undefined ? before.seasonFrom : input.seasonFrom,
+        seasonTo: input.seasonTo === undefined ? before.seasonTo : input.seasonTo,
+      }),
       minimum: input.minimum ?? before.minimum,
       energy: input.energy ?? before.energy,
       firstStep: input.firstStep === undefined ? before.firstStep : cleanStep(input.firstStep),
@@ -660,7 +724,7 @@ export function updateChore(
           : input.typedEstimateMinutes,
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, weekday = ?, flexible = ?, minimum = ?, energy = ?, first_step = ?, estimate_minutes = ? WHERE id = ?",
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, weekday = ?, flexible = ?, minimum = ?, energy = ?, first_step = ?, estimate_minutes = ?, starts_on = ?, ends_on = ?, season_from = ?, season_to = ? WHERE id = ?",
     ).run(
       next.title,
       next.areaId,
@@ -673,6 +737,10 @@ export function updateChore(
       next.energy,
       next.firstStep,
       next.typedEstimateMinutes,
+      next.startsOn,
+      next.endsOn,
+      next.seasonFrom,
+      next.seasonTo,
       id,
     );
     const after = getChore(db, id, timezone, actor.userId);
@@ -681,6 +749,8 @@ export function updateChore(
       summary = `"${after.title}" moved to ${userName(db, after.effectiveAssigneeId)}`;
     } else if (howOften(before) !== howOften(after)) {
       summary = `"${after.title}" now repeats ${howOften(after)}`;
+    } else if (whenLabel(before) !== whenLabel(after)) {
+      summary = `"${after.title}" now ${whenItRuns(after)}`;
     } else if (before.minimum !== after.minimum) {
       summary = after.minimum
         ? `"${after.title}" is now part of the minimum evening`
@@ -1203,7 +1273,8 @@ export function summary(db: Db, me: User, timezone: string, at = new Date()): Su
     )
     .all(monday) as Row[];
   const mine = listChores(db, timezone, me.id, at).filter((c) => c.effectiveAssigneeId === me.id);
-  const minimum = mine.filter((c) => c.minimum);
+  // A chore outside its dates or season is neither left nor done tonight.
+  const minimum = mine.filter((c) => c.minimum && c.closed === null);
   return {
     me,
     dueForMe: mine

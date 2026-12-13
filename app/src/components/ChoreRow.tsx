@@ -16,6 +16,7 @@ import { PointsChip } from "./PointsChip.tsx";
 import { Stopwatch } from "./Stopwatch.tsx";
 import { timeAgo } from "./ui.tsx";
 import { markDone } from "./WelcomeBack.tsx";
+import { ClosedTag } from "./WhenFields.tsx";
 
 export const ENERGY_LABEL: Record<Energy, string> = {
   low: "Low energy",
@@ -99,6 +100,7 @@ export function ChoreRow({
             {howOftenLabel(chore)}
             {chore.flexible && " or so"}
           </span>
+          <ClosedTag chore={chore} />
           {fresh && <span className={`tag ${fresh}`}>{FRESHNESS_LABEL[fresh]}</span>}
           {estimate && <span className="tag">{estimate}</span>}
           {chore.steps.length > 0 && (

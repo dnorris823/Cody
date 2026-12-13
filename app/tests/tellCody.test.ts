@@ -11,6 +11,7 @@ import type { Config } from "../server/config.ts";
 import { type Db, openDb } from "../server/db.ts";
 import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
+import { ALWAYS } from "../shared/choreDates.ts";
 import type { Area, Chore, ChoreProposal, TellCodyProposals, User } from "../shared/types.ts";
 import { testConfig } from "./helpers.ts";
 
@@ -118,6 +119,7 @@ describe("proposeChores", () => {
         cadence: "daily",
         everyDays: null,
         weekday: null,
+        ...ALWAYS,
         flexible: false,
         note: null,
         duplicateOf: null,
@@ -130,6 +132,7 @@ describe("proposeChores", () => {
         cadence: "once",
         everyDays: null,
         weekday: null,
+        ...ALWAYS,
         flexible: false,
         note: null,
         duplicateOf: null,
@@ -142,6 +145,7 @@ describe("proposeChores", () => {
         cadence: "weekly",
         everyDays: null,
         weekday: null,
+        ...ALWAYS,
         flexible: false,
         note: null,
         duplicateOf: null,
@@ -190,6 +194,7 @@ describe("proposeChores", () => {
         cadence: "once",
         everyDays: null,
         weekday: null,
+        ...ALWAYS,
         flexible: false,
         note: null,
         duplicateOf: null,
@@ -482,5 +487,43 @@ describe("how often Tell Cody proposes", () => {
 
   it("drops a day from a chore that isn't weekly", async () => {
     expect((await one({ cadence: "daily", weekday: "friday" })).weekday).toBeNull();
+  });
+
+  it("turns April to October into a season", async () => {
+    const proposal = await one({ cadence: "weekly", season_from: "04-01", season_to: "10-31" });
+    expect(proposal).toMatchObject({
+      ...ALWAYS,
+      cadence: "weekly",
+      seasonFrom: "04-01",
+      seasonTo: "10-31",
+      note: null,
+    });
+  });
+
+  it("keeps exact dates, with one end open", async () => {
+    expect(await one({ cadence: "daily", ends_on: "2027-06-05" })).toMatchObject({
+      ...ALWAYS,
+      endsOn: "2027-06-05",
+      note: null,
+    });
+  });
+
+  it("drops dates it can't save, and says so", async () => {
+    for (const dates of [
+      { starts_on: "2027-02-30" },
+      { starts_on: "2027-06-05", ends_on: "2027-06-01" },
+      { season_from: "04-01" },
+      { season_from: "04-01", season_to: "October" },
+      { season_from: "04-01", season_to: "10-31", starts_on: "2027-06-05" },
+    ]) {
+      const proposal = await one({ cadence: "weekly", ...dates });
+      expect(proposal).toMatchObject(ALWAYS);
+      expect(proposal.note).toMatch(/Always/);
+    }
+  });
+
+  it("leaves dates off a one-time chore", async () => {
+    const proposal = await one({ cadence: "once", starts_on: "2027-06-05" });
+    expect(proposal).toMatchObject({ ...ALWAYS, note: null });
   });
 });

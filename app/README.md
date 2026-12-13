@@ -241,6 +241,13 @@ else. "New chat" starts over without deleting the old messages.
   check, freshness, the Calendar page and the on-time point all use it.
 - `weekday` is 0 for Sunday, as in JavaScript. It is set only on a weekly
   chore, and `repo.ts` clears it when the chore stops being weekly.
+- A repeating chore always runs, runs between exact dates (`starts_on` and
+  `ends_on`, YYYY-MM-DD), or runs for a season every year (`season_from` and
+  `season_to`, MM-DD). Both ends count. Null means no limit. `repo.ts` refuses
+  exact dates and a season on one chore, and clears them on a one-time chore.
+- Outside those days a chore is never due and never late, and `closed` on the
+  API says when it opens. A round that came due before it opened moves to the
+  day it opens, or to its first set weekday after that.
 - Any repeating chore can be flexible, "or so". A flexible chore shows fresh,
   soon or due, and never shows as late.
 

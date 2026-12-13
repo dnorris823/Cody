@@ -125,6 +125,12 @@ const choreCreate = z.object({
   // Only for cadence "weekly": the day it falls on, 0 for Sunday. Null or
   // left out counts 7 days from the last time it was done.
   weekday: z.number().int().min(0).max(6).nullable().optional(),
+  // YYYY-MM-DD for exact dates, MM-DD for a season. repo.ts checks that they
+  // are real days and fit together, since a PATCH can send only some of them.
+  startsOn: z.string().max(10).nullable().optional(),
+  endsOn: z.string().max(10).nullable().optional(),
+  seasonFrom: z.string().max(5).nullable().optional(),
+  seasonTo: z.string().max(5).nullable().optional(),
   flexible: z.boolean().optional(),
   minimum: z.boolean().optional(),
   energy: energy.optional(),
