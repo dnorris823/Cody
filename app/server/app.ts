@@ -74,6 +74,16 @@ import {
 import { highFived } from "./highFives.ts";
 import { remindLater } from "./later.ts";
 import { archiveNote, createNote, listNotes, updateNote } from "./notes.ts";
+import { draftOffer } from "./offerJob.ts";
+import {
+  answerMove,
+  getOffer,
+  hideOffer,
+  movedTo,
+  OfferError,
+  offersFor,
+  settleOffer,
+} from "./offers.ts";
 import {
   archivePerk,
   buyPerk,
@@ -119,6 +129,7 @@ const cadence = z.enum(["daily", "weekly", "every", "once"]);
 const everyDays = z.number().int().min(EVERY_DAYS_MIN).max(EVERY_DAYS_MAX).nullable();
 const energy = z.enum(ENERGIES);
 const text = z.string().trim().min(1).max(200);
+const ymd = z.string().refine(isYmd, "Use a YYYY-MM-DD date.");
 
 const description = z.string().trim().max(500);
 const areaCreate = z.object({
@@ -197,7 +208,10 @@ const planSave = planCreate.extend({
   fromCody: z.boolean().default(false),
   /** The template the draft started from. */
   templateId: nullableId.default(null),
+  /** Cody's offer it came from, and the day the calendar had then. It settles the offer. */
+  offer: z.object({ id: z.number().int().positive(), eventOn: ymd }).optional(),
 });
+const planMoved = z.object({ eventOn: ymd, move: z.boolean() });
 /** A whole template, as its form sends it. */
 const templateUpdate = z.object({
   title: text,
@@ -380,6 +394,7 @@ export function createApp(
     if (error instanceof TemplateError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.TagError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.WaitError) return c.json({ error: error.message }, 409);
+    if (error instanceof OfferError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
     if (error instanceof PerkError) return c.json({ error: error.message }, 409);
     if (error instanceof HandoffError) return c.json({ error: error.message }, 409);
@@ -590,9 +605,13 @@ export function createApp(
   // Plans (issue 201). A plan's tasks come from /chores, and change there too.
   app.get("/plans", (c) => c.json(listPlans(db)));
   app.post("/plans", async (c) => {
-    const { fromCody, ...body } = planSave.parse(await c.req.json());
+    const { fromCody, offer, ...body } = planSave.parse(await c.req.json());
     const actor: repo.Actor = fromCody ? { userId: c.var.user.id, via: "cody" } : c.var.actor;
-    const { plan, tasks } = savePlan(db, actor, tz, body);
+    const { plan, tasks } = repo.inBatch(db, () => {
+      const saved = savePlan(db, actor, tz, body);
+      if (offer) settleOffer(db, actor, offer, saved.plan);
+      return saved;
+    });
     later(planAssigned(db, notifier, actor, plan, tasks));
     return c.json(plan, 201);
   });
@@ -603,6 +622,27 @@ export function createApp(
     const body = planDraft.parse(await c.req.json());
     const deps = { db, config, calendar, ...(queryFn ? { queryFn } : {}) };
     return c.json(await draftPlan(deps, c.var.user, body));
+  });
+  // Events Cody offers to make a plan for (issue 206).
+  const offerDeps = { db, config, timezone: tz, calendar, ...(queryFn ? { queryFn } : {}) };
+  app.get("/plans/offers", async (c) => c.json(await offersFor(offerDeps, c.var.user.id)));
+  app.post("/plans/offers/:id/hide", async (c) => {
+    const actor = { userId: c.var.user.id, via: "app" as const };
+    await hideOffer(offerDeps, actor, id.parse(c.req.param("id")));
+    return c.body(null, 204);
+  });
+  // "Make a plan" with no list written yet. Saves nothing, like any other draft.
+  app.post("/plans/offers/:id/draft", async (c) => {
+    const offer = await getOffer(offerDeps, c.var.user.id, id.parse(c.req.param("id")));
+    return c.json(offer.draft ?? (await draftOffer(offerDeps, c.var.user, offer)));
+  });
+  // The plan's event moved on the calendar. It moves only when a person says so.
+  app.get("/plans/:id/moved", async (c) =>
+    c.json({ eventOn: await movedTo(offerDeps, id.parse(c.req.param("id"))) }),
+  );
+  app.post("/plans/:id/moved", async (c) => {
+    const { eventOn, move } = planMoved.parse(await c.req.json());
+    return c.json(answerMove(db, c.var.actor, tz, id.parse(c.req.param("id")), eventOn, move));
   });
   app.patch("/plans/:id", async (c) => {
     const body = planUpdate.parse(await c.req.json());

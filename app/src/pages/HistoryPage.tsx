@@ -16,7 +16,7 @@ import {
 import { removePlanQuestion } from "../../shared/plans.ts";
 import type { HistoryEntry } from "../../shared/types.ts";
 import { HighFiveButton } from "../components/HighFive.tsx";
-import { Card, Empty, ErrorNote, Page, Person } from "../components/ui.tsx";
+import { Card, ChangedBy, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { isFiltered, useHistoryView } from "../lib/historyView.ts";
 import { useSession } from "../lib/session.tsx";
@@ -34,7 +34,7 @@ function dayLabel(iso: string): string {
 const SEARCH_DELAY_MS = 300;
 
 export function HistoryPage() {
-  const { me, users, userById } = useSession();
+  const { me, users } = useSession();
   const [query, setQuery] = useHistoryView();
   const [draft, setDraft] = useState(query.search);
   const [limit, setLimit] = useState(HISTORY_PAGE);
@@ -206,11 +206,7 @@ export function HistoryPage() {
             <ul className="feed">
               {entries.map((entry) => (
                 <li key={entry.id}>
-                  {entry.via === "system" ? (
-                    <span className="person sm muted">Setup</span>
-                  ) : (
-                    <Person user={userById(entry.actorId)} size="sm" />
-                  )}
+                  <ChangedBy entry={entry} />
                   <span className={entry.undone ? "undone" : undefined}>
                     {entry.summary}
                     {entry.via === "cody" && <span className="tag">Cody</span>}

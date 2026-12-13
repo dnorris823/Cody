@@ -4,14 +4,12 @@
 import { Link } from "react-router";
 import type { HistoryEntry } from "../../shared/types.ts";
 import { api } from "../lib/api.ts";
-import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
-import { Card, Empty, ErrorNote, Person, timeAgo } from "./ui.tsx";
+import { Card, ChangedBy, Empty, ErrorNote, timeAgo } from "./ui.tsx";
 
 const SHOWN = 8;
 
 export function RecentChanges({ entity, id }: { entity: "chore" | "area"; id: number }) {
-  const { userById } = useSession();
   const query = `entity=${entity}&entityId=${id}&limit=${SHOWN}`;
   const { data, error } = useLoad(() => api<HistoryEntry[]>(`/history?${query}`), { key: query });
 
@@ -23,11 +21,7 @@ export function RecentChanges({ entity, id }: { entity: "chore" | "area"; id: nu
         <ul className="feed">
           {data.map((entry) => (
             <li key={entry.id}>
-              {entry.via === "system" ? (
-                <span className="person sm muted">Setup</span>
-              ) : (
-                <Person user={userById(entry.actorId)} size="sm" />
-              )}
+              <ChangedBy entry={entry} />
               <span className={entry.undone ? "undone" : undefined}>
                 {entry.summary}
                 {entry.via === "cody" && <span className="tag">Cody</span>}

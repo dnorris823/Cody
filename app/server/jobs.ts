@@ -8,6 +8,7 @@ import type { Calendar } from "./calendar.ts";
 import type { Db } from "./db.ts";
 import { nudgeJobs } from "./evening.ts";
 import { laterJob } from "./later.ts";
+import { type OfferJobDeps, offerJob } from "./offerJob.ts";
 import type { Notifier } from "./push.ts";
 import { daily, type Job } from "./scheduler.ts";
 import { expireSessionsJob } from "./sessions.ts";
@@ -19,12 +20,16 @@ export interface JobOptions {
   /** Brief jobs run only with both. No writer means no API key is set. */
   calendar?: Calendar;
   briefWriter?: BriefWriter | null;
+  /** With this and a calendar, Cody looks for events to plan for. */
+  config?: OfferJobDeps["config"];
 }
 
 export function allJobs(db: Db, options: JobOptions): Job[] {
-  const { notifier, timezone, calendar, briefWriter } = options;
+  const { notifier, timezone, calendar, briefWriter, config } = options;
   const jobs = [
     ...nudgeJobs(db, notifier, timezone),
+    // Before the briefs, which name a new offer. Jobs due in one tick run in this order.
+    ...(calendar && config ? [offerJob({ db, config, calendar })] : []),
     ...(calendar
       ? briefJobs({ db, timezone, calendar, notifier, writer: briefWriter ?? null })
       : []),

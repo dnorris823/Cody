@@ -114,8 +114,8 @@ page. See [Ask Cody](#ask-cody).
 Some buttons show a small four-pointed spark. A spark means the button asks
 Cody, the AI, to do some work. Each tap costs a few cents. Buttons without the
 spark are free. The spark shows on the chat's Send button, on Sort it out in
-Tell Cody, on Ask Cody when you break a chore into steps, and on Suggest when
-you ask Cody for perks.
+Tell Cody, on Ask Cody when you break a chore into steps, on Make a plan when
+Cody spots an event, and on Suggest when you ask Cody for perks.
 
 ### When Cody can't be reached
 
@@ -147,6 +147,8 @@ From the top:
   have to choose. See [Just one](#just-one).
 - **Up for grabs.** Only when a task has nobody to do it. Tap "I'll take it" to
   make it yours. See [Up for grabs](#up-for-grabs).
+- **Coming up.** Only when Cody spotted something on the calendar that could use
+  a plan. See [When Cody spots an event](#when-cody-spots-an-event).
 - **A card for each plan.** What is ready to do for a trip, a birthday or
   something else that is coming up. See [Plans](#plans).
 - **Done this week.** How many chores each person did since Monday.
@@ -164,6 +166,9 @@ Cody writes you a short message about your day and another about your week.
   that are due soon. It comes at 7:00 a.m.
 - **Weekly brief.** The next 7 days, what got done and what is waiting. It comes
   on Sunday at 6:00 p.m.
+
+When Cody starts to offer a [plan](#when-cody-spots-an-event), your next morning
+brief ends with one sentence about it.
 
 Each one shows on the Summary page and sends a notification with its first
 sentence. If the computer Cody runs on was off and the morning brief is more
@@ -583,6 +588,35 @@ you like, and save.
 If you'd rather start from nothing, tap Make an empty plan. Say what it is, pick
 the day, and add the tasks yourself.
 
+### When Cody spots an event
+
+Early each morning, Cody looks at the calendar for trips, birthdays, holidays,
+visitors and school events. When one gets close, it shows under Coming up on the
+Summary page.
+
+![An offer on the Summary page](images/plan-offer.webp)
+
+- **Make a plan.** Cody writes a list for you to look over, as above. Nothing is
+  saved until you tap Save the plan. If you close the list, the offer is still
+  there.
+- **Not this one.** The offer goes away for you. Someone else can still make the
+  plan. If you tapped it by mistake, Undo on the [History](#history-and-undo) page
+  brings it back.
+
+You see two at most, the soonest first. After you say no to one, the next waits
+until tomorrow. Cody leaves out an event that already has a plan.
+
+Once one of us makes the plan, the offer is settled for everyone, and the plan's
+card takes its place. If you remove that plan later, Cody doesn't offer it again.
+A birthday comes back the next year.
+
+Cody looks at each new event once. If you rename an event later, Cody doesn't look
+again. Make the plan yourself then. Cody never sees a private or Busy event's
+name, so it can't offer those.
+
+You choose how this works in [Settings](#plan-offers): wait until you ask, offer, or
+write the list ahead of time.
+
 ### Look over Cody's list
 
 ![A list Cody wrote for a trip](images/plan-draft.webp)
@@ -657,6 +691,10 @@ Tap Change the plan and pick the new first day. Every unfinished task that count
 from the event moves with it. A task with an exact date stays, and so does a task
 someone already did. The last day moves too, so a week away stays a week.
 
+If the plan came from Cody's offer and the event moves on the calendar, the plan's
+page says "The date moved". Tap Move the plan to take it along, or Leave it. The
+plan never moves by itself.
+
 ### Where a plan's tasks show
 
 ![A plan's card on the Summary page](images/plan-card.webp)
@@ -666,7 +704,8 @@ ready and are yours or nobody's. Tap the box when one is done, or "I'll take it"
 to make it yours. Tap the plan's name to see the rest.
 
 The card goes away while there is nothing to do and the event is more than a week
-off. It comes back by itself.
+off. It comes back by itself. A plan made from Cody's offer also shows its card on
+the day someone makes it and the day after.
 
 A plan's tasks stay out of Yours tonight, Just one and the Chores list, so a trip
 doesn't bury tonight's chores. They still show in the evening nudge, on the
@@ -991,6 +1030,7 @@ Tap Undo next to a change to reverse it. You can undo:
 - adding or removing something a chore waits for
 - making, changing or removing a plan
 - saving, changing or removing a template
+- saying no to a plan Cody offered
 - changing an area
 - adding, changing or deleting a note
 - adding, changing or retiring a perk, and putting one on sale
@@ -1073,6 +1113,26 @@ to make your choice the family default.
 Whether each brief comes on its own, only when you ask, or not at all, and what
 time it comes. See [Briefs](#your-briefs).
 
+### Plan offers
+
+Under Plans. What Cody does when it [spots an event](#when-cody-spots-an-event), and
+how early.
+
+| Setting                        | What it does                                        | Starts       |
+| ------------------------------ | --------------------------------------------------- | ------------ |
+| When Cody spots an event       | See below                                           | Offer a plan |
+| Offer trips this early         | Weeks before the first day, from 1 to 26            | 6            |
+| Offer birthdays this early     | The same, for birthdays                             | 3            |
+| Offer holidays this early      | The same, for holidays                              | 4            |
+| Offer visitors this early      | The same, for people coming to stay or coming over  | 2            |
+| Offer school events this early | The same, for things like a science fair or concert | 3            |
+
+- **Wait until I ask.** Cody offers you nothing. You can still make a plan.
+- **Offer a plan.** Cody asks first, and writes the list when you tap Make a plan.
+- **Draft a plan.** Cody writes the list ahead of time, so it is ready when you
+  look. Each list costs about 2 cents. Cody writes one for each event, however many
+  of us chose this, and two a day at most.
+
 ### Chat
 
 "How Cody talks in chat" sets your chat style. See
@@ -1140,8 +1200,18 @@ Cody is built to be private and still useful. Here is exactly where things go.
   Cody's own server searches the calendar and sends only the matches, 20 at
   most. To write the list for a plan, it sends what you said, our names, our tags,
   the tasks that aren't done yet, how much each of us has to do, and our templates
-  and past plans. Under Anthropic's terms for paying customers, they don't train their models on it. Pages, buttons and
-  lists without the spark send nothing to Anthropic.
+  and past plans. Under Anthropic's terms for paying customers, they don't train
+  their models on it. Pages, buttons and lists without the spark send nothing to Anthropic.
+- **What goes out by itself.** Your briefs, and once a day, the titles of new events
+  on the shared calendars, with how many days each lasts. Cody asks Anthropic which
+  of them are trips, birthdays and the like, and asks about each event once. To write
+  a list for one, it sends that event's name and days again. Private and Busy events,
+  public holidays and anything that repeats more than once a year stay home. If everyone picks "Wait until I ask" in [Settings](#plan-offers), no titles go.
+- **What Cody keeps about events.** For each one it looked at, Google's ID, the
+  kind, the first day, and what we answered. It doesn't keep the title. Two things
+  Cody writes can name an event: a brief, and a list it wrote ahead of time because
+  someone chose "Draft a plan". It deletes that list once we make the plan, once
+  nobody wants it, or when the event is gone.
 - **What a web search sends.** When Cody looks something up, a few search words
   go out through Anthropic's search. Cody is told to leave out our names, our
   address, and anything from the notes or the calendar. If you ask about a

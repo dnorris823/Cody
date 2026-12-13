@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Link } from "react-router";
-import type { User } from "../../shared/types.ts";
+import type { HistoryEntry, User } from "../../shared/types.ts";
+import { useSession } from "../lib/session.tsx";
 import { Icon } from "./Icon.tsx";
 
 /** The frame every page sits in: a title, optional actions, then content. */
@@ -70,6 +71,15 @@ export function Person({ user, size = "md" }: { user: User | undefined; size?: "
       {user.name}
     </span>
   );
+}
+
+/** Who made a change in the history. Cody's daily work on its own has no person. */
+export function ChangedBy({ entry }: { entry: Pick<HistoryEntry, "via" | "actorId"> }) {
+  const { userById } = useSession();
+  const nobody =
+    entry.via === "system" ? "Setup" : entry.via === "cody" && !entry.actorId ? "Cody" : null;
+  if (nobody) return <span className="person sm muted">{nobody}</span>;
+  return <Person user={userById(entry.actorId)} size="sm" />;
 }
 
 /** What the spark means, said once where people first meet it. */

@@ -33,6 +33,7 @@ startScheduler(
       dataDir: config.dataDir,
       calendar,
       briefWriter,
+      config,
     }),
   config.tickMinutes * 60_000,
 );

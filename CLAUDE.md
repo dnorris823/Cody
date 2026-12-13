@@ -55,6 +55,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - plans, an event with a date and the tasks to do for it
 - Cody drafting a plan's tasks, for a person to change and save
 - plan templates, which a person or Cody starts a plan from
+- Cody offering a plan for a trip, a birthday or the like on the calendar
 - chores and tasks that wait for others, with later dates when one runs late
 - the Family page's split, and handing one round of a chore to someone
 - tags on chores, with optional points. "Minimum" is the built-in one

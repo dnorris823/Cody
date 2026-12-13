@@ -186,11 +186,14 @@ export function NewPlan({
 export function PlanReviewForm({
   review,
   setReview,
+  offer,
   onSaved,
   onDiscard,
 }: {
   review: PlanReview;
   setReview: SetReview;
+  /** Cody's offer the plan is for, if any. Saving settles it. */
+  offer?: { id: number; eventOn: string };
   onSaved: (plan: Plan) => void;
   onDiscard: () => void;
 }) {
@@ -227,7 +230,7 @@ export function PlanReviewForm({
     }
     let saved: Plan | null = null;
     await submit(async () => {
-      saved = await send<Plan>("POST", "/plans", planBody(review, today));
+      saved = await send<Plan>("POST", "/plans", { ...planBody(review, today), offer });
     });
     if (saved) onSaved(saved);
   }
