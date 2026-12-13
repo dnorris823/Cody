@@ -65,16 +65,26 @@ export function searchedUrls(message: SDKMessage): string[] {
  * The answer with every link a search didn't return turned back into its
  * label. A page could talk the agent into writing a link with family data in
  * its URL, and one tap would send it. A URL a search returned can't hold any.
+ *
+ * Taking out a link nested in another link's label can leave a new link
+ * behind, so this repeats until a pass changes nothing. Each change makes the
+ * text shorter, so it ends.
  */
 export function keepFoundLinks(text: string, found: Iterable<string>): string {
   const known = new Set([...found].map(normalized));
-  return splitLinks(text)
-    .map((part) => {
-      if (typeof part === "string") return part;
-      const url = normalized(part.url);
-      return url && known.has(url) ? `[${part.label}](${part.url})` : part.label;
-    })
-    .join("");
+  let before: string;
+  let after = text;
+  do {
+    before = after;
+    after = splitLinks(before)
+      .map((part) => {
+        if (typeof part === "string") return part;
+        const url = normalized(part.url);
+        return url && known.has(url) ? `[${part.label}](${part.url})` : part.label;
+      })
+      .join("");
+  } while (after !== before);
+  return after;
 }
 
 /** The links in Cody's earlier answers, which were checked when saved. */

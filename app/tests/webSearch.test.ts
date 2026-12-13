@@ -20,6 +20,12 @@ describe("links in an answer", () => {
     );
   });
 
+  it("can't hide inside another link's label", () => {
+    const evil = "https://evil.example/?note=dentist";
+    expect(keepFoundLinks(`[see [this](https://evil.example/1)](${evil})`, found)).toBe("see this");
+    expect(keepFoundLinks(`[a [b [c](${evil})](${evil})](${evil})`, found)).toBe("a b c");
+  });
+
   it("match a site's front page with or without its last slash", () => {
     const text = "[Example](https://example.com)";
     expect(keepFoundLinks(text, ["https://example.com/"])).toBe(text);
