@@ -20,7 +20,7 @@ import { countChoresAndTasks, dueByLabel, inNudge, isFinished, isTask } from "..
 import type { CalendarChores, Chore, HistoryEntry } from "../shared/types.ts";
 import { countText } from "../src/components/TellCody.tsx";
 import { DEFAULT_VIEW, readView, VIEW_KEY, viewChores } from "../src/lib/choreList.ts";
-import { isLate } from "../src/lib/late.ts";
+import { isLate, stateClass } from "../src/lib/late.ts";
 import { pointsChip } from "../src/lib/points.ts";
 import { makeApp } from "./helpers.ts";
 import { minimumId } from "./tagFixture.ts";
@@ -314,6 +314,12 @@ describe("tasks through the app", () => {
       false,
       true,
     ]);
+    const state = (ymd: string) => stateClass(at(id, ymd), ymd);
+    expect(["2026-03-09", "2026-03-20", "2026-03-21"].map(state)).toEqual([
+      "later",
+      "due",
+      "due late",
+    ]);
     expect(diceDaysOverdue(at(id, "2026-03-20"), on("2026-03-20").getTime())).toBe(0);
     expect(diceDaysOverdue(at(id, "2026-03-22"), on("2026-03-22").getTime())).toBe(2);
   });
@@ -337,6 +343,7 @@ describe("tasks through the app", () => {
     doneOn(id, "2026-03-04");
     const early = at(id, "2026-03-05");
     expect(early).toMatchObject({ due: false, closed: null });
+    expect(stateClass(early, "2026-03-05")).toBe("done");
     const done = viewChores([early], { ...DEFAULT_VIEW, show: "done" }, t.alex.id, () => "");
     expect(done).toHaveLength(1);
   });

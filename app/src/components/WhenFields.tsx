@@ -95,7 +95,7 @@ export function TaskDateFields({
         </label>
       </div>
       <p className="muted small">
-        It stays off your evening list until the first day. It's late only after the second.
+        Leave both blank to show it now. A task is late only after its due day.
       </p>
     </>
   );

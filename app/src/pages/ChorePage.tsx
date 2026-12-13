@@ -24,7 +24,7 @@ import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
 import { WhenSetting, WhenTags } from "../components/WhenFields.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
-import { isLate } from "../lib/late.ts";
+import { stateClass } from "../lib/late.ts";
 import { todayHere } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
@@ -112,7 +112,7 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
       <div className="stack">
         <Card>
           <div
-            className={`chore chore-hero ${chore.due ? "due" : "done"}${isLate(chore, todayHere()) ? " late" : ""}${justDone ? " just-done" : ""}`}
+            className={`chore chore-hero ${stateClass(chore, todayHere())}${justDone ? " just-done" : ""}`}
           >
             <CheckButton chore={chore} busy={busy} onDone={() => run(() => markDone(chore.id))} />
             <DoneMark show={justDone} />

@@ -99,7 +99,7 @@ On a phone, a bar along the bottom holds the four main pages:
 | Tab      | What it's for                                          |
 | -------- | ------------------------------------------------------ |
 | Summary  | Your chores tonight, and what the family did this week |
-| Chores   | Every chore and every area of the house                |
+| Chores   | Every chore, every task and every area of the house    |
 | Calendar | The family calendars Cody can see                      |
 | Family   | Who has what tonight, and handing chores to each other |
 | More     | Notes, Perks, History, Me and Settings                 |
@@ -138,7 +138,8 @@ From the top:
 - **Today** and **This week.** Your briefs from Cody. See [Briefs](#your-briefs).
 - **Tidying now.** Only when someone else is doing a chore right now. Tap Join
   to do one alongside them.
-- **Yours tonight.** Your chores that are due. The tag at the top, such as
+- **Yours tonight.** Your chores that are due, and your [tasks](#tasks) that
+  are ready to do. The tag at the top, such as
   "Minimum 1 of 2", counts your
   [minimum evening](#the-minimum-evening) chores. When the list is empty, it
   says "Nothing on your list. Enjoy the couch."
@@ -155,8 +156,8 @@ From the top:
 
 Cody writes you a short message about your day and another about your week.
 
-- **Morning brief.** Today's events and your chores that are due. It comes at
-  7:00 a.m.
+- **Morning brief.** Today's events, your chores that are due, and your tasks
+  that are due soon. It comes at 7:00 a.m.
 - **Weekly brief.** The next 7 days, what got done and what is waiting. It comes
   on Sunday at 6:00 p.m.
 
@@ -174,6 +175,18 @@ The Chores page has two tabs, Chores and Areas.
 
 ![The Chores page](images/chores.webp)
 
+### Chores and tasks
+
+Cody uses two words for the things to do:
+
+- **A chore** repeats, such as "Wipe the counters" every day.
+- **A task** is done once, such as "Book the pet sitter". Once someone does it,
+  it's finished.
+
+Both sit in the same list. Both can have an area, a person, steps, tags and
+points. In this guide, what it says about a chore is true of a task too, unless
+it says otherwise. See [Tasks](#tasks).
+
 ### A chore in the list
 
 Each row shows:
@@ -183,12 +196,14 @@ Each row shows:
 - **Start with.** The chore's first step, if it has one.
 - **Small labels.** The area, who does it, how often, how long it takes, its
   [tags](#tags), and the points it pays. A chore that isn't running now shows
-  when it starts, such as "Starts April 1", or "Ended".
+  when it starts, such as "Starts April 1", or "Ended". A task says "Task" and
+  the day it's due, such as "Due Friday".
 - **Start.** Tap it when you begin. See
   [Start, and doing chores together](#start-and-doing-chores-together).
 - **When it was last done**, and by whom.
 
-A chore that isn't due yet shows a filled tick in its box and a lighter name.
+A chore that isn't due yet shows a filled tick in its box and a lighter name. A
+task keeps an empty box until someone does it.
 
 ### Mark a chore done
 
@@ -204,11 +219,12 @@ back" and pays 2 extra points. It never mentions the gap.
 
 Tap Filter and sort to choose:
 
+- **Type.** All, Chores or Tasks.
 - **Who.** Everyone, Mine, one person, or Nobody.
 - **Area.** One area, or chores with no area.
 - **Tag.** One [tag](#tags), or chores with no tag.
-- **Show.** All chores, Due now, or Done for now. A chore that isn't running now
-  shows only under All chores.
+- **Show.** All, Due now, or Done for now. A chore that isn't running now shows
+  only under All. A finished task shows only under Done for now.
 - **Sort.** Due first, Quickest first, Most points, By area, or A to Z.
 
 The button shows a number when a filter is on, so you can tell the list is
@@ -227,27 +243,62 @@ Tap Add a chore and fill in:
 - **First step**, optional. A move small enough to start on a hard day, such as
   "Open the dishwasher".
 - **Area.** Which part of the house it belongs to.
-- **How often.** See the table below.
+- **How often.** See the table below. For something you do once, use
+  [Add a task](#tasks) instead.
 - **Who.** Leave it on "Area owner" to give it to whoever owns the area. Pick a
   person to pin it to them.
 - **When.** Always, between two dates, or part of the year. See
-  [When a chore runs](#when-a-chore-runs). A one-time chore doesn't have this.
+  [When a chore runs](#when-a-chore-runs).
 - **Energy.** Low, medium or high.
 - **Tags**, optional. Tap any that fit. New tag makes one on the spot. See
   [Tags](#tags).
 - **Flexible.** Fine a little late. See below.
 
+### Tasks
+
+A task is something to do once. Tap Add a task and fill in what, who and the
+rest, the same as for a chore. Two dates are only for tasks. Both are optional.
+
+![The Add a task form](images/add-task.webp)
+
+- **Show from.** The day the task first shows up for you. Before that it stays
+  off your Summary page, the evening nudge and Just one. The Chores list still
+  has it, with the tag "Shows from May 1".
+- **Due by.** The last day it's on time. The task is late only after this day.
+
+So you can write down everything for a trip months early, and each task shows
+up when it's time.
+
+| Dates you set  | When it shows          | When it's late               |
+| -------------- | ---------------------- | ---------------------------- |
+| Both           | From its Show from day | After its Due by day         |
+| Only Due by    | Right away             | After its Due by day         |
+| Only Show from | From that day          | The day after it first shows |
+| Neither        | Right away             | The day after you add it     |
+
+Once a task shows, it stays on the Summary page until someone does it. The
+evening nudge names it from 3 days before it's due. Change that number in
+[Settings](#notifications) under "Days of warning for a task". A task with no
+Due by day is in the nudge as soon as it shows. The Calendar page shows a task
+on the day it's due.
+
+A finished task leaves the list. To find it again, tap Filter and sort and set
+Show to Done for now. To get it back, undo it on the
+[History](#history-and-undo) page.
+
+A task can turn into a chore, and a chore into a task. Change How often on its
+own page.
+
 ### How often a chore repeats
 
-| Choice                                 | When it is due again                       |
-| -------------------------------------- | ------------------------------------------ |
-| Daily                                  | The day after it was last done             |
-| Every 2 to 6 days                      | That many days after it was last done      |
-| Weekly                                 | 7 days after it was last done              |
-| Every Monday, Every Tuesday, and so on | On that day each week                      |
-| Every 8 to 29 days                     | That many days after it was last done      |
-| Monthly                                | 30 days after it was last done             |
-| Once                                   | Until someone does it. Then it is finished |
+| Choice                                 | When it is due again                  |
+| -------------------------------------- | ------------------------------------- |
+| Daily                                  | The day after it was last done        |
+| Every 2 to 6 days                      | That many days after it was last done |
+| Weekly                                 | 7 days after it was last done         |
+| Every Monday, Every Tuesday, and so on | On that day each week                 |
+| Every 8 to 29 days                     | That many days after it was last done |
+| Monthly                                | 30 days after it was last done        |
 
 A chore on a set day, such as "Every Tuesday", stays due until someone does it.
 If you do it early, on Monday, it is still due again next Tuesday. A new chore
@@ -255,7 +306,7 @@ on a set day waits for its first day.
 
 ### When a chore runs
 
-A repeating chore can stop for part of the year, like mowing the lawn. Set When
+A chore can stop for part of the year, like mowing the lawn. Set When
 as you add the chore, or tap it on the chore's own page.
 
 | Choice           | What you set                                                                                                           |
@@ -283,7 +334,7 @@ Its tag reads "or so", as in "Every 3 days or so".
 
 ### Tell Cody
 
-Tell Cody adds many chores and areas at once. Type them the way you would say
+Tell Cody adds many chores, tasks and areas at once. Type them the way you would say
 them. For example: "We need a garage area. Sweep it every week, and someone
 should clean the oven."
 
@@ -291,15 +342,19 @@ should clean the oven."
 
 1. Tap Tell Cody, on either tab.
 2. Type or paste your list, then tap Sort it out.
-3. Cody shows what it understood: new areas, then chores, each with an area, a
-   schedule and a person.
+3. Cody shows what it understood: new areas, then chores and tasks, each with an
+   area, a schedule and a person.
 4. Untick or change anything that's wrong.
 5. Confirm. Nothing saves before you confirm.
 
 Cody skips anything that looks like a chore or area you already have, and says
-so. It understands dates too: "Mow every week from April to October" runs for
-that part of every year. If you ask for a schedule Cody doesn't have, such as twice a year, it picks
-the nearest one and tells you under the chore.
+so. A finished task doesn't count, so you can add it again.
+
+It understands dates too. "Mow every week from April to October" runs for that
+part of every year. "Return the library books by Friday" is a task due on
+Friday. "Remind me from March 1 to buy seeds" is a task that shows from March 1.
+If you ask for a schedule Cody doesn't have, such as twice a year, it picks the
+nearest one and tells you under the chore.
 
 ### A chore's own page
 
@@ -324,7 +379,7 @@ The details are:
 | Who does it | A person, or "The area's owner"                                                       |
 | Area        | Which part of the house                                                               |
 | How often   | See [How often a chore repeats](#how-often-a-chore-repeats). Flexible sits next to it |
-| When        | See [When a chore runs](#when-a-chore-runs). A one-time chore doesn't have this       |
+| When        | See [When a chore runs](#when-a-chore-runs). For a task, see [Tasks](#tasks)          |
 | Energy      | Low, medium or high. Low battery shows only the low ones                              |
 | Tags        | Tap a tag to put it on or take it off. New tag makes one. See [Tags](#tags)           |
 | How long    | Your guess in minutes, until Cody learns the real time                                |
@@ -390,7 +445,7 @@ else.
 On the Areas tab, each area shows:
 
 - its owner, which you can change right there
-- how many chores it has. Tap the count to see them on the Chores tab
+- how many chores and tasks it has. Tap the count to see them on the Chores tab
 - a bar showing how fresh it is
 
 The fresh bar comes from the area's repeating chores. It fades from green to
@@ -398,7 +453,8 @@ grey as chores fall behind. It never turns red. A low bar describes the room,
 not a person.
 
 Tap an area's name to open its page. There you can rename it, say what it
-covers, change its owner, see its chores, and add a chore straight into it.
+covers, change its owner, see its chores and tasks, and add one straight into
+it.
 
 Tap Add an area to make a new one. Give it a name, a few words on what it
 covers, and an owner.
@@ -449,11 +505,12 @@ The Family page shows the whole household side by side. It never ranks people.
 
 - **Handoffs.** Every open handoff that involves you. See
   [Ask for a hand](#ask-for-a-hand).
-- **Tonight.** Each person's chores left tonight, roughly how long they'll take,
-  and how many they've done today.
+- **Tonight.** Each person's chores and tasks left tonight, roughly how long
+  they'll take, and how many they've done today.
 - **The split.** How the week's repeating chore time divides between people, as
-  one coloured bar. A chore with no time yet counts as 10 minutes. Time a chore
-  with Start once and the split gets sharper.
+  one coloured bar. Tasks don't count here, because they don't come back. A chore
+  with no time yet counts as 10 minutes. Time a chore with Start once and the
+  split gets sharper.
 - **Areas.** Every area, how much weekly time it takes, and its owner. Change an
   owner here to rebalance the split.
 
@@ -490,7 +547,8 @@ Calendar as usual, and Cody shows the change within about a minute.
 - **Overlaps.** A day with two events at the same time shows an "overlapping"
   tag.
 - **Holidays and no-school days** show as a label under the day, not as events.
-- **Chores** show on the days they fall due. Daily chores show only on today, as
+- **Chores and tasks** show on the days they fall due. A task shows on its Due by
+  day, even before its Show from day. Daily chores show only on today, as
   one line. You can mark a chore done right from the calendar.
 
 Tap an event to see its details: where, notes, guests, a video link, and how
@@ -513,12 +571,12 @@ Tap the round button on any page to chat with Cody.
 
 ### What Cody can do in chat
 
-- Answer questions about chores, areas, notes, the calendar and recent changes.
+- Answer questions about chores, tasks, areas, notes, the calendar and recent changes.
 - Find an event by a word in its title, up to a year ahead. One you added in
   the last 10 minutes may not turn up yet.
-- Add a chore.
-- Mark a chore done.
-- Give a chore to someone, or back to the area's owner.
+- Add a chore, or a task with the day it shows from and the day it's due by.
+- Mark a chore or a task done.
+- Give a chore or a task to someone, or back to the area's owner.
 - Read, add and change notes.
 - Suggest steps for a big chore. They show in the chat for you to edit and
   save.
@@ -533,6 +591,7 @@ Some things to try:
 - "What's happening this weekend?"
 - "Add a weekly chore to clean the fridge."
 - "Add mowing the lawn every week from April to October."
+- "Add a task to renew the passports by March 10."
 - "Give the bathroom chores to me."
 - "Break down cleaning the garage."
 - "What size air filter do most furnaces take?"
@@ -545,7 +604,7 @@ undo it.
 
 Do these yourself in the app:
 
-- Remove a chore, or change how often it repeats or when it runs.
+- Remove a chore or a task, or change how often it repeats or its dates.
 - Ask for a hand, or answer someone's ask.
 - Buy, add or use perks.
 - Change settings.
@@ -649,7 +708,8 @@ reason. One chore pays at most 15 points.
 | Tags         | What each of its [tags](#tags) adds, up to +3 for all of them. Minimum adds 1 to start   | Everyone                               |
 | Welcome back | +2 on your first chore after 3 or more quiet days                                        | The person doing it                    |
 
-A chore pays once each time it comes round. Leaving your own chore late never
+A chore pays once each time it comes round, and a task pays once. A task counts
+as waiting only after its Due by day. Leaving your own chore late never
 earns you more. A chore nobody owns pays the rescue to anyone.
 
 ### Perks
@@ -722,7 +782,7 @@ The Me page is about you:
 - **Profile.** Your name, the login you sign in with, and the areas you own.
 - **My totals.** Chores done this month and in all, and high fives this week.
   These only go up. Cody never shows a streak or a missed count.
-- **All my chores.** Every chore that is yours.
+- **All my chores and tasks.** Every chore and unfinished task that is yours.
 - **My points.** Your balance and your recent points.
 - **My perks.** Perks you bought and haven't used yet.
 
@@ -741,16 +801,17 @@ separately.
 
 ### Notifications
 
-| Setting                             | What it does                                                            | Starts    |
-| ----------------------------------- | ----------------------------------------------------------------------- | --------- |
-| Evening nudge                       | One notification with tonight's chores. Nothing comes if nothing is due | On        |
-| Nudge time                          | When the nudge comes                                                    | 8:00 p.m. |
-| Tell me when I'm assigned a chore   | When someone gives you a chore or an area. Handoffs follow this too     | On        |
-| Tell me when someone starts a chore | So you can join in                                                      | Off       |
-| Tell me when someone high-fives me  | When someone high-fives a chore you did                                 | On        |
-| Tell me when someone buys a perk    | When someone else spends points                                         | Off       |
-| Tell me when someone uses a perk    | So you know to honor it                                                 | On        |
-| Tell me about new perks             | When a new set goes on sale                                             | Off       |
+| Setting                             | What it does                                                             | Starts    |
+| ----------------------------------- | ------------------------------------------------------------------------ | --------- |
+| Evening nudge                       | One notification with tonight's chores. Nothing comes if nothing is due  | On        |
+| Nudge time                          | When the nudge comes                                                     | 8:00 p.m. |
+| Days of warning for a task          | How many days before a [task](#tasks) is due the nudge starts to name it | 3         |
+| Tell me when I'm assigned a chore   | When someone gives you a chore, a task or an area. Handoffs too          | On        |
+| Tell me when someone starts a chore | So you can join in                                                       | Off       |
+| Tell me when someone high-fives me  | When someone high-fives a chore you did                                  | On        |
+| Tell me when someone buys a perk    | When someone else spends points                                          | Off       |
+| Tell me when someone uses a perk    | So you know to honor it                                                  | On        |
+| Tell me about new perks             | When a new set goes on sale                                              | Off       |
 
 ### Theme
 

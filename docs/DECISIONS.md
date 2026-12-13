@@ -22,6 +22,26 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-12 A chore repeats, and a task is done once
+
+Decision: the app uses two words. A chore repeats on a schedule. A task is done
+once. The cadence tells them apart: a row in `chores` with cadence `once` is a
+task, and `isTask` in `app/shared/tasks.ts` is the only test for it. A task has
+two optional dates. "Show from" is `starts_on`, the day it first shows. "Due by"
+is `due_on`, the last day it is on time. A task is ready from its "Show from"
+day until someone does it, and late only after its "Due by" day. The on-time and
+rescue points use that day. With no "Due by", a task falls due on the day it
+first shows, as a one-time chore always did. The evening nudge names a task from
+3 days before it is due, and `taskNudgeDays` changes that. The morning brief
+uses the same days. A finished task leaves every list but "Done for now".
+
+Reason: a one-time chore was due the moment someone added it. Fifteen jobs for a
+trip would all be due tonight, six weeks early. One table keeps points, steps,
+sessions, handoffs and history working for both, with no copy of that code. The
+ready day and the due day are apart because a person can act on a task for weeks
+before it is late. Summary lists what can be done, and the nudge names only what
+is close, so a long list never becomes a nightly reminder.
+
 ## 2026-12-12 Minimum is a tag, and a tag's rules are only points and order
 
 Decision: a chore can have any number of tags. A tag can add 0 to 3 points and
