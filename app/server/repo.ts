@@ -1538,8 +1538,8 @@ export function removeWait(
 
 /**
  * Bring back a removed chore, with its waits. Used by undo. A plan's task goes to
- * where its event is now, or out of the plan if that closed. Throws a WaitError if links made in the meantime would
- * now make a circle through it.
+ * where its event is now, or out of the plan if that closed. Throws a WaitError if
+ * links made in the meantime would now make a circle through it.
  */
 export function restoreChore(db: Db, actor: Actor, timezone: string, id: number): Chore {
   return inBatch(db, () => {
