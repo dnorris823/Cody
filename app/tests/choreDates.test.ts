@@ -382,7 +382,14 @@ describe("chores with dates through the app", () => {
     doneInOctober(id);
     const on15 = repo.listChores(t.db, tz, null, on("2027-01-15"));
     expect(split(on15, [], [t.alex.id]).totalMinutes).toBe(0);
-    const view = { kind: "all", who: "everyone", area: "all", tag: "all", sort: "due" } as const;
+    const view = {
+      kind: "all",
+      who: "everyone",
+      area: "all",
+      tag: "all",
+      plan: "usual",
+      sort: "due",
+    } as const;
     const list = (show: "all" | "due" | "done") =>
       viewChores(on15, { ...view, show }, t.alex.id, () => undefined).length;
     expect([list("all"), list("due"), list("done")]).toEqual([1, 0, 0]);

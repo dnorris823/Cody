@@ -1,0 +1,109 @@
+// One plan's page, at /plans/:id (issue 201): the day, how far along it is, and
+// every task in date order.
+
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import {
+  byPlanOrder,
+  daysLeftLabel,
+  PLAN_KIND_LABEL,
+  planDates,
+  removePlanQuestion,
+} from "../../shared/plans.ts";
+import type { Chore, Plan } from "../../shared/types.ts";
+import { AddPlanTask, PlanForm } from "../components/PlanForms.tsx";
+import { PlanProgress, PlanTaskRow } from "../components/Plans.tsx";
+import { Sheet } from "../components/Sheet.tsx";
+import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
+import { api, send } from "../lib/api.ts";
+import { todayHere } from "../lib/points.ts";
+import { useLoad } from "../lib/useLoad.ts";
+import { useSubmit } from "../lib/useSubmit.ts";
+
+const BACK = { to: "/chores?tab=plans", label: "Plans" };
+
+export function PlanPage() {
+  const planId = Number(useParams().id);
+  const { data, error } = useLoad(
+    async () => {
+      const [plans, chores] = await Promise.all([api<Plan[]>("/plans"), api<Chore[]>("/chores")]);
+      return {
+        plan: plans.find((p) => p.id === planId) ?? null,
+        tasks: chores.filter((c) => c.plan?.id === planId).sort(byPlanOrder),
+      };
+    },
+    { key: String(planId) },
+  );
+
+  if (!data?.plan) {
+    return (
+      <Page title="Plan" back={BACK}>
+        <ErrorNote error={error} />
+        {data && <Empty>This plan isn't here. Someone may have removed it.</Empty>}
+      </Page>
+    );
+  }
+  return <PlanDetails plan={data.plan} tasks={data.tasks} />;
+}
+
+function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState<"add" | "change" | null>(null);
+  const { error, busy, submit } = useSubmit();
+  const close = () => setOpen(null);
+
+  async function remove() {
+    if (!window.confirm(removePlanQuestion(plan))) return;
+    if (await submit(() => send("DELETE", `/plans/${plan.id}`))) navigate(BACK.to);
+  }
+
+  return (
+    <Page
+      title={plan.title}
+      intro={`${PLAN_KIND_LABEL[plan.kind]}, ${planDates(plan)}`}
+      back={BACK}
+      actions={
+        <div className="chores-actions">
+          <button type="button" className="secondary" onClick={() => setOpen("add")}>
+            Add a task
+          </button>
+          <button type="button" className="secondary" onClick={() => setOpen("change")}>
+            Change the plan
+          </button>
+        </div>
+      }
+    >
+      <div className="stack">
+        <Card title={plan.closedAt === null ? daysLeftLabel(plan, todayHere()) : "Closed"}>
+          <PlanProgress plan={plan} />
+          {tasks.length === 0 ? (
+            <Empty>No tasks yet. Add the first thing that has to happen.</Empty>
+          ) : (
+            <ul className="rows">
+              {tasks.map((task) => (
+                <PlanTaskRow key={task.id} chore={task} counted />
+              ))}
+            </ul>
+          )}
+        </Card>
+        <ErrorNote error={error} />
+        <div>
+          <button type="button" className="secondary danger" onClick={remove} disabled={busy}>
+            Remove this plan
+          </button>
+        </div>
+      </div>
+
+      {open === "add" && (
+        <Sheet title={`Add a task to ${plan.title}`} onClose={close}>
+          <AddPlanTask plan={plan} />
+        </Sheet>
+      )}
+      {open === "change" && (
+        <Sheet title="Change the plan" onClose={close}>
+          <PlanForm plan={plan} onSaved={close} />
+        </Sheet>
+      )}
+    </Page>
+  );
+}

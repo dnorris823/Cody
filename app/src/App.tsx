@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { NavLink, Route, Routes, useLocation } from "react-router";
+import { matchPath, NavLink, type NavLinkProps, Route, Routes, useLocation } from "react-router";
 import { ChatWidget } from "./components/ChatWidget.tsx";
 import { Icon } from "./components/Icon.tsx";
 import { PageBoundary } from "./components/PageBoundary.tsx";
@@ -8,7 +8,7 @@ import { Page } from "./components/ui.tsx";
 import { WelcomeBack } from "./components/WelcomeBack.tsx";
 import { startHealthPoll, useOnline } from "./lib/connection.ts";
 import { SessionProvider, useSession } from "./lib/session.tsx";
-import { pages } from "./pages/registry.tsx";
+import { type PageDef, pages } from "./pages/registry.tsx";
 import { LookProvider } from "./themes/LookProvider.tsx";
 
 function OfflineBanner() {
@@ -19,6 +19,21 @@ function OfflineBanner() {
       <Icon name="offline" size={18} />
       Cody isn't reachable. Changes won't save until it's back.
     </div>
+  );
+}
+
+/** A page's link in the bars. It stays lit on the details pages that name it as `parent`. */
+function PageLink({ page, children }: { page: PageDef; children: NavLinkProps["children"] }) {
+  const { pathname } = useLocation();
+  const inside = pages.some((p) => p.parent === page.path && matchPath(p.path, pathname));
+  return (
+    <NavLink
+      to={page.path}
+      end={page.path === "/"}
+      className={({ isActive }) => (isActive || inside ? "active" : undefined)}
+    >
+      {children}
+    </NavLink>
   );
 }
 
@@ -36,10 +51,10 @@ function Sidebar() {
             .filter((p) => p.nav === group)
             .map((p) => (
               <li key={p.path}>
-                <NavLink to={p.path} end={p.path === "/"}>
+                <PageLink page={p}>
                   <Icon name={p.icon} />
                   {p.title}
-                </NavLink>
+                </PageLink>
               </li>
             ))}
         </ul>
@@ -56,10 +71,10 @@ function BottomBar() {
   return (
     <nav className="bottombar" aria-label="Main">
       {primary.map((p) => (
-        <NavLink key={p.path} to={p.path} end={p.path === "/"}>
+        <PageLink key={p.path} page={p}>
           <Icon name={p.icon} />
           <span>{p.title}</span>
-        </NavLink>
+        </PageLink>
       ))}
       <NavLink to="/more">
         <Icon name="more" />

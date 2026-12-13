@@ -147,11 +147,57 @@ export interface Chore extends ChoreDates {
   estimateSource: EstimateSource | null;
   /** The guess a person typed, kept even once a learned estimate replaces it. */
   typedEstimateMinutes: number | null;
+  /** The plan it belongs to (issue 201). Null outside a plan, and for a repeating chore. */
+  plan: ChorePlan | null;
   /**
    * The chore's open handoff, asked or accepted (issue 177). While one is
    * accepted, `effectiveAssigneeId` is the person who took it.
    */
   handoff: ChoreHandoff | null;
+}
+
+/** What an event is. It names the plan's kind, and templates go by it later. */
+export const PLAN_KINDS = ["trip", "birthday", "holiday", "visitors", "school", "other"] as const;
+export type PlanKind = (typeof PLAN_KINDS)[number];
+
+/** An event with a date, and the tasks to do for it (issue 201). */
+export interface Plan {
+  id: number;
+  title: string;
+  kind: PlanKind;
+  /** The event's first day, as YYYY-MM-DD. Its tasks count from this day. */
+  eventOn: string;
+  /** The last day. The same as `eventOn` for a one-day event. */
+  endsOn: string;
+  /** Set once the plan is over and settled. Null while it is open. */
+  closedAt: string | null;
+  createdAt: string;
+  /** How many tasks it has, and how many of them are done. */
+  tasks: number;
+  done: number;
+}
+
+/** A task's place in its plan, as the task carries it. */
+export interface ChorePlan {
+  id: number;
+  title: string;
+  eventOn: string;
+  /**
+   * Days from the event to the task's due day, such as -21 for 3 weeks before.
+   * `dueOn` then follows the event. Null for a task with an exact date.
+   */
+  dueOffset: number | null;
+  /** How many days before `dueOn` it first shows. `startsOn` follows from it. */
+  showDays: number;
+}
+
+/** A plan's card on one person's Summary page. */
+export interface PlanCard {
+  plan: Plan;
+  /** The soonest few tasks that are ready, and theirs or nobody's. */
+  ready: Chore[];
+  /** How many more are ready. */
+  more: number;
 }
 
 /** Where a handoff is. Asked and accepted are open. The rest are closed. */
@@ -310,6 +356,11 @@ export interface HistoryEntry {
   /** Set once someone undid this change. */
   undone: boolean;
   /**
+   * How many tasks go if undoing this removes a plan, so the page can ask
+   * first. Null when it doesn't.
+   */
+  removesPlan: { tasks: number; done: number } | null;
+  /**
    * On a chore completion that still stands and that a person did: its high
    * fives. Null on every other entry.
    */
@@ -392,6 +443,8 @@ export interface Summary {
   dueForMe: Chore[];
   /** My minimum-evening chores, and how many are done for now. */
   minimum: { total: number; done: number };
+  /** A card for each open plan with something to say, soonest first. */
+  plans: PlanCard[];
   /** Chores each person has done since Monday, in the family's timezone. */
   doneThisWeek: Array<{ userId: number; count: number }>;
   /** The latest few changes. The History page has the rest. */

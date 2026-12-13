@@ -13,6 +13,7 @@ import {
   SOURCE_LABEL,
   WHEN_LABEL,
 } from "../../shared/history.ts";
+import { removePlanQuestion } from "../../shared/plans.ts";
 import type { HistoryEntry } from "../../shared/types.ts";
 import { HighFiveButton } from "../components/HighFive.tsx";
 import { Card, Empty, ErrorNote, Page, Person } from "../components/ui.tsx";
@@ -64,6 +65,7 @@ export function HistoryPage() {
   }
 
   async function undo(entry: HistoryEntry) {
+    if (entry.removesPlan && !window.confirm(removePlanQuestion(entry.removesPlan))) return;
     setBusy(entry.id);
     setUndoError(null);
     try {

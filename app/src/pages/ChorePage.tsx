@@ -6,7 +6,13 @@ import { useNavigate, useParams } from "react-router";
 import { formatDuration } from "../../shared/bestTime.ts";
 import { estimateLabel, TYPED_MAX } from "../../shared/estimate.ts";
 import { isTask, kindOf } from "../../shared/tasks.ts";
-import { type AreaWithHealth, type Chore, ENERGIES, type Energy } from "../../shared/types.ts";
+import {
+  type AreaWithHealth,
+  type Chore,
+  ENERGIES,
+  type Energy,
+  type Plan,
+} from "../../shared/types.ts";
 import { CheckButton, ENERGY_LABEL, LastDone } from "../components/ChoreRow.tsx";
 import { StepList, StepsEditor } from "../components/ChoreSteps.tsx";
 import {
@@ -16,6 +22,8 @@ import {
   type HowOftenValue,
 } from "../components/HowOften.tsx";
 import { PersonPicker } from "../components/PersonPicker.tsx";
+import { PlanTaskWhen } from "../components/PlanForms.tsx";
+import { planLink } from "../components/Plans.tsx";
 import { PointsChip } from "../components/PointsChip.tsx";
 import { RecentChanges } from "../components/RecentChanges.tsx";
 import { Stopwatch } from "../components/Stopwatch.tsx";
@@ -37,11 +45,12 @@ export function ChorePage() {
   const choreId = Number(useParams().id);
   const { data, error } = useLoad(
     async () => {
-      const [chores, areas] = await Promise.all([
+      const [chores, areas, plans] = await Promise.all([
         api<Chore[]>("/chores"),
         api<AreaWithHealth[]>("/areas"),
+        api<Plan[]>("/plans"),
       ]);
-      return { chore: chores.find((c) => c.id === choreId) ?? null, areas };
+      return { chore: chores.find((c) => c.id === choreId) ?? null, areas, plans };
     },
     { key: String(choreId) },
   );
@@ -60,10 +69,18 @@ export function ChorePage() {
       </Page>
     );
   }
-  return <ChoreDetails chore={data.chore} areas={data.areas} />;
+  return <ChoreDetails chore={data.chore} areas={data.areas} plans={data.plans} />;
 }
 
-function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] }) {
+function ChoreDetails({
+  chore,
+  areas,
+  plans,
+}: {
+  chore: Chore;
+  areas: AreaWithHealth[];
+  plans: Plan[];
+}) {
   const { me, users, userById } = useSession();
   const navigate = useNavigate();
   const { data: sessions } = useOpenSessions();
@@ -99,16 +116,18 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
   const best = bests?.find((b) => b.choreId === chore.id);
   const fresh = freshnessTag(chore);
   const estimate = estimateLabel(chore);
+  // A plan's task goes back to its plan, not to a list that leaves it out.
+  const back = chore.plan ? { to: planLink(chore.plan.id), label: chore.plan.title } : BACK;
 
   function remove() {
     if (!window.confirm(`Remove "${chore.title}"?`)) return;
     void run(() => send("DELETE", `/chores/${chore.id}`)).then((ok) => {
-      if (ok) navigate("/chores");
+      if (ok) navigate(back.to);
     });
   }
 
   return (
-    <Page title={chore.title} back={BACK}>
+    <Page title={chore.title} back={back}>
       <div className="stack">
         <Card>
           <div
@@ -266,8 +285,43 @@ function ChoreDetails({ chore, areas }: { chore: Chore; areas: AreaWithHealth[] 
                   : "All the time, or only part of it"
               }
             >
-              <WhenSetting chore={chore} disabled={busy} onSave={(dates) => patch({ ...dates })} />
+              {chore.plan ? (
+                <PlanTaskWhen
+                  chore={chore}
+                  plan={chore.plan}
+                  disabled={busy}
+                  onSave={(days) => patch(days)}
+                />
+              ) : (
+                <WhenSetting
+                  chore={chore}
+                  disabled={busy}
+                  onSave={(dates) => patch({ ...dates })}
+                />
+              )}
             </DetailRow>
+            {isTask(chore) && (chore.plan !== null || plans.length > 0) && (
+              <DetailRow label="Plan" hint="What it gets ready for">
+                <select
+                  id="chore-detail-plan"
+                  aria-label={`Plan for "${chore.title}"`}
+                  value={chore.plan?.id ?? ""}
+                  onChange={(e) =>
+                    patch({ planId: e.target.value === "" ? null : Number(e.target.value) })
+                  }
+                  disabled={busy}
+                >
+                  <option value="">No plan</option>
+                  {plans
+                    .filter((p) => p.closedAt === null || p.id === chore.plan?.id)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title}
+                      </option>
+                    ))}
+                </select>
+              </DetailRow>
+            )}
             <DetailRow label="Energy">
               <select
                 id="chore-detail-energy"

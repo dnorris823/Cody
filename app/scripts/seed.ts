@@ -5,6 +5,7 @@ import { loadConfig } from "../server/config.ts";
 import { addDays, localDate } from "../server/dates.ts";
 import { openDb } from "../server/db.ts";
 import { createPerk } from "../server/perks.ts";
+import { createPlan } from "../server/plans.ts";
 import * as repo from "../server/repo.ts";
 
 const config = loadConfig();
@@ -138,10 +139,31 @@ repo.createChore(db, system, tz, {
   cadence: "once",
 });
 
+// A plan with tasks behind it, ready now and still to come, and one exact date.
+const { tasks } = createPlan(db, system, tz, {
+  title: "Beach trip",
+  kind: "trip",
+  eventOn: addDays(today, 16),
+  endsOn: addDays(today, 23),
+  tasks: [
+    { title: "Pick the dates", dueOffset: -42 },
+    { title: "Book the train", dueOffset: -18 },
+    { title: "Find someone to feed the cat", dueOffset: -14, assigneeId: alex.id },
+    { title: "Check everyone's travel documents", dueOffset: -11 },
+    { title: "Renew the library card", dueOn: addDays(today, 4) },
+    { title: "Ask a neighbour to collect the mail", dueOffset: -7, showDays: 10 },
+    { title: "Wash the beach towels", dueOffset: -4, energy: "low" },
+    { title: "Pack snacks for the train", dueOffset: -2 },
+    { title: "Take out the trash and lock up", dueOffset: 0, showDays: 1 },
+    { title: "Unpack and start the laundry", dueOffset: 8, showDays: 1 },
+  ],
+});
+if (tasks[0]) repo.completeChore(db, { userId: sam.id, via: "app" }, tz, tasks[0].id);
+
 createPerk(db, system, { title: "Pick the movie", price: 20 });
 createPerk(db, system, { title: "Skip dishes for a night", price: 30 });
 createPerk(db, system, { title: "Choose takeout", price: 50 });
 
 console.log(
-  `Seeded ${repo.listUsers(db).length} people, 3 areas, 9 chores, 3 tasks, 2 tags and 3 perks into ${config.dbPath}.`,
+  `Seeded ${repo.listUsers(db).length} people, 3 areas, 9 chores, 3 tasks, 1 plan, 2 tags and 3 perks into ${config.dbPath}.`,
 );

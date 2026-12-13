@@ -40,6 +40,7 @@ const chore = (title: string, minimum = false): Chore => ({
   estimateMinutes: null,
   estimateSource: null,
   typedEstimateMinutes: null,
+  plan: null,
   handoff: null,
 });
 

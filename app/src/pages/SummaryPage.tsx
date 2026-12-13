@@ -6,6 +6,7 @@ import { GettingStarted } from "../components/GettingStarted.tsx";
 import { AsksForMe } from "../components/Handoffs.tsx";
 import { HouseHealth } from "../components/HealthMeter.tsx";
 import { HighFiveButton } from "../components/HighFive.tsx";
+import { PlanCards } from "../components/Plans.tsx";
 import { TidyingNow } from "../components/TidyingNow.tsx";
 import { TimerCard } from "../components/TimerCard.tsx";
 import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
@@ -82,6 +83,8 @@ export function SummaryPage() {
           </ul>
         </Card>
       </div>
+
+      {data && <PlanCards cards={data.plans} />}
 
       <TimerCard place="below" />
 
