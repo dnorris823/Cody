@@ -15,6 +15,7 @@ import { AddPlanTask, PlanForm } from "../components/PlanForms.tsx";
 import { MovedEvent } from "../components/PlanOffers.tsx";
 import { PlanProgress, PlanTaskRow } from "../components/Plans.tsx";
 import { Sheet } from "../components/Sheet.tsx";
+import { SaveTemplate } from "../components/Templates.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, send } from "../lib/api.ts";
 import { todayHere } from "../lib/points.ts";
@@ -49,7 +50,8 @@ export function PlanPage() {
 
 function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
   const navigate = useNavigate();
-  const [open, setOpen] = useState<"add" | "change" | null>(null);
+  const [open, setOpen] = useState<"add" | "change" | "template" | null>(null);
+  const [kept, setKept] = useState<string | null>(null);
   const { error, busy, submit } = useSubmit();
   const close = () => setOpen(null);
 
@@ -89,7 +91,17 @@ function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
           )}
         </Card>
         <ErrorNote error={error} />
-        <div>
+        {kept && (
+          <p className="muted small" role="status">
+            {kept}
+          </p>
+        )}
+        <div className="button-row">
+          {tasks.length > 0 && (
+            <button type="button" className="secondary" onClick={() => setOpen("template")}>
+              Save as a template
+            </button>
+          )}
           <button type="button" className="secondary danger" onClick={remove} disabled={busy}>
             Remove this plan
           </button>
@@ -99,6 +111,17 @@ function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
       {open === "add" && (
         <Sheet title={`Add a task to ${plan.title}`} onClose={close}>
           <AddPlanTask plan={plan} />
+        </Sheet>
+      )}
+      {open === "template" && (
+        <Sheet title="Save as a template" onClose={close}>
+          <SaveTemplate
+            plan={plan}
+            onSaved={(message) => {
+              setKept(message);
+              close();
+            }}
+          />
         </Sheet>
       )}
       {open === "change" && (

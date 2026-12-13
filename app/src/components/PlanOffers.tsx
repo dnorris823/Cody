@@ -118,7 +118,10 @@ export function PlanOffers() {
 
 /** The event with no tasks, for someone who would rather write them. */
 function emptyReview({ title, kind, eventOn, endsOn }: PlanOffer): PlanReview {
-  return startReview({ title, kind, eventOn, endsOn, note: null, tasks: [] }, false);
+  return startReview(
+    { title, kind, eventOn, endsOn, note: null, templateId: null, tasks: [] },
+    false,
+  );
 }
 
 function OfferRow({

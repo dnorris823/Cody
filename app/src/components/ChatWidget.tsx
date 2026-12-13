@@ -53,6 +53,7 @@ const TOOL_LABEL: Record<string, string> = {
   recent_history: "Checking history",
   break_down_chore: "Breaking it down",
   draft_plan: "Writing the list",
+  list_plan_templates: "Checking templates",
   read_guide: "Reading the guide",
   WebSearch: "Searching the web",
 };

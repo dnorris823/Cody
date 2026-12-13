@@ -577,6 +577,14 @@ Cody can write the list for you. Nothing is saved until you have looked it over.
 You can also ask in the [chat](#ask-cody), such as "My parents are staying on
 January 22 to 24, help us get ready." Tap Look it over to open the same list.
 
+If we have done something like it before, Cody starts from that list and says so
+at the top, such as "I started from your Robin turns 6 plan and left out the bouncy
+castle." It looks at our [templates](#templates) and at our past plans.
+
+You can also pick a template yourself, under "Or start from a template". The list
+opens at once, and it doesn't ask Cody or cost anything. Pick the day, change what
+you like, and save.
+
 If you'd rather start from nothing, tap Make an empty plan. Say what it is, pick
 the day, and add the tasks yourself.
 
@@ -630,6 +638,31 @@ Closing the list doesn't lose it. Tap New plan again to go on, as long as you st
 on the Chores page. Start over throws the list away. If you don't want a plan
 after all, one Undo on the [History](#history-and-undo) page removes it with every
 task.
+
+### Templates
+
+![New plan, with a button for each template](images/new-plan.webp)
+
+A template is a list of tasks to start a plan from. It keeps each task's name, how
+long before or after the event it is due, its steps, its tags, how long it takes
+and what it waits for. It doesn't keep dates or who does what.
+
+Cody comes with six: Trip, Birthday, Holiday, Visitors, Start of school and End of
+school. They are plain, so make them ours.
+
+- **Save a plan as a template.** Open the plan and tap Save as a template at the
+  bottom of its page. Give it a name, and New plan offers it from then on.
+- **Improve a template.** When a plan came from a template, the same button lists
+  what the plan would change in it, such as a new task or an earlier day. Untick
+  what was only for this time, then tap Update. Or tap Save as a new template to
+  leave the old one alone.
+- **Change or remove one.** On the Plans tab, tap Templates, then Edit. You can
+  change its name and its tasks, or remove it. Plans already made from it stay as
+  they are.
+
+A day that moved because [a task was done late](#when-a-task-is-done-late) doesn't
+go into the template. When you update one, a day that was squeezed because the plan
+started late stays out too.
 
 ### A plan's page
 
@@ -810,6 +843,7 @@ Tap the round button on any page to chat with Cody.
   save.
 - Write the list of tasks for a [plan](#look-over-codys-list). You look it over
   and save it. If you don't say when it is, Cody looks on the calendar, or asks.
+  It starts from one of our [templates](#templates) or past plans when one fits.
 - Look something up on the web. The answer ends with the pages it used.
 - Answer questions about how Cody works, from this guide.
 
@@ -838,6 +872,7 @@ Do these yourself in the app:
 
 - Remove a chore or a task, or change how often it repeats or its dates.
 - Change a [plan](#plans) you already saved, or add a task to one.
+- Make, change or remove a [template](#templates).
 - Say that one chore [waits for another](#when-one-thing-waits-for-another).
 - Ask for a hand, or answer someone's ask.
 - Buy, add or use perks.
@@ -994,6 +1029,7 @@ Tap Undo next to a change to reverse it. You can undo:
 - saving a chore's steps
 - adding or removing something a chore waits for
 - making, changing or removing a plan
+- saving, changing or removing a template
 - saying no to a plan Cody offered
 - changing an area
 - adding, changing or deleting a note
@@ -1163,10 +1199,9 @@ Cody is built to be private and still useful. Here is exactly where things go.
   or the week's events, and any file you attach. To find an event months away,
   Cody's own server searches the calendar and sends only the matches, 20 at
   most. To write the list for a plan, it sends what you said, our names, our tags,
-  the tasks that aren't done yet, and how much each of us has to do. Under
-  Anthropic's terms for
-  paying customers, they don't train their models on it. Pages, buttons and
-  lists without the spark send nothing to Anthropic.
+  the tasks that aren't done yet, how much each of us has to do, and our templates
+  and past plans. Under Anthropic's terms for paying customers, they don't train
+  their models on it. Pages, buttons and lists without the spark send nothing to Anthropic.
 - **What goes out by itself.** Your briefs, and once a day, the titles of new events
   on the shared calendars, with how many days each lasts. Cody asks Anthropic which
   of them are trips, birthdays and the like, and asks about each event once. To write

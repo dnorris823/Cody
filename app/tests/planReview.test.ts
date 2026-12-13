@@ -35,6 +35,7 @@ const DRAFT: PlanDraft = {
   eventOn: "2027-06-12",
   endsOn: "2027-06-19",
   note: null,
+  templateId: null,
   tasks: [
     task("Book the travel", -35, { suggestedId: 1, estimateMinutes: 45 }),
     task("Wash the clothes", -4, { suggestedId: 2 }),
@@ -61,6 +62,7 @@ describe("looking over a draft", () => {
       eventOn: "2027-06-12",
       endsOn: "2027-06-19",
       fromCody: true,
+      templateId: null,
       tasks: DRAFT.tasks.map(({ suggestedId: _suggested, estimateMinutes, ...rest }) => ({
         ...rest,
         dueOn: null,

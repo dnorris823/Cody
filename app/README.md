@@ -296,8 +296,8 @@ A person looks it over in one sheet, and only their save writes.
   `PlanDraft` and saves nothing but its cost, as kind `plan`. It gets 3 turns and
   $0.15, and a real draft costs about 2 cents on Sonnet.
 - It uses the chat's lock-down. `planTools` in `server/agent/tools.ts` holds its
-  only tools: `list_tags`, `find_events` and `list_open_work`. All three only
-  read, and each works once in a run.
+  only tools: `list_tags`, `find_events`, `list_open_work` and
+  `list_plan_templates`. They only read, and each works once in a run.
 - `cleanDraft` checks the answer. It keeps 25 tasks at most, drops tags and people
   that don't exist, and breaks circles of waits. A day that isn't real, or has
   passed, becomes null.
@@ -310,6 +310,34 @@ A person looks it over in one sheet, and only their save writes.
   `server/plans.ts` saves it all as one batch, so one undo removes it. It takes 50
   tasks at most, so there is room to add some.
 - A person who gets several tasks gets one notification.
+
+### Plan templates
+
+A template is a list of tasks with days counted from an event. It has no dates and
+no people. `plan_templates` and `plan_template_tasks` hold them, and `server/planTemplates.ts`
+reads and writes them.
+
+- `due_offset` counts from the event's first day, or from its last when `from_end`
+  is 1. So "1 day after" fits an event of any length.
+- `draftFromTemplate` in `shared/planTemplates.ts` turns one into a `PlanDraft` with
+  no day. The review sheet asks for the day. No model is involved.
+- A plan carries `template`, the one it came from, or null. `POST /plans` takes
+  `templateId`, and `PlanDraft` and `PlanReview` carry it there. It is null while the
+  template is removed, and undo brings it back.
+- `saveAsTemplate` saves a plan as a new template. `changesForTemplate` lists what
+  the plan would change in its own template. `updateTemplateFromPlan` does that, apart
+  from the changes named in `leaveOut`. All three read the plan's tasks as they are,
+  so call them before you remove any.
+- `SaveTemplate` in `src/components/Templates.tsx` is the form for both. Put it in a
+  sheet.
+- Tasks match by title. A day that moved because an earlier task ran late goes back
+  to where it was, from the moves in the history. A task due on the day the plan was
+  made keeps the template's day, if that day had already passed.
+- `planLibrary` is what `list_plan_templates` returns: every template and the last 20
+  past plans by title and kind. Only the kinds the model asks for come with tasks.
+- `cleanDraft` adds a sentence to the note when Cody used a template and didn't say.
+- `server/starterTemplates.ts` holds the six starters. A migration writes them once,
+  so never change that file.
 
 ### Cody offers a plan for an event
 

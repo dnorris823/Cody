@@ -171,12 +171,15 @@ export function TaskDaysFields({
   eventOn,
   value,
   onChange,
+  template = false,
 }: {
   /** Starts the id of every field. */
   id: string;
   eventOn: string;
   value: TaskDays;
   onChange: (value: TaskDays) => void;
+  /** For a template's task, which counts from any event and has no exact date. */
+  template?: boolean;
 }) {
   const change = (patch: Partial<TaskDays>) => onChange({ ...value, ...patch });
   const counted = value.unit !== "day" && value.unit !== "date";
@@ -190,11 +193,13 @@ export function TaskDaysFields({
             value={value.unit}
             onChange={(e) => change({ unit: e.target.value as Unit })}
           >
-            {(Object.keys(UNIT_LABEL) as Unit[]).map((u) => (
-              <option key={u} value={u}>
-                {UNIT_LABEL[u]}
-              </option>
-            ))}
+            {(Object.keys(UNIT_LABEL) as Unit[])
+              .filter((u) => !(template && u === "date"))
+              .map((u) => (
+                <option key={u} value={u}>
+                  {UNIT_LABEL[u]}
+                </option>
+              ))}
           </select>
         </label>
         {counted && (
@@ -238,7 +243,9 @@ export function TaskDaysFields({
           />
         </label>
       </div>
-      <p className="muted small">{taskDaysHint(value, eventOn) ?? "Pick when it's due."}</p>
+      {!template && (
+        <p className="muted small">{taskDaysHint(value, eventOn) ?? "Pick when it's due."}</p>
+      )}
     </>
   );
 }

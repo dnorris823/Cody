@@ -459,10 +459,11 @@ describe("the migration", () => {
     const all = () => tables.map((x) => db.prepare(`SELECT * FROM ${x} ORDER BY id`).all());
     const before = all();
 
-    migrate(db);
+    migrate(db, index + 1);
 
     expect(all()).toEqual(before);
     expect(db.prepare("SELECT * FROM chore_waits").all()).toEqual([]);
+    migrate(db);
     expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
 
     const actor: repo.Actor = { userId: 1, via: "app" };

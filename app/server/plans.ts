@@ -33,8 +33,10 @@ const PLAN_SELECT = `
   SELECT p.*,
          (SELECT COUNT(*) FROM chores c WHERE c.plan_id = p.id AND c.archived = 0) AS tasks,
          (SELECT COUNT(*) FROM chores c WHERE c.plan_id = p.id AND c.archived = 0
-            AND EXISTS (SELECT 1 FROM completions d WHERE d.chore_id = c.id)) AS done
-  FROM plans p WHERE p.archived = 0
+            AND EXISTS (SELECT 1 FROM completions d WHERE d.chore_id = c.id)) AS done,
+         t.title AS template_title
+  FROM plans p LEFT JOIN plan_templates t ON t.id = p.template_id AND t.archived = 0
+  WHERE p.archived = 0
 `;
 
 function toPlan(row: Row): Plan {
@@ -48,6 +50,10 @@ function toPlan(row: Row): Plan {
     createdAt: row.created_at as string,
     tasks: row.tasks as number,
     done: row.done as number,
+    template:
+      row.template_title === null
+        ? null
+        : { id: row.template_id as number, title: row.template_title as string },
   };
 }
 
@@ -110,13 +116,13 @@ function checkDays(eventOn: string, endsOn: string): void {
 /**
  * Make a plan with its tasks, all or nothing, as one line in the history. The
  * tasks come back in the order they were given. Each belongs to nobody unless it
- * says otherwise.
+ * says otherwise. `templateId` is the template the tasks came from.
  */
 export function createPlan(
   db: Db,
   actor: Actor,
   timezone: string,
-  input: PlanInput & { tasks?: readonly PlanTaskInput[] },
+  input: PlanInput & { tasks?: readonly PlanTaskInput[]; templateId?: number | null },
 ): { plan: Plan; tasks: Chore[] } {
   const title = input.title.trim();
   guardWrite(title);
@@ -126,9 +132,18 @@ export function createPlan(
     const id = Number(
       db
         .prepare(
-          "INSERT INTO plans (title, kind, event_on, ends_on, created_at) VALUES (?, ?, ?, ?, ?)",
+          // Someone may have removed the template while the sheet was open.
+          `INSERT INTO plans (title, kind, event_on, ends_on, created_at, template_id)
+           VALUES (?, ?, ?, ?, ?, (SELECT id FROM plan_templates WHERE id = ? AND archived = 0))`,
         )
-        .run(title, input.kind, input.eventOn, endsOn, new Date().toISOString()).lastInsertRowid,
+        .run(
+          title,
+          input.kind,
+          input.eventOn,
+          endsOn,
+          new Date().toISOString(),
+          input.templateId ?? null,
+        ).lastInsertRowid,
     );
     const wanted = input.tasks ?? [];
     recordChange(
@@ -173,7 +188,7 @@ export function savePlan(
   db: Db,
   actor: Actor,
   timezone: string,
-  input: PlanInput & { tasks?: readonly NewPlanTask[] },
+  input: PlanInput & { tasks?: readonly NewPlanTask[]; templateId?: number | null },
 ): { plan: Plan; tasks: Chore[] } {
   const wanted = input.tasks ?? [];
   for (const [i, task] of wanted.entries()) {

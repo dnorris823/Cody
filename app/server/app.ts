@@ -100,6 +100,15 @@ import {
   usePerk,
 } from "./perks.ts";
 import { archivePlan, listPlans, planCards, savePlan, updatePlan } from "./plans.ts";
+import {
+  archivePlanTemplate,
+  changesForTemplate,
+  listPlanTemplates,
+  saveAsTemplate,
+  TemplateError,
+  updatePlanTemplate,
+  updateTemplateFromPlan,
+} from "./planTemplates.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
 import {
   answerQuestionnaire,
@@ -197,10 +206,35 @@ const planSave = planCreate.extend({
     .default([]),
   /** The person is saving a draft Cody wrote, so history records it as Cody's. */
   fromCody: z.boolean().default(false),
+  /** The template the draft started from. */
+  templateId: nullableId.default(null),
   /** Cody's offer it came from, and the day the calendar had then. It settles the offer. */
   offer: z.object({ id: z.number().int().positive(), eventOn: ymd }).optional(),
 });
 const planMoved = z.object({ eventOn: ymd, move: z.boolean() });
+/** A whole template, as its form sends it. */
+const templateUpdate = z.object({
+  title: text,
+  kind: z.enum(PLAN_KINDS),
+  tasks: z
+    .array(
+      z.object({
+        title: text,
+        dueOffset: z.number().int(),
+        fromEnd: z.boolean(),
+        showDays: z.number().int(),
+        estimateMinutes: z.number().int().min(1).max(TYPED_MAX).nullable(),
+        steps: z.array(z.string().trim().max(MAX_STEP_LENGTH)).max(MAX_STEPS),
+        tagIds: z.array(z.number().int().positive()).max(50),
+        waitsFor: z.array(z.number().int().min(0)).max(200),
+      }),
+    )
+    .min(1)
+    .max(200),
+});
+const templateFromPlan = z.object({ title: text });
+/** The changes a person unticked, by key. */
+const templateFromPlanUpdate = z.object({ leaveOut: z.array(z.string()).max(400).default([]) });
 const planDraft = z.object({ text: z.string().trim().min(1).max(2000) });
 const tagCreate = z.object({
   name: z.string().trim().min(1).max(TAG_NAME_MAX),
@@ -357,6 +391,7 @@ export function createApp(
     if (error instanceof BriefError) return c.json({ error: error.message }, error.status);
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.TakeError) return c.json({ error: error.message }, 409);
+    if (error instanceof TemplateError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.TagError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.WaitError) return c.json({ error: error.message }, 409);
     if (error instanceof OfferError) return c.json({ error: error.message }, 409);
@@ -616,6 +651,31 @@ export function createApp(
   app.delete("/plans/:id", (c) => {
     archivePlan(db, c.var.actor, tz, id.parse(c.req.param("id")));
     return c.body(null, 204);
+  });
+
+  // Plan templates (issue 203). A plan starts from one through POST /plans, with
+  // its templateId. The last three save a plan back.
+  app.get("/plan-templates", (c) => c.json(listPlanTemplates(db)));
+  app.put("/plan-templates/:id", async (c) => {
+    const body = templateUpdate.parse(await c.req.json());
+    return c.json(updatePlanTemplate(db, c.var.actor, id.parse(c.req.param("id")), body));
+  });
+  app.delete("/plan-templates/:id", (c) => {
+    archivePlanTemplate(db, c.var.actor, id.parse(c.req.param("id")));
+    return c.body(null, 204);
+  });
+  app.post("/plans/:id/template", async (c) => {
+    const body = templateFromPlan.parse(await c.req.json());
+    return c.json(saveAsTemplate(db, c.var.actor, tz, id.parse(c.req.param("id")), body), 201);
+  });
+  app.get("/plans/:id/template-changes", (c) =>
+    c.json(changesForTemplate(db, c.var.actor, tz, id.parse(c.req.param("id")))),
+  );
+  app.put("/plans/:id/template", async (c) => {
+    const { leaveOut } = templateFromPlanUpdate.parse(await c.req.json());
+    return c.json(
+      updateTemplateFromPlan(db, c.var.actor, tz, id.parse(c.req.param("id")), leaveOut),
+    );
   });
 
   // One round of a chore, handed to someone else (issue 177).

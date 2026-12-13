@@ -29,7 +29,7 @@ const DRAFT = {
   ends_on: null,
   note: null,
   tasks: [
-    { n: 1, title: "Book the travel", days_before: 21 },
+    { n: 1, title: "Book the ferry", days_before: 21 },
     { n: 2, title: "Unpack", days_after: 1 },
   ],
 };

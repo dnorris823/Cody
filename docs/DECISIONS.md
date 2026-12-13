@@ -22,6 +22,30 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-13 A template counts from the event, and Cody starts from what we did before
+
+Decision: a plan template keeps each task's days from the event, steps, tags,
+estimate and waits. It keeps no dates and no people. A task due after the event
+counts from its last day, and every other task counts from its first. Six starters
+come with the migration. A person can change or remove them, and they don't come
+back.
+
+A plan keeps a link to the template it came from. Updating that template lists what
+would change, and a person can untick any of it. Tasks match by title. A day that
+moved because another task ran late is not a change, and neither is one that was due
+at once because the plan started late.
+
+The draft run gets one more read-only tool. It names every template and past plan,
+but sends the tasks only for the kind of event it asks about. When a past plan and a
+template both fit, the past plan wins. The note above the list says which one Cody
+used. If Cody doesn't say, the server does.
+
+Reason: a list made from a template needs no model, so it is at once and free.
+Counting from the last day means "unpack" fits a weekend and a week. Last year's plan
+is what this household really did, where a starter is only a guess. In real runs
+Cody picked the longer starter until the prompt said so. Sending every list in full
+would cost more each year.
+
 ## 2026-12-13 Cody offers plans for calendar events, and stores no titles
 
 Decision: a daily job sends the titles of new calendar events to Haiku, each one

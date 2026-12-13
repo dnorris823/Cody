@@ -207,6 +207,48 @@ export interface Plan {
   /** How many tasks it has, and how many of them are done. */
   tasks: number;
   done: number;
+  /**
+   * The template it came from, or was saved as (issue 203). Null for neither, and
+   * while that template is removed.
+   */
+  template: Pick<PlanTemplate, "id" | "title"> | null;
+}
+
+/** A list of tasks to start a plan from (issue 203). It has no dates and no people. */
+export interface PlanTemplate {
+  id: number;
+  title: string;
+  kind: PlanKind;
+  /** The soonest due first. */
+  tasks: PlanTemplateTask[];
+}
+
+export interface PlanTemplateTask {
+  title: string;
+  /** Days from the event's first day, negative for before. */
+  dueOffset: number;
+  /**
+   * `dueOffset` counts from the event's last day instead. Every task due after the
+   * event is kept this way, so "1 day after" fits an event of any length.
+   */
+  fromEnd: boolean;
+  showDays: number;
+  estimateMinutes: number | null;
+  steps: string[];
+  tagIds: number[];
+  /** Where in `tasks` the ones it waits for are. */
+  waitsFor: number[];
+}
+
+/** One thing that updating a template from a plan would do. */
+export interface TemplateChange {
+  /** Names the change, so a person can leave it out. */
+  key: string;
+  action: "add" | "change" | "remove";
+  /** The task, as the plan calls it, or the template for one that goes. */
+  title: string;
+  /** What is different, such as "3 weeks before, not 5 weeks before". */
+  details: string[];
 }
 
 /** A task's place in its plan, as the task carries it. */
@@ -248,6 +290,8 @@ export interface PlanDraft {
   endsOn: string | null;
   /** One or two sentences to show above the tasks. Never saved. */
   note: string | null;
+  /** The template it started from. The saved plan then keeps it. Null for none. */
+  templateId: number | null;
   /** The soonest due first. */
   tasks: PlanDraftTask[];
 }
@@ -256,6 +300,8 @@ export interface PlanDraftTask {
   title: string;
   /** Days from the event's first day, negative for before. */
   dueOffset: number;
+  /** Set on a template's task. When true, `dueOffset` counts from the last day. */
+  fromEnd?: boolean;
   showDays: number;
   estimateMinutes: number | null;
   steps: string[];

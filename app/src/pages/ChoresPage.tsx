@@ -12,6 +12,7 @@ import { PlansTab } from "../components/PlansTab.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { TagsSheet } from "../components/Tags.tsx";
 import { TellCody } from "../components/TellCody.tsx";
+import { TemplatesSheet } from "../components/Templates.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import {
@@ -45,7 +46,15 @@ import { JustOneLink } from "./JustOnePage.tsx";
 
 const TABS = { chores: "Chores", areas: "Areas", plans: "Plans" } as const;
 type Tab = keyof typeof TABS;
-type Open = "tell" | "add-chore" | "add-task" | "add-area" | "new-plan" | "tags" | null;
+type Open =
+  | "tell"
+  | "add-chore"
+  | "add-task"
+  | "add-area"
+  | "new-plan"
+  | "templates"
+  | "tags"
+  | null;
 
 const INTRO: Record<Tab, string> = {
   chores:
@@ -141,9 +150,14 @@ export function ChoresPage() {
               Add an area
             </button>
           ) : (
-            <button type="button" className="secondary" onClick={() => setOpen("new-plan")}>
-              New plan
-            </button>
+            <>
+              <button type="button" className="secondary" onClick={() => setOpen("new-plan")}>
+                New plan
+              </button>
+              <button type="button" className="secondary" onClick={() => setOpen("templates")}>
+                Templates
+              </button>
+            </>
           )}
         </div>
       }
@@ -209,6 +223,7 @@ export function ChoresPage() {
         </Sheet>
       )}
       {open === "tags" && <TagsSheet chores={chores} onClose={close} />}
+      {open === "templates" && <TemplatesSheet onClose={close} />}
       {open === "new-plan" && (
         <Sheet title="New plan" onClose={close}>
           <NewPlan drafting={drafting} onSaved={(plan) => navigate(`/plans/${plan.id}`)} />

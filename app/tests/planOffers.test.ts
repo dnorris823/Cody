@@ -12,11 +12,13 @@ import { allJobs } from "../server/jobs.ts";
 import { DRAFT_TRIES, lookTime } from "../server/offerJob.ts";
 import { listOfferRows, saveDraft } from "../server/offers.ts";
 import { archivePlan, createPlan, listPlans, planCards } from "../server/plans.ts";
+import { listPlanTemplates } from "../server/planTemplates.ts";
 import * as repo from "../server/repo.ts";
 import { jobStatuses, tick } from "../server/scheduler.ts";
 import { addDays } from "../shared/calendarDates.ts";
 import { howSoon, offerSentence } from "../shared/offers.ts";
 import type { HistoryEntry, Plan, PlanDraft, User } from "../shared/types.ts";
+import { planBody, startReview } from "../src/lib/planReview.ts";
 import { noon, offerHome, TODAY, tz } from "./offerFixture.ts";
 
 const FAKE_CARD = "4111 1111 1111 1111";
@@ -274,7 +276,7 @@ describe("what each person chose", () => {
       const { draft } = await h.offer(user);
       // The kind is the one Cody sorted it as, whatever the draft says.
       expect(draft).toMatchObject({ kind: "trip", eventOn: "2027-06-12", endsOn: "2027-06-19" });
-      expect(draft?.tasks.map((x) => x.title)).toEqual(["Book the travel", "Unpack"]);
+      expect(draft?.tasks.map((x) => x.title)).toEqual(["Book the ferry", "Unpack"]);
     }
     expect(listPlans(h.db)).toEqual([]);
     expect(repo.listChores(h.db, tz, h.alex.id)).toEqual([]);
@@ -320,6 +322,52 @@ describe("what each person chose", () => {
     expect(h.world.drafted).toHaveLength(1);
     expect(h.row()?.draft).toBeNull();
     expect(h.everything()).not.toContain("4111");
+  });
+});
+
+describe("an offer and the plan templates", () => {
+  const trip = () => listPlanTemplates(h.db).find((x) => x.title === "Trip")?.id as number;
+  const answer = (template_id: number) =>
+    JSON.stringify({
+      title: "Beach trip",
+      kind: "trip",
+      note: "I used your Trip template and left out the pets.",
+      template_id,
+      tasks: [{ n: 1, title: "Book the ferry", days_before: 21 }],
+    });
+
+  it("keeps the template and says so, from the early draft to the saved plan", async () => {
+    h.set(null, "planOffers", "draft");
+    h.world.draftAnswer = answer(trip());
+    h.add("Beach trip", "2027-06-12", "trip", 8);
+    await h.look();
+    const { id, eventOn, draft } = await h.offer(h.sam);
+    expect(draft).toMatchObject({
+      templateId: trip(),
+      note: "I used your Trip template and left out the pets.",
+    });
+    const body = planBody(startReview(draft as PlanDraft, true), TODAY);
+    const offer = { id, eventOn };
+    const saved = await h.call<Plan>(h.sam, "/plans", "POST", { ...body, offer });
+    expect(saved.body.template).toEqual({ id: trip(), title: "Trip" });
+    expect(await h.titles(h.alex)).toEqual([]);
+  });
+
+  it("does the same for a list written on the tap", async () => {
+    h.world.draftAnswer = answer(trip());
+    h.add("Beach trip", "2027-06-12", "trip", 8);
+    await h.look();
+    const { id } = await h.offer(h.alex);
+    const draft = await h.call<PlanDraft>(h.alex, `/plans/offers/${id}/draft`, "POST");
+    expect(draft.body).toMatchObject({ templateId: trip(), kind: "trip" });
+  });
+
+  it("still opens a draft from before there were templates", async () => {
+    h.set(null, "planOffers", "draft");
+    h.add("Beach trip", "2027-06-12", "trip", 8);
+    await h.look();
+    const { templateId: _none, ...old } = (await h.offer(h.alex)).draft as PlanDraft;
+    expect(startReview(old as PlanDraft, true).templateId).toBeNull();
   });
 });
 
@@ -385,7 +433,7 @@ describe("one event, two people", () => {
     expect(h.row()?.draft).not.toBeNull();
     await h.sayNo(h.sam);
     expect(h.row()?.draft).toBeNull();
-    expect(h.everything()).not.toContain("Book the travel");
+    expect(h.everything()).not.toContain("Book the ferry");
     await h.look("2027-05-04");
     expect(h.world.drafted).toHaveLength(1);
   });
@@ -402,7 +450,7 @@ describe("one event, two people", () => {
     const shown = await h.offer(h.alex);
     h.world.events = [];
     await h.look("2027-05-04");
-    expect(h.everything()).not.toContain("Book the travel");
+    expect(h.everything()).not.toContain("Book the ferry");
     expect((await h.save(h.alex, shown)).status).toBe(201);
     expect(listOfferRows(h.db)).toEqual([]);
   });
@@ -470,7 +518,7 @@ describe("an event that changes", () => {
     expect([eventOn, endsOn]).toEqual(["2027-06-05", "2027-06-14"]);
     // Unpacking is the day after a trip that is now two days longer.
     expect(draft?.tasks.map((x) => [x.title, x.dueOffset])).toEqual([
-      ["Book the travel", -21],
+      ["Book the ferry", -21],
       ["Unpack", 10],
     ]);
     await h.look("2027-05-04");
@@ -703,8 +751,9 @@ describe("the migration", () => {
     const tables = ["users", "plans", "chores", "chore_waits", "history", "tags"];
     const all = () => tables.map((name) => db.prepare(`SELECT * FROM ${name}`).all());
     const before = all();
-    migrate(db);
+    migrate(db, index + 1);
     expect(all()).toEqual(before);
+    migrate(db);
     expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
     expect(listOfferRows(db)).toEqual([]);
     expect(planCards(db, repo.getUser(db, 1) as User, tz, noon("2027-06-05"))).toHaveLength(1);

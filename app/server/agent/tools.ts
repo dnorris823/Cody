@@ -17,6 +17,7 @@ import {
   ENERGIES,
   EVERY_DAYS_MAX,
   EVERY_DAYS_MIN,
+  PLAN_KINDS,
   type PlanDraft,
   type StepProposal,
   type User,
@@ -31,6 +32,7 @@ import { findEvents, MAX_FOUND } from "../findEvents.ts";
 import { guideForAgent } from "../guide.ts";
 import { createNote, notesForAgent, updateNote } from "../notes.ts";
 import { perkLibrary, pointsPace } from "../perks.ts";
+import { planLibrary } from "../planTemplates.ts";
 import type { Notifier } from "../push.ts";
 import * as repo from "../repo.ts";
 
@@ -150,6 +152,19 @@ function lookupTools(ctx: Pick<ToolContext, "db" | "timezone" | "calendar" | "on
           if (problem) return fail(`The calendar isn't available: ${problem}.`);
           throw error;
         }
+      },
+    ),
+    tool(
+      "list_plan_templates",
+      "The household's plan templates, and its past plans, the latest first. A template is a list of tasks that a new plan can start from, such as Trip or Birthday. " +
+        "kinds picks which ones come with their tasks. Give the kind of event you are asked about, and a second one only when you can't tell. The rest come by title and kind only. " +
+        "In tasks, days_before counts from the event's first day and days_after from its last. waits_for holds the n of other tasks in the same list. " +
+        "neverDone names the tasks of a past plan that nobody did. " +
+        "You can only read these. A person makes, changes and removes templates, with the Templates button on the Plans tab of the Chores page.",
+      { kinds: z.array(z.enum(PLAN_KINDS)).max(2).optional() },
+      async (args) => {
+        ctx.onTool?.("list_plan_templates");
+        return ok(planLibrary(db, tz, args.kinds ?? []));
       },
     ),
   ];
@@ -342,6 +357,7 @@ export function codyTools(ctx: ToolContext) {
         "event_on is the event's first day. If the person didn't say it, look for the event with find_events. If you still don't know the day, ask the person and stop there. Never guess a day. " +
         "ends_on is the last day, for an event longer than one day. " +
         "about is what the event is and everything the person said about it, such as who is coming, where it is and what is already done. " +
+        "It finds a matching template or past plan by itself and starts from that. When aboutTheList comes back, tell the person that in your answer, in its words. " +
         "This saves nothing. The person sees the list in the chat, changes it and saves it. Never say it is saved. One draft for each message.",
       {
         about: z.string().trim().min(1).max(2000),
@@ -363,6 +379,7 @@ export function codyTools(ctx: ToolContext) {
             eventOn: draft.eventOn,
             endsOn: draft.endsOn,
             tasks: draft.tasks.map((t) => t.title),
+            ...(draft.note ? { aboutTheList: draft.note } : {}),
             saved: false,
             note: "Shown to the person to look over and save. Nothing is saved until they do. Don't repeat the tasks.",
           };
