@@ -1082,13 +1082,13 @@ time it comes. See [Briefs](#your-briefs).
 Under Plans. What Cody does when it [spots an event](#when-cody-spots-an-event), and
 how early.
 
-| Setting                       | What it does                                        | Starts       |
-| ----------------------------- | --------------------------------------------------- | ------------ |
-| When Cody spots an event      | See below                                           | Offer a plan |
-| Offer trips this early        | Weeks before the first day, from 1 to 26            | 6            |
-| Offer birthdays this early    | The same, for birthdays                             | 3            |
-| Offer holidays this early     | The same, for holidays                              | 4            |
-| Offer visitors this early     | The same, for people coming to stay or coming over  | 2            |
+| Setting                        | What it does                                        | Starts       |
+| ------------------------------ | --------------------------------------------------- | ------------ |
+| When Cody spots an event       | See below                                           | Offer a plan |
+| Offer trips this early         | Weeks before the first day, from 1 to 26            | 6            |
+| Offer birthdays this early     | The same, for birthdays                             | 3            |
+| Offer holidays this early      | The same, for holidays                              | 4            |
+| Offer visitors this early      | The same, for people coming to stay or coming over  | 2            |
 | Offer school events this early | The same, for things like a science fair or concert | 3            |
 
 - **Wait until I ask.** Cody offers you nothing. You can still make a plan.

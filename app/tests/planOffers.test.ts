@@ -525,6 +525,37 @@ describe("an event that changes", () => {
   });
 });
 
+describe("at the edges", () => {
+  it("remembers a yearly event whose next time is more than a year off", async () => {
+    // The third Saturday of May. They are 371 days apart.
+    h.series("Family reunion", ["2027-05-15", "2028-05-20"], "visitors");
+    h.set(null, "planOffers", "draft");
+    await h.look();
+    expect(h.row()?.draft).not.toBeNull();
+    await h.look("2027-05-16");
+    expect(h.row()).toMatchObject({ eventOn: "2027-05-15", draft: null });
+    await h.look("2027-05-25");
+    expect(h.row()).toMatchObject({ eventOn: "2028-05-20", kind: "visitors" });
+    expect(h.world.sorted).toHaveLength(1);
+  });
+
+  it("forgets an event that happened once, two weeks after it is over", async () => {
+    h.add("Beach trip", "2027-05-10", "trip");
+    await h.look();
+    await h.look("2027-05-24");
+    expect(listOfferRows(h.db)).toHaveLength(1);
+    await h.look("2027-05-25");
+    expect(listOfferRows(h.db)).toEqual([]);
+  });
+
+  it("stops offering an event renamed to something that looks like a secret", async () => {
+    const trip = h.add("Beach trip", "2027-06-12", "trip");
+    await h.look();
+    trip.title = `Beach trip, card ${FAKE_CARD}`;
+    expect(await h.titles(h.alex)).toEqual([]);
+  });
+});
+
 describe("a plan whose event moved", () => {
   let trip: UpcomingEvent;
   let plan: Plan;

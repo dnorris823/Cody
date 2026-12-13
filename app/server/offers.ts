@@ -5,7 +5,7 @@
 // is now, so a deleted event takes its offer away at once, a moved one shows its
 // new day, and one that turned private is gone.
 
-import { guardWrite } from "../shared/neverStore.ts";
+import { guardWrite, scanForNeverStore } from "../shared/neverStore.ts";
 import { moveDraft, OFFER_WEEKS, OFFERS_SHOWN, offerUntil } from "../shared/offers.ts";
 import { daysFrom, planDates } from "../shared/plans.ts";
 import { sameTask } from "../shared/sameTitle.ts";
@@ -42,6 +42,12 @@ export class OfferError extends Error {
  * year's birthday. Closer and the event moved.
  */
 const NEXT_ROUND_DAYS = 180;
+
+/**
+ * How long a row outlives its event. "The first Saturday in June" can fall 371 days
+ * apart, so next year's can be a few days beyond the year the calendar is read for.
+ */
+const KEEP_DAYS = 14;
 
 /** Changes the daily job makes on its own. */
 export const CODY: Actor = { userId: null, via: "cody" };
@@ -135,6 +141,10 @@ export function followCalendar(db: Db, events: EventDays, today: string): void {
       if (!now) {
         // The event may come back while its plan is ahead. It never gets a second one.
         if (row.planId !== null && ahead.get(row.planId)) continue;
+        if (row.eventOn <= today && daysFrom(row.eventOn, today) <= KEEP_DAYS) {
+          db.prepare("UPDATE event_offers SET draft = NULL WHERE id = ?").run(row.id);
+          continue;
+        }
         db.prepare("DELETE FROM event_offers WHERE id = ?").run(row.id);
         if (offered && row.eventOn > today) {
           record(
@@ -278,6 +288,8 @@ export function offersShown(
   for (const { row, at } of inOrder) {
     if (at.first <= today || at.first > offerUntil(today, weeks[row.kind])) continue;
     if (isPlanned(plans, row.kind, at)) continue;
+    // Renamed since Cody looked at it. A brief or a draft with it would be refused.
+    if (scanForNeverStore(at.event.title).length > 0) continue;
     const twin = found.find(
       (f) =>
         sameTask(f.at.event.title) === sameTask(at.event.title) &&
@@ -332,7 +344,7 @@ export async function offersFor(
 
 // ---------------------------------------------------------------- answers
 
-/** How an offer's event shows in history, where its title never goes. */
+/** One offer's row. History names its event by the day, because the title never goes there. */
 function offerOn(db: Db, id: number): OfferRow {
   const row = listOfferRows(db).find((r) => r.id === id && r.kind !== "none");
   if (!row) throw new NotFoundError("That offer isn't here any more.");
