@@ -158,11 +158,8 @@ function closesOn(db: Db, plan: Plan, left: readonly Chore[], timezone: string):
     plan.endsOn,
     ...left.flatMap((c) => c.dueOn ?? []),
     ...(reopened ? [localDate(new Date(reopened.at), timezone)] : []),
-  ];
-  return addDays(
-    days.reduce((a, b) => (b > a ? b : a)),
-    ANSWER_DAYS + 1,
-  );
+  ].sort();
+  return addDays(days.at(-1) ?? plan.endsOn, ANSWER_DAYS + 1);
 }
 
 /** Close every plan that nobody has to answer for, or that nobody did. */

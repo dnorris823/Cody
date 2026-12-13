@@ -733,7 +733,7 @@ function waitedSpans(db: Db, timezone: string, at: Date): Map<number, DaySpan[]>
     };
     // A task that only doesn't show yet still holds things up.
     if (row.cadence !== "once" && !isOpen(runs, today)) ends.push(closedSince(runs, today) ?? from);
-    const until = ends.reduce((a, b) => (b < a ? b : a), today);
+    const until = [today, ...ends].sort()[0] ?? today;
     if (until <= from) continue;
     const id = row.chore_id as number;
     out.set(id, [...(out.get(id) ?? []), [from, until]]);

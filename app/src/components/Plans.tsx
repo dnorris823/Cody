@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { Link } from "react-router";
-import { daysLeftLabel, isLeftover, offsetLabel, overLabel } from "../../shared/plans.ts";
+import { daysLeftLabel, offsetLabel, overLabel } from "../../shared/plans.ts";
 import { dueByLabel, isFinished, isUnowned } from "../../shared/tasks.ts";
 import type { Chore, Plan, PlanCard } from "../../shared/types.ts";
 import { notifyChanged } from "../lib/api.ts";
