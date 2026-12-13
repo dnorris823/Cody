@@ -7,9 +7,12 @@
 // Google can push changes only to a public address, and Cody has none (D5).
 // So the Calendar page asks again every 30 seconds while it is open, and a
 // change in Google reaches it within about a minute.
+//
+// Finding something months away needs a year of events. That read has its own
+// cache, kept for 10 minutes, because Cody may look several times in one chat.
 
 import { z } from "zod";
-import { addDays } from "../shared/calendarDates.ts";
+import { addDays, yearAfter } from "../shared/calendarDates.ts";
 import type {
   CalendarDay,
   CalendarEvent,
@@ -24,6 +27,8 @@ import { zonedInstant } from "./schedule.ts";
 
 const API = "https://www.googleapis.com/calendar/v3";
 export const CACHE_MS = 30_000;
+/** How long Cody reuses the year of events it last read. */
+export const YEAR_CACHE_MS = 10 * 60_000;
 
 /**
  * Calendars whose events are labels on the day, not events: Google's public
@@ -56,6 +61,7 @@ const eventList = z.object({
       z.object({
         id: z.string(),
         iCalUID: z.string().optional(),
+        recurringEventId: z.string().optional(),
         status: z.string().optional(),
         summary: z.string().optional(),
         transparency: z.string().optional(),
@@ -142,8 +148,35 @@ export interface Calendar {
   range(from: string | undefined, days: number, now?: Date): Promise<CalendarResponse>;
   /** Every event between two instants, merged across calendars and sorted. */
   eventsBetween(from: Date, to: Date): Promise<CalendarEvent[]>;
+  /**
+   * The next 12 months, without busy-only and private events. It is kept in
+   * memory for 10 minutes and never stored. Throws when Google can't answer.
+   *
+   * This can hold thousands of events. Never hand it to a model: search it
+   * with `findEvents`, or cut it down first.
+   */
+  yearAhead(now?: Date): Promise<YearAhead>;
   /** One event in full, when someone opens it. Never stored. */
   details(calendarId: string, eventId: string): Promise<CalendarEventResponse>;
+}
+
+/** An event from the long read, which must know what repeats. */
+export interface UpcomingEvent extends CalendarEvent {
+  /**
+   * The same for every occurrence of a repeating event, on whichever calendar
+   * it sits. Null for an event that happens once.
+   */
+  seriesId: string | null;
+}
+
+/** Every event with a title Cody may read, over 12 months. */
+export interface YearAhead {
+  /** The first family day read: today, as YYYY-MM-DD. */
+  from: string;
+  /** The last family day read, inclusive: the same date next year. */
+  to: string;
+  /** Each occurrence of a repeating event is its own entry. */
+  events: UpcomingEvent[];
 }
 
 /** What one look at Google finds: the shared calendars and their events. */
@@ -152,14 +185,72 @@ interface Found {
   events: CalendarEvent[];
 }
 
+/** One event as one calendar holds it, before copies are merged. */
+interface Copy {
+  /** The same for every copy of one event at one time. */
+  dedupe: string;
+  seriesId: string | null;
+  event: CalendarEvent;
+}
+
+/**
+ * The ID every occurrence of a repeating event shares. Changing "this and
+ * following events" in Google splits off a new series, whose ID is the old one
+ * plus `_R` and a date. Dropping that keeps the two halves together.
+ */
+function seriesIdOf(uid: string | undefined, recurringEventId: string | undefined): string | null {
+  if (!recurringEventId) return null;
+  return (uid ?? recurringEventId).replace(/_R\d{8}(T\d{6}Z?)?(?=@|$)/, "");
+}
+
+/**
+ * An event both people are invited to sits on both calendars. Show it once,
+ * and remember both, so hiding one calendar leaves it shown.
+ */
+function mergeCopies(copies: Copy[]): Copy[] {
+  const seen = new Map<string, Copy>();
+  for (const copy of copies) {
+    const first = seen.get(copy.dedupe);
+    if (!first) {
+      seen.set(copy.dedupe, copy);
+      continue;
+    }
+    for (const id of copy.event.calendarIds) {
+      if (!first.event.calendarIds.includes(id)) first.event.calendarIds.push(id);
+    }
+  }
+  return [...seen.values()].sort((a, b) => Date.parse(a.event.start) - Date.parse(b.event.start));
+}
+
+/**
+ * Only the events whose title Cody may read. A busy-only copy has no title, so
+ * a full copy on another calendar counts instead. A copy marked private hides
+ * the event on every calendar.
+ */
+function titledOnly(copies: Copy[]): Copy[] {
+  const hidden = new Set(copies.filter((c) => c.event.private).map((c) => c.dedupe));
+  return copies.filter((c) => !c.event.busyOnly && !hidden.has(c.dedupe));
+}
+
+/** Why the calendar can't be read, or null for an error that isn't Google's. */
+export function calendarProblem(
+  error: unknown,
+): "not-connected" | "access-lost" | "unavailable" | null {
+  if (error instanceof GoogleNotConnected) return "not-connected";
+  if (error instanceof GoogleAccessLost) return "access-lost";
+  if (error instanceof GoogleUnavailable) return "unavailable";
+  return null;
+}
+
 export function calendarFor(google: Google, timezone: string): Calendar {
   const cache = new Map<string, { at: number; found: Found }>();
+  let year: { day: string; at: number; read: Promise<YearAhead> } | null = null;
 
-  async function load(from: Date, to: Date): Promise<Found> {
-    const cacheKey = `${from.toISOString()}|${to.toISOString()}`;
-    const hit = cache.get(cacheKey);
-    if (hit && Date.now() - hit.at < CACHE_MS) return hit.found;
-
+  /** Ask Google for every calendar's events between two instants. */
+  async function fetchCopies(
+    from: Date,
+    to: Date,
+  ): Promise<{ calendars: CalendarInfo[]; copies: Copy[] }> {
     const list = await google.get(`${API}/users/me/calendarList`, calendarList);
     // Cody's own primary calendar is empty. The shared ones are what matter.
     const shared = list.items
@@ -171,8 +262,7 @@ export function calendarFor(google: Google, timezone: string): Calendar {
         accessRole: c.accessRole,
       }));
     const calendars: CalendarInfo[] = shared.map(({ id, name, color }) => ({ id, name, color }));
-    const seen = new Map<string, CalendarEvent>();
-    const events: CalendarEvent[] = [];
+    const copies: Copy[] = [];
 
     for (const cal of shared) {
       const holiday = isHolidayCalendar(cal.id, cal.name);
@@ -183,7 +273,8 @@ export function calendarFor(google: Google, timezone: string): Calendar {
           timeMax: to.toISOString(),
           singleEvents: "true",
           orderBy: "startTime",
-          maxResults: "250",
+          // Google's largest page, so a year takes few calls.
+          maxResults: "2500",
         });
         if (pageToken) params.set("pageToken", pageToken);
         const page = await google.get(
@@ -196,14 +287,6 @@ export function calendarFor(google: Google, timezone: string): Calendar {
           const start = item.start.date ?? item.start.dateTime;
           const end = item.end.date ?? item.end.dateTime;
           if (!start || !end) continue;
-          // An event both people are invited to shows on both calendars. Show
-          // it once, and remember both, so hiding one calendar leaves it shown.
-          const dedupe = `${item.iCalUID ?? `${cal.id}/${item.id}`}@${start}`;
-          const first = seen.get(dedupe);
-          if (first) {
-            if (!first.calendarIds.includes(cal.id)) first.calendarIds.push(cal.id);
-            continue;
-          }
           const event: CalendarEvent = {
             key: `${cal.id}/${item.id}`,
             calendarIds: [cal.id],
@@ -220,14 +303,29 @@ export function calendarFor(google: Google, timezone: string): Calendar {
             ...hiddenAs(cal.accessRole, item.visibility, item.summary),
             overlapsWith: [],
           };
-          seen.set(dedupe, event);
-          events.push(event);
+          // Google writes a time with each calendar's own offset, so compare
+          // the instant and not the text.
+          const at = allDay ? start : Date.parse(start);
+          copies.push({
+            dedupe: `${item.iCalUID ?? `${cal.id}/${item.id}`}@${at}`,
+            seriesId: seriesIdOf(item.iCalUID, item.recurringEventId),
+            event,
+          });
         }
         pageToken = page.nextPageToken;
       } while (pageToken);
     }
 
-    events.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+    return { calendars, copies };
+  }
+
+  async function load(from: Date, to: Date): Promise<Found> {
+    const cacheKey = `${from.toISOString()}|${to.toISOString()}`;
+    const hit = cache.get(cacheKey);
+    if (hit && Date.now() - hit.at < CACHE_MS) return hit.found;
+
+    const { calendars, copies } = await fetchCopies(from, to);
+    const events = mergeCopies(copies).map((c) => c.event);
     // Each range a page asks for gets its own entry. Drop the stale ones so
     // paging through months does not grow the map without limit.
     const now = Date.now();
@@ -239,8 +337,33 @@ export function calendarFor(google: Google, timezone: string): Calendar {
     return found;
   }
 
+  async function readYear(from: string): Promise<YearAhead> {
+    const to = yearAfter(from);
+    const { copies } = await fetchCopies(
+      dayStart(from, timezone),
+      dayStart(addDays(to, 1), timezone),
+    );
+    const events = mergeCopies(titledOnly(copies)).map((c) => ({
+      ...c.event,
+      seriesId: c.seriesId,
+    }));
+    return { from, to, events };
+  }
+
   return {
     eventsBetween: async (from, to) => (await load(from, to)).events,
+    yearAhead(now = new Date()) {
+      const day = localDate(now, timezone);
+      if (year?.day === day && Date.now() - year.at < YEAR_CACHE_MS) return year.read;
+      // Keep the promise, so two people asking at once share one read. A read
+      // that fails is dropped, so the next question tries again.
+      const entry = { day, at: Date.now(), read: readYear(day) };
+      year = entry;
+      entry.read.catch(() => {
+        if (year === entry) year = null;
+      });
+      return entry.read;
+    },
     details: detailsFor(google, timezone),
     async range(from, days, now = new Date()) {
       const first = from ?? localDate(now, timezone);
@@ -251,9 +374,8 @@ export function calendarFor(google: Google, timezone: string): Calendar {
         );
         return { status: "ok", calendars, days: groupByDay(events, first, days, timezone) };
       } catch (error) {
-        if (error instanceof GoogleNotConnected) return { status: "not-connected" };
-        if (error instanceof GoogleAccessLost) return { status: "access-lost" };
-        if (error instanceof GoogleUnavailable) return { status: "unavailable" };
+        const status = calendarProblem(error);
+        if (status) return { status };
         throw error;
       }
     },

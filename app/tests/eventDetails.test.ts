@@ -313,6 +313,7 @@ describe("GET /api/calendar/events/:calendarId/:eventId", () => {
     const calendar: Calendar = {
       eventsBetween: async () => [],
       range: async () => ({ status: "ok", calendars: [], days: [] }),
+      yearAhead: async () => ({ from: "2026-12-07", to: "2027-12-07", events: [] }),
       details: async (calendarId, eventId) => {
         seen.push([calendarId, eventId]);
         return { status: "not-found" };

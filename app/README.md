@@ -130,6 +130,12 @@ memory for 30 seconds. An open Calendar page asks again every 30 seconds, and
 again when you come back to it, so a change in Google shows within about a
 minute. Google can push changes only to a public address, and Cody has none.
 
+In chat, Cody has two calendar tools. `read_calendar` returns every event over
+14 days at most, from today or from a date. `find_events` searches titles over
+the next 12 months. The server reads that year from Google, keeps it in memory
+for 10 minutes, and sends the model 20 short matches at most. Busy-only and
+private events never match. The search is in `server/findEvents.ts`.
+
 Tap an event to see its details: location, notes, guests, video link and how
 it repeats. Cody asks Google for that one event when you tap it and keeps the
 answer in memory for 30 seconds. Details never reach the database, the
