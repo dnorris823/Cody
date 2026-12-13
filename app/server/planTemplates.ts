@@ -246,17 +246,41 @@ export function restorePlanTemplate(db: Db, actor: Actor, id: number): PlanTempl
 
 // ---------------------------------------------------------------- from a plan
 
-/** Whether a task moved because something before it was done after its due day. */
-function delayed(chore: Chore, byId: ReadonlyMap<number, Chore>, timezone: string): boolean {
-  return chore.waitsFor.some(({ id, lateDays }) => {
-    const first = byId.get(id);
-    if (!first || lateDays === 0) return false;
-    const doneLate =
-      first.lastDoneAt !== null &&
-      first.dueOn !== null &&
-      localDate(new Date(first.lastDoneAt), timezone) > first.dueOn;
-    return doneLate || delayed(first, byId, timezone);
-  });
+/** Days from the event to a task's due day, for one counted from it or with an exact date. */
+function offsetOf({ plan, dueOn }: Pick<Chore, "plan" | "dueOn">): number {
+  if (!plan) return 0;
+  return plan.dueOffset ?? daysFrom(plan.eventOn, dueOn ?? plan.eventOn);
+}
+
+/**
+ * How many days each task moved because one before it was done late, by its id.
+ * The history says so exactly. `late_days` can't, because a task with no room left
+ * moved less than that. A day a person picked since then starts the count again.
+ */
+function delays(db: Db, tasks: readonly Chore[]): Map<number, number> {
+  const moved = new Map<number, number>();
+  const updates = db.prepare(
+    `SELECT h.before, h.after, lead.action AS lead FROM history h
+     LEFT JOIN history lead ON lead.id = h.batch_id
+     WHERE h.entity = 'chore' AND h.entity_id = ? AND h.action = 'update' ORDER BY h.id`,
+  );
+  for (const { id } of tasks) {
+    let late = 0;
+    for (const row of updates.all(id) as Row[]) {
+      const [before, after] = [row.before, row.after].map(
+        (json) => JSON.parse((json as string | null) ?? "{}") as Pick<Chore, "plan" | "dueOn">,
+      ) as [Chore, Chore];
+      // A change outside the plan says nothing about days from its event.
+      if (!before.plan || before.plan.id !== after.plan?.id) {
+        late = 0;
+        continue;
+      }
+      const days = offsetOf(after) - offsetOf(before);
+      if (days !== 0) late = row.lead === "complete" ? late + days : 0;
+    }
+    moved.set(id, late);
+  }
+  return moved;
 }
 
 /**
@@ -264,32 +288,22 @@ function delayed(chore: Chore, byId: ReadonlyMap<number, Chore>, timezone: strin
  * from the event. `template` is the one to compare with, if any.
  *
  * A day that only this one time changed stays out. A task that moved because
- * another ran late goes back to its own day. So does one that was due the day
- * someone made the plan, because the plan started too late for its usual day.
+ * another ran late goes back to its own day. One that was due the day someone made
+ * the plan keeps the template's day, because the plan started too late for that.
  */
 function tasksOf(
+  db: Db,
   plan: Plan,
   chores: readonly Chore[],
   timezone: string,
   template: PlanTemplate | null,
 ): PlanTemplateTask[] {
-  const byId = new Map(chores.map((c) => [c.id, c]));
   const mine = chores.filter((c) => c.plan?.id === plan.id).sort(byPlanOrder);
   const length = daysFrom(plan.eventOn, plan.endsOn);
-  const planned = (chore: Chore): number => {
-    const now = chore.plan?.dueOffset ?? daysFrom(plan.eventOn, chore.dueOn ?? plan.eventOn);
-    if (!delayed(chore, byId, timezone)) return now;
-    const late = Math.max(...chore.waitsFor.map((w) => w.lateDays));
-    // A task that ran out of room moved fewer days than the delay. It still comes
-    // after what it waits for.
-    const firsts = chore.waitsFor.flatMap(({ id }) => {
-      const first = byId.get(id);
-      return first?.plan?.id === plan.id ? [planned(first)] : [];
-    });
-    return Math.min(now, Math.max(now - late, ...firsts));
-  };
+  const late = delays(db, mine);
   const tasks = mine.map((chore): PlanTemplateTask => {
-    const offset = Math.max(-PLAN_DAYS_MAX, Math.min(PLAN_DAYS_MAX, planned(chore)));
+    const usual = offsetOf(chore) - (late.get(chore.id) ?? 0);
+    const offset = Math.max(-PLAN_DAYS_MAX, Math.min(PLAN_DAYS_MAX, usual));
     const fromEnd = offset > length;
     return {
       title: chore.title,
@@ -308,14 +322,13 @@ function tasksOf(
   if (template === null) return tasks;
   const matched = matchTasks(template.tasks, tasks);
   return tasks.map((task, i) => {
-    const [was, chore] = [matched[i], mine[i] as Chore];
+    const was = matched[i];
     if (!was) return task;
-    const usual = addDays(was.fromEnd ? plan.endsOn : plan.eventOn, was.dueOffset);
-    const madeOn = localDate(new Date(chore.createdAt), timezone);
-    const tooLate = chore.dueOn === madeOn && usual < madeOn;
-    return tooLate || delayed(chore, byId, timezone)
-      ? { ...task, dueOffset: was.dueOffset, fromEnd: was.fromEnd }
-      : task;
+    const dayOf = (t: PlanTemplateTask) =>
+      addDays(t.fromEnd ? plan.endsOn : plan.eventOn, t.dueOffset);
+    const madeOn = localDate(new Date((mine[i] as Chore).createdAt), timezone);
+    const tooLate = dayOf(task) === madeOn && dayOf(was) < madeOn;
+    return tooLate ? { ...task, dueOffset: was.dueOffset, fromEnd: was.fromEnd } : task;
   });
 }
 
@@ -335,7 +348,7 @@ export function saveAsTemplate(
   return transaction(db, () => {
     const plan = getPlan(db, planId);
     checkTitle(db, title, null);
-    const tasks = tasksOf(plan, listChores(db, timezone, actor.userId), timezone, null);
+    const tasks = tasksOf(db, plan, listChores(db, timezone, actor.userId), timezone, null);
     const id = Number(
       db
         .prepare("INSERT INTO plan_templates (title, kind, created_at) VALUES (?, ?, ?)")
@@ -373,7 +386,7 @@ function comparison(db: Db, actor: Actor, timezone: string, planId: number) {
   }
   const template = getPlanTemplate(db, plan.template.id);
   const chores = listChores(db, timezone, actor.userId);
-  return { plan, template, tasks: tasksOf(plan, chores, timezone, template) };
+  return { plan, template, tasks: tasksOf(db, plan, chores, timezone, template) };
 }
 
 /** What updating the plan's template would change. An empty list when they match. */
@@ -461,7 +474,7 @@ export function planLibrary(db: Db, timezone: string, kinds: readonly PlanKind[]
       const left = chores.filter((c) => c.plan?.id === id && !isFinished(c)).map((c) => c.title);
       return {
         ...about,
-        tasks: tasksOf(plan, chores, timezone, null).map(forCody),
+        tasks: tasksOf(db, plan, chores, timezone, null).map(forCody),
         ...(left.length > 0 ? { neverDone: left } : {}),
       };
     }),

@@ -204,11 +204,17 @@ describe("saving a plan as a template", () => {
     // It had room for only 3 of the 7 days.
     expect(f.get(tasks[2]?.id as number).plan?.dueOffset).toBe(0);
     const template = saveAsTemplate(db(), f.alex, tz, plan.id, { title: "Lake" });
-    const days = Object.fromEntries(template.tasks.map((t) => [t.title, t.dueOffset]));
-    expect(days).toMatchObject({ "Book the cabin": -35, "Book the boat": -20 });
-    // Nobody knows how far it moved, so it is never later than it was.
-    expect(days["Pay for the boat"]).toBeLessThanOrEqual(-3);
-    expect(days["Pay for the boat"]).toBeGreaterThan(-20);
+    const days = () => template.tasks.map((t) => [t.title, t.dueOffset]);
+    expect(days()).toEqual([
+      ["Book the cabin", -35],
+      ["Book the boat", -20],
+      ["Pay for the boat", -3],
+    ]);
+    // A day someone picks after the delay is the one to keep.
+    repo.updateChore(db(), f.alex, tz, tasks[1]?.id as number, { dueOffset: -10 });
+    expect(changesForTemplate(db(), f.alex, tz, plan.id).changes.map((c) => c.details)).toEqual([
+      ["10 days before, not 20 days before"],
+    ]);
   });
 });
 
