@@ -45,7 +45,8 @@ export function TagPicker({
   /** The ids switched on. */
   value: readonly number[];
   onChange: (tagIds: number[]) => void;
-  onNew: () => void;
+  /** Left out where a person can only pick a tag that exists. */
+  onNew?: () => void;
   disabled?: boolean;
 }) {
   return (
@@ -67,9 +68,11 @@ export function TagPicker({
           </button>
         );
       })}
-      <button type="button" className="ghost small" onClick={onNew} disabled={disabled}>
-        New tag
-      </button>
+      {onNew && (
+        <button type="button" className="ghost small" onClick={onNew} disabled={disabled}>
+          New tag
+        </button>
+      )}
     </fieldset>
   );
 }

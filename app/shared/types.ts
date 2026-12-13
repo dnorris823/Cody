@@ -234,6 +234,42 @@ export interface PlanCard {
   more: number;
 }
 
+/**
+ * A plan's tasks for someone to look over, change and save (issue 202). Nothing
+ * is saved yet. It can come from Cody or from anywhere else, and every draft
+ * opens in the same sheet.
+ */
+export interface PlanDraft {
+  title: string;
+  kind: PlanKind;
+  /** The event's first day, as YYYY-MM-DD. Null when nobody said, and the sheet then asks. */
+  eventOn: string | null;
+  /** The last day. Null when `eventOn` is. */
+  endsOn: string | null;
+  /** One or two sentences to show above the tasks. Never saved. */
+  note: string | null;
+  /** The soonest due first. */
+  tasks: PlanDraftTask[];
+}
+
+export interface PlanDraftTask {
+  title: string;
+  /** Days from the event's first day, negative for before. */
+  dueOffset: number;
+  showDays: number;
+  estimateMinutes: number | null;
+  steps: string[];
+  /** Only tags that exist. */
+  tagIds: number[];
+  /** Where in `tasks` the ones it waits for are. They never make a circle. */
+  waitsFor: number[];
+  /**
+   * Who Cody would give it to. Every task starts with nobody, so this does
+   * nothing until the person turns on "Suggest who does each".
+   */
+  suggestedId: number | null;
+}
+
 /** Where a handoff is. Asked and accepted are open. The rest are closed. */
 export type HandoffState = "asked" | "accepted" | "declined" | "cancelled" | "returned" | "done";
 
@@ -357,7 +393,7 @@ export interface DoneTotals {
   allTime: number;
 }
 
-/** What Cody's agent runs of one kind cost. Kinds include chat, tell and breakdown. */
+/** What Cody's agent runs of one kind cost. Kinds include chat, tell, plan and breakdown. */
 export interface SpendByKind {
   kind: string;
   costUsd: number;
@@ -764,6 +800,8 @@ export type ChatEvent =
   | { type: "tool"; name: string }
   /** Cody proposed steps for a chore. The chat shows them for the person to save. */
   | { type: "steps"; proposal: StepProposal }
+  /** Cody drafted a plan. The chat offers it for the person to look over and save. */
+  | { type: "plan"; draft: PlanDraft }
   | { type: "done"; message: ChatMessage }
   | { type: "error"; error: string };
 

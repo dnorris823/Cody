@@ -9,6 +9,7 @@ import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { isYmd } from "../../shared/calendarDates.ts";
 import { closedLabel, whenLabel } from "../../shared/choreDates.ts";
+import { split } from "../../shared/load.ts";
 import { NeverStoreError } from "../../shared/neverStore.ts";
 import { cleanSteps, DETAIL_STEPS, MAX_STEPS } from "../../shared/steps.ts";
 import { isFinished, isTask, kindOf } from "../../shared/tasks.ts";
@@ -16,6 +17,7 @@ import {
   ENERGIES,
   EVERY_DAYS_MAX,
   EVERY_DAYS_MIN,
+  type PlanDraft,
   type StepProposal,
   type User,
   WEEKDAYS,
@@ -46,6 +48,26 @@ export interface ToolContext {
   onTool?: (name: string) => void;
   /** Called with steps Cody proposed, so the chat can show them for the person to save. */
   onSteps?: (proposal: StepProposal) => void;
+  /**
+   * Writes a draft of a plan and shows it to the person. Only the chat sets
+   * this. The draft is a run of its own, in draftPlan.ts.
+   */
+  draftPlan?: (request: DraftRequest) => Promise<PlanDraft>;
+}
+
+/** What a draft of a plan starts from. */
+export interface DraftRequest {
+  /** What the person said is coming up, or the event's title. */
+  text: string;
+  /** The event's first day, when it is already known. */
+  eventOn?: string | null;
+  /** Its last day. Left out means the same day. */
+  endsOn?: string | null;
+}
+
+/** A draft that didn't work, in a sentence for the person. */
+export class DraftPlanError extends Error {
+  override name = "DraftPlanError";
 }
 
 type Result = { content: Array<{ type: "text"; text: string }>; isError?: boolean };
@@ -68,6 +90,7 @@ async function guarded(run: () => unknown | Promise<unknown>): Promise<Result> {
     }
     if (error instanceof repo.NotFoundError) return fail(error.message);
     if (error instanceof repo.ChoreInputError) return fail(error.message);
+    if (error instanceof DraftPlanError) return fail(error.message);
     throw error;
   }
 }
@@ -79,6 +102,58 @@ const weekday = z.enum(weekdayNames);
 const energy = z.enum(ENERGIES);
 const title = z.string().trim().min(1).max(200);
 const ymd = z.string().refine(isYmd, "Use a YYYY-MM-DD date.");
+
+/**
+ * Read-only tools that need no person to work for, so a scheduled run can have
+ * them too.
+ */
+function lookupTools(ctx: Pick<ToolContext, "db" | "timezone" | "calendar" | "onTool">) {
+  const { db, timezone: tz, calendar } = ctx;
+  return [
+    tool(
+      "list_tags",
+      "The tags a chore can have. points is what each tag adds to a chore's points. " +
+        "goesFirst means its chores lead the evening nudge and the lists. " +
+        "The builtin tag, Minimum, marks what counts as done on a hard day. " +
+        "You can use these tags but not make, change or delete one. A person does that with the Tags button on the Chores page.",
+      {},
+      async () => {
+        ctx.onTool?.("list_tags");
+        return ok(repo.listTags(db));
+      },
+    ),
+    tool(
+      "find_events",
+      "Find events on the family's shared Google calendars by title, up to 12 months ahead. " +
+        "Use it for a question such as 'when is the trip?'. " +
+        "words is one or two words from the title, such as 'dentist'. Every word must be in the title. " +
+        "first_date and last_date (YYYY-MM-DD) narrow the search. " +
+        `It returns the ${MAX_FOUND} soonest matches at most. A repeating event comes once, with its next date and repeats true. ` +
+        "To see everything on the days around an event, use read_calendar.",
+      {
+        words: z.string().trim().min(1).max(100),
+        first_date: ymd.optional(),
+        last_date: ymd.optional(),
+      },
+      async (args) => {
+        ctx.onTool?.("find_events");
+        try {
+          return ok(
+            await findEvents(calendar, tz, {
+              words: args.words,
+              firstDate: args.first_date,
+              lastDate: args.last_date,
+            }),
+          );
+        } catch (error) {
+          const problem = calendarProblem(error);
+          if (problem) return fail(`The calendar isn't available: ${problem}.`);
+          throw error;
+        }
+      },
+    ),
+  ];
+}
 
 /** A weekday's number, 0 for Sunday, from its lowercase name. */
 function dayNumber(name: string): number | null {
@@ -94,12 +169,13 @@ export function codyTools(ctx: ToolContext) {
   };
 
   return [
+    ...lookupTools(ctx),
     tool(
       "list_chores",
       "Every active chore and task, with its area, who does it, how often, its energy (low, medium or high), and whether it is due now. " +
         "kind is chore for one that repeats, and task for one done once. " +
         "A task can have showsFrom, the day it first shows, and dueBy, the last day it is on time. Its due is true from the day it shows until someone does it, so say its dueBy day, and call it late only after that day. " +
-        "plan is the plan a task belongs to, such as a trip or a birthday, and null for the rest. Only a person can make or change a plan, on the Plans tab of the Chores page. " +
+        "plan is the plan a task belongs to, such as a trip or a birthday, and null for the rest. You can draft a new plan with draft_plan. Only a person can change a plan, on its own page. " +
         "Finished tasks are left out. Set include_finished to see them too, with lastDoneAt. " +
         "estimateMinutes is how long it usually takes, in whole minutes, where 0 means under a minute. " +
         "estimateSource says whether that comes from timed sessions (learned) or a person's guess (typed). Both are null with neither. " +
@@ -158,18 +234,6 @@ export function codyTools(ctx: ToolContext) {
       async () => {
         named("list_areas");
         return ok(repo.listAreas(db));
-      },
-    ),
-    tool(
-      "list_tags",
-      "The tags a chore can have. points is what each tag adds to a chore's points. " +
-        "goesFirst means its chores lead the evening nudge and the lists. " +
-        "The builtin tag, Minimum, marks what counts as done on a hard day. " +
-        "You can use these tags but not make, change or delete one. A person does that with the Tags button on the Chores page.",
-      {},
-      async () => {
-        named("list_tags");
-        return ok(repo.listTags(db));
       },
     ),
     tool(
@@ -271,6 +335,40 @@ export function codyTools(ctx: ToolContext) {
         });
       },
     ),
+    tool(
+      "draft_plan",
+      "Draft a plan for something that is coming up, such as a trip, a birthday, a holiday or visitors: the list of tasks to do before it, each with its day. " +
+        "Use it when the person tells you about an event and wants help getting ready. It writes the list itself, so don't write one in your answer. " +
+        "event_on is the event's first day. If the person didn't say it, look for the event with find_events. If you still don't know the day, ask the person and stop there. Never guess a day. " +
+        "ends_on is the last day, for an event longer than one day. " +
+        "about is what the event is and everything the person said about it, such as who is coming, where it is and what is already done. " +
+        "This saves nothing. The person sees the list in the chat, changes it and saves it. Never say it is saved. One draft for each message.",
+      {
+        about: z.string().trim().min(1).max(2000),
+        event_on: ymd,
+        ends_on: ymd.nullable().optional(),
+      },
+      async (args) => {
+        named("draft_plan");
+        if (!ctx.draftPlan) return fail("Plans can't be drafted here.");
+        const write = ctx.draftPlan;
+        return guarded(async () => {
+          const draft = await write({
+            text: args.about,
+            eventOn: args.event_on,
+            endsOn: args.ends_on ?? null,
+          });
+          return {
+            plan: draft.title,
+            eventOn: draft.eventOn,
+            endsOn: draft.endsOn,
+            tasks: draft.tasks.map((t) => t.title),
+            saved: false,
+            note: "Shown to the person to look over and save. Nothing is saved until they do. Don't repeat the tasks.",
+          };
+        });
+      },
+    ),
     tool("complete_chore", "Mark a chore or a task done now.", { chore_id: id }, async (args) => {
       named("complete_chore");
       return guarded(() => repo.completeChore(db, actor, tz, args.chore_id));
@@ -361,36 +459,6 @@ export function codyTools(ctx: ToolContext) {
       },
     ),
     tool(
-      "find_events",
-      "Find events on the family's shared Google calendars by title, up to 12 months ahead. " +
-        "Use it for a question such as 'when is the trip?'. " +
-        "words is one or two words from the title, such as 'dentist'. Every word must be in the title. " +
-        "first_date and last_date (YYYY-MM-DD) narrow the search. " +
-        `It returns the ${MAX_FOUND} soonest matches at most. A repeating event comes once, with its next date and repeats true. ` +
-        "To see everything on the days around an event, use read_calendar.",
-      {
-        words: z.string().trim().min(1).max(100),
-        first_date: ymd.optional(),
-        last_date: ymd.optional(),
-      },
-      async (args) => {
-        named("find_events");
-        try {
-          return ok(
-            await findEvents(calendar, tz, {
-              words: args.words,
-              firstDate: args.first_date,
-              lastDate: args.last_date,
-            }),
-          );
-        } catch (error) {
-          const problem = calendarProblem(error);
-          if (problem) return fail(`The calendar isn't available: ${problem}.`);
-          throw error;
-        }
-      },
-    ),
-    tool(
       "recent_history",
       "The latest changes anyone made, newest first.",
       { limit: z.number().int().min(1).max(30).optional() },
@@ -448,6 +516,50 @@ export function perkTools(ctx: Pick<ToolContext, "db" | "timezone" | "onTool">) 
       async () => {
         ctx.onTool?.("points_pace");
         return ok(pointsPace(db, tz));
+      },
+    ),
+  ];
+}
+
+/**
+ * Read-only tools for drafting a plan (issue 202). Only that run gets them, and
+ * none of them writes.
+ */
+export function planTools(ctx: Pick<ToolContext, "db" | "timezone" | "calendar" | "onTool">) {
+  const { db, timezone: tz } = ctx;
+  return [
+    ...lookupTools(ctx),
+    tool(
+      "list_open_work",
+      "What each person has on their plate, and every task that isn't done yet. " +
+        "weeklyMinutes is the estimated time of a person's repeating chores in a week. " +
+        "openTasks counts the tasks that are theirs and not done. " +
+        "In tasks, doneBy is a person's id, or null for nobody. plan is the plan a task belongs to, or null.",
+      {},
+      async () => {
+        ctx.onTool?.("list_open_work");
+        const chores = repo.listChores(db, tz, null);
+        const people = repo.listUsers(db);
+        const { shares } = split(
+          chores,
+          repo.listAreas(db),
+          people.map((p) => p.id),
+        );
+        const tasks = chores.filter((c) => isTask(c) && !isFinished(c));
+        return ok({
+          people: people.map((p) => ({
+            id: p.id,
+            name: p.name,
+            weeklyMinutes: Math.round(shares.find((s) => s.userId === p.id)?.minutes ?? 0),
+            openTasks: tasks.filter((t) => t.effectiveAssigneeId === p.id).length,
+          })),
+          tasks: tasks.map((t) => ({
+            title: t.title,
+            dueBy: t.dueOn,
+            doneBy: t.effectiveAssigneeId,
+            plan: t.plan?.title ?? null,
+          })),
+        });
       },
     ),
   ];

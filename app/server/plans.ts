@@ -3,7 +3,7 @@
 // here that touches several rows is one batch, so one undo takes it all back.
 
 import { isYmd } from "../shared/calendarDates.ts";
-import { guardWrite } from "../shared/neverStore.ts";
+import { guardWrite, NeverStoreError } from "../shared/neverStore.ts";
 import { daysFrom, planCard, planDates, withTasks } from "../shared/plans.ts";
 import { isFinished } from "../shared/tasks.ts";
 import type { Chore, Plan, PlanCard, PlanKind, User } from "../shared/types.ts";
@@ -11,16 +11,19 @@ import { addDays, localDate } from "./dates.ts";
 import type { Db } from "./db.ts";
 import {
   type Actor,
+  addWait,
   archiveChore,
   type ChoreInput,
   ChoreInputError,
   createChore,
   followEvent,
+  getChore,
   inBatch,
   listChores,
   NotFoundError,
   recordChange,
   restoreChore,
+  saveChoreSteps,
 } from "./repo.ts";
 
 type Row = Record<string, unknown>;
@@ -140,6 +143,55 @@ export function createPlan(
       }),
     );
     return { plan: getPlan(db, id), tasks };
+  });
+}
+
+/** A task to save with a new plan, with its steps and what it waits for. */
+export interface NewPlanTask extends PlanTaskInput {
+  steps?: readonly string[];
+  /** Where in the list of tasks the ones it waits for are. */
+  waitsFor?: readonly number[];
+}
+
+/**
+ * Save a plan someone looked over, with its tasks, their steps and their waits
+ * (issue 202). It is all or nothing, and one line in the history with one undo.
+ * A task the never-store guard refuses saves none of them, and the error says
+ * which one without repeating it. Any draft saves through here, whoever wrote it.
+ */
+export function savePlan(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  input: PlanInput & { tasks?: readonly NewPlanTask[] },
+): { plan: Plan; tasks: Chore[] } {
+  const wanted = input.tasks ?? [];
+  for (const [i, task] of wanted.entries()) {
+    try {
+      guardWrite(task.title, ...(task.steps ?? []));
+    } catch (error) {
+      if (!(error instanceof NeverStoreError)) throw error;
+      throw new NeverStoreError(`Nothing was saved. Task ${i + 1}: ${error.message}`);
+    }
+  }
+  return inBatch(db, () => {
+    // The plan goes first, so it names the line in the history.
+    const { plan, tasks } = createPlan(db, actor, timezone, {
+      ...input,
+      tasks: wanted.map(({ steps: _steps, waitsFor: _waitsFor, ...task }) => task),
+    });
+    const idAt = (i: number) => {
+      const task = tasks[i];
+      if (!task) throw new ChoreInputError("A task waits for one that isn't in the plan.");
+      return task.id;
+    };
+    for (const [i, { steps, waitsFor }] of wanted.entries()) {
+      if (steps && steps.length > 0) {
+        saveChoreSteps(db, actor, timezone, idAt(i), [...steps]);
+      }
+      for (const first of waitsFor ?? []) addWait(db, actor, timezone, idAt(i), idAt(first));
+    }
+    return { plan, tasks: tasks.map((t) => getChore(db, t.id, timezone, actor.userId)) };
   });
 }
 

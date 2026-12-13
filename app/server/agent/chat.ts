@@ -40,6 +40,7 @@ import type {
   ChatConversation,
   ChatEvent,
   ChatMessage,
+  PlanDraft,
   StepProposal,
   User,
 } from "../../shared/types.ts";
@@ -59,8 +60,9 @@ import type { Db } from "../db.ts";
 import type { Notifier } from "../push.ts";
 import { listUsers, resolveSettings } from "../repo.ts";
 import { chatStyleFor, styleInstruction } from "./chatStyle.ts";
+import { draftPlan } from "./draftPlan.ts";
 import { nameConversation } from "./title.ts";
-import { codyServer, SERVER_NAME, toolNames } from "./tools.ts";
+import { codyServer, DraftPlanError, type DraftRequest, SERVER_NAME, toolNames } from "./tools.ts";
 import {
   checkSearch,
   earlierLinks,
@@ -283,6 +285,26 @@ function chatStyleOf(db: Db, userId: number): string | null {
   return styleInstruction(style, theme);
 }
 
+/**
+ * Lets the chat draft one plan for each message. The draft is a run of its own,
+ * with its own limits and its own row in `agent_runs`, so a second one would
+ * spend past the chat's limit.
+ */
+function oneDraft(
+  deps: ChatDeps,
+  me: User,
+  onPlan: (draft: PlanDraft) => void,
+): (request: DraftRequest) => Promise<PlanDraft> {
+  let asked = false;
+  return async (request) => {
+    if (asked) throw new DraftPlanError("Cody drafts one plan for each message.");
+    asked = true;
+    const draft = await draftPlan(deps, me, request);
+    onPlan(draft);
+    return draft;
+  };
+}
+
 export function chatOptions(
   deps: ChatDeps,
   me: User,
@@ -291,6 +313,7 @@ export function chatOptions(
   onTool: (name: string) => void,
   abortController: AbortController,
   onSteps?: (proposal: StepProposal) => void,
+  onPlan?: (draft: PlanDraft) => void,
 ): Options {
   const { db, config, notifier, calendar } = deps;
   const { tools, server } = codyServer({
@@ -301,6 +324,7 @@ export function chatOptions(
     user: me,
     onTool,
     ...(onSteps ? { onSteps } : {}),
+    ...(onPlan ? { draftPlan: oneDraft(deps, me, onPlan) } : {}),
   });
   const base = lockedDown(config, server, toolNames(tools), abortController);
   return {
@@ -463,7 +487,8 @@ export async function* answer(
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS[choice.effort]);
   const tools: string[] = [];
-  const proposals: StepProposal[] = [];
+  // Steps and plans for the person to look over, in the order Cody made them.
+  const proposals: ChatEvent[] = [];
   const parts: string[] = [];
   const found = earlierLinks(history);
   let streamed = false;
@@ -481,15 +506,14 @@ export async function* answer(
         choice,
         (name) => tools.push(name),
         abort,
-        (proposal) => proposals.push(proposal),
+        (proposal) => proposals.push({ type: "steps", proposal }),
+        (draft) => proposals.push({ type: "plan", draft }),
       ),
     });
 
     for await (const message of run) {
       while (tools.length > 0) yield { type: "tool", name: tools.shift() as string };
-      while (proposals.length > 0) {
-        yield { type: "steps", proposal: proposals.shift() as StepProposal };
-      }
+      while (proposals.length > 0) yield proposals.shift() as ChatEvent;
       if (message.type === "stream_event") {
         const event = message.event;
         if (event.type === "message_start" && streamed) yield { type: "text", text: "\n\n" };
@@ -544,7 +568,7 @@ export async function* answer(
   }
 
   // A proposal from the run's last tool call arrives after the last message.
-  for (const proposal of proposals) yield { type: "steps", proposal };
+  for (const proposal of proposals) yield proposal;
 
   let reply = keepFoundLinks(parts.join("\n\n").trim(), found);
   if (failure) reply = reply ? `${reply}\n\n${failure}` : failure;

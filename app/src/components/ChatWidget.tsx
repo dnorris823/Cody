@@ -8,28 +8,34 @@
 // model, voice and send buttons in a row under them.
 
 import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import { ATTACHMENT_ACCEPT } from "../../shared/attachments.ts";
 import { choiceName, choiceParts } from "../../shared/chatModels.ts";
 import { splitLinks } from "../../shared/links.ts";
+import { withTasks } from "../../shared/plans.ts";
 import type {
   ChatChoice,
   ChatConversation,
   ChatEvent,
   ChatMessage,
   ChatState,
+  Plan,
   StepProposal,
 } from "../../shared/types.ts";
 import { api, getDevUser, notifyChanged } from "../lib/api.ts";
 import { chatTitle } from "../lib/chatTitle.ts";
 import { connection, useOnline } from "../lib/connection.ts";
 import { useDictation } from "../lib/dictation.ts";
+import { type PlanReview, startReview } from "../lib/planReview.ts";
 import { pages } from "../pages/registry.tsx";
 import { ChatChoiceSheet } from "./ChatChoiceSheet.tsx";
 import { MessageFiles, UploadChips, useUploads } from "./ChatFiles.tsx";
 import { StepsEditor } from "./ChoreSteps.tsx";
 import { Icon } from "./Icon.tsx";
 import { PastChats } from "./PastChats.tsx";
+import { PlanReviewForm } from "./PlanDraft.tsx";
+import { planLink } from "./Plans.tsx";
+import { Sheet } from "./Sheet.tsx";
 import { CodyButton, CodyLegend } from "./ui.tsx";
 
 const TOOL_LABEL: Record<string, string> = {
@@ -46,11 +52,19 @@ const TOOL_LABEL: Record<string, string> = {
   find_events: "Searching the calendar",
   recent_history: "Checking history",
   break_down_chore: "Breaking it down",
+  draft_plan: "Writing the list",
   read_guide: "Reading the guide",
   WebSearch: "Searching the web",
 };
 
 let nextProposal = 0;
+
+/** A plan Cody drafted in the chat, as the person has changed it. `saved` is set once they save. */
+interface PlanInChat {
+  key: number;
+  review: PlanReview;
+  saved: Plan | null;
+}
 
 /**
  * What to do with a link. A saved answer's links open. While an answer streams,
@@ -182,6 +196,9 @@ export function ChatWidget() {
   const [error, setError] = useState<string | null>(null);
   // Steps Cody proposed in this conversation, waiting for the person to save or dismiss.
   const [proposals, setProposals] = useState<Array<StepProposal & { key: number }>>([]);
+  // Plans Cody drafted in this conversation. Each keeps its changes until it is saved.
+  const [drafts, setDrafts] = useState<PlanInChat[]>([]);
+  const [openDraft, setOpenDraft] = useState<number | null>(null);
   const [showPast, setShowPast] = useState(false);
   const [showChoice, setShowChoice] = useState(false);
   // A model or thinking level picked for the next message. Null keeps what the
@@ -222,7 +239,7 @@ export function ChatWidget() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on every change in content
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [state, reply, pending, working, proposals]);
+  }, [state, reply, pending, working, proposals, drafts.length]);
 
   if (!online && !open) return null;
 
@@ -279,6 +296,9 @@ export function ChatWidget() {
       } else if (event.type === "steps") {
         const proposal = { ...event.proposal, key: nextProposal++ };
         setProposals((list) => [...list, proposal]);
+      } else if (event.type === "plan") {
+        const draft = { key: nextProposal++, review: startReview(event.draft, true), saved: null };
+        setDrafts((list) => [...list, draft]);
       } else if (event.type === "done") {
         // Reload rather than trust the stream: the saved answer may differ.
         // The stream stays open a moment longer while Cody names a new chat.
@@ -299,7 +319,7 @@ export function ChatWidget() {
         if (changed) notifyChanged();
         changed = false;
         input.current?.focus();
-      } else {
+      } else if (event.type === "error") {
         setError(event.error);
         setDraft(text);
       }
@@ -323,6 +343,7 @@ export function ChatWidget() {
     view.current++;
     setPicked(null);
     setProposals([]);
+    setDrafts([]);
     setState((s) => (s ? { ...s, conversation: null, messages: [] } : s));
     setError(null);
     input.current?.focus();
@@ -334,6 +355,7 @@ export function ChatWidget() {
     setPicked(null);
     setError(null);
     setProposals([]);
+    setDrafts([]);
     try {
       const opened = await api<ChatState>(`/chat/conversations/${chat.id}`);
       if (view.current === mine) setState(opened);
@@ -460,6 +482,30 @@ export function ChatWidget() {
             />
           </div>
         ))}
+        {drafts.map((d) => (
+          <div key={d.key} className="bubble assistant steps-card">
+            {d.saved ? (
+              <p>
+                Saved <strong>{d.saved.title}</strong>
+                {withTasks(d.saved.tasks)}.{" "}
+                <Link to={planLink(d.saved.id)} onClick={() => setOpen(false)}>
+                  Open the plan
+                </Link>
+              </p>
+            ) : (
+              <>
+                <p>
+                  <strong>{d.review.title}</strong>
+                  {withTasks(d.review.tasks.filter((t) => t.keep).length)}. Nothing is saved until
+                  you save it.
+                </p>
+                <button type="button" className="primary" onClick={() => setOpenDraft(d.key)}>
+                  Look it over
+                </button>
+              </>
+            )}
+          </div>
+        ))}
         {busy && (
           <div className="bubble assistant">
             {reply ? <Formatted text={reply} links="label" /> : null}
@@ -473,6 +519,23 @@ export function ChatWidget() {
         )}
         <div ref={end} />
       </div>
+
+      {drafts
+        .filter((d) => d.key === openDraft && d.saved === null)
+        .map((d) => {
+          const update = (change: (draft: PlanInChat) => PlanInChat) =>
+            setDrafts((list) => list.map((x) => (x.key === d.key ? change(x) : x)));
+          return (
+            <Sheet key={d.key} title="New plan" onClose={() => setOpenDraft(null)}>
+              <PlanReviewForm
+                review={d.review}
+                setReview={(change) => update((x) => ({ ...x, review: change(x.review) }))}
+                onSaved={(saved) => update((x) => ({ ...x, saved }))}
+                onDiscard={() => setDrafts((list) => list.filter((x) => x.key !== d.key))}
+              />
+            </Sheet>
+          );
+        })}
 
       {showPast && (
         <PastChats
