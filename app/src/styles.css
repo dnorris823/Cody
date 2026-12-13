@@ -1134,7 +1134,8 @@ button:disabled {
 .tag-colors {
   gap: 4px;
 }
-.tag-colors legend {
+.tag-colors legend,
+.draft-waits legend {
   padding: 0 0 4px;
   font-size: var(--type-md);
   font-weight: 600;
@@ -2298,6 +2299,17 @@ textarea {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* Not a .chore: themes dress those rows up, and a drafted task isn't one yet. */
+.draft-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: var(--space-row) 0;
+  border-top: 1px solid var(--line);
+}
+.rows .draft-row:first-child {
+  border-top: 0;
+}
 /* The whole task opens its fields, so it is one wide target. */
 .draft-open {
   display: flex;
@@ -2318,6 +2330,9 @@ textarea {
 }
 .draft-fields {
   padding: 8px 0 4px;
+}
+.draft-waits select {
+  inline-size: 100%;
 }
 .draft-row.dropped .chore-title {
   color: var(--text-muted);

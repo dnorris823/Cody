@@ -5,7 +5,7 @@
 // a template or a stored draft. Whoever opens the sheet holds the state, so
 // closing it by accident loses nothing. Only its Save button writes.
 
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { PLAN_KIND_LABEL, planDates, withTasks } from "../../shared/plans.ts";
 import type { Plan, PlanDraft, Tag } from "../../shared/types.ts";
 import { api, send } from "../lib/api.ts";
@@ -155,6 +155,12 @@ export function PlanReviewForm({
   const [problem, setProblem] = useState<ReturnType<typeof reviewProblem>>(null);
   const { error, busy, submit } = useSubmit();
 
+  // What stopped the save can be a long way above the button.
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (problem) form.current?.querySelector(".error")?.scrollIntoView({ block: "center" });
+  }, [problem]);
+
   const kept = review.tasks.filter((t) => t.keep);
   const canSuggest = kept.some((t) => t.suggestedId !== null);
   const change = (patch: Partial<PlanReview>) => {
@@ -194,7 +200,7 @@ export function PlanReviewForm({
 
   return (
     // The sheet checks its own fields, because most of them are folded away.
-    <form className="form" onSubmit={save} noValidate>
+    <form className="form" ref={form} onSubmit={save} noValidate>
       {editing ? (
         <>
           {unknownDay && (
@@ -203,6 +209,7 @@ export function PlanReviewForm({
             </p>
           )}
           <PlanFields value={review} onChange={change} />
+          <ErrorNote error={problem?.key === null ? problem.message : null} />
         </>
       ) : (
         <div className="draft-head">
@@ -250,7 +257,7 @@ export function PlanReviewForm({
           Add a task
         </button>
       </div>
-      <ErrorNote error={problem?.key === null ? problem.message : error} />
+      <ErrorNote error={error} />
       <div className="button-row">
         <button type="submit" className="primary" disabled={busy}>
           Save the plan{withTasks(kept.length)}
@@ -299,7 +306,8 @@ function DraftRow({
   const who = userById(personFor(review, task));
   const waits = waitsOf(review, task);
   const steps = task.steps.split("\n").filter((s) => s.trim() !== "").length;
-  const choices = open ? waitChoices(review, task) : [];
+  // Most changes are to the name, the day or the person. The rest stays folded.
+  const [more, setMore] = useState(false);
 
   /** Picking another day stops the task from following the event's last day. */
   function setDays(days: TaskDays) {
@@ -309,7 +317,7 @@ function DraftRow({
   }
 
   return (
-    <li className={`chore proposal draft-row${task.keep ? "" : " dropped"}`}>
+    <li className={`draft-row${task.keep ? "" : " dropped"}`}>
       <input
         id={`${id}-keep`}
         type="checkbox"
@@ -376,75 +384,109 @@ function DraftRow({
                 ))}
               </select>
             </label>
-            {waits.length > 0 && (
-              <div className="tag-picker">
-                {waits.map((w) => (
-                  <button
-                    key={w.key}
-                    type="button"
-                    className="pill on"
-                    aria-label={`Stop waiting for "${w.title}"`}
-                    onClick={() =>
-                      change({ waitsFor: task.waitsFor.filter((key) => key !== w.key) })
-                    }
-                  >
-                    {w.title}
-                    <Icon name="close" size={14} />
-                  </button>
-                ))}
-              </div>
-            )}
-            {choices.length > 0 && (
-              <label>
-                Waits for
-                <select
-                  id={`${id}-waits`}
-                  value=""
-                  onChange={(e) => change({ waitsFor: [...task.waitsFor, Number(e.target.value)] })}
-                >
-                  <option value="" disabled>
-                    {waits.length > 0 ? "Pick another task" : "Nothing"}
-                  </option>
-                  {choices.map((t) => (
-                    <option key={t.key} value={t.key}>
-                      {t.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label>
-              Steps, one on each line
-              <textarea
-                id={`${id}-steps`}
-                className="plain-text"
-                value={task.steps}
-                onChange={(e) => change({ steps: e.target.value })}
-                rows={Math.min(6, Math.max(2, steps + 1))}
-              />
-            </label>
-            <label>
-              Minutes it takes (optional)
-              <input
-                id={`${id}-minutes`}
-                type="number"
-                inputMode="numeric"
-                min={1}
-                value={task.minutes}
-                onChange={(e) => change({ minutes: e.target.value })}
-              />
-            </label>
-            {tags.length > 0 && (
-              <TagPicker
+            {more || problem ? (
+              <DraftRowMore
+                id={id}
+                review={review}
+                task={task}
                 tags={tags}
-                value={task.tagIds}
-                onChange={(tagIds) => change({ tagIds })}
+                change={change}
+                steps={steps}
               />
+            ) : (
+              <div>
+                <button type="button" className="ghost small" onClick={() => setMore(true)}>
+                  More: waits, steps, time and tags
+                </button>
+              </div>
             )}
           </div>
         )}
         <ErrorNote error={problem} />
       </div>
     </li>
+  );
+}
+
+/** The fields a draft seldom needs changed: what it waits for, steps, time and tags. */
+function DraftRowMore({
+  id,
+  review,
+  task,
+  tags,
+  change,
+  steps,
+}: {
+  id: string;
+  review: PlanReview;
+  task: ReviewTask;
+  tags: Tag[];
+  change: (patch: Partial<ReviewTask>) => void;
+  /** How many steps it has, for the height of the box. */
+  steps: number;
+}) {
+  const waits = waitsOf(review, task);
+  const choices = waitChoices(review, task);
+  return (
+    <>
+      {waits.length + choices.length > 0 && (
+        <fieldset className="tag-picker draft-waits">
+          <legend>Waits for</legend>
+          {waits.map((w) => (
+            <button
+              key={w.key}
+              type="button"
+              className="pill on"
+              aria-label={`Stop waiting for "${w.title}"`}
+              onClick={() => change({ waitsFor: task.waitsFor.filter((key) => key !== w.key) })}
+            >
+              {w.title}
+              <Icon name="close" size={14} />
+            </button>
+          ))}
+          {choices.length > 0 && (
+            <select
+              id={`${id}-waits`}
+              aria-label="Add a task it waits for"
+              value=""
+              onChange={(e) => change({ waitsFor: [...task.waitsFor, Number(e.target.value)] })}
+            >
+              <option value="" disabled>
+                {waits.length > 0 ? "Add another" : "Nothing"}
+              </option>
+              {choices.map((t) => (
+                <option key={t.key} value={t.key}>
+                  {t.title}
+                </option>
+              ))}
+            </select>
+          )}
+        </fieldset>
+      )}
+      <label>
+        Steps, one on each line
+        <textarea
+          id={`${id}-steps`}
+          className="plain-text"
+          value={task.steps}
+          onChange={(e) => change({ steps: e.target.value })}
+          rows={Math.min(6, Math.max(2, steps + 1))}
+        />
+      </label>
+      <label>
+        Minutes it takes (optional)
+        <input
+          id={`${id}-minutes`}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          value={task.minutes}
+          onChange={(e) => change({ minutes: e.target.value })}
+        />
+      </label>
+      {tags.length > 0 && (
+        <TagPicker tags={tags} value={task.tagIds} onChange={(tagIds) => change({ tagIds })} />
+      )}
+    </>
   );
 }

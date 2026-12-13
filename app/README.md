@@ -191,7 +191,7 @@ or Opus, with thinking off or at a level from low to max. The chip above the
 message box changes it. Settings holds the default for a new chat, under "For
 whoever runs Cody". The
 models and levels are in `shared/chatModels.ts`. `CODY_CHAT_MODEL` picks the
-model for Tell Cody, break down and perks, and defaults to `claude-sonnet-5-5`.
+model for Tell Cody, plan drafts, break down and perks, and defaults to `claude-sonnet-5-5`.
 
 The paperclip attaches photos, screenshots, PDFs, text files and Word files,
 up to 25 MB each and 10 per message. A screenshot can also be pasted, and on a
@@ -209,7 +209,7 @@ The agent is the Claude Agent SDK, locked down in `server/agent/chat.ts`:
 - No shell and no files. Cody's tools in `server/agent/tools.ts` write through
   `repo.ts` like the app does.
 - One built-in tool, `WebSearch`, and only in the chat. Tell Cody, chore steps,
-  perk ideas and chat titles have no web access. `WebFetch` stays off
+  perk ideas, plan drafts and chat titles have no web access. `WebFetch` stays off
   everywhere. `server/agent/webSearch.ts` runs the never-store guard on every
   query, and drops any link from an answer that no search returned.
 - No settings files, and a subprocess environment with the API key and none
@@ -285,6 +285,31 @@ an ordinary row in `chores` with a `plan_id`, so points, steps, sessions and
   decides when a plan has a card on Summary and what is on it.
 - `closed_at` is set on a plan that is over. Nothing sets it yet. The Plans tab
   and the card already leave a closed plan out.
+
+### Cody drafts a plan
+
+"New plan" on the Plans tab, or the chat, turns a sentence into a list of tasks.
+A person looks it over in one sheet, and only their save writes.
+
+- `draftPlan` in `server/agent/draftPlan.ts` is the run. It takes who asked, or
+  null for a scheduled job, and `{ text, eventOn, endsOn }`. It returns a
+  `PlanDraft` and saves nothing but its cost, as kind `plan`. It gets 3 turns and
+  $0.15, and a real draft costs about 2 cents on Sonnet.
+- It uses the chat's lock-down. `planTools` in `server/agent/tools.ts` holds its
+  only tools: `list_tags`, `find_events` and `list_open_work`. All three only
+  read, and each works once in a run.
+- `cleanDraft` checks the answer. It keeps 25 tasks at most, drops tags and people
+  that don't exist, and breaks circles of waits. A day that isn't real, or has
+  passed, becomes null.
+- The chat's `draft_plan` tool needs the day, so the chat asks when it doesn't know
+  it. It starts the same run, once for each message.
+- `PlanReviewForm` in `src/components/PlanDraft.tsx` is the sheet. It takes any
+  `PlanDraft` through `startReview(draft, fromCody)` in `src/lib/planReview.ts`.
+  With `fromCody` false, the save goes in the history as the person's own.
+- `POST /plans` takes the tasks with their steps and waits. `savePlan` in
+  `server/plans.ts` saves it all as one batch, so one undo removes it. It takes 50
+  tasks at most, so there is room to add some.
+- A person who gets several tasks gets one notification.
 
 ## Waiting for another chore
 

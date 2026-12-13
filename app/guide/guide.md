@@ -558,10 +558,44 @@ in it is a [task](#tasks), and the plan counts them down for you.
 
 ### Make a plan
 
+Cody can write the list for you. Nothing is saved until you have looked it over.
+
 1. On the Chores page, tap the Plans tab, then New plan.
-2. Say what's coming up, such as "Beach trip", and pick what kind it is.
-3. Pick the day, or the first day. Add a last day if it's longer than one.
-4. Tap Make the plan. Its page opens.
+2. Say what's coming up, such as "We're going to the coast from June 12 to 19."
+   Add anything that changes the list, such as who is coming or what is already
+   booked.
+3. Tap Write the list. It takes about 15 seconds, and you can close the box while
+   you wait.
+4. Look the list over and change what you like.
+5. Tap Save the plan. Its page opens.
+
+You can also ask in the [chat](#ask-cody), such as "My parents are staying on
+January 22 to 24, help us get ready." Tap Look it over to open the same list.
+
+If you'd rather start from nothing, tap Make an empty plan. Say what it is, pick
+the day, and add the tasks yourself.
+
+### Look over Cody's list
+
+![A list Cody wrote for a trip](images/plan-draft.webp)
+
+- **Leave a task out.** Untick it. Tick it again if you change your mind.
+- **Change a task.** Tap its name to change the name, the day or the person. Tap
+  More for what it waits for, its steps, how long it takes and its tags.
+- **Add your own.** Tap Add a task under the list.
+- **Change the event.** Tap Change next to its name. The tasks move with the day.
+- **Suggest who does each.** Every task starts with nobody, so anyone can take
+  it. Turn this on and Cody puts a name on each one, from how much each of us
+  already has to do. Turn it off and the names go away.
+
+If Cody doesn't know the day, the list asks "When is it?" at the top. Cody never
+guesses a day. When the event is close, a task whose day has passed is due today
+instead.
+
+Closing the list doesn't lose it. Tap New plan again to go on, as long as you stay
+on the Chores page. Start over throws the list away. If you don't want a plan
+after all, one Undo on the [History](#history-and-undo) page removes it with every
+task.
 
 ### A plan's page
 
@@ -735,6 +769,8 @@ Tap the round button on any page to chat with Cody.
 - Read, add and change notes.
 - Suggest steps for a big chore. They show in the chat for you to edit and
   save.
+- Write the list of tasks for a [plan](#look-over-codys-list). You look it over
+  and save it. If you don't say when it is, Cody looks on the calendar, or asks.
 - Look something up on the web. The answer ends with the pages it used.
 - Answer questions about how Cody works, from this guide.
 
@@ -750,6 +786,7 @@ Some things to try:
 - "Add a task to renew the passports by March 10."
 - "Give the bathroom chores to me."
 - "Break down cleaning the garage."
+- "We're going to the coast on June 12 for a week. Help us get ready."
 - "What size air filter do most furnaces take?"
 - "How do I turn off the evening reminder?"
 
@@ -761,7 +798,7 @@ undo it.
 Do these yourself in the app:
 
 - Remove a chore or a task, or change how often it repeats or its dates.
-- Make or change a [plan](#plans), or add a task to one.
+- Change a [plan](#plans) you already saved, or add a task to one.
 - Say that one chore [waits for another](#when-one-thing-waits-for-another).
 - Ask for a hand, or answer someone's ask.
 - Buy, add or use perks.
@@ -1065,7 +1102,9 @@ Cody is built to be private and still useful. Here is exactly where things go.
   that aren't marked sensitive. It also sends what it looks up to answer, such as the chores, notes
   or the week's events, and any file you attach. To find an event months away,
   Cody's own server searches the calendar and sends only the matches, 20 at
-  most. Under Anthropic's terms for
+  most. To write the list for a plan, it sends what you said, our names, our tags,
+  the tasks that aren't done yet, and how much each of us has to do. Under
+  Anthropic's terms for
   paying customers, they don't train their models on it. Pages, buttons and
   lists without the spark send nothing to Anthropic.
 - **What a web search sends.** When Cody looks something up, a few search words

@@ -132,11 +132,12 @@ export function whenDue(review: PlanReview, task: ReviewTask, today: string): Wh
   return { dueOffset: daysFrom(review.eventOn, today), dueOn: today, passed: dueOn };
 }
 
-const dayLabel = (ymd: string, today: string) =>
+/** "May 22". The year shows only when it isn't the event's, which the sheet names at the top. */
+const dayLabel = (ymd: string, eventOn: string) =>
   new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
-    ...(ymd.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }),
+    ...(ymd.slice(0, 4) === eventOn.slice(0, 4) ? {} : { year: "numeric" }),
     timeZone: "UTC",
   });
 
@@ -144,7 +145,7 @@ const dayLabel = (ymd: string, today: string) =>
 export function whenLabel(review: PlanReview, task: ReviewTask, today: string): string {
   if (daysProblem(task)) return "Pick when it's due";
   const { dueOffset, dueOn, passed } = whenDue(review, task, today);
-  if (passed) return `Today, because ${dayLabel(passed, today)} has passed`;
+  if (passed) return `Today, because ${dayLabel(passed, review.eventOn)} has passed`;
   const counted =
     task.afterEnd !== null && lengthOf(review) > 0
       ? `${offsetLabel(task.afterEnd)} it ends`
@@ -152,7 +153,7 @@ export function whenLabel(review: PlanReview, task: ReviewTask, today: string): 
         ? null
         : offsetLabel(dueOffset);
   if (dueOn === null) return counted ?? "";
-  const day = dayLabel(dueOn, today);
+  const day = dayLabel(dueOn, review.eventOn);
   return counted === null ? day : `${day}, ${counted.toLowerCase()}`;
 }
 

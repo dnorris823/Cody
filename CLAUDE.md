@@ -53,6 +53,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - chores by area, on a daily, every-N-days, weekly or set-weekday schedule
 - tasks, which are done once, with a day to show from and a day they are due by
 - plans, an event with a date and the tasks to do for it
+- Cody drafting a plan's tasks, for a person to change and save
 - chores and tasks that wait for others, with later dates when one runs late
 - the Family page's split, and handing one round of a chore to someone
 - tags on chores, with optional points. "Minimum" is the built-in one
