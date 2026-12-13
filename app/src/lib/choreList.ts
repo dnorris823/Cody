@@ -112,8 +112,9 @@ function matchesKind(chore: Chore, kind: KindFilter): boolean {
 function matchesShow(chore: Chore, show: ShowFilter): boolean {
   // A finished task never comes back, so only "Done for now" lists it.
   if (show === "all") return !isFinished(chore);
-  // A chore outside its dates or season is neither due nor done for now.
-  return show === "due" ? chore.due : !chore.due && !chore.closed;
+  // A chore outside its dates or season is neither due nor done for now, and
+  // neither is one that waits for another.
+  return show === "due" ? chore.due : !chore.due && !chore.closed && !chore.waiting;
 }
 
 /** The chores to show for `view`, in its order. */

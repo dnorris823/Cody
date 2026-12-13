@@ -15,6 +15,7 @@ import { CheckButton, choreLink, LastDone } from "./ChoreRow.tsx";
 import { Icon } from "./Icon.tsx";
 import { TakeButton } from "./UpForGrabs.tsx";
 import { Card, Empty } from "./ui.tsx";
+import { WaitTags } from "./WaitTags.tsx";
 import { markDone } from "./WelcomeBack.tsx";
 
 /** The path to a plan's page. */
@@ -88,6 +89,7 @@ export function PlanTaskRow({ chore, counted = false }: { chore: Chore; counted?
                 {counted && offset !== null && `, ${offsetLabel(offset).toLowerCase()}`}
               </span>
               {who && <span className="tag">{who.name}</span>}
+              <WaitTags chore={chore} />
             </>
           )}
         </span>

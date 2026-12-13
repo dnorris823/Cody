@@ -4,7 +4,9 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { formatDuration } from "../../shared/bestTime.ts";
+import { addDays } from "../../shared/calendarDates.ts";
 import { estimateLabel, TYPED_MAX } from "../../shared/estimate.ts";
+import { daysFrom } from "../../shared/plans.ts";
 import { isTask, kindOf } from "../../shared/tasks.ts";
 import {
   type AreaWithHealth,
@@ -13,6 +15,7 @@ import {
   type Energy,
   type Plan,
 } from "../../shared/types.ts";
+import { type Move, movesBehind } from "../../shared/waits.ts";
 import { CheckButton, ENERGY_LABEL, LastDone } from "../components/ChoreRow.tsx";
 import { StepList, StepsEditor } from "../components/ChoreSteps.tsx";
 import {
@@ -29,6 +32,8 @@ import { RecentChanges } from "../components/RecentChanges.tsx";
 import { Stopwatch } from "../components/Stopwatch.tsx";
 import { NewTagSheet, TagChip, TagPicker, useTags } from "../components/Tags.tsx";
 import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
+import { MoveWaiting, Waits } from "../components/Waits.tsx";
+import { WaitTags } from "../components/WaitTags.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
 import { WhenSetting, WhenTags } from "../components/WhenFields.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
@@ -50,7 +55,7 @@ export function ChorePage() {
         api<AreaWithHealth[]>("/areas"),
         api<Plan[]>("/plans"),
       ]);
-      return { chore: chores.find((c) => c.id === choreId) ?? null, areas, plans };
+      return { chore: chores.find((c) => c.id === choreId) ?? null, chores, areas, plans };
     },
     { key: String(choreId) },
   );
@@ -69,15 +74,27 @@ export function ChorePage() {
       </Page>
     );
   }
-  return <ChoreDetails chore={data.chore} areas={data.areas} plans={data.plans} />;
+  // A wait links to another chore's page. The key closes any sheet this one had open.
+  return (
+    <ChoreDetails
+      key={data.chore.id}
+      chore={data.chore}
+      chores={data.chores}
+      areas={data.areas}
+      plans={data.plans}
+    />
+  );
 }
 
 function ChoreDetails({
   chore,
+  chores,
   areas,
   plans,
 }: {
   chore: Chore;
+  /** Every chore, to pick what this one waits for. */
+  chores: Chore[];
   areas: AreaWithHealth[];
   plans: Plan[];
 }) {
@@ -90,6 +107,10 @@ function ChoreDetails({
   const [editingSteps, setEditingSteps] = useState(false);
   const { data: tags } = useTags();
   const [addingTag, setAddingTag] = useState(false);
+  // A new due day that has to ask about the tasks behind it before it saves.
+  const [asking, setAsking] = useState<{ body: Record<string, unknown>; moves: Move[] } | null>(
+    null,
+  );
   const tagIds = chore.tags.map((t) => t.id);
   const justDone = useJustDone(chore.id);
 
@@ -110,12 +131,23 @@ function ChoreDetails({
   const patch = (body: Record<string, unknown>) =>
     run(() => send("PATCH", `/chores/${chore.id}`, body));
 
+  /** Save a task's days. If other tasks wait for it and would move, ask about them first. */
+  async function saveDays(body: Record<string, unknown>, dueOn: string | null): Promise<boolean> {
+    const days = dueOn === null || chore.dueOn === null ? 0 : daysFrom(chore.dueOn, dueOn);
+    const moves =
+      days === 0 ? [] : movesBehind(chores, chore.id, days, true).filter((m) => m.days !== 0);
+    if (moves.length === 0) return patch(body);
+    setAsking({ body, moves });
+    return true;
+  }
+
   const onChore = (sessions ?? []).filter((s) => s.choreId === chore.id);
   const mine = onChore.find((s) => s.userId === me.id);
   const others = onChore.filter((s) => s.userId !== me.id);
   const best = bests?.find((b) => b.choreId === chore.id);
   const fresh = freshnessTag(chore);
   const estimate = estimateLabel(chore);
+  const { plan } = chore;
   // A plan's task goes back to its plan, not to a list that leaves it out.
   const back = chore.plan ? { to: planLink(chore.plan.id), label: chore.plan.title } : BACK;
 
@@ -139,6 +171,7 @@ function ChoreDetails({
               {chore.firstStep && <span className="chore-step">Start with: {chore.firstStep}</span>}
               <span className="chore-meta">
                 <WhenTags chore={chore} />
+                <WaitTags chore={chore} />
                 {fresh && <span className={`tag ${fresh}`}>{FRESHNESS_LABEL[fresh]}</span>}
                 {chore.tags.map((tag) => (
                   <TagChip key={tag.id} tag={tag} />
@@ -204,6 +237,8 @@ function ChoreDetails({
             </>
           )}
         </Card>
+
+        <Waits chore={chore} chores={chores} />
 
         <Card title="Details">
           <div className="detail-list">
@@ -285,18 +320,25 @@ function ChoreDetails({
                   : "All the time, or only part of it"
               }
             >
-              {chore.plan ? (
+              {plan ? (
                 <PlanTaskWhen
                   chore={chore}
-                  plan={chore.plan}
+                  plan={plan}
                   disabled={busy}
-                  onSave={(days) => patch(days)}
+                  onSave={(days) =>
+                    saveDays(
+                      days,
+                      days.dueOffset === null
+                        ? (days.dueOn ?? null)
+                        : addDays(plan.eventOn, days.dueOffset),
+                    )
+                  }
                 />
               ) : (
                 <WhenSetting
                   chore={chore}
                   disabled={busy}
-                  onSave={(dates) => patch({ ...dates })}
+                  onSave={(dates) => saveDays({ ...dates }, dates.dueOn)}
                 />
               )}
             </DetailRow>
@@ -382,6 +424,13 @@ function ChoreDetails({
           </button>
         </div>
       </div>
+      {asking && (
+        <MoveWaiting
+          moves={asking.moves}
+          onPick={(moveWaiting) => patch({ ...asking.body, moveWaiting })}
+          onClose={() => setAsking(null)}
+        />
+      )}
       {addingTag && (
         <NewTagSheet
           tags={tags ?? []}

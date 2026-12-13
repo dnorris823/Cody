@@ -17,6 +17,7 @@ import { PointsChip } from "./PointsChip.tsx";
 import { Stopwatch } from "./Stopwatch.tsx";
 import { TagChip } from "./Tags.tsx";
 import { timeAgo } from "./ui.tsx";
+import { WaitTags } from "./WaitTags.tsx";
 import { markDone } from "./WelcomeBack.tsx";
 import { WhenTags } from "./WhenFields.tsx";
 
@@ -111,6 +112,7 @@ export function ChoreRow({
             {chore.flexible && " or so"}
           </span>
           <WhenTags chore={chore} />
+          <WaitTags chore={chore} />
           {fresh && <span className={`tag ${fresh}`}>{FRESHNESS_LABEL[fresh]}</span>}
           {estimate && <span className="tag">{estimate}</span>}
           {chore.steps.length > 0 && (
