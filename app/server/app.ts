@@ -13,6 +13,7 @@ import { CHAT_EFFORT_IDS, CHAT_MODEL_IDS, CHAT_MODELS } from "../shared/chatMode
 import { TYPED_MAX } from "../shared/estimate.ts";
 import { HISTORY_GROUPS, HISTORY_MAX, WHEN_DAYS } from "../shared/history.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
+import { MAX_NEW_PLAN_TASKS } from "../shared/planDraft.ts";
 import { TAG_POINTS_MAX } from "../shared/points.ts";
 import { ANSWER_MAX } from "../shared/questionnaire.ts";
 import { MAX_STEP_LENGTH, MAX_STEPS, STEP_DETAILS } from "../shared/steps.ts";
@@ -30,9 +31,11 @@ import {
 } from "../shared/types.ts";
 import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
 import { answer, defaultChoice, isBusy, type QueryFn } from "./agent/chat.ts";
+import { draftPlan } from "./agent/draftPlan.ts";
 import { proposePerks, StockPerksError } from "./agent/stockPerks.ts";
 import { fileProposals, proposeChores, TellCodyError } from "./agent/tellCody.ts";
-import { areaAssigned, choreAssigned } from "./assignments.ts";
+import { DraftPlanError } from "./agent/tools.ts";
+import { areaAssigned, choreAssigned, planAssigned } from "./assignments.ts";
 import {
   AttachmentError,
   checkUnsent,
@@ -86,7 +89,7 @@ import {
   updatePerk,
   usePerk,
 } from "./perks.ts";
-import { archivePlan, createPlan, listPlans, planCards, updatePlan } from "./plans.ts";
+import { archivePlan, listPlans, planCards, savePlan, updatePlan } from "./plans.ts";
 import { deleteSubscription, type Notifier, notifyUser, saveSubscription } from "./push.ts";
 import {
   answerQuestionnaire,
@@ -164,6 +167,27 @@ const planCreate = z.object({
   endsOn: z.string().max(10).nullable().optional(),
 });
 const planUpdate = planCreate.partial();
+/** A new plan with its tasks, after someone looked the draft over. */
+const planSave = planCreate.extend({
+  tasks: z
+    .array(
+      choreCreate.pick({ title: true, typedEstimateMinutes: true, tagIds: true }).extend({
+        assigneeId: nullableId.default(null),
+        // Days from the event, or null with an exact dueOn. plans.ts checks them.
+        dueOffset: z.number().int().nullable(),
+        dueOn: z.string().max(10).nullable().default(null),
+        showDays: z.number().int().optional(),
+        steps: z.array(z.string().trim().max(MAX_STEP_LENGTH)).max(MAX_STEPS).default([]),
+        // Where in `tasks` the ones it waits for are.
+        waitsFor: z.array(z.number().int().min(0)).max(MAX_NEW_PLAN_TASKS).default([]),
+      }),
+    )
+    .max(MAX_NEW_PLAN_TASKS)
+    .default([]),
+  /** The person is saving a draft Cody wrote, so history records it as Cody's. */
+  fromCody: z.boolean().default(false),
+});
+const planDraft = z.object({ text: z.string().trim().min(1).max(2000) });
 const tagCreate = z.object({
   name: z.string().trim().min(1).max(TAG_NAME_MAX),
   color: z.enum(TAG_COLORS.map((c) => c.value)),
@@ -314,6 +338,7 @@ export function createApp(
     // Not 503: the frontend reads 502 to 504 as "Cody's server is down".
     if (error instanceof TellCodyError) return c.json({ error: error.message }, 424);
     if (error instanceof StockPerksError) return c.json({ error: error.message }, 424);
+    if (error instanceof DraftPlanError) return c.json({ error: error.message }, 424);
     if (error instanceof BreakDownError) return c.json({ error: error.message }, 424);
     if (error instanceof BriefError) return c.json({ error: error.message }, error.status);
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
@@ -530,8 +555,19 @@ export function createApp(
   // Plans (issue 201). A plan's tasks come from /chores, and change there too.
   app.get("/plans", (c) => c.json(listPlans(db)));
   app.post("/plans", async (c) => {
-    const body = planCreate.parse(await c.req.json());
-    return c.json(createPlan(db, c.var.actor, tz, body).plan, 201);
+    const { fromCody, ...body } = planSave.parse(await c.req.json());
+    const actor: repo.Actor = fromCody ? { userId: c.var.user.id, via: "cody" } : c.var.actor;
+    const { plan, tasks } = savePlan(db, actor, tz, body);
+    later(planAssigned(db, notifier, actor, plan, tasks));
+    return c.json(plan, 201);
+  });
+  // Cody drafts a plan (issue 202). It saves nothing. POST /plans does, once
+  // someone has looked it over.
+  app.get("/plans/draft", (c) => c.json({ enabled: config.anthropicApiKey !== null }));
+  app.post("/plans/draft", async (c) => {
+    const body = planDraft.parse(await c.req.json());
+    const deps = { db, config, calendar, ...(queryFn ? { queryFn } : {}) };
+    return c.json(await draftPlan(deps, c.var.user, body));
   });
   app.patch("/plans/:id", async (c) => {
     const body = planUpdate.parse(await c.req.json());

@@ -1134,7 +1134,8 @@ button:disabled {
 .tag-colors {
   gap: 4px;
 }
-.tag-colors legend {
+.tag-colors legend,
+.draft-waits legend {
   padding: 0 0 4px;
   font-size: var(--type-md);
   font-weight: 600;
@@ -2282,6 +2283,60 @@ textarea {
 }
 .proposal-keep {
   margin-top: 12px;
+}
+
+/* ------------------------------------------------------------ a drafted plan */
+
+.draft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.draft-head > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Not a .chore: themes dress those rows up, and a drafted task isn't one yet. */
+.draft-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: var(--space-row) 0;
+  border-top: 1px solid var(--line);
+}
+.rows .draft-row:first-child {
+  border-top: 0;
+}
+/* The whole task opens its fields, so it is one wide target. */
+.draft-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  text-align: left;
+}
+.draft-open > svg {
+  flex: none;
+  color: var(--text-muted);
+  transition: transform var(--duration-short) var(--ease-standard);
+}
+.draft-open[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
+}
+.draft-fields {
+  padding: 8px 0 4px;
+}
+.draft-waits select {
+  inline-size: 100%;
+}
+.draft-row.dropped .chore-title {
+  color: var(--text-muted);
+  text-decoration: line-through;
 }
 
 /* ------------------------------------------------------------ chore steps */

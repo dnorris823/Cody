@@ -22,6 +22,30 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-13 Cody drafts a plan in one run, and one sheet saves every draft
+
+Decision: a `PlanDraft` is a plan's tasks with nothing saved. `draftPlan` makes one
+from a sentence, with 3 turns, $0.15 and read-only tools. The New plan box, the
+chat's `draft_plan` tool and a scheduled job all call it. Every draft opens in the
+same sheet, whoever wrote it, and `savePlan` saves it as one batch.
+
+Cody never guesses the event's day. Tasks count from the event, so the list works
+without one. The sheet then asks for the day and won't save until it has one. The
+chat asks first, because its tool needs the day.
+
+Cody picks a person for every task in the same run. The sheet hides those names
+until someone turns on "Suggest who does each". Cody can't use the Minimum tag in a
+draft. A task whose day has already passed is due today. The run drafts 25 tasks at
+most, and a save takes 50.
+
+Reason: one run and one sheet keep the chat and the box from drifting apart, and
+let templates and calendar offers use the sheet as it is. The chat runs on any
+model at any thinking level, so a list it wrote itself would change with that
+setting. Hidden names cost nothing to turn on or off, where a second run would cost
+again and write a different list. The Minimum tag marks what is enough on a hard
+evening, and a trip's tasks would crowd that out. The limit of 25 is for what Cody
+writes, so a person can still add to a full list.
+
 ## 2026-12-13 A chore that waits is not ready, and delays never add up
 
 Decision: `chore_waits` links a chore or task to what must finish before it. While

@@ -3,13 +3,7 @@
 
 import { type FormEvent, useState } from "react";
 import { addDays, isYmd } from "../../shared/calendarDates.ts";
-import {
-  daysFrom,
-  offsetLabel,
-  PLAN_DAYS_MAX,
-  PLAN_KIND_LABEL,
-  SHOW_DAYS_DEFAULT,
-} from "../../shared/plans.ts";
+import { daysFrom, offsetLabel, PLAN_DAYS_MAX, PLAN_KIND_LABEL } from "../../shared/plans.ts";
 import {
   type Chore,
   type ChorePlan,
@@ -19,6 +13,14 @@ import {
 } from "../../shared/types.ts";
 import { send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
+import {
+  NEW_TASK,
+  type TaskDays,
+  taskDaysInput,
+  taskDaysOf,
+  UNIT_LABEL,
+  type Unit,
+} from "../lib/taskDays.ts";
 import { useSubmit } from "../lib/useSubmit.ts";
 import { Sheet } from "./Sheet.tsx";
 import { ErrorNote } from "./ui.tsx";
@@ -31,41 +33,41 @@ const shortDay = (ymd: string) =>
     timeZone: "UTC",
   });
 
-/** Make a plan, or change one when `plan` is set. */
-export function PlanForm({ plan, onSaved }: { plan?: Plan; onSaved: (plan: Plan) => void }) {
-  const [title, setTitle] = useState(plan?.title ?? "");
-  const [kind, setKind] = useState<PlanKind>(plan?.kind ?? "trip");
-  const [eventOn, setEventOn] = useState(plan?.eventOn ?? "");
-  // Blank for an event of one day.
-  const [endsOn, setEndsOn] = useState(plan && plan.endsOn !== plan.eventOn ? plan.endsOn : "");
-  const { error, busy, submit } = useSubmit();
+/** What a plan is, as a form holds it while someone types. */
+export interface PlanFieldValues {
+  title: string;
+  kind: PlanKind;
+  eventOn: string;
+  /** Blank for an event of one day. */
+  endsOn: string;
+}
 
+/** The fields for a plan itself: what it is, what kind, and its days. */
+export function PlanFields({
+  value,
+  onChange: change,
+}: {
+  value: PlanFieldValues;
+  onChange: (patch: Partial<PlanFieldValues>) => void;
+}) {
   /** A new first day takes the last day with it, so the event keeps its length. */
   function moveTo(day: string) {
-    if (endsOn && isYmd(day) && isYmd(eventOn)) setEndsOn(addDays(endsOn, daysFrom(eventOn, day)));
-    setEventOn(day);
-  }
-
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    const body = { title, kind, eventOn, endsOn: endsOn || eventOn };
-    let saved: Plan | null = null;
-    await submit(async () => {
-      saved = plan
-        ? await send<Plan>("PATCH", `/plans/${plan.id}`, body)
-        : await send<Plan>("POST", "/plans", body);
+    const { eventOn, endsOn } = value;
+    const moves = endsOn && isYmd(day) && isYmd(eventOn);
+    change({
+      eventOn: day,
+      ...(moves ? { endsOn: addDays(endsOn, daysFrom(eventOn, day)) } : {}),
     });
-    if (saved) onSaved(saved);
   }
 
   return (
-    <form className="form" onSubmit={onSubmit}>
+    <>
       <label>
         What's coming up
         <input
           id="plan-title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          value={value.title}
+          onChange={(e) => change({ title: e.target.value })}
           placeholder="Beach trip"
           required
           maxLength={200}
@@ -73,7 +75,11 @@ export function PlanForm({ plan, onSaved }: { plan?: Plan; onSaved: (plan: Plan)
       </label>
       <label>
         What kind
-        <select id="plan-kind" value={kind} onChange={(e) => setKind(e.target.value as PlanKind)}>
+        <select
+          id="plan-kind"
+          value={value.kind}
+          onChange={(e) => change({ kind: e.target.value as PlanKind })}
+        >
           {PLAN_KINDS.map((k) => (
             <option key={k} value={k}>
               {PLAN_KIND_LABEL[k]}
@@ -87,7 +93,7 @@ export function PlanForm({ plan, onSaved }: { plan?: Plan; onSaved: (plan: Plan)
           <input
             id="plan-event-on"
             type="date"
-            value={eventOn}
+            value={value.eventOn}
             onChange={(e) => moveTo(e.target.value)}
             required
           />
@@ -97,12 +103,41 @@ export function PlanForm({ plan, onSaved }: { plan?: Plan; onSaved: (plan: Plan)
           <input
             id="plan-ends-on"
             type="date"
-            value={endsOn}
-            min={eventOn || undefined}
-            onChange={(e) => setEndsOn(e.target.value)}
+            value={value.endsOn}
+            min={value.eventOn || undefined}
+            onChange={(e) => change({ endsOn: e.target.value })}
           />
         </label>
       </div>
+    </>
+  );
+}
+
+/** Make a plan, or change one when `plan` is set. */
+export function PlanForm({ plan, onSaved }: { plan?: Plan; onSaved: (plan: Plan) => void }) {
+  const [value, setValue] = useState<PlanFieldValues>({
+    title: plan?.title ?? "",
+    kind: plan?.kind ?? "trip",
+    eventOn: plan?.eventOn ?? "",
+    endsOn: plan && plan.endsOn !== plan.eventOn ? plan.endsOn : "",
+  });
+  const { error, busy, submit } = useSubmit();
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    const body = { ...value, endsOn: value.endsOn || value.eventOn };
+    let saved: Plan | null = null;
+    await submit(async () => {
+      saved = plan
+        ? await send<Plan>("PATCH", `/plans/${plan.id}`, body)
+        : await send<Plan>("POST", "/plans", body);
+    });
+    if (saved) onSaved(saved);
+  }
+
+  return (
+    <form className="form" onSubmit={onSubmit}>
+      <PlanFields value={value} onChange={(patch) => setValue((v) => ({ ...v, ...patch }))} />
       {plan && (
         <p className="muted small">
           A new first day moves every unfinished task that counts from it. Tasks with an exact date
@@ -117,71 +152,21 @@ export function PlanForm({ plan, onSaved }: { plan?: Plan; onSaved: (plan: Plan)
   );
 }
 
-type Unit = "weeks-before" | "days-before" | "day" | "days-after" | "date";
-
-const UNIT_LABEL: Record<Unit, string> = {
-  "weeks-before": "Weeks before",
-  "days-before": "Days before",
-  day: "On the day",
-  "days-after": "Days after",
-  date: "On a date",
-};
-
-/** When a plan's task is due and shows, as the form holds it while someone types. */
-interface TaskDays {
-  unit: Unit;
-  /** How many weeks or days. Ignored for `day` and `date`. */
-  count: string;
-  /** The exact date, for `date`. */
-  date: string;
-  showDays: string;
-}
-
-const NEW_TASK: TaskDays = {
-  unit: "weeks-before",
-  count: "1",
-  date: "",
-  showDays: String(SHOW_DAYS_DEFAULT),
-};
-
-function taskDaysOf(plan: ChorePlan, dueOn: string | null): TaskDays {
-  const { dueOffset, showDays } = plan;
-  const base = { ...NEW_TASK, date: dueOn ?? "", showDays: String(showDays) };
-  if (dueOffset === null) return { ...base, unit: "date" };
-  if (dueOffset === 0) return { ...base, unit: "day" };
-  if (dueOffset > 0) return { ...base, unit: "days-after", count: String(dueOffset) };
-  return dueOffset % 7 === 0
-    ? { ...base, unit: "weeks-before", count: String(-dueOffset / 7) }
-    : { ...base, unit: "days-before", count: String(-dueOffset) };
-}
-
-/** What the server takes: days from the event, or an exact date. */
-function taskDaysInput(days: TaskDays) {
-  const showDays = Number(days.showDays);
-  if (days.unit === "date") return { dueOffset: null, dueOn: days.date, showDays };
-  const n = Number(days.count);
-  const dueOffset = {
-    "weeks-before": -7 * n,
-    "days-before": -n,
-    day: 0,
-    "days-after": n,
-  }[days.unit];
-  // `-7 * 0` is -0, which JSON writes as 0.
-  return { dueOffset, showDays };
-}
-
 /** "Due May 22, 2027. Shows from May 15, 2027." Null while a field is blank. */
 function taskDaysHint(days: TaskDays, eventOn: string): string | null {
   if (days.showDays === "" || (days.unit !== "day" && days.unit !== "date" && days.count === "")) {
     return null;
   }
+  // A draft can have no day yet.
+  if (days.unit !== "date" && !isYmd(eventOn)) return null;
   const { dueOffset, showDays } = taskDaysInput(days);
   const dueOn = dueOffset === null ? days.date : addDays(eventOn, dueOffset);
   if (!isYmd(dueOn)) return null;
   return `Due ${shortDay(dueOn)}. Shows from ${shortDay(addDays(dueOn, -showDays))}.`;
 }
 
-function TaskDaysFields({
+/** The fields for when a plan's task is due and shows. `eventOn` may be blank. */
+export function TaskDaysFields({
   id,
   eventOn,
   value,

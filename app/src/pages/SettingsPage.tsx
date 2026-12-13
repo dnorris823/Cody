@@ -270,6 +270,7 @@ function JobsCard() {
 const KIND_LABEL: Record<string, string> = {
   chat: "Chat",
   tell: "Tell Cody",
+  plan: "Plan drafts",
   breakdown: "Break down",
   perks: "Perks",
   title: "Chat titles",

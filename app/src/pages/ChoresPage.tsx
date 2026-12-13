@@ -7,7 +7,7 @@ import { ChoreRow } from "../components/ChoreRow.tsx";
 import { HealthMeter } from "../components/HealthMeter.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { JoinCard } from "../components/JoinCard.tsx";
-import { PlanForm } from "../components/PlanForms.tsx";
+import { NewPlan, usePlanDrafting } from "../components/PlanDraft.tsx";
 import { PlansTab } from "../components/PlansTab.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { TagsSheet } from "../components/Tags.tsx";
@@ -63,6 +63,7 @@ export function ChoresPage() {
   const joinId = Number(params.get("join")) || null;
   const [choreView, setChoreView] = useChoreView();
   const [open, setOpen] = useState<Open>(null);
+  const drafting = usePlanDrafting();
   const { data, error } = useLoad(async () => {
     const [areas, chores, tags, plans] = await Promise.all([
       api<AreaWithHealth[]>("/areas"),
@@ -210,7 +211,7 @@ export function ChoresPage() {
       {open === "tags" && <TagsSheet chores={chores} onClose={close} />}
       {open === "new-plan" && (
         <Sheet title="New plan" onClose={close}>
-          <PlanForm onSaved={(plan) => navigate(`/plans/${plan.id}`)} />
+          <NewPlan drafting={drafting} onSaved={(plan) => navigate(`/plans/${plan.id}`)} />
         </Sheet>
       )}
       {open === "add-area" && (
