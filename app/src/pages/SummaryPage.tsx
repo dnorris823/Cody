@@ -6,11 +6,12 @@ import { GettingStarted } from "../components/GettingStarted.tsx";
 import { AsksForMe } from "../components/Handoffs.tsx";
 import { HouseHealth } from "../components/HealthMeter.tsx";
 import { HighFiveButton } from "../components/HighFive.tsx";
+import { PlanOffers } from "../components/PlanOffers.tsx";
 import { PlanCards } from "../components/Plans.tsx";
 import { TidyingNow } from "../components/TidyingNow.tsx";
 import { TimerCard } from "../components/TimerCard.tsx";
 import { UpForGrabs } from "../components/UpForGrabs.tsx";
-import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
+import { Card, ChangedBy, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
@@ -24,7 +25,7 @@ function greeting(hour: number): string {
 }
 
 export function SummaryPage() {
-  const { me, users, userById } = useSession();
+  const { me, users } = useSession();
   const { touches } = useLook();
   const hour = new Date().getHours();
   const hello = touches.greeting?.(hour) ?? greeting(hour);
@@ -69,6 +70,8 @@ export function SummaryPage() {
 
         <UpForGrabs tasks={data?.upForGrabs ?? []} areas={areas ?? []} />
 
+        <PlanOffers />
+
         <PlanCards cards={data?.plans ?? []} />
 
         <Card title="Done this week">
@@ -98,11 +101,7 @@ export function SummaryPage() {
         <ul className="feed">
           {data?.recent.map((entry) => (
             <li key={entry.id}>
-              {entry.via === "system" ? (
-                <span className="person sm muted">Setup</span>
-              ) : (
-                <Person user={userById(entry.actorId)} size="sm" />
-              )}
+              <ChangedBy entry={entry} />
               <span>
                 {entry.summary}
                 <HighFiveButton highFives={entry.highFives} />

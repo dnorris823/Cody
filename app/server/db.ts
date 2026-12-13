@@ -543,6 +543,39 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   );
   CREATE INDEX chore_waits_for ON chore_waits(waits_for_id);
   `,
+  // Events Cody looked at, and the ones it offers to make a plan for (issue 206).
+  // It holds no title: event_id is Google's ID, shared by every copy of an event
+  // and every year of one that repeats. kind 'none' is an event that needs no
+  // plan, kept so it is never sorted twice. event_on follows the calendar until
+  // there is a plan. From then on it is the day the plan knows about, so another
+  // day on the calendar means the event moved.
+  //
+  // draft is a PlanDraft as JSON, for someone who chose "Draft a plan". It goes
+  // when the offer is answered. event_offer_people is what one person did: said
+  // "Not this one", and the family day their brief named it. Rows come and go with
+  // the calendar, so AUTOINCREMENT keeps an old id from meaning a new event.
+  `
+  CREATE TABLE event_offers (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL
+      CHECK (kind IN ('trip', 'birthday', 'holiday', 'visitors', 'school', 'none')),
+    event_on TEXT NOT NULL,
+    plan_id INTEGER REFERENCES plans(id),
+    draft TEXT,
+    draft_tries INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    CHECK (draft IS NULL OR plan_id IS NULL)
+  );
+  CREATE UNIQUE INDEX event_offers_plan ON event_offers(plan_id) WHERE plan_id IS NOT NULL;
+  CREATE TABLE event_offer_people (
+    offer_id INTEGER NOT NULL REFERENCES event_offers(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    hidden_at TEXT,
+    told_on TEXT,
+    PRIMARY KEY (offer_id, user_id)
+  );
+  `,
 ];
 
 export function openDb(path: string): Db {

@@ -75,7 +75,17 @@ export function planCards(db: Db, me: User, timezone: string, at = new Date()): 
   if (plans.length === 0) return [];
   const chores = listChores(db, timezone, me.id, at);
   const today = localDate(at, timezone);
-  return plans.flatMap((plan) => planCard(plan, chores, me.id, today) ?? []);
+  const offered = new Set(
+    (
+      db.prepare("SELECT plan_id FROM event_offers WHERE plan_id IS NOT NULL").all() as Array<{
+        plan_id: number;
+      }>
+    ).map((r) => r.plan_id),
+  );
+  // Today and tomorrow, so the other person sees what their offer became.
+  const fresh = (plan: Plan) =>
+    offered.has(plan.id) && localDate(new Date(plan.createdAt), timezone) >= addDays(today, -1);
+  return plans.flatMap((plan) => planCard(plan, chores, me.id, today, fresh(plan)) ?? []);
 }
 
 /** A task for a new plan. Its dates are `dueOffset` or `dueOn`, and `showDays`. */

@@ -38,7 +38,8 @@ function Control({
     );
   }
   if (def.kind === "number") {
-    return <NumberControl id={id} value={Number(value)} onChange={onChange} />;
+    const range = "range" in def ? def.range : undefined;
+    return <NumberControl id={id} value={Number(value)} range={range} onChange={onChange} />;
   }
   if (def.kind === "choice" && "choices" in def) {
     return (
@@ -60,10 +61,12 @@ function Control({
 function NumberControl({
   id,
   value,
+  range,
   onChange,
 }: {
   id: string;
   value: number;
+  range: { min: number; max: number } | undefined;
   onChange: (value: SettingValue) => void;
 }) {
   const [draft, setDraft] = useState(String(value));
@@ -79,7 +82,8 @@ function NumberControl({
       className="setting-number"
       type="number"
       inputMode="numeric"
-      min={0}
+      min={range?.min ?? 0}
+      max={range?.max}
       step={1}
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
@@ -271,6 +275,7 @@ const KIND_LABEL: Record<string, string> = {
   chat: "Chat",
   tell: "Tell Cody",
   plan: "Plan drafts",
+  offers: "Looking for events",
   breakdown: "Break down",
   perks: "Perks",
   title: "Chat titles",

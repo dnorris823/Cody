@@ -12,6 +12,7 @@ import {
 } from "../../shared/plans.ts";
 import type { Chore, Plan } from "../../shared/types.ts";
 import { AddPlanTask, PlanForm } from "../components/PlanForms.tsx";
+import { MovedEvent } from "../components/PlanOffers.tsx";
 import { PlanProgress, PlanTaskRow } from "../components/Plans.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
@@ -74,6 +75,7 @@ function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
       }
     >
       <div className="stack">
+        <MovedEvent plan={plan} />
         <Card title={plan.closedAt === null ? daysLeftLabel(plan, todayHere()) : "Closed"}>
           <PlanProgress plan={plan} />
           {tasks.length === 0 ? (

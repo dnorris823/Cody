@@ -20,12 +20,20 @@ export interface SettingChoice {
  * closed section at the bottom, for whoever runs Cody. "look" settings have
  * their own card.
  */
-export type SettingGroup = "notifications" | "briefs" | "chat" | "perks" | "look" | "admin";
+export type SettingGroup =
+  | "notifications"
+  | "briefs"
+  | "plans"
+  | "chat"
+  | "perks"
+  | "look"
+  | "admin";
 
 /** The Settings page's sections, in order, with their headings. */
 export const SETTING_GROUPS: ReadonlyArray<{ group: SettingGroup; title: string }> = [
   { group: "notifications", title: "Notifications" },
   { group: "briefs", title: "Briefs" },
+  { group: "plans", title: "Plans" },
   { group: "chat", title: "Chat" },
   { group: "perks", title: "Perks" },
 ];
@@ -50,6 +58,26 @@ const BRIEF_MODES = [
   { value: "on-demand", label: "Only when I ask" },
   { value: "off", label: "Off" },
 ] as const satisfies ReadonlyArray<{ value: BriefMode; label: string }>;
+
+/** What Cody does with an event on the calendar that could use a plan. */
+export type OfferMode = "ask" | "offer" | "draft";
+
+const OFFER_MODES = [
+  { value: "ask", label: "Wait until I ask" },
+  { value: "offer", label: "Offer a plan" },
+  { value: "draft", label: "Draft a plan" },
+] as const satisfies ReadonlyArray<{ value: OfferMode; label: string }>;
+
+/** How many weeks before one kind of event Cody offers a plan for it. */
+const offerWeeks = (what: string, weeks: number) =>
+  ({
+    label: `Offer ${what} this early`,
+    help: "Weeks before the first day.",
+    group: "plans",
+    default: weeks,
+    kind: "number",
+    range: { min: 1, max: 26 },
+  }) satisfies SettingDef<number>;
 
 export const SETTINGS = {
   eveningNudge: {
@@ -146,6 +174,19 @@ export const SETTINGS = {
     default: "18:00",
     kind: "time",
   } satisfies SettingDef<string>,
+  planOffers: {
+    label: "When Cody spots an event",
+    help: "Cody looks for trips, birthdays and the like on the calendar. Offer asks on the Summary page. Draft also writes the list ahead of time, which costs a few cents each.",
+    group: "plans",
+    default: "offer",
+    kind: "choice",
+    choices: OFFER_MODES,
+  } satisfies SettingDef<string>,
+  offerTripWeeks: offerWeeks("trips", 6),
+  offerBirthdayWeeks: offerWeeks("birthdays", 3),
+  offerHolidayWeeks: offerWeeks("holidays", 4),
+  offerVisitorsWeeks: offerWeeks("visitors", 2),
+  offerSchoolWeeks: offerWeeks("school events", 3),
   perkSpendLimit: {
     label: "Most a perk may cost in money",
     help: "Cody never suggests a perk that needs buying something over this many dollars. 0 means nothing that costs money.",

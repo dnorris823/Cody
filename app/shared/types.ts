@@ -270,6 +270,23 @@ export interface PlanDraftTask {
   suggestedId: number | null;
 }
 
+/** The kinds of event Cody offers to make a plan for (issue 206). */
+export const OFFER_KINDS = ["trip", "birthday", "holiday", "visitors", "school"] as const;
+export type OfferKind = (typeof OFFER_KINDS)[number];
+
+/** An event on the calendar that Cody offers to make a plan for. */
+export interface PlanOffer {
+  id: number;
+  /** Read from the calendar each time. Cody doesn't store it. */
+  title: string;
+  kind: OfferKind;
+  /** The event's first and last day on the calendar, as YYYY-MM-DD. */
+  eventOn: string;
+  endsOn: string;
+  /** A list Cody wrote ahead of time. Null until someone asks for one. */
+  draft: PlanDraft | null;
+}
+
 /** Where a handoff is. Asked and accepted are open. The rest are closed. */
 export type HandoffState = "asked" | "accepted" | "declined" | "cancelled" | "returned" | "done";
 

@@ -11,6 +11,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { type ChatModelId, MODEL_PRICES } from "../shared/chatModels.ts";
+import { offerSentence } from "../shared/offers.ts";
 import type { BriefMode } from "../shared/settings.ts";
 import { goesFirst, isMinimum } from "../shared/tags.ts";
 import { inNudge, isTask } from "../shared/tasks.ts";
@@ -27,9 +28,10 @@ import type {
 import { addDays, type Calendar, groupByDay } from "./calendar.ts";
 import { recordRun } from "./chat.ts";
 import { localDate } from "./dates.ts";
-import type { Db } from "./db.ts";
+import { type Db, transaction } from "./db.ts";
 import { taskNudgeDays } from "./evening.ts";
 import { notesForAgent } from "./notes.ts";
+import { offersToTell } from "./offers.ts";
 import { type Notifier, notifyUser } from "./push.ts";
 import * as repo from "./repo.ts";
 import { lastSlot, zonedInstant } from "./schedule.ts";
@@ -253,6 +255,21 @@ async function readDays(deps: BriefDeps, today: string, count: number) {
   }
 }
 
+/**
+ * One sentence about plans Cody offers for the first time (issue 206). Code adds
+ * it after the model's text, so it is always there, once, and costs nothing.
+ */
+async function newOffers(deps: BriefDeps, user: User, today: string, now: Date) {
+  try {
+    const { offers, told } = await offersToTell(deps, user.id, now);
+    const sentence = offerSentence(offers, today);
+    return sentence === null ? null : { sentence, told };
+  } catch (error) {
+    console.error("Brief could not read the plan offers:", error);
+    return null;
+  }
+}
+
 /** The first sentence, for the notification. */
 export function firstSentence(text: string): string {
   const match = /^[\s\S]*?[.!?](?=\s|$)/.exec(text.trim());
@@ -329,15 +346,19 @@ export async function writeBrief(
     const people = repo.listUsers(db);
     const prompt = briefPrompt(db, deps.timezone, kind, { user, people, today, days }, now);
     const written = await writeAndRecord(db, writer, user, briefSystemPrompt(kind), prompt);
-    return repo.saveBrief(db, {
-      userId: user.id,
-      kind,
-      forDate: today,
-      body: written.text,
-      trigger,
-      model: writer.model,
-      inputTokens: written.inputTokens,
-      outputTokens: written.outputTokens,
+    const news = kind === "morning" ? await newOffers(deps, user, today, now) : null;
+    return transaction(db, () => {
+      news?.told();
+      return repo.saveBrief(db, {
+        userId: user.id,
+        kind,
+        forDate: today,
+        body: news ? `${written.text}\n\n${news.sentence}` : written.text,
+        trigger,
+        model: writer.model,
+        inputTokens: written.inputTokens,
+        outputTokens: written.outputTokens,
+      });
     });
   } finally {
     writing.delete(user.id);

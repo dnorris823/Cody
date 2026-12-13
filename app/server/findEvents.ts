@@ -73,13 +73,13 @@ function matcher(search: string): (title: string) => boolean {
   };
 }
 
-function shorten(text: string, length: number): string {
+export function shorten(text: string, length: number): string {
   const letters = [...text.replace(/\s+/g, " ").trim()];
   return letters.length > length ? `${letters.slice(0, length - 3).join("")}...` : letters.join("");
 }
 
 /** An event with the family days it starts and ends on. */
-interface Placed {
+export interface Placed {
   event: UpcomingEvent;
   first: string;
   last: string;
@@ -93,7 +93,8 @@ function soonest(a: Placed, b: Placed): number {
   return Date.parse(a.event.start) - Date.parse(b.event.start);
 }
 
-function place(event: UpcomingEvent, timezone: string): Placed {
+/** The family days an event falls on. */
+export function place(event: UpcomingEvent, timezone: string): Placed {
   if (event.allDay) {
     // Google's end date is the day after the last day.
     const last = addDays(event.end, -1);

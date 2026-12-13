@@ -127,6 +127,8 @@ export function planCard(
   tasks: readonly Chore[],
   viewerId: number,
   today: string,
+  /** Just made from an offer, so its card takes the offer's place on everyone's page. */
+  fresh = false,
 ): PlanCard | null {
   if (plan.closedAt !== null) return null;
   const ready = tasks
@@ -136,7 +138,7 @@ export function planCard(
     )
     .sort(byPlanOrder);
   const soon = plan.eventOn <= addDays(today, CARD_DAYS) && today <= plan.endsOn;
-  if (ready.length === 0 && !soon) return null;
+  if (ready.length === 0 && !soon && !fresh) return null;
   return {
     plan,
     ready: ready.slice(0, CARD_TASKS),
