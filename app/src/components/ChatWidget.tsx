@@ -7,10 +7,11 @@
 // message box is one rounded composer: the words on top, then the attach,
 // model, voice and send buttons in a row under them.
 
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { ATTACHMENT_ACCEPT } from "../../shared/attachments.ts";
 import { choiceName, choiceParts } from "../../shared/chatModels.ts";
+import { splitLinks } from "../../shared/links.ts";
 import type {
   ChatChoice,
   ChatConversation,
@@ -44,30 +45,55 @@ const TOOL_LABEL: Record<string, string> = {
   recent_history: "Checking history",
   break_down_chore: "Breaking it down",
   read_guide: "Reading the guide",
+  WebSearch: "Searching the web",
 };
 
 let nextProposal = 0;
 
-/** **bold** inside one line of Cody's answer. Never renders HTML. */
-function inline(line: string): ReactNode[] {
+/**
+ * What to do with a link. A saved answer's links open. While an answer streams,
+ * each shows as its label, because the server checks links as it saves. A
+ * person's own message shows exactly what they typed.
+ */
+type LinkMode = "open" | "label" | "typed";
+
+/** **bold** and links inside one line. Never renders HTML. */
+function inline(line: string, links: LinkMode): ReactNode[] {
   return line
     .split(/(\*\*[^*]+\*\*)/g)
     .filter(Boolean)
     .map((part, i) =>
       part.startsWith("**") && part.endsWith("**") ? (
         // biome-ignore lint/suspicious/noArrayIndexKey: the parts never reorder
-        <strong key={i}>{part.slice(2, -2)}</strong>
+        <strong key={i}>{linked(part.slice(2, -2), links)}</strong>
       ) : (
-        part
+        // biome-ignore lint/suspicious/noArrayIndexKey: the parts never reorder
+        <Fragment key={i}>{linked(part, links)}</Fragment>
       ),
     );
 }
 
+function linked(words: string, links: LinkMode): ReactNode {
+  if (links === "typed") return words;
+  return splitLinks(words).map((part, i) => {
+    if (typeof part === "string") return part;
+    if (links === "label") return part.label;
+    return (
+      // biome-ignore lint/suspicious/noArrayIndexKey: the parts never reorder
+      <a key={i} href={part.url} target="_blank" rel="noreferrer">
+        {part.label}
+      </a>
+    );
+  });
+}
+
 /** Paragraphs and simple bullet lists, the only formatting Cody uses. */
-function Formatted({ text }: { text: string }) {
+function Formatted({ text, links }: { text: string; links: LinkMode }) {
+  // A list right under a line, such as "Sources:", still reads as a list.
+  const spaced = text.replace(/^(?!\s*[-*] )(.*\S.*)\n(?=\s*[-*] )/gm, "$1\n\n");
   return (
     <>
-      {text.split(/\n{2,}/).map((block, i) => {
+      {spaced.split(/\n{2,}/).map((block, i) => {
         const lines = block.split("\n");
         const bullets = lines.every((l) => /^\s*[-*] /.test(l));
         return bullets ? (
@@ -75,7 +101,7 @@ function Formatted({ text }: { text: string }) {
           <ul key={i}>
             {lines.map((l, j) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: lines never reorder
-              <li key={j}>{inline(l.replace(/^\s*[-*] /, ""))}</li>
+              <li key={j}>{inline(l.replace(/^\s*[-*] /, ""), links)}</li>
             ))}
           </ul>
         ) : (
@@ -85,7 +111,7 @@ function Formatted({ text }: { text: string }) {
               // biome-ignore lint/suspicious/noArrayIndexKey: lines never reorder
               <span key={j}>
                 {j > 0 && <br />}
-                {inline(l)}
+                {inline(l, links)}
               </span>
             ))}
           </p>
@@ -394,8 +420,9 @@ export function ChatWidget() {
           <div className="chat-empty">
             <h3>What can Cody help with?</h3>
             <p className="chat-empty-help">
-              Ask about chores, the calendar or anything in Cody's notes. Cody can add and reassign
-              chores, and every change shows on the History page.
+              Ask about chores, the calendar or anything in Cody's notes, or ask Cody to look
+              something up on the web. Cody can add and reassign chores, and every change shows on
+              the History page.
             </p>
             <CodyLegend />
           </div>
@@ -403,7 +430,9 @@ export function ChatWidget() {
         {messages.map((m) => (
           <div key={m.id} className={`bubble ${m.role}`}>
             <MessageFiles files={m.attachments} />
-            {m.text && <Formatted text={m.text} />}
+            {m.text && (
+              <Formatted text={m.text} links={m.role === "assistant" ? "open" : "typed"} />
+            )}
             {m.model && <p className="bubble-by">{choiceName(m.model, m.effort)}</p>}
           </div>
         ))}
@@ -412,7 +441,7 @@ export function ChatWidget() {
             {pendingFiles.length > 0 && (
               <p className="bubble-by">Sending {pendingFiles.join(", ")}</p>
             )}
-            {pending && <Formatted text={pending} />}
+            {pending && <Formatted text={pending} links="typed" />}
           </div>
         )}
         {proposals.map((p) => (
@@ -431,7 +460,7 @@ export function ChatWidget() {
         ))}
         {busy && (
           <div className="bubble assistant">
-            {reply ? <Formatted text={reply} /> : null}
+            {reply ? <Formatted text={reply} links="label" /> : null}
             {(working || !reply) && <p className="chat-working">{working ?? "Thinking"}…</p>}
           </div>
         )}

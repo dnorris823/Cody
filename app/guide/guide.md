@@ -442,6 +442,7 @@ Tap the round button on any page to chat with Cody.
 - Read, add and change notes.
 - Suggest steps for a big chore. They show in the chat for you to edit and
   save.
+- Look something up on the web. The answer ends with the pages it used.
 - Answer questions about how Cody works, from this guide.
 
 Some things to try:
@@ -452,6 +453,7 @@ Some things to try:
 - "Add a weekly chore to clean the fridge."
 - "Give the bathroom chores to me."
 - "Break down cleaning the garage."
+- "What size air filter do most furnaces take?"
 - "How do I turn off the evening reminder?"
 
 Every change Cody makes shows on the History page with a Cody tag, and you can
@@ -466,6 +468,9 @@ Do these yourself in the app:
 - Buy, add or use perks.
 - Change settings.
 - Change the calendar. Cody only reads it.
+
+Cody can search the web, but it can't open a page. Tap a link in its answer to
+read the page yourself.
 
 ### Past chats
 
@@ -742,6 +747,10 @@ Cody is built to be private and still useful. Here is exactly where things go.
   or the week's events, and any file you attach. Under Anthropic's terms for
   paying customers, they don't train their models on it. Pages, buttons and
   lists without the spark send nothing to Anthropic.
+- **What a web search sends.** When Cody looks something up, a few search words
+  go out through Anthropic's search. Cody is told to leave out our names, our
+  address, and anything from the notes or the calendar. If you ask about a
+  health question, the topic goes in the search, but not whose it is.
 - **What Google holds.** Cody has its own Google account. It can see only the
   calendars we share with it. It never signs in to your account.
 - **What Cody never stores.** No passwords, account numbers, card numbers or

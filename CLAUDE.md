@@ -87,9 +87,12 @@ so nothing else needs installing. The Python container installs
 `@anthropic-ai/claude-code` instead; without it the first query raises
 `CLINotFoundError`.
 
-Cody's chat agent in `app/server/agent/` gets no built-in tools, no settings
-files and a subprocess environment holding only the API key. Its tools in
-`tools.ts` are the only way it touches family data. Keep it that way.
+Cody's agents in `app/server/agent/` get no settings files and a subprocess
+environment holding only the API key. The tools in `tools.ts` are the only way
+they touch family data. The chat agent also gets one built-in tool,
+`WebSearch`. The other agents get none. Never add `WebFetch` or any other
+built-in tool. `WebFetch` would let a hostile page send family data out in a
+URL. Keep it that way.
 
 ## Rules that constrain the code
 

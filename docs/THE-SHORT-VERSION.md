@@ -133,6 +133,11 @@ version of this plan.
   forwarded mail, it sends that mail too. Under Anthropic's terms for paying
   customers, they do not train their models on it. That is how the intelligence
   works, and I do not want to pretend otherwise.
+- **What a web search sends.** Ask Cody to look something up and it sends a few
+  search words out, through Anthropic's search. It is told to leave out our
+  names, our address, and anything from the notes or the calendar. If you ask
+  about a health question, the topic goes in the search, but not whose it is.
+  It can search, but it cannot open web pages itself.
 - **Medical mail, said honestly.** The first version of this promised that
   medical details would never go to an outside service. That is not true if we
   forward mail from the doctor's office. That mail sits in Cody's Gmail and goes to

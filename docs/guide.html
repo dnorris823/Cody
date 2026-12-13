@@ -409,6 +409,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li>Give a chore to someone, or back to the area's owner.</li>
 <li>Read, add and change notes.</li>
 <li>Suggest steps for a big chore. They show in the chat for you to edit and save.</li>
+<li>Look something up on the web. The answer ends with the pages it used.</li>
 <li>Answer questions about how Cody works, from this guide.</li>
 </ul>
 <p>Some things to try:</p>
@@ -419,6 +420,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li>&quot;Add a weekly chore to clean the fridge.&quot;</li>
 <li>&quot;Give the bathroom chores to me.&quot;</li>
 <li>&quot;Break down cleaning the garage.&quot;</li>
+<li>&quot;What size air filter do most furnaces take?&quot;</li>
 <li>&quot;How do I turn off the evening reminder?&quot;</li>
 </ul>
 <p>Every change Cody makes shows on the History page with a Cody tag, and you can undo it.</p>
@@ -431,6 +433,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li>Change settings.</li>
 <li>Change the calendar. Cody only reads it.</li>
 </ul>
+<p>Cody can search the web, but it can't open a page. Tap a link in its answer to read the page yourself.</p>
 <h3 id="past-chats">Past chats</h3>
 <p>The clock button at the top of the chat lists your past chats. Search finds a chat by any word in it. You can reopen, rename, pin or delete a chat. The pencil button starts a new chat. Each person sees only their own chats.</p>
 <h3 id="files-and-photos">Files and photos</h3>
@@ -595,6 +598,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li><strong>Where it lives.</strong> Our chores, notes, chats and settings sit in one file. It runs on a computer at home for now, and later on a small server rented from a hosting company. That company runs the machine, so it could in principle read the disk.</li>
 <li><strong>Who can reach it.</strong> Only phones on our Tailscale network. Nothing is open to the internet, and there is no website anyone else can find.</li>
 <li><strong>What goes to Anthropic.</strong> Cody's AI is Claude, made by Anthropic. When you chat, tap a spark button, or use Tell Cody, Cody sends your question to Anthropic. It also sends what it looks up to answer, such as the chores, notes or the week's events, and any file you attach. Under Anthropic's terms for paying customers, they don't train their models on it. Pages, buttons and lists without the spark send nothing to Anthropic.</li>
+<li><strong>What a web search sends.</strong> When Cody looks something up, a few search words go out through Anthropic's search. Cody is told to leave out our names, our address, and anything from the notes or the calendar. If you ask about a health question, the topic goes in the search, but not whose it is.</li>
 <li><strong>What Google holds.</strong> Cody has its own Google account. It can see only the calendars we share with it. It never signs in to your account.</li>
 <li><strong>What Cody never stores.</strong> No passwords, account numbers, card numbers or keys. This is built into the code. If you type one into a chore, a note or a chat, Cody refuses to save it and says so.</li>
 <li><strong>Sensitive notes.</strong> Mark a note sensitive and Cody leaves it out of what it sends to Anthropic, unless someone asks about that subject directly.</li>
