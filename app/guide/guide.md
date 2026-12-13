@@ -1169,9 +1169,9 @@ Cody is built to be private and still useful. Here is exactly where things go.
   lists without the spark send nothing to Anthropic.
 - **What goes out by itself.** Your briefs, and once a day, the titles of new events
   on the shared calendars, with how many days each lasts. Cody asks Anthropic which
-  of them are trips, birthdays and the like. Each title goes once. Private and Busy
-  events, public holidays and anything that repeats more than once a year stay
-  home. If everyone picks "Wait until I ask" in [Settings](#plan-offers), no titles go.
+  of them are trips, birthdays and the like, and asks about each event once. To write
+  a list for one, it sends that event's name and days again. Private and Busy events,
+  public holidays and anything that repeats more than once a year stay home. If everyone picks "Wait until I ask" in [Settings](#plan-offers), no titles go.
 - **What Cody keeps about events.** For each one it looked at, Google's ID, the
   kind, the first day, and what we answered. It doesn't keep the title. Two things
   Cody writes can name an event: a brief, and a list it wrote ahead of time because
