@@ -89,7 +89,8 @@ export function split(
   let guessed = 0;
   for (const chore of chores) {
     const week = weeklyMinutes(chore);
-    if (timesPerWeek(chore) === 0) continue;
+    // A chore outside its dates or season takes no time this week.
+    if (chore.closed || timesPerWeek(chore) === 0) continue;
     total += week.minutes;
     if (week.guessed) guessed++;
     // Someone who left the family still shows under Nobody.

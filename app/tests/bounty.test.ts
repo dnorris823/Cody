@@ -319,7 +319,7 @@ describe("once per window", () => {
   it("counts days in the family's timezone", () => {
     // Added 11 p.m. Wednesday in Los Angeles, already Thursday in UTC.
     const created = chore("once", null, null, { createdAt: "2026-03-05T07:00:00Z" });
-    expect(fellDueOn(created, tz)).toBe("2026-03-04");
+    expect(fellDueOn(created, tz, now)).toBe("2026-03-04");
     // 1 a.m. Thursday morning: one day overdue, though only 2 hours passed.
     expect(daysOverdue(created, new Date("2026-03-05T09:00:00Z"), tz)).toBe(1);
     expect(worth(created, HELPER, new Date("2026-03-05T09:00:00Z"))).toBe(2);
@@ -333,7 +333,7 @@ describe("once per window", () => {
           day < 0
             ? chore(cadence, null)
             : chore(cadence, new Date(now.getTime() - day * 86_400_000).toISOString());
-        const dueOn = fellDueOn(c, tz);
+        const dueOn = fellDueOn(c, tz, now);
         const due = isDue(c.cadence, c.lastDoneAt, now, tz);
         expect(dueOn !== null && dueOn <= today).toBe(due);
         expect(pointsInfo(c, null, now, tz).dueOn).toBe(dueOn);

@@ -1,6 +1,7 @@
 // The order the "Just one" view shows chores in. Invented chores.
 
 import { describe, expect, it } from "vitest";
+import { ALWAYS } from "../shared/choreDates.ts";
 import { byJustOneOrder, dueSince, pickNext } from "../shared/pickChore.ts";
 import type { Chore } from "../shared/types.ts";
 import { pointsWorth } from "./pointsFixture.ts";
@@ -15,6 +16,8 @@ function chore(id: number, fields: Partial<Chore> = {}): Chore {
     cadence: "daily",
     everyDays: null,
     weekday: null,
+    ...ALWAYS,
+    closed: null,
     flexible: false,
     minimum: false,
     energy: "medium",

@@ -7,6 +7,7 @@ import type { Calendar } from "../server/calendar.ts";
 import { nudgeMessage } from "../server/evening.ts";
 import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
+import { ALWAYS } from "../shared/choreDates.ts";
 import type { Chore, HistoryEntry } from "../shared/types.ts";
 import { makeApp } from "./helpers.ts";
 import { pointsWorth } from "./pointsFixture.ts";
@@ -37,6 +38,8 @@ const due = (title: string, firstStep: string | null, minimum = false): Chore =>
   cadence: "daily",
   everyDays: null,
   weekday: null,
+  ...ALWAYS,
+  closed: null,
   flexible: false,
   minimum,
   energy: "medium",

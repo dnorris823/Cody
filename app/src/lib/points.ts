@@ -59,6 +59,10 @@ export function pointsChip(points: PointsInfo, due: boolean, today: string): Chi
     const text = `${pts(points.now)} from ${dayLabel(points.dueOn, today)}`;
     return { text, muted: true, label: `${text}. ${open}` };
   }
+  // It has ended, or it ends before it comes round again.
+  if (!due && points.dueOn === null) {
+    return { text: pts(points.now), muted: true, label: `${pointsWord(points.now)}. ${open}` };
+  }
   if (points.now >= points.cap) {
     return {
       text: `${points.cap} pts max`,

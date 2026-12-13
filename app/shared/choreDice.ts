@@ -6,7 +6,9 @@
 import { type ChorePicker, dueSince } from "./pickChore.ts";
 import type { Chore } from "./types.ts";
 
-type Weighed = Pick<Chore, "cadence" | "lastDoneAt" | "createdAt" | "minimum">;
+type Weighed = Pick<Chore, "cadence" | "lastDoneAt" | "createdAt" | "minimum"> & {
+  points?: Pick<Chore["points"], "dueOn">;
+};
 
 const DAY_MS = 86_400_000;
 /** The most a chore weighs from being overdue, before the minimum bonus. */

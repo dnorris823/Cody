@@ -2,6 +2,7 @@
 // every run rolls the same numbers.
 
 import { describe, expect, it } from "vitest";
+import { ALWAYS } from "../shared/choreDates.ts";
 import {
   daysOverdue,
   diceButton,
@@ -27,6 +28,8 @@ function chore(id: number, days: number, fields: Partial<Chore> = {}): Chore {
     cadence: "daily",
     everyDays: null,
     weekday: null,
+    ...ALWAYS,
+    closed: null,
     flexible: false,
     minimum: false,
     energy: "medium",

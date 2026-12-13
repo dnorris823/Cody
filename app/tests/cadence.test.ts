@@ -237,7 +237,7 @@ describe("points for an every-N-days chore", () => {
   const bounty = (c: Pointable, at: Date) => pointsInfo(c, 2, at, tz).now;
 
   it("falls due N days after it was done", () => {
-    expect(fellDueOn(chore, tz)).toBe("2026-03-05");
+    expect(fellDueOn(chore, tz, on(2))).toBe("2026-03-05");
   });
 
   it("pays once in the N days from its last payment", () => {
