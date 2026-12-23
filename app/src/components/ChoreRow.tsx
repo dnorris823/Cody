@@ -1,15 +1,15 @@
-import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { formatDuration } from "../../shared/bestTime.ts";
 import { estimateLabel } from "../../shared/estimate.ts";
 import { isTask } from "../../shared/tasks.ts";
 import type { Chore, Energy } from "../../shared/types.ts";
-import { notifyChanged, send } from "../lib/api.ts";
 import { stateClass } from "../lib/late.ts";
 import { todayHere } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
-import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
-import { DoneMark, useJustDone } from "../themes/justDone.tsx";
+import { useChoreRow } from "../lib/useChoreRow.ts";
+import { DoneMark } from "../themes/justDone.tsx";
+import { useLook } from "../themes/LookProvider.tsx";
+import type { ChoreRowProps } from "../themes/parts.ts";
 import { handoffTag } from "./Handoffs.tsx";
 import { FRESHNESS_LABEL, freshnessTag, howOftenLabel } from "./HowOften.tsx";
 import { Icon } from "./Icon.tsx";
@@ -18,7 +18,6 @@ import { Stopwatch } from "./Stopwatch.tsx";
 import { TagChip } from "./Tags.tsx";
 import { timeAgo } from "./ui.tsx";
 import { WaitTags } from "./WaitTags.tsx";
-import { markDone } from "./WelcomeBack.tsx";
 import { WhenTags } from "./WhenFields.tsx";
 
 export const ENERGY_LABEL: Record<Energy, string> = {
@@ -30,59 +29,23 @@ export const ENERGY_LABEL: Record<Energy, string> = {
 /** The path to a chore's details page. */
 export const choreLink = (id: number) => `/chores/${id}`;
 
+/** One chore in a list. A theme with a row of its own draws it, and the app's row is the default. */
+export function ChoreRow(props: ChoreRowProps) {
+  const Own = useLook().parts?.ChoreRow;
+  return Own ? <Own {...props} /> : <StandardChoreRow {...props} />;
+}
+
 /**
- * One chore in a list: done, the title, a few tags, and Start. Everything
- * else lives on the chore's details page, which the title opens. `compact`
- * adds the low-energy tag for short lists like the summary page.
+ * The app's row: done, the title, a few tags, and Start. Everything else lives
+ * on the chore's details page, which the title opens. `compact` adds the
+ * low-energy tag for short lists like the summary page. It carries the area as
+ * `.tag.area.quiet`, hidden unless a theme shows it. An `action` gets a line of
+ * its own, because it is too wide to share one on a phone. Stop still shows
+ * while you are on the chore.
  */
-export function ChoreRow({
-  chore,
-  compact = false,
-  areaName,
-  action,
-}: {
-  chore: Chore;
-  compact?: boolean;
-  /**
-   * Shown as a tag when the list mixes areas. A compact row carries it as
-   * `.tag.area.quiet`, hidden unless a theme shows it.
-   */
-  areaName?: string | undefined;
-  /**
-   * A button that takes the place of Start, such as "I'll take it". It gets a
-   * line of its own, because it is too wide to share one on a phone. Stop
-   * still shows while you are on the chore.
-   */
-  action?: ReactNode;
-}) {
+function StandardChoreRow({ chore, compact = false, areaName, action }: ChoreRowProps) {
   const { me, userById } = useSession();
-  const { data: sessions } = useOpenSessions();
-  const { data: bests } = useMyBests();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const justDone = useJustDone(chore.id);
-
-  async function run(action: () => Promise<unknown>) {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      notifyChanged();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const onChore = (sessions ?? []).filter((s) => s.choreId === chore.id);
-  const mine = onChore.find((s) => s.userId === me.id);
-  const others = onChore.filter((s) => s.userId !== me.id);
-  const best = bests?.find((b) => b.choreId === chore.id);
-
-  const done = () => run(() => markDone(chore.id));
-  const start = () => run(() => send("POST", `/chores/${chore.id}/start`));
-  const stop = () => mine && run(() => send("POST", `/sessions/${mine.id}/stop`));
+  const { busy, error, justDone, mine, others, best, done, start, stop } = useChoreRow(chore);
 
   const fresh = freshnessTag(chore);
   const estimate = estimateLabel(chore);

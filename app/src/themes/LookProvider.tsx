@@ -1,4 +1,11 @@
-import { createContext, type ReactNode, useContext, useLayoutEffect, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from "react";
 import type { ResolvedSetting } from "../../shared/settings.ts";
 import type { Appearance, Mode, ThemeId } from "../../shared/themes.ts";
 import { api } from "../lib/api.ts";
@@ -13,7 +20,8 @@ import {
   useReducedMotion,
   useSystemDark,
 } from "./look.ts";
-import { builtTheme } from "./registry.ts";
+import { loadParts, NO_PARTS, type ThemeParts } from "./parts.ts";
+import { type BuiltTheme, builtTheme } from "./registry.ts";
 import type { ThemeTouches } from "./touches.ts";
 
 interface ActiveLook {
@@ -22,6 +30,8 @@ interface ActiveLook {
   appearance: Appearance;
   mode: Mode;
   touches: ThemeTouches;
+  /** What the theme draws its own way. Null for the moment it takes to load. */
+  parts: ThemeParts | null;
 }
 
 const LookContext = createContext<ActiveLook | null>(null);
@@ -29,6 +39,22 @@ const LookContext = createContext<ActiveLook | null>(null);
 function lookFromSettings(settings: ResolvedSetting[]): Look {
   const value = (key: string) => settings.find((s) => s.key === key)?.effective;
   return toLook(value("theme"), value("appearance"));
+}
+
+/** The theme's own parts, fetched when it comes on screen. Null until they arrive. */
+function useParts(theme: BuiltTheme): ThemeParts | null {
+  const [loaded, setLoaded] = useState<{ id: ThemeId; parts: ThemeParts } | null>(null);
+  const { id, parts: load } = theme;
+  useEffect(() => {
+    if (!load) return;
+    let current = true;
+    loadParts(load).then((parts) => current && setLoaded({ id, parts }));
+    return () => {
+      current = false;
+    };
+  }, [id, load]);
+  if (!load) return NO_PARTS;
+  return loaded?.id === id ? loaded.parts : null;
 }
 
 /**
@@ -51,7 +77,14 @@ export function LookProvider({ children }: { children: ReactNode }) {
   const mode = resolveMode(look.appearance, systemDark);
   const touches = theme.touches ?? {};
   const Ambient = touches.Ambient;
-  const active: ActiveLook = { theme: theme.id, appearance: look.appearance, mode, touches };
+  const parts = useParts(theme);
+  const active: ActiveLook = {
+    theme: theme.id,
+    appearance: look.appearance,
+    mode,
+    touches,
+    parts,
+  };
   return (
     <LookContext.Provider value={active}>
       {children}
