@@ -9,6 +9,11 @@ Open [mock/black-mesa-section.html](mock/black-mesa-section.html) in a browser.
 It is one file and needs no server. [shots](shots) has stills, including the
 current theme and this one side by side.
 
+The first round of this concept used smooth, path-traced pictures. Dominic liked
+the idea and asked for graphics closer to Half-Life 1, Counter-Strike 1.6 and the
+Quake engine under both. This version keeps the layout and draws the whole place
+again in that style.
+
 ## The idea
 
 The facility is a real place, and the family's home is inside it. A mesa in the
@@ -44,7 +49,7 @@ I ran the current theme on all 14 pages in both modes before I drew anything.
 |---|---|---|
 | The mimic board | The app is a control room wall of tiles, lamps and routed lines. Each chore is a lit button on the diagram. | It is tactile, and the pale green is right. It breaks at about 12 chores, because a diagram can't hold a long list. |
 | The orientation packet | A 1970s federal print system. Flat ink, one orange, very large type. | It is a good poster and a very clear list. It has no place in it and nothing changes when a chore is done. |
-| The section | One path-traced model of the facility. Every light is its own layer, mixed live. | It wins. The picture is the family's real data, and doing a chore changes it. |
+| The section | One 3D level of the facility. Every light is its own layer, mixed live. | It wins. The picture is the family's real data, and doing a chore changes it. |
 
 [directions/sketches.html](directions/sketches.html) has a quick sketch of each
 of the first two. The section keeps something from both: the breaker comes from
@@ -57,6 +62,8 @@ the board, and the quiet type comes from the packet.
 | [Black Mesa Transit System](https://combineoverwiki.net/wiki/Black_Mesa_Transit_System), Combine OverWiki | The first game opens with a long tram ride past rooms where other people work. The tram becomes the calendar, and the ride becomes the camera. |
 | [Black Mesa Research Facility](https://combineoverwiki.net/wiki/Black_Mesa_Research_Facility), Combine OverWiki | The sectors and their jobs: test labs, a coolant reserve, a biodome, dormitories, a launch centre, old missile silos. Each became a room. |
 | [Why so many control rooms were seafoam green](https://bethmathews.substack.com/p/why-so-many-control-rooms-were-seafoam), Beth Mathews | Faber Birren's wartime colour code for industrial plants. Pale green walls, a darker green below, beige where there is no sun, orange for dangerous machines. The rooms follow it. |
+| [Quake 2 software renderer](https://fabiensanglard.net/quake2/quake2_software_renderer.php), Fabien Sanglard | The rules of the look. One palette of 256 colours, 64 steps of light on each colour, and a surface that is a texture multiplied by a small picture of its light. |
+| [Texture](https://twhl.info/wiki/page/texture), TWHL | How Half-Life's engine took its textures: 256 colours each, sides in multiples of 16, one palette colour kept for see-through. |
 | [Section perspective](https://illustrarch.com/articles/architectural-diagrams/124148-section-perspective.html), illustrarch | The drawing type. The cut stays flat and measured, and the rooms run back in perspective behind it. |
 | [National Park](https://fontsource.org/fonts/national-park), Fontsource | Type drawn from the routed wooden signs on US federal land. |
 
@@ -65,22 +72,36 @@ or sound is used, and the lambda is gone.
 
 ## How the picture works
 
-The model is code: [model/facility.py](model/facility.py), about 1,500 lines of
-Python that drive Blender's renderer. Each light source renders alone, as its
-own image. The page adds the images together in linear light, in one small
-WebGL2 shader with no library.
+The page draws a real 3D level, the way a 1998 game did. The engine is one file,
+[mock/src/engine.js](mock/src/engine.js), about 600 lines of WebGL2 with no
+library. The level is code too, in [model](model).
 
-That gives real bounced light on a phone for the price of a few textured
-rectangles. It also means any lamp can dim, flicker or change colour on its own.
+| Part | How it works here |
+|---|---|
+| Textures | 110 textures at 64 by 64 pixels, painted by [model/textures.py](model/textures.py). They share one palette of 256 colours. Grime, rust, rivets and wear are painted in. |
+| Polygons | 9,284 triangles for the whole mountain. Rooms are boxes and prisms. People are a few boxes each. Leaves and railings are flat cards with holes. |
+| Lighting | Each wall keeps a tiny picture of the light on it, about two samples a metre, in 64 steps. Blender works the light out once, on the PC. |
+| Lights that switch | Every room's light is stored apart from the daylight, so the page can turn it up, down or off. |
+| Flicker | A string of letters, one for each twentieth of a second. `a` is dark and `m` is normal. |
+| Glows and beams | Flat sprites added on top, with hard steps in the falloff. |
+| Water | The texture bends in waves. |
+| Pixels | The picture draws small and scales up with hard edges. Colours drop to 16 bits with a dither pattern. |
+
+The camera is a real camera. When you open a room it moves in, and the walls shift
+as they should.
 
 | Fact | Number |
 |---|---|
-| All images, every mode | 2.3 MB |
-| Images one mode needs | 0.7 MB at night, 1.1 MB by day, and only while this theme is active |
-| Needed for the first screen at night | 0.4 MB. The sharper room pictures load when you walk in. |
-| Frames drawn while nothing changes | 0 |
+| Picture data, every mode | 0.85 MB, down from 2.3 MB in the first round |
+| Picture data one mode needs | 0.6 MB at night, 0.7 MB by day, and only while this theme is active |
+| Size of the picture on a 390 by 844 phone | 390 by 437 pixels |
+| Frames a second at rest | 0. Water and sparks move for 6 seconds after a touch, at 10 a second, then stop. |
 | Libraries added | 0. One font package. |
-| Time to render the model again | under 2 minutes on this PC |
+| Time to light the level again | about 50 seconds on this PC |
+
+The mock has a **3D card** button. It smooths the textures and draws at full
+resolution, as those games did with a graphics card. I recommend the hard pixels.
+They read as 1998 at a glance, and they are less work for the phone.
 
 If a browser has no WebGL2, the built theme will show one flat picture for each
 mode, and everything else works. The mock doesn't have that fallback.
@@ -118,29 +139,38 @@ seam, so there is no card and no edge.
 
 | Role | Light | Dark |
 |---|---|---|
-| Page, `--ground` | `#D2D8CB` | `#1B262C` |
-| Raised surface | `#DFE4D9` | `#26343B` |
-| Text | `#17201B` | `#F1ECDF` |
-| Muted text | `#435047` | `#A9B7B6` |
-| Minimum, focus | `#8F2C0A` | `#FF9F63` |
-| Lamp: a count, the active tab | `#FFB648` | `#FFC266` |
-| Done | `#22583F` | `#A5DCB3` |
-| Cody, from the coolant water | `#0B5C6B` | `#7BD6DA` |
+| Page, `--ground` | `#C3C4AF` | `#292D25` |
+| Raised surface | `#D0D1BD` | `#3A4034` |
+| Sunk surface | `#B7B8A2` | `#1D201A` |
+| Text | `#1B1E14` | `#EBE7D2` |
+| Muted text | `#3E4234` | `#B0B29B` |
+| Minimum, focus | `#772504` | `#FFA53A` |
+| Lamp: a count, the active tab | `#F0A21C` | `#FFB01E` |
+| Done | `#294A14` | `#A9D06F` |
+| Cody, from the coolant water | `#184B57` | `#84C9C4` |
 
-Every text colour passes 4.5:1 on all three surfaces. The tightest is Cody on
-the sunk surface in light, at 4.53. Room names sit on dark seams in the rock
-that I put there for them. In the mock's own pixels they read at 5.6:1 or
-better. In OKLab the Cody tint is 0.21 from the orange in both modes. Its closest
-neighbour is the main button at night, at 0.155, against a floor of 0.15.
+The page is olive and khaki, with amber for lamps. Surfaces have square corners
+and a one pixel bevel, lit from the top left, as windows had then. A faint
+painted grain covers the page.
+
+Every text colour passes 4.5:1 on all three surfaces. The tightest is Cody on the
+sunk surface in light, at 4.76. Against the darkest single pixel of the grain it
+is 4.79. Room names sit on dark seams in the rock that I put there for them, and
+names over the sky sit on a small sign. In the mock's own pixels they read at
+6.1:1 or better. The large afternoon greeting reads at 4.2:1, and large text
+needs 3:1. In OKLab the Cody tint is at least 0.17 from the orange. Its closest
+neighbour is the text colour at night, at 0.157, against a floor of 0.15.
 
 ## Type
 
 National Park for everything, at weights 450 to 650. No second face, no stencil,
-no capitals, no monospace. Chore titles are 18px at 620. Details are 15px.
+no capitals, no monospace. Chore titles are 18px at 620. Details are 15px. The
+type stays smooth while the picture is hard pixels. Pixel type is slow to read,
+and people read this page every day.
 
 ## The parts
 
-- **The breaker** is the done control. It is a rendered object, not a drawing. It
+- **The breaker** is the done control. It is a painted sprite with five frames. It
   goes left to right like any phone switch, and a lens lights when it is over.
   An orange handle means the chore is part of the minimum. The word Minimum says
   so too.
@@ -167,7 +197,8 @@ up part way. When the last of yours is done, the tram leaves for tomorrow.
 
 The rare surprise is the resonance cascade. The beam in the kitchen runs hot,
 green light rolls out through the building, the power drops, and the rooms come
-back one at a time. It lasts 3 seconds. It uses the same images, tinted.
+back one at a time. It lasts 3 seconds. Green
+arcs jump from the beam to the walls, and each one is redrawn at random.
 
 With less motion, the light is simply on. No camera, no pulse, no flicker, no
 cascade. The tram is already at today.
@@ -220,8 +251,8 @@ none of it.
 ## What could go wrong
 
 - **It needs a mid-range phone in hand.** I have only run it on this PC. A moving
-  frame costs about six screens of simple pixels, which should be light work. The
-  picture draws at no more than twice the CSS size, and can drop to 1.5.
+  frame is 9,284 triangles into a picture smaller than the screen, which should be
+  light work.
 - **A family can have more than nine areas.** The tenth shares the stores. If that
   looks wrong, the model can grow another floor.
 - **The picture takes half of Summary.** Four chores still show under it on a
@@ -237,9 +268,15 @@ none of it.
 | 4 | The greeting sat on the zoomed picture. The room being lit was off centre. The undo hint wrapped. The desktop camera dived too deep. | The greeting steps aside. The camera centres the room. Undo is a button. The desktop camera stays put. |
 | 5 | A pale line showed above two room names. Several touch targets were under 44px. | Thicker seams. The whole text side of a row opens the chore. |
 | 6 | On a 360px phone the bar overflowed, and on a short screen the picture crowded out the list. | The picture takes at most 57% of the screen. It gives up sky first, then the camera steps back. |
+| 7 | Dominic found the graphics too modern. | The path-traced pictures are gone. A small engine draws a real low polygon level with painted textures. |
+| 8 | The rock face was black, because its triangles faced away from the sun. Rooms were dim and speckled. The page still had round corners and a smooth switch. | Triangles face out. Each strip light has a lamp under it. Bevels, square corners and a painted breaker. |
+| 9 | Phone pixels were so coarse that rooms were hard to read. Thin railings vanished. The rock was too busy behind the names. | One picture pixel for each layout pixel. Railings keep their holes at a distance. Calmer rock, darker seams. |
+| 10 | On short lists the camera stopped between two rooms. A strip of rock was black. A tall sky smeared into stripes. The Yard name was weak against the sunset. Four light colours missed 4.5:1 on the sunk surface. | The camera waits for each heading. A finer light grid on the rock. A plain top to the sky. A sign behind the name. Darker colours. |
 
-Checked against the ban list in `DESIGN.md`: no cream with clay, no near-black
-with one acid colour, no hairline broadsheet, no card grid with one shadow, no
+Checked against the ban list in `DESIGN.md`. This version does have square corners
+and a one pixel rule between rows, which the list ties to newspaper layouts. The
+bevels, the grain and the picture keep it from reading as one. The rest is clear:
+no cream with clay, no near-black with one acid colour, no card grid with one shadow, no
 purple, no gradient buttons, no capitals, no middle dots, no arrows on buttons,
 no monospace, no banned face, no fade and slide, no hover lift, no emoji.
 
