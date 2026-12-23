@@ -9,6 +9,7 @@ document.body.classList.toggle("hand", hand);
 let device = OPTIONS.device ?? (innerWidth > 1000 ? "desk" : "phone");
 let look = OPTIONS.look ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "morning");
 let app;
+let soft = OPTIONS.soft ?? false;
 
 async function build() {
   const max = hand ? innerWidth : Math.max(300, frame.clientWidth - (OPTIONS.embed ? 0 : 24));
@@ -17,10 +18,10 @@ async function build() {
   frame.innerHTML = `<div class="stand"><div class="knobs">
     ${OPTIONS.device || hand ? "" : `<button data-device="phone" aria-pressed="${device === "phone"}">Phone</button><button data-device="desk" aria-pressed="${device === "desk"}">Desktop</button><span></span>`}
     ${[["morning", "Morning"], ["afternoon", "Afternoon"], ["night", "Night"]].map(([k, t]) => `<button data-look="${k}" aria-pressed="${look === k}">${t}</button>`).join("")}
-    <span></span><button data-do="rare">Play the rare one</button><button data-do="sound" aria-pressed="${sound.on}">Sound</button><button data-do="reset">Reset</button></div>
+    <span></span><button data-do="render" aria-pressed="${!!soft}">3D card</button><button data-do="rare">Play the rare one</button><button data-do="sound" aria-pressed="${sound.on}">Sound</button><button data-do="reset">Reset</button></div>
     <div class="case ${device}" style="width:${size[0] * scale}px;height:${size[1] * scale}px"><div style="transform:scale(${scale});transform-origin:0 0"><div class="app"></div></div></div></div>`;
   app?.destroy();
-  app = await mount(frame.querySelector(".app"), { data: SCENE, src: (n) => PICS[n], look, width: size[0], height: size[1] });
+  app = await mount(frame.querySelector(".app"), { data: SCENE, src: (n) => PICS[n], look, width: size[0], height: size[1], soft });
   window.mock = app;
 }
 frame.addEventListener("click", (e) => {
@@ -33,6 +34,10 @@ frame.addEventListener("click", (e) => {
     look = b.dataset.look;
     for (const x of frame.querySelectorAll("[data-look]")) x.setAttribute("aria-pressed", String(x === b));
     app.setLook(look);
+  } else if (b.dataset.do === "render") {
+    soft = !soft;
+    b.setAttribute("aria-pressed", String(soft));
+    app.setRender(soft);
   } else if (b.dataset.do === "rare") app.cascade();
   else if (b.dataset.do === "reset") app.reset();
   else {

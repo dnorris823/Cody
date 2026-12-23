@@ -1,5 +1,5 @@
 import { areas, chores, people, week } from "./data.js";
-import { between, createScene } from "./scene.js";
+import { between, createScene } from "./engine.js";
 import { cascadeSound, clunk, tramGo, tubes } from "./sound.js";
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
@@ -13,7 +13,7 @@ const icon = {
   spark: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c.9 5.3 3.7 8.200 9.500 9.500-5.800 1.300-8.600 4.200-9.500 9.500-.9-5.300-3.700-8.200-9.500-9.500 5.800-1.300 8.600-4.200 9.500-9.500z"/></svg>',
 };
 const hex = (h) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16) / 255);
-const GROUND = { light: "#d2d8cb", dark: "#1b262c" };
+const GROUND = { light: "#c3c4af", dark: "#292d25" };
 
 /** How the picture is cropped when a page stands in one room. */
 function roomRect(d, room, wide) {
@@ -24,7 +24,15 @@ function roomRect(d, room, wide) {
   return [r[0] - m, r[1] + m, r[2] - (wide ? 1.8 : 1), r[3] + (wide ? 2.6 : 1.7)];
 }
 
-export async function mount(root, { data, src, look = "night", width, height, still = false }) {
+/** Where the camera stands when it is in a room: close, at a person's height. */
+function roomEye(d, room, wide) {
+  if (room === "topside") return { d: 30, ex: -3, ez: 3 };
+  if (room === "chamber") return { d: wide ? 19 : 15, ex: 0, ez: -11.6 };
+  const r = d.rooms[room];
+  return { d: wide ? 15 : 12, ex: (r[0] + r[1]) / 2, ez: r[2] + 3.5 };
+}
+
+export async function mount(root, { data, src, look = "night", width, height, still = false, soft = false }) {
   const wide = width >= 900;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const go = (ms) => (reduced || still ? 0 : ms);
@@ -72,12 +80,20 @@ export async function mount(root, { data, src, look = "night", width, height, st
   const modeOf = (l) => (l === "night" ? "dark" : "light");
   root.dataset.mode = modeOf(look);
 
+  /** One drawn pixel, in CSS pixels. */
+  function pixel(s) {
+    const dpr = window.devicePixelRatio || 1;
+    return s ? 1 / Math.min(2, dpr) : Math.max(1, Math.round((wide ? 2 : 1.1) * dpr)) / dpr;
+  }
   const scene = await createScene($("canvas"), data, src, {
     mode: modeOf(look),
     pm: look === "afternoon",
     ground: hex(GROUND[modeOf(look)]),
     deep: -33.4,
     onDraw: place,
+    soft,
+    calm: reduced,
+    px: pixel(soft),
   });
   scene.resize(VW, TALL);
 
@@ -104,19 +120,18 @@ export async function mount(root, { data, src, look = "night", width, height, st
     const ppu = PPU;
     const t = (TALL - h) / (TALL - SHORT);
     const top = SKY - (SKY - 1) * Math.min(1, t);
-    return { ppu, x: 1, z: top - TALL / ppu / 2 };
+    return { ppu, x: 1, z: top - TALL / ppu / 2, d: 62, ex: 1, ez: 2.2 };
   };
   const inRoom = (room, h = vis) => {
-    const v = scene.fit(roomRect(data, room, wide), area(h));
-    return wide ? { ...v, ppu: Math.min(v.ppu, 58) } : v;
+    return scene.fit(roomRect(data, room, wide), area(h), false, roomEye(data, room, wide));
   };
   const tunnel = (i, h = vis) => {
     const x = (i - 3) * data.bay;
     if (wide) {
       const ppu = VW / 46;
-      return { ppu, x: 0, z: -34.2 + h / ppu / 2 };
+      return { ppu, x: 0, z: -34.2 + h / ppu / 2, d: 40, ex: 0, ez: -14 };
     }
-    return scene.fit([x - 9.2, x + 9.2, -25.6, -14.9], area(h));
+    return scene.fit([x - 9.2, x + 9.2, -25.6, -14.9], area(h), false, { d: 20, ex: x, ez: -19.2 });
   };
   const PLACE = { Family: "bunks", More: "archive" };
   const target = (h = vis) => {
@@ -129,7 +144,7 @@ export async function mount(root, { data, src, look = "night", width, height, st
   // ----------------------------------------------------------------- overlay
   places.innerHTML = areas
     .map((a) => `<button class="place${a.room === "topside" ? " up" : ""}" data-area="${a.id}"><span class="name">${a.name}<b class="left"></b></span></button>`)
-    .join("") + (wide ? `<button class="place up sign silo"><span class="name">Beach trip, 16 days</span></button>` : "") + `<span class="crew" style="--who:${people.Sam}" title="Sam is folding" aria-hidden="true">S</span>`;
+    .join("") + (wide ? `<button class="place up silo"><span class="name">Beach trip, 16 days</span></button>` : "") + `<span class="crew" style="--who:${people.Sam}" title="Sam is folding" aria-hidden="true">S</span>`;
   bays.innerHTML = week.map((w, i) => `<button data-day="${i}">${w.d} ${w.n}</button>`).join("");
   const rectOf = (room) => (room === "topside" ? [-17, 17, -0.6, 4.7] : data.rooms[room]);
 
@@ -297,12 +312,13 @@ export async function mount(root, { data, src, look = "night", width, height, st
     if (!c) return;
     posted = lookNow;
     const s = data.silo;
-    await scene.still(c, [s[0] - 0.8, s[1] + 0.8, s[2] - 0.5, s[2] + 17.7], 148, 306, { silo: 0.75 });
+    await scene.still(c, [s[0] - 0.8, s[1] + 0.8, s[2] - 0.5, s[2] + 17.7], 144, 302, { silo: 1 }, { d: 34, ex: (s[0] + s[1]) / 2, ez: -20 });
   }
 
   /** On Chores, the camera walks down the building as the list scrolls. */
   function follow() {
     const secs = [...sheet.querySelectorAll(".area")];
+    for (const s of secs) s.style.setProperty("--slip", `${-s.offsetTop}px`);
     const line = scroller.scrollTop + (wide ? 90 : 60);
     const top = (el) => el.offsetTop + (wide ? 0 : sheet.offsetTop - SMALL);
     let i = 0;
@@ -314,7 +330,8 @@ export async function mount(root, { data, src, look = "night", width, height, st
     }
     if (busy) return;
     const nextTop = i < secs.length - 1 ? top(secs[i + 1]) : Number.POSITIVE_INFINITY;
-    const run = 170;
+    // A short list turns late, so its own room gets the screen first.
+    const run = Math.min(170, (nextTop - top(secs[i])) * 0.42);
     const t = Math.min(1, Math.max(0, (run - (nextTop - line)) / run));
     const a = inRoom(now);
     if (t > 0 && !reduced) {
@@ -381,7 +398,7 @@ export async function mount(root, { data, src, look = "night", width, height, st
     busy = true;
     hello.classList.add("away");
     const r = roomRect(data, a.room, false);
-    const near = scene.fit([r[0] - 4, r[1] + 4, r[2] - 3, r[3] + 3], area(visNow()));
+    const near = scene.fit([r[0] - 4, r[1] + 4, r[2] - 3, r[3] + 3], area(visNow()), false, { ...roomEye(data, a.room, false), d: 22 });
     // Stay above the page's own rock.
     near.z = Math.max(near.z, -32.8 + visNow() / near.ppu - TALL / near.ppu / 2);
     scene.look(near, 560);
@@ -390,7 +407,8 @@ export async function mount(root, { data, src, look = "night", width, height, st
     if (on) tubes();
     await wait(on ? 1250 : 700);
     if (ticket !== calm || page !== "Summary") return;
-    hello.classList.remove("away");
+    // The greeting comes back once there is sky behind it again.
+    setTimeout(() => ticket === calm && hello.classList.remove("away"), 430);
     await scene.look(over(visNow()), 700);
     busy = false;
     if (on) leaveIfDone(0);
@@ -428,6 +446,7 @@ export async function mount(root, { data, src, look = "night", width, height, st
     if (!wide) scene.look(tunnel(i), ms);
   }
 
+  root.addEventListener("pointerdown", () => scene.stir());
   root.addEventListener("click", (ev) => {
     const el = ev.target.closest("button,a");
     if (!el) return;
@@ -481,6 +500,7 @@ export async function mount(root, { data, src, look = "night", width, height, st
   scene.S.tram = go(1) ? -40 : (day - 3) * data.bay;
   await show("Summary", { ms: 0 });
   if (go(1)) scene.tramTo((day - 3) * data.bay, 2600);
+  scene.stir();
 
   return {
     scene,
@@ -488,6 +508,10 @@ export async function mount(root, { data, src, look = "night", width, height, st
     toggle: (id) => toggle(id, sheet.querySelector(`[data-id="${id}"] .breaker`)),
     toDay,
     scroller,
+    setRender(s) {
+      scene.setRender(s, pixel(s));
+      if (page === "Summary") poster();
+    },
     destroy: () => clearInterval(clock),
     async setLook(next) {
       lookNow = next;

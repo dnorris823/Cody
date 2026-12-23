@@ -2,49 +2,56 @@
    picture runs straight into it with no edge. */
 
 .bm {
-  --ground: #d2d8cb;
-  --raised: #dfe4d9;
-  --sunk: #c3cabc;
-  --ink: #17201b;
-  --ink-2: #435047;
-  --rule: #a9b3a5;
-  --alert: #8f2c0a;
-  --lamp: #ffb648;
-  --on-lamp: #2a1a02;
-  --cody: #0b5c6b;
-  --on-cody: #f0fbfb;
-  --seam: #f3ecdf;
-  --sky-ink: #142027;
-  --good: #22583f;
+  --ground: #c3c4af;
+  --raised: #d0d1bd;
+  --sunk: #b7b8a2;
+  --ink: #1b1e14;
+  --ink-2: #3e4234;
+  --rule: #a0a28b;
+  --alert: #772504;
+  --lamp: #f0a21c;
+  --on-lamp: #231602;
+  --cody: #184b57;
+  --on-cody: #eef6f2;
+  --seam: #f1ead6;
+  --sky-ink: #1a1f18;
+  --good: #294a14;
   --breaker: var(--breaker-light);
-  --bus: #97a294;
+  --bus: #8b8d78;
+  /* A window's edge: light from the top left, as every window had. */
+  --hi: #e6e6d3;
+  --lo: #7f8169;
 
   position: relative;
   overflow: hidden;
   height: 100%;
   background: var(--ground);
   color: var(--ink);
+  --up: inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--lo);
+  --down: inset 1px 1px 0 var(--lo), inset -1px -1px 0 var(--hi);
   font: 450 16px/1.4 "National Park Variable", "Overpass", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 .bm[data-mode="dark"] {
-  --ground: #1b262c;
-  --raised: #26343b;
-  --sunk: #131c21;
-  --ink: #f1ecdf;
-  --ink-2: #a9b7b6;
-  --rule: #3d4e55;
-  --alert: #ff9f63;
-  --lamp: #ffc266;
-  --cody: #7bd6da;
-  --on-cody: #05252a;
-  --seam: #ece5d8;
-  --sky-ink: #f4efe3;
-  --good: #a5dcb3;
+  --ground: #292d25;
+  --raised: #3a4034;
+  --sunk: #1d201a;
+  --ink: #ebe7d2;
+  --ink-2: #b0b29b;
+  --rule: #474c3e;
+  --alert: #ffa53a;
+  --lamp: #ffb01e;
+  --cody: #84c9c4;
+  --on-cody: #0a2422;
+  --seam: #efe8d4;
+  --sky-ink: #f2ecd8;
+  --good: #a9d06f;
   --breaker: var(--breaker-dark);
-  --bus: #46575e;
+  --bus: #565c4c;
+  --hi: #5e6653;
+  --lo: #12140f;
 }
 .bm *,
 .bm *::before,
@@ -71,7 +78,7 @@
 .bm :focus-visible {
   outline: 3px solid var(--alert);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 0;
 }
 
 /* ------------------------------------------------------------- the picture */
@@ -79,6 +86,8 @@
 .scroller {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -89,6 +98,7 @@
 .view {
   position: sticky;
   z-index: 3;
+  flex: none;
   top: 0;
   overflow: clip;
   background: var(--ground);
@@ -128,16 +138,14 @@
   line-height: 16px;
   color: var(--seam);
 }
+/* Names that sit on the sky get a sign, since the sky changes all day. */
 .place.up .name {
-  color: var(--sky-ink);
   left: 50%;
   translate: -50% 0;
-}
-.place.sign .name {
-  padding: 3px 9px 2px;
-  border-radius: 6px;
+  padding: 3px 7px 2px;
   color: var(--ink);
-  background: var(--ground);
+  background: var(--raised);
+  box-shadow: var(--up);
 }
 .bm .place:focus-visible {
   border-radius: 2px;
@@ -146,7 +154,8 @@
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 8px;
+  border-radius: 0;
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.45), inset -1px -1px 0 rgb(0 0 0 / 0.35);
   background: var(--lamp);
   color: var(--on-lamp);
   font-size: 12px;
@@ -158,17 +167,17 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 24px;
-  height: 24px;
-  margin: -12px 0 0 -12px;
-  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 0;
   background: var(--who);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
-  line-height: 25px;
+  line-height: 23px;
   text-align: center;
-  box-shadow: 0 0 0 2px var(--ground);
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.4), inset -1px -1px 0 rgb(0 0 0 / 0.45);
 }
 .hello {
   position: absolute;
@@ -178,6 +187,10 @@
   color: var(--sky-ink);
   pointer-events: none;
   transition: opacity 0.25s;
+}
+/* Hides the stars that would read as stray full stops. */
+.bm[data-mode="dark"] .hello {
+  text-shadow: 0 0 5px #111822, 0 0 5px #111822, 0 0 5px #111822;
 }
 .hello.away {
   opacity: 0 !important;
@@ -198,6 +211,9 @@
 
 .sheet {
   position: relative;
+  flex: 1 0 auto;
+  background: var(--grain) 0 0 / 128px;
+  image-rendering: pixelated;
   padding: 0 16px 112px;
 }
 .block {
@@ -237,9 +253,9 @@
   top: -8px;
   bottom: 38px;
   right: 32px;
-  width: 4px;
-  border-radius: 2px;
+  width: 5px;
   background: var(--bus);
+  box-shadow: inset 1px 0 0 var(--hi), inset -1px 0 0 var(--lo);
 }
 /* The first run is wired straight up into the rock. */
 .block:first-child .run::before {
@@ -314,25 +330,24 @@
 .breaker {
   position: relative;
   z-index: 1;
-  width: 68px;
+  width: 72px;
   height: 64px;
+  margin-left: -4px;
 }
-.bm .breaker {
-  background: var(--breaker) no-repeat 4px 12px;
-  background-size: 540px 80px;
-  background-origin: border-box;
-  clip-path: inset(12px 4px 12px 4px round 8px);
-  background-position: 4px var(--by, 12px);
-  transition: background-position-x 0.17s steps(8, end);
+.bm .breaker::before {
+  content: "";
+  position: absolute;
+  inset: 8px 0;
+  background: var(--breaker) 0 0 / 360px 96px;
+  image-rendering: pixelated;
+  box-shadow: 0 0 0 1px var(--lo);
+  transition: background-position-x 0.16s steps(4, end);
 }
-.bm .breaker.first {
-  --by: -28px;
+.bm .breaker.first::before {
+  background-position-y: -48px;
 }
-.bm .breaker[aria-checked="true"] {
-  background-position-x: -476px;
-}
-.bm .breaker:focus-visible {
-  clip-path: none;
+.bm .breaker[aria-checked="true"]::before {
+  background-position-x: -288px;
 }
 .go {
   display: grid;
@@ -340,7 +355,6 @@
   min-width: 46px;
   height: 46px;
   color: var(--ink-2);
-  border-radius: 23px;
 }
 .bm .go {
   text-align: center;
@@ -356,6 +370,7 @@
   font-weight: 650;
   color: var(--on-lamp);
   background: var(--lamp);
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.45), inset -1px -1px 0 rgb(0 0 0 / 0.35);
 }
 .undo {
   min-width: 46px;
@@ -370,11 +385,10 @@
 .pulse {
   position: absolute;
   z-index: 0;
-  right: 32px;
-  width: 8px;
-  height: 46px;
-  border-radius: 4px;
-  background: linear-gradient(to top, transparent, var(--lamp) 45%, #fff3d2);
+  right: 31px;
+  width: 7px;
+  height: 40px;
+  background: linear-gradient(to top, transparent 0 25%, color-mix(in srgb, var(--lamp) 50%, transparent) 25% 50%, var(--lamp) 50% 75%, #fff3c4 75%);
   pointer-events: none;
 }
 .btn {
@@ -383,21 +397,26 @@
   gap: 8px;
   min-height: 46px;
   padding: 0 17px;
-  border-radius: 9px;
   font-size: 16px;
   font-weight: 620;
 }
 .bm .btn {
   background: var(--raised);
   padding: 0 17px;
+  box-shadow: var(--up);
+}
+.bm .btn:active {
+  box-shadow: var(--down);
 }
 .bm .btn.main {
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--lamp);
+  color: var(--on-lamp);
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.5), inset -1px -1px 0 rgb(0 0 0 / 0.4);
 }
 .bm .btn.cody {
   background: var(--cody);
   color: var(--on-cody);
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.4), inset -1px -1px 0 rgb(0 0 0 / 0.4);
 }
 .btns {
   display: flex;
@@ -416,8 +435,8 @@
   grid-template-columns: 1fr 148px;
   height: 306px;
   overflow: hidden;
-  border-radius: 12px;
   background: var(--raised);
+  box-shadow: var(--up);
 }
 .plan .txt {
   display: flex;
@@ -446,8 +465,10 @@
   background: var(--ground);
 }
 .plan canvas {
-  width: 148px;
-  height: 306px;
+  width: 144px;
+  height: 302px;
+  margin: 2px;
+  image-rendering: pixelated;
 }
 .tally {
   display: grid;
@@ -467,8 +488,8 @@
 .tally i b {
   width: 11px;
   height: 18px;
-  border-radius: 3px;
   background: var(--who);
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.35), inset -1px -1px 0 rgb(0 0 0 / 0.4);
 }
 .tally span:last-child {
   color: var(--ink-2);
@@ -498,7 +519,8 @@
   top: var(--stick, 0);
   margin: 0 -16px;
   padding: 12px 20px 8px;
-  background: var(--ground);
+  background: var(--grain) 0 var(--slip, 0) / 128px var(--ground);
+  image-rendering: pixelated;
 }
 .area + .area {
   margin-top: 20px;
@@ -514,12 +536,12 @@
   width: 78px;
   height: 66px;
   padding: 7px;
-  border-radius: 9px;
   transition: opacity 0.3s;
 }
 .bm .map {
-  background: var(--ground);
+  background: var(--raised);
   padding: 7px;
+  box-shadow: var(--up);
 }
 .map svg {
   display: block;
@@ -556,7 +578,6 @@
   align-items: center;
   height: 72px;
   padding-top: 9px;
-  border-radius: 9px;
 }
 .bm .day {
   padding-top: 9px;
@@ -582,12 +603,14 @@
 .day i b {
   width: 7px;
   height: 7px;
-  border-radius: 2px;
   background: var(--c);
 }
 .bm .day[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--sunk);
+  box-shadow: var(--down);
+}
+.bm .day[aria-pressed="true"] strong {
+  color: var(--alert);
 }
 .day[aria-pressed="true"] small {
   color: inherit;
@@ -646,7 +669,6 @@
   width: 10px;
   height: 10px;
   margin-right: 8px;
-  border-radius: 3px;
   background: var(--c);
 }
 .empty {
@@ -664,8 +686,8 @@
   align-items: center;
   height: 72px;
   padding: 0 10px 8px 8px;
-  background: var(--ground);
-  box-shadow: 0 -1px 0 var(--rule);
+  background: var(--raised);
+  box-shadow: inset 0 1px 0 var(--hi), 0 -1px 0 var(--lo);
 }
 .bar a {
   position: relative;
@@ -691,10 +713,9 @@
   top: -1px;
   left: 6px;
   right: 6px;
-  height: 4px;
-  border-radius: 0 0 3px 3px;
+  height: 5px;
   background: var(--lamp);
-  box-shadow: 0 0 0 0.5px var(--on-lamp);
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.4);
 }
 .bm .ask {
   flex: none;
@@ -703,9 +724,9 @@
   width: 52px;
   height: 48px;
   margin-left: 6px;
-  border-radius: 10px;
   background: var(--cody);
   color: var(--on-cody);
+  box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.45), inset -1px -1px 0 rgb(0 0 0 / 0.4);
 }
 .ask svg {
   width: 24px;
@@ -780,7 +801,6 @@
   left: 7px;
   right: 7px;
   top: 40px;
-  border-radius: 2px;
 }
 .bm.wide .bar.deep {
   background: var(--ground);
@@ -818,7 +838,6 @@
 .bm.wide .place .left {
   min-width: 20px;
   height: 20px;
-  border-radius: 10px;
   font-size: 14px;
   line-height: 20.5px;
 }
@@ -866,7 +885,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bm .breaker,
+  .bm .breaker::before,
   .places,
   .title,
   .map rect {
