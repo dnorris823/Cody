@@ -2083,11 +2083,12 @@ const UNDOABLE = new Set([
   "perk_use:use",
   "offer:create",
   "event_offer:hide",
+  "handoff:agree",
 ]);
 
 function hasDetail(row: Row): boolean {
   // These name what to take back in `after`.
-  return ["complete", "buy", "wait", "hide"].includes(row.action as string)
+  return ["complete", "buy", "wait", "hide", "agree"].includes(row.action as string)
     ? row.after !== null
     : row.before !== null;
 }

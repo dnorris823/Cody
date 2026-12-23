@@ -27,6 +27,7 @@ import { chatTitle } from "../lib/chatTitle.ts";
 import { connection, useOnline } from "../lib/connection.ts";
 import { useDictation } from "../lib/dictation.ts";
 import { type PlanReview, startReview } from "../lib/planReview.ts";
+import { stream } from "../lib/stream.ts";
 import { pages } from "../pages/registry.tsx";
 import { ChatChoiceSheet } from "./ChatChoiceSheet.tsx";
 import { MessageFiles, UploadChips, useUploads } from "./ChatFiles.tsx";
@@ -138,51 +139,15 @@ function Formatted({ text, links }: { text: string; links: LinkMode }) {
   );
 }
 
-/** POST a message and yield each server-sent event as it arrives. */
-async function* ask(
+/** POST a message and yield each part of the answer as it arrives. */
+function ask(
   text: string,
   page: string | null,
   conversationId: number | null,
   choice: ChatChoice | null,
   attachmentIds: number[],
-): AsyncGenerator<ChatEvent> {
-  const headers: Record<string, string> = { "content-type": "application/json" };
-  const devUser = getDevUser();
-  if (devUser) headers["x-cody-dev-user"] = devUser;
-  let res: Response;
-  try {
-    res = await fetch("/api/chat", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ text, page, conversationId, ...choice, attachmentIds }),
-    });
-  } catch {
-    connection.markOffline();
-    yield { type: "error", error: "Cody isn't reachable right now." };
-    return;
-  }
-  if (!res.ok || !res.body) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    yield { type: "error", error: body.error ?? `Request failed (${res.status})` };
-    return;
-  }
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += value;
-    const frames = buffer.split("\n\n");
-    buffer = frames.pop() ?? "";
-    for (const frame of frames) {
-      const data = frame
-        .split("\n")
-        .filter((l) => l.startsWith("data:"))
-        .map((l) => l.slice(5).trimStart())
-        .join("\n");
-      if (data) yield JSON.parse(data) as ChatEvent;
-    }
-  }
+): AsyncGenerator<ChatEvent | { type: "error"; error: string }> {
+  return stream<ChatEvent>("/chat", { text, page, conversationId, ...choice, attachmentIds });
 }
 
 export function ChatWidget() {

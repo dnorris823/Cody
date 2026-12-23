@@ -84,6 +84,30 @@ export function proposePrompt(people: User[], me: User, today: string): string {
   ].join("\n\n");
 }
 
+/** A new chore or task, as the model writes one. The Sunday reset uses it too. */
+export const choreAnswer = z.object({
+  title: z.string().trim().min(1).max(200),
+  area_id: z.number().int().nullable().optional(),
+  new_area: z.string().trim().min(1).max(200).nullable().optional(),
+  assignee_id: z.number().int().nullable().optional(),
+  cadence: z.enum(["daily", "weekly", "every", "once"]).catch("once"),
+  every_days: z.number().int().nullable().optional().catch(null),
+  weekday: z
+    .enum(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"])
+    .nullable()
+    .optional()
+    .catch(null),
+  flexible: z.boolean().optional().catch(false),
+  starts_on: z.string().nullable().optional().catch(null),
+  ends_on: z.string().nullable().optional().catch(null),
+  season_from: z.string().nullable().optional().catch(null),
+  season_to: z.string().nullable().optional().catch(null),
+  due_on: z.string().nullable().optional().catch(null),
+  note: z.string().trim().max(300).nullable().optional().catch(null),
+  duplicate_of: z.number().int().nullable().optional(),
+});
+type ChoreAnswer = z.infer<typeof choreAnswer>;
+
 const answerShape = z.object({
   // Older answers, and answers with no new areas, may leave this out.
   areas: z
@@ -96,31 +120,7 @@ const answerShape = z.object({
     )
     .max(50)
     .default([]),
-  chores: z
-    .array(
-      z.object({
-        title: z.string().trim().min(1).max(200),
-        area_id: z.number().int().nullable().optional(),
-        new_area: z.string().trim().min(1).max(200).nullable().optional(),
-        assignee_id: z.number().int().nullable().optional(),
-        cadence: z.enum(["daily", "weekly", "every", "once"]).catch("once"),
-        every_days: z.number().int().nullable().optional().catch(null),
-        weekday: z
-          .enum(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"])
-          .nullable()
-          .optional()
-          .catch(null),
-        flexible: z.boolean().optional().catch(false),
-        starts_on: z.string().nullable().optional().catch(null),
-        ends_on: z.string().nullable().optional().catch(null),
-        season_from: z.string().nullable().optional().catch(null),
-        season_to: z.string().nullable().optional().catch(null),
-        due_on: z.string().nullable().optional().catch(null),
-        note: z.string().trim().max(300).nullable().optional().catch(null),
-        duplicate_of: z.number().int().nullable().optional(),
-      }),
-    )
-    .max(50),
+  chores: z.array(choreAnswer).max(50),
 });
 type Answer = z.infer<typeof answerShape>;
 
@@ -177,7 +177,7 @@ export function cleanProposals(
   }
 
   /** Where a chore goes: an existing area, a new one by name, or neither. */
-  function placeChore(p: Answer["chores"][number]): {
+  function placeChore(p: ChoreAnswer): {
     areaId: number | null;
     newArea: string | null;
   } {
@@ -219,7 +219,7 @@ export function cleanProposals(
  * always runs, or the task has no dates, and the person can set them before
  * saving.
  */
-function runDates(p: Answer["chores"][number]): { dates: ChoreDates; note: string | null } {
+function runDates(p: ChoreAnswer): { dates: ChoreDates; note: string | null } {
   const startsOn = p.starts_on || null;
   if (p.cadence === "once") return taskDates(startsOn, p.due_on || null);
   const endsOn = p.ends_on || null;
@@ -259,8 +259,8 @@ function taskDates(
  * The schedule fields a proposal can save. An every-N-days chore without a
  * usable N becomes weekly, and says so. A weekday only goes with weekly.
  */
-function schedule(
-  p: Answer["chores"][number],
+export function schedule(
+  p: ChoreAnswer,
 ): Pick<ChoreProposal, "cadence" | "everyDays" | "weekday" | "flexible" | "note"> & ChoreDates {
   const { dates, note: dateNote } = runDates(p);
   const note = [p.note, dateNote].filter(Boolean).join(" ") || null;

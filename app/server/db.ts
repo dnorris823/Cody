@@ -622,6 +622,21 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   UPDATE settings SET value = '"low"' WHERE key = 'chatEffort' AND value = '"off"';
   UPDATE chat_conversations SET effort = 'low' WHERE effort = 'off';
   `,
+  // One row for each Sunday reset someone finished (issue 110). week_of is the
+  // Monday it planned. session is a random id from the browser, so a save sent
+  // twice counts once. What people said is never here.
+  `
+  CREATE TABLE weekly_resets (
+    id INTEGER PRIMARY KEY,
+    session TEXT NOT NULL UNIQUE,
+    week_of TEXT NOT NULL,
+    done_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    done_at TEXT NOT NULL,
+    changes INTEGER NOT NULL,
+    note_id INTEGER REFERENCES notes(id) ON DELETE SET NULL
+  );
+  CREATE INDEX weekly_resets_week ON weekly_resets(week_of);
+  `,
 ];
 
 export function openDb(path: string): Db {

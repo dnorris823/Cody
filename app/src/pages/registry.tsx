@@ -22,6 +22,7 @@ import { MorePage } from "./MorePage.tsx";
 import { NotesPage } from "./NotesPage.tsx";
 import { PerksPage } from "./PerksPage.tsx";
 import { PlanPage } from "./PlanPage.tsx";
+import { ResetPage } from "./ResetPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 import { SummaryPage } from "./SummaryPage.tsx";
 
@@ -68,6 +69,14 @@ export const pages: PageDef[] = [
     icon: "family",
     nav: "primary",
     component: FamilyPage,
+  },
+  {
+    path: "/reset",
+    title: "Sunday reset",
+    description: "Talk the week through, and Cody writes it up",
+    icon: "talk",
+    nav: "secondary",
+    component: ResetPage,
   },
   {
     path: "/notes",

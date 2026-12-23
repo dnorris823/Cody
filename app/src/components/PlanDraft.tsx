@@ -189,13 +189,19 @@ export function PlanReviewForm({
   offer,
   onSaved,
   onDiscard,
+  onKeep,
 }: {
   review: PlanReview;
   setReview: SetReview;
   /** Cody's offer the plan is for, if any. Saving settles it. */
   offer?: { id: number; eventOn: string };
-  onSaved: (plan: Plan) => void;
-  onDiscard: () => void;
+  onSaved?: (plan: Plan) => void;
+  onDiscard?: () => void;
+  /**
+   * Close the sheet with the changes kept, and save nothing. The Sunday reset uses
+   * this in place of `onSaved`, because it saves the plan with everything else.
+   */
+  onKeep?: () => void;
 }) {
   const today = todayHere();
   // The plan's own fields stay folded, unless nobody knows the day.
@@ -228,11 +234,15 @@ export function PlanReviewForm({
       else setOpenKey(found.key);
       return;
     }
+    if (onKeep) {
+      onKeep();
+      return;
+    }
     let saved: Plan | null = null;
     await submit(async () => {
       saved = await send<Plan>("POST", "/plans", { ...planBody(review, today), offer });
     });
-    if (saved) onSaved(saved);
+    if (saved) onSaved?.(saved);
   }
 
   return (
@@ -289,18 +299,20 @@ export function PlanReviewForm({
       <ErrorNote error={error} />
       <div className="button-row">
         <button type="submit" className="primary" disabled={busy}>
-          Save the plan{withTasks(kept.length)}
+          {onKeep ? "Keep these changes" : `Save the plan${withTasks(kept.length)}`}
         </button>
-        <button
-          type="button"
-          className="ghost"
-          disabled={busy}
-          onClick={() => {
-            if (window.confirm("Throw this list away?")) onDiscard();
-          }}
-        >
-          Start over
-        </button>
+        {onDiscard && (
+          <button
+            type="button"
+            className="ghost"
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm("Throw this list away?")) onDiscard();
+            }}
+          >
+            Start over
+          </button>
+        )}
       </div>
     </form>
   );
