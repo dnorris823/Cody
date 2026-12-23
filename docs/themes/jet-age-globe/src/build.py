@@ -12,11 +12,28 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 FONTS = Path(sys.argv[1])
-FACES = {
-    ("Special Gothic Variable", "400 700"): "@fontsource-variable/special-gothic/files/special-gothic-latin-wght-normal.woff2",
-    ("Special Gothic Condensed One", "400"): "@fontsource/special-gothic-condensed-one/files/special-gothic-condensed-one-latin-400-normal.woff2",
-    ("Special Gothic Expanded One", "400"): "@fontsource/special-gothic-expanded-one/files/special-gothic-expanded-one-latin-400-normal.woff2",
-}
+# The family, its weights, the package and the file in it.
+FACES = [
+    (
+        "Special Gothic Variable",
+        "400 700",
+        "@fontsource-variable/special-gothic",
+        "special-gothic-latin-wght-normal.woff2",
+    ),
+    (
+        "Special Gothic Condensed One",
+        "400",
+        "@fontsource/special-gothic-condensed-one",
+        "special-gothic-condensed-one-latin-400-normal.woff2",
+    ),
+    (
+        "Special Gothic Expanded One",
+        "400",
+        "@fontsource/special-gothic-expanded-one",
+        "special-gothic-expanded-one-latin-400-normal.woff2",
+    ),
+]
+SCRIPTS = ["world.js", "palette.js", "globe.js", "data.js", "printer.js", "app.js", "page.js"]
 
 
 def read(name: str) -> str:
@@ -24,20 +41,24 @@ def read(name: str) -> str:
 
 
 def page(frames: str, look: dict[str, str]) -> str:
-    faces = "".join(
-        f'@font-face{{font-family:"{family}";font-weight:{weight};src:url(data:font/woff2;base64,'
-        f'{base64.b64encode((FONTS / path).read_bytes()).decode()}) format("woff2")}}'
-        for (family, weight), path in FACES.items()
-    )
+    faces = ""
+    for family, weight, package, file in FACES:
+        font = base64.b64encode((FONTS / package / "files" / file).read_bytes()).decode()
+        faces += (
+            f'@font-face{{font-family:"{family}";font-weight:{weight};'
+            f'src:url(data:font/woff2;base64,{font}) format("woff2")}}'
+        )
     chrome = read("page.css")
     for key, value in look.items():
         chrome = chrome.replace(key, value)
-    script = "\n".join(read(f) for f in ("world.js", "palette.js", "globe.js", "data.js", "printer.js", "app.js", "page.js"))
+    script = "\n".join(read(f) for f in SCRIPTS)
+    style = f"{faces}{read('style.css')}{read('printer.css')}{chrome}"
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f"<title>Jet Age, the globe</title><style>{faces}{read('style.css')}{read('printer.css')}{chrome}</style></head>"
-        f'<body><div class="frames"></div><script>const FRAMES={frames};\n{script}</script></body></html>'
+        f"<title>Jet Age, the globe</title><style>{style}</style></head>"
+        f'<body><div class="frames"></div><script>const FRAMES={frames};\n'
+        f"{script}</script></body></html>"
     )
 
 
@@ -55,7 +76,9 @@ CHAT = {
     "BTN_INK": "var(--secondary-foreground, var(--foreground))",
 }
 
-full = page(f"[{PHONES},{DESK}]", {**OWN, "body { margin: 0;": "body { margin: 0; padding: 28px 16px;"})
+PADDED = {"body { margin: 0;": "body { margin: 0; padding: 28px 16px;"}
+
+full = page(f"[{PHONES},{DESK}]", OWN | PADDED)
 (HERE.parent.parent / "jet-age-globe-mock.html").write_text(full, encoding="utf8", newline="\n")
 if len(sys.argv) > 2:
     out = Path(sys.argv[2])
