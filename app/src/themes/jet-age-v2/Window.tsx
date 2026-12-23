@@ -145,13 +145,16 @@ export function Window({ desktop }: { desktop: boolean }) {
   const at = (choreId: number) => world?.airports.get(choreId)?.at;
   const colour = (userId: number) => userById(userId)?.color ?? "#8ba6c1";
   const nextUp = house?.summary.dueForMe[0]?.id ?? null;
+  // On a plan's page it rests on the next task.
+  const stops = place.plan ? (house?.chores ?? []).filter((c) => c.plan?.id === place.plan) : [];
+  const nextStop = (stops.find((c) => c.due) ?? stops[0])?.id ?? null;
   const focus =
     scene === "home"
       ? (desk.open ?? nextUp)
       : scene === "list"
         ? desk.open
         : scene === "detail"
-          ? place.chore
+          ? (place.chore ?? nextStop)
           : scene === "one"
             ? staged
             : null;
@@ -189,6 +192,9 @@ export function Window({ desktop }: { desktop: boolean }) {
     // biome-ignore lint/correctness/useExhaustiveDependencies: `at` and `colour` change only with the world and the people
   }, [house, sessions, flying, laps, colour, at]);
 
+  // One person's week: someone tapped on Family, or mine on the Me page.
+  const only = scene === "crew" ? desk.who : pathname === "/me" ? me.id : null;
+
   useEffect(() => {
     if (!globe || !house) return;
     const today = todayHere();
@@ -215,9 +221,9 @@ export function Window({ desktop }: { desktop: boolean }) {
       routes,
       planes,
       focus,
-      only: scene === "crew" ? desk.who : null,
+      only,
     });
-  }, [globe, house, routes, planes, focus, scene, desk.who, flying, userById]);
+  }, [globe, house, routes, planes, focus, only, flying, userById]);
 
   // ---------------------------------------------------------- flights
 
@@ -311,19 +317,14 @@ export function Window({ desktop }: { desktop: boolean }) {
     const chore = named ?? focus;
     if (chore !== null) return world.airports.get(chore)?.at ?? null;
     if (place.area) return world.countries.find((c) => c.id === place.area)?.centre ?? null;
-    if (place.plan) {
-      const tasks = house.chores.filter((c) => c.plan?.id === place.plan);
-      const next = tasks.find((c) => c.due) ?? tasks[0];
-      return (next && world.airports.get(next.id)?.at) ?? null;
-    }
-    if (scene === "crew") {
-      const by = desk.who ?? me.id;
+    if (scene === "crew" || only !== null) {
+      const by = only ?? me.id;
       const last = house.week.filter((d) => d.userId === by).at(-1);
       return (last && world.airports.get(last.choreId)?.at) ?? null;
     }
     if (scene === "list" && reading) return reading.centre;
     return null;
-  }, [world, house, named, focus, place.area, place.plan, scene, desk.who, me.id, reading]);
+  }, [world, house, named, focus, place.area, scene, only, me.id, reading]);
 
   const arrived = useRef(false);
   useEffect(() => {
