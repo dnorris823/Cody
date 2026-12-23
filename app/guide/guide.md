@@ -946,12 +946,14 @@ sound.
 
 ### Model, thinking and style
 
-The words next to the Send button, such as "Sonnet High", say which model
+The words next to the Send button, such as "Sonnet 5.5 High", say which model
 answers and how long it thinks. Tap them to change:
 
 - **Model.** Haiku is quick and cheap. Sonnet is the usual one. Opus is the most
-  capable and costs the most.
-- **Thinking.** From Off to Max. More thinking is slower and costs more.
+  capable and costs the most. Sonnet and Opus come in two versions. 5.6 is newer
+  and costs the same. Anthropic, the company behind the models, keeps what you
+  send to Opus 5.6 for 30 days.
+- **Thinking.** From Low to Max. More thinking is slower and costs more.
 - **Style.** How Cody talks to you. This applies to all your chats.
 
 | Style          | How Cody talks                                 |

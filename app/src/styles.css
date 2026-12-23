@@ -3087,6 +3087,7 @@ textarea.plain-text {
   cursor: pointer;
 }
 .choice-option input {
+  flex: none;
   width: 20px;
   height: 20px;
   margin: 2px 0 0;

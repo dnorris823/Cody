@@ -29,6 +29,7 @@ import {
 import {
   type ChatEffort,
   type ChatModelId,
+  currentEffort,
   DEFAULT_CHAT_EFFORT,
   DEFAULT_CHAT_MODEL,
   isChatEffort,
@@ -77,7 +78,6 @@ export const MAX_TURNS = 10;
 
 /** More thinking takes longer, so the deadline grows with the level. */
 const TIMEOUT_MS: Record<ChatEffort, number> = {
-  off: 120_000,
   low: 120_000,
   medium: 120_000,
   high: 180_000,
@@ -253,7 +253,7 @@ export interface ValidChoice {
 export function defaultChoice(db: Db, userId: number): ValidChoice {
   const settings = resolveSettings(db, userId);
   const model = settings.find((s) => s.key === "chatModel")?.effective;
-  const effort = settings.find((s) => s.key === "chatEffort")?.effective;
+  const effort = currentEffort(settings.find((s) => s.key === "chatEffort")?.effective);
   return {
     model: isChatModel(model) ? model : DEFAULT_CHAT_MODEL,
     effort: isChatEffort(effort) ? effort : DEFAULT_CHAT_EFFORT,
@@ -270,13 +270,10 @@ export function pickChoice(
   fallback: ValidChoice,
 ): ValidChoice {
   const model = [requested.model, conversation?.model].find(isChatModel) ?? fallback.model;
-  const effort = [requested.effort, conversation?.effort].find(isChatEffort) ?? fallback.effort;
+  const effort =
+    [requested.effort, conversation?.effort].map(currentEffort).find(isChatEffort) ??
+    fallback.effort;
   return { model, effort };
-}
-
-/** Off turns thinking off. Any other level is the SDK's effort, with adaptive thinking. */
-export function thinkingOptions(effort: ChatEffort): Pick<Options, "thinking" | "effort"> {
-  return effort === "off" ? { thinking: { type: "disabled" } } : { effort };
 }
 
 /** The person's chat style as a prompt paragraph. Only the chat calls this. */
@@ -337,7 +334,7 @@ export function chatOptions(
       return checkSearch(input);
     },
     model: choice.model,
-    ...thinkingOptions(choice.effort),
+    effort: choice.effort,
     systemPrompt: systemPrompt(listUsers(db), me, config.timezone, page, chatStyleOf(db, me.id)),
     maxTurns: MAX_TURNS,
     maxBudgetUsd: config.chatBudgets[choice.model],

@@ -20,7 +20,13 @@ export const testConfig: Config = {
   anthropicApiKey: null,
   chatModel: "claude-sonnet-5-5",
   briefModel: "claude-sonnet-5-5",
-  chatBudgets: { "claude-haiku-5-5": 0.1, "claude-sonnet-5-5": 0.25, "claude-opus-5-5": 0.75 },
+  chatBudgets: {
+    "claude-haiku-5-5": 0.1,
+    "claude-sonnet-5-5": 0.25,
+    "claude-sonnet-5-6": 0.25,
+    "claude-opus-5-5": 0.75,
+    "claude-opus-5-6": 0.75,
+  },
 };
 
 export function makeApp() {

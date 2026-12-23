@@ -36,10 +36,10 @@ describe("voice typing", () => {
 
 describe("the model chip", () => {
   it("shows the model and the thinking level apart", () => {
-    expect(choiceParts("claude-opus-5-5", "high")).toEqual({ model: "Opus", thinking: "High" });
-    expect(choiceParts("claude-haiku-5-5", "off")).toEqual({
-      model: "Haiku",
-      thinking: "No thinking",
+    expect(choiceParts("claude-opus-5-5", "high")).toEqual({
+      model: "Opus 5.5",
+      thinking: "High",
     });
+    expect(choiceParts("claude-opus-5-6", "low")).toEqual({ model: "Opus 5.6", thinking: "Low" });
   });
 });

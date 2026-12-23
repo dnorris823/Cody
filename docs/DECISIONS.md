@@ -22,6 +22,23 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-22 The picker has Sonnet 5.6 and Opus 5.6, and no Off
+
+Decision: the model picker offers `claude-sonnet-5-6` and `claude-opus-5-6` next to
+the 5.5 models. Every label carries its version. No saved choice moves to another
+model, and the default stays `claude-sonnet-5-5`. Both versions of a model share one
+dollar cap. The thinking level "Off" is gone, and a saved Off becomes Low. The help
+text for Opus 5.6 says that Anthropic keeps requests for 30 days.
+
+Reason: the API answers 400 to `thinking: disabled` on Sonnet 5.5, Opus 5.5, Sonnet
+5.6 and Opus 5.6. Nobody saw the error, because Agent SDK 0.3.329 replaces it with
+adaptive thinking at medium. It does the same on Haiku 5.5, where the API accepts it,
+and so does 0.3.356. So Off never turned thinking off, and it thought more than Low.
+A person who picks Opus 5.6 should know about the 30 days before they type, because
+Anthropic requires it for that model.
+
+The SDK stays at 0.3.329. It runs both 5.6 models with tools and web search.
+
 ## 2026-12-13 A plan closes as one answer, and waiting never counts as late
 
 Decision: the day after a plan's last day, its card on Summary asks everyone what to
