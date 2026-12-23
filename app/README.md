@@ -186,11 +186,12 @@ The round button on every page opens a chat with Cody. Cody answers from the
 family's data and can add, assign and finish chores and edit notes. Every
 change it makes shows on the History page, marked as Cody, and can be undone.
 
-Chat needs `CODY_ANTHROPIC_API_KEY` in `.env`. Each chat runs on Haiku, Sonnet
-or Opus, with thinking off or at a level from low to max. The chip above the
-message box changes it. Settings holds the default for a new chat, under "For
-whoever runs Cody". The
-models and levels are in `shared/chatModels.ts`. `CODY_CHAT_MODEL` picks the
+Chat needs `CODY_ANTHROPIC_API_KEY` in `.env`. Each chat runs on Haiku 5.5, Sonnet
+5.5 or 5.6, or Opus 5.5 or 5.6, at a thinking level from low to max. The chip above
+the message box changes it. Settings holds the default for a new chat, under "For
+whoever runs Cody". The models and levels are in `shared/chatModels.ts`. No model
+runs with thinking off, because the Agent SDK never sends that. Anthropic keeps
+requests to Opus 5.6 for 30 days, and the picker says so. `CODY_CHAT_MODEL` picks the
 model for Tell Cody, plan drafts, break down and perks, and defaults to `claude-sonnet-5-5`.
 
 The paperclip attaches photos, screenshots, PDFs, text files and Word files,
@@ -209,14 +210,14 @@ The agent is the Claude Agent SDK, locked down in `server/agent/chat.ts`:
 - No shell and no files. Cody's tools in `server/agent/tools.ts` write through
   `repo.ts` like the app does.
 - One built-in tool, `WebSearch`, and only in the chat. Tell Cody, chore steps,
-  perk ideas, plan drafts and chat titles have no web access. `WebFetch` stays off
+  perk ideas, plan drafts, the Sunday reset and chat titles have no web access. `WebFetch` stays off
   everywhere. `server/agent/webSearch.ts` runs the never-store guard on every
   query, and drops any link from an answer that no search returned.
 - No settings files, and a subprocess environment with the API key and none
   of the server's other secrets.
 - At most 10 turns per question. A cap per model of $0.10 on Haiku, $0.25 on
   Sonnet and $0.75 on Opus, set with `CODY_CHAT_BUDGET_HAIKU`, `_SONNET` and
-  `_OPUS`. A timeout of 2 minutes, rising to 5 at the highest thinking level.
+  `_OPUS`. Both versions of a model share a cap. A timeout of 2 minutes, rising to 5 at the highest thinking level.
 - Each question's cost goes into the `agent_runs` table. A question that
   searches costs more. One search on Sonnet came to about $0.07 in testing.
 
@@ -457,6 +458,44 @@ anything wrong, then confirm. Nothing saves before that.
   the never-store guard refuses saves none of them.
 - The box needs the same `CODY_ANTHROPIC_API_KEY` as chat, and says so when
   it's missing.
+
+## The Sunday reset
+
+Two people talk about the coming week with the phone on the table. Cody asks about
+the gaps, proposes changes, and saves what they approve. "Plan the week" on Summary
+opens it, and so does the push on Sunday.
+
+- `shared/reset.ts` holds the shapes, the limits and the words for each change.
+  `resetWeekOf` decides which week a reset plans: the coming one from Thursday on.
+- What people said is never in the database, the history, the log or `agent_runs`.
+  `src/lib/resetSession.ts` keeps it in `localStorage` for a day at most, and each step
+  sends it again. A test looks for it in every table and in the log. Keep it that way,
+  because the database goes into the backups.
+- `POST /reset/step` runs `planWeek` in `server/agent/planWeek.ts`. It answers with
+  questions or with changes, as data. Cody asks once, and once more at most. The run
+  uses the chat's lock-down, `resetTools`, 4 turns, the chat's dollar cap for the
+  picked model, and the chat's deadline plus a minute. A real step costs about 4 cents
+  on Sonnet.
+- `list_notes` is not one of its tools, because a model could ask it for sensitive
+  notes.
+- The answer is a stream, so a phone doesn't drop a quiet connection. Closing the page
+  stops the run.
+- `cleanChanges` checks each id and day. A chore changes once at most. The page then
+  sends back the values Cody saw, and `finishReset` in `server/reset.ts` refuses the save
+  if one of them has changed since.
+- `finishReset` saves everything in one transaction, as Cody working for the person.
+  Each change has its own history entry and undo. A random session id makes a save
+  that is sent twice count once, in `weekly_resets`.
+- "This time only" is `agreeHandoff` in `server/handoffs.ts`: an accepted handoff with
+  no ask, which undo can take back.
+- The week's note is an ordinary note. `notesForAgent` gives Cody only the newest one.
+- If the words hold something the never-store guard refuses, nothing is sent. The page
+  selects the words so a person can take them out. The server checks again.
+
+Listening is in `src/lib/listening.ts`. `Listener` starts a new speech session when
+the browser ends one, and `SpeechLog` joins the words without losing or repeating any.
+The comment at the top says what Chrome and Safari each do. A real phone is the only
+full test.
 
 ## How chores pay points
 

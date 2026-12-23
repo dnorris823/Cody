@@ -29,6 +29,7 @@ import { type Db, MIGRATIONS, migrate, openDb } from "../server/db.ts";
 import { createNote } from "../server/notes.ts";
 import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
+import { CHAT_EFFORT_IDS, CHAT_MODEL_IDS } from "../shared/chatModels.ts";
 import { THEMES } from "../shared/themes.ts";
 import type {
   CalendarEvent,
@@ -237,10 +238,15 @@ describe("the agent's options", () => {
     expect(options({ model: "claude-haiku-5-5", effort: "low" }).maxBudgetUsd).toBe(0.1);
   });
 
-  it("turn thinking off instead of sending an effort level", () => {
-    const o = options({ model: "claude-haiku-5-5", effort: "off" });
-    expect(o.thinking).toEqual({ type: "disabled" });
-    expect(o.effort).toBeUndefined();
+  it("never ask a model to turn thinking off, because the API refuses it", () => {
+    for (const model of CHAT_MODEL_IDS) {
+      for (const effort of CHAT_EFFORT_IDS) {
+        const o = options({ model, effort });
+        expect(o.thinking).toBeUndefined();
+        expect(o.effort).toBe(effort);
+        expect(o.maxBudgetUsd).toBeGreaterThan(0);
+      }
+    }
   });
 
   it("refuse any tool that isn't Cody's", async () => {
@@ -615,12 +621,47 @@ describe("model and thinking", () => {
 
   it("starts a new chat on the person's default from Settings", async () => {
     repo.setSetting(db, system, { userId: null }, "chatModel", "claude-haiku-5-5");
-    repo.setSetting(db, system, { userId: alex.id }, "chatEffort", "off");
+    repo.setSetting(db, system, { userId: alex.id }, "chatEffort", "low");
     const seen: Array<Record<string, unknown>> = [];
     await collect(answer(deps(fakeQuery({}, [], [], seen)), alex, "Hi", null));
-    expect(seen[0]).toMatchObject({ model: "claude-haiku-5-5", thinking: { type: "disabled" } });
+    expect(seen[0]).toMatchObject({ model: "claude-haiku-5-5", effort: "low" });
     await collect(answer(deps(fakeQuery({}, [], [], seen)), sam, "Hi", null));
     expect(seen.at(-2)).toMatchObject({ model: "claude-haiku-5-5", effort: "high" });
+  });
+
+  it("reads a saved Off as Low, on any model", () => {
+    const fallback: ValidChoice = { model: "claude-sonnet-5-5", effort: "high" };
+    const old = { model: "claude-haiku-5-5", effort: "off" } as ChatConversation;
+    expect(pickChoice({}, old, fallback)).toEqual({ model: "claude-haiku-5-5", effort: "low" });
+    expect(pickChoice({ model: "claude-opus-5-6" }, old, fallback)).toEqual({
+      model: "claude-opus-5-6",
+      effort: "low",
+    });
+    expect(pickChoice({ effort: "off" }, null, fallback).effort).toBe("low");
+  });
+
+  it("moves a saved Off to Low once, and leaves the model alone", () => {
+    const index = MIGRATIONS.findIndex((m) => typeof m === "string" && m.includes("'chatEffort'"));
+    const before = new DatabaseSync(":memory:");
+    migrate(before, index);
+    before.exec(`
+      INSERT INTO users (id, name, created_at) VALUES (1, 'Alex', 'x');
+      INSERT INTO settings (scope, key, value) VALUES
+        ('family', 'chatEffort', '"off"'), ('user:1', 'chatEffort', '"max"'),
+        ('family', 'chatModel', '"claude-opus-5-5"');
+      INSERT INTO chat_conversations (user_id, created_at, updated_at, model, effort)
+        VALUES (1, '2026-12-01', '2026-12-01', 'claude-opus-5-5', 'off');
+    `);
+    migrate(before);
+    expect(before.prepare("SELECT value FROM settings ORDER BY scope, key").all()).toEqual([
+      { value: '"low"' },
+      { value: '"claude-opus-5-5"' },
+      { value: '"max"' },
+    ]);
+    expect(before.prepare("SELECT model, effort FROM chat_conversations").get()).toEqual({
+      model: "claude-opus-5-5",
+      effort: "low",
+    });
   });
 
   it("falls through anything not on offer", () => {
@@ -849,9 +890,11 @@ describe("the chat routes", () => {
   it("offers each model with its cap, and the person's default", async () => {
     const state = (await (await app(fakeQuery())("/api/chat")).json()) as ChatState;
     expect(state.models.map((m) => [m.label, m.capUsd])).toEqual([
-      ["Haiku", 0.1],
-      ["Sonnet", 0.25],
-      ["Opus", 0.75],
+      ["Haiku 5.5", 0.1],
+      ["Sonnet 5.5", 0.25],
+      ["Sonnet 5.6", 0.25],
+      ["Opus 5.5", 0.75],
+      ["Opus 5.6", 0.75],
     ]);
     expect(state.defaults).toEqual({ model: "claude-sonnet-5-5", effort: "high" });
   });

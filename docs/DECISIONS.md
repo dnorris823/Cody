@@ -22,6 +22,74 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-22 The Sunday reset keeps the plan and not the conversation
+
+Decision: two people talk about the week, and the browser's own speech recognition
+turns it into words. The words stay in that browser, for a day at most, and go to the
+model with each request. The server never writes them to the database, the history,
+`agent_runs` or a log. What it saves is the changes people ticked and a short note. If
+the words hold something the never-store guard refuses, nothing is sent, and the page
+selects those words so a person can take them out.
+
+Reason: the database goes into the backups, and two people planning a week say things
+they would never type into a chore list. Dominic chose the phone's voice typing over a
+recording, and a summary over a transcript. Refusing the whole text follows Tell Cody.
+
+## 2026-12-22 A reset proposes data, and one save writes it
+
+Decision: the reset's agent only reads. It returns changes as JSON, and people edit or
+untick each one on one screen. The save sends back the values Cody saw. If one of them
+changed since, the save refuses and names it. Everything saves in one transaction, but
+each change has its own history entry and its own undo. It isn't one batch.
+
+Reason: a batch has one undo for all of it, and a family that regrets one change would
+lose the rest. All or nothing on the way in means nobody has to work out which half
+of a plan was saved.
+
+## 2026-12-22 "This time only" is a handoff that nobody has to accept
+
+Decision: when one person takes another's chore for a week, the reset makes an accepted
+handoff with no ask. Undo can take it back, which no other handoff step allows. It
+covers one round, so a daily chore goes back the next day.
+
+Reason: both people agreed at the table, so an ask would be a second yes. Moving the
+chore for good would be wrong, because it would never go back.
+
+## 2026-12-22 One note a week, and Cody reads the newest
+
+Decision: each reset adds an ordinary note, "Week of January 11". People see them all
+under Household, the newest first. `notesForAgent` leaves out every one but the newest.
+
+Reason: notes go into every brief. A year of old plans would cost money each morning,
+and an old plan could pass for this week's.
+
+## 2026-12-22 The reset's week turns over on Thursday
+
+Decision: from Thursday on, a reset plans the week that starts on Monday. Before that
+it plans the week already running. The nudge comes on Sunday at 18:00 at each
+person's own setting. Cody skips it when it is more than 3 hours late or when someone
+has done that week's reset.
+
+Reason: a reset on Friday evening is about next week, and one on Tuesday is a late one
+for this week. So a late one never stops the nudge on the next Sunday.
+
+## 2026-12-22 The picker has Sonnet 5.6 and Opus 5.6, and no Off
+
+Decision: the model picker offers `claude-sonnet-5-6` and `claude-opus-5-6` next to
+the 5.5 models. Every label carries its version. No saved choice moves to another
+model, and the default stays `claude-sonnet-5-5`. Both versions of a model share one
+dollar cap. The thinking level "Off" is gone, and a saved Off becomes Low. The help
+text for Opus 5.6 says that Anthropic keeps requests for 30 days.
+
+Reason: the API answers 400 to `thinking: disabled` on Sonnet 5.5, Opus 5.5, Sonnet
+5.6 and Opus 5.6. Nobody saw the error, because Agent SDK 0.3.329 replaces it with
+adaptive thinking at medium. It does the same on Haiku 5.5, where the API accepts it,
+and so does 0.3.356. So Off never turned thinking off, and it thought more than Low.
+A person who picks Opus 5.6 should know about the 30 days before they type, because
+Anthropic requires it for that model.
+
+The SDK stays at 0.3.329. It runs both 5.6 models with tools and web search.
+
 ## 2026-12-13 A plan closes as one answer, and waiting never counts as late
 
 Decision: the day after a plan's last day, its card on Summary asks everyone what to

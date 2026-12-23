@@ -11,6 +11,7 @@ import { nudgeJobs } from "./evening.ts";
 import { laterJob } from "./later.ts";
 import { type OfferJobDeps, offerJob } from "./offerJob.ts";
 import type { Notifier } from "./push.ts";
+import { resetNudgeJobs } from "./reset.ts";
 import { daily, type Job } from "./scheduler.ts";
 import { expireSessionsJob } from "./sessions.ts";
 
@@ -29,6 +30,8 @@ export function allJobs(db: Db, options: JobOptions): Job[] {
   const { notifier, timezone, calendar, briefWriter, config } = options;
   const jobs = [
     ...nudgeJobs(db, notifier, timezone),
+    // The reset needs Cody, so without an API key nobody hears about it.
+    ...(config?.anthropicApiKey ? resetNudgeJobs(db, notifier, timezone) : []),
     // Before the briefs, which name a new offer. Jobs due in one tick run in this order.
     ...(calendar && config ? [offerJob({ db, config, calendar })] : []),
     ...(calendar

@@ -102,6 +102,20 @@ export const SETTINGS = {
     kind: "number",
     range: { min: 0, max: 60 },
   } satisfies SettingDef<number>,
+  resetNudge: {
+    label: "Sunday reset",
+    help: "One notification on Sunday to plan the week together. Nothing is sent once someone has done it.",
+    group: "notifications",
+    default: true,
+    kind: "boolean",
+  } satisfies SettingDef<boolean>,
+  resetNudgeTime: {
+    label: "Sunday reset time",
+    help: "When it arrives on Sunday.",
+    group: "notifications",
+    default: "18:00",
+    kind: "time",
+  } satisfies SettingDef<string>,
   notifyOnAssign: {
     label: "Tell me when I'm assigned a chore",
     help: "A notification when someone gives you a chore, a task or an area.",
@@ -197,7 +211,7 @@ export const SETTINGS = {
   } satisfies SettingDef<number>,
   chatModel: {
     label: "Chat model",
-    help: "The model a new chat starts on. You can change it in any chat. Bigger models cost more.",
+    help: "The model a new chat starts on. You can change it in any chat. Bigger models cost more. Anthropic keeps what goes to Opus 5.6 for 30 days.",
     group: "admin",
     default: DEFAULT_CHAT_MODEL,
     kind: "choice",

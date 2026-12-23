@@ -5,8 +5,10 @@
 // the handoff, in completeChore, and the chore goes back to its usual person.
 //
 // Each step writes a history entry. Each also has its own reverse (cancel,
-// give back), so none of them is in isUndoable.
+// give back), so none of them is in isUndoable. `agreeHandoff` is the exception:
+// two people settle it together in the Sunday reset, so undo takes it back.
 
+import { isTask } from "../shared/tasks.ts";
 import type { Handoff, HandoffState } from "../shared/types.ts";
 import { type Db, transaction } from "./db.ts";
 import { type Notifier, notifyUser, type PushMessage } from "./push.ts";
@@ -192,6 +194,79 @@ export const giveBackHandoff = (db: Db, actor: Actor, id: number) =>
     { from: "accepted", by: "to", next: "returned" },
     (h) => `${name(db, h.toId)} gave "${h.choreTitle}" back to ${name(db, h.fromId)}`,
   );
+
+/**
+ * Give a repeating chore to `toId` for one round, when both people have agreed
+ * already (issue 110). Nobody has to ask or answer.
+ */
+export function agreeHandoff(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  choreId: number,
+  toId: number,
+): Handoff {
+  return transaction(db, () => {
+    const chore = getChore(db, choreId, timezone, actor.userId);
+    if (isTask(chore)) throw new HandoffError(`"${chore.title}" is a task, so it has one round.`);
+    if (chore.handoff) {
+      throw new HandoffError(`"${chore.title}" is already with someone for this round.`);
+    }
+    if (!getUser(db, toId)) throw new NotFoundError(`No person ${toId}`);
+    if (chore.effectiveAssigneeId === toId) {
+      throw new HandoffError(`${name(db, toId)} does "${chore.title}" already.`);
+    }
+    const at = new Date().toISOString();
+    const id = Number(
+      db
+        .prepare(
+          `INSERT INTO handoffs (chore_id, from_id, to_id, state, asked_at, answered_at)
+           VALUES (?, ?, ?, 'accepted', ?, ?)`,
+        )
+        .run(choreId, chore.effectiveAssigneeId, toId, at, at).lastInsertRowid,
+    );
+    const handoff = getHandoff(db, id);
+    recordChange(
+      db,
+      actor,
+      {
+        entity: "handoff",
+        entityId: id,
+        action: "agree",
+        summary: `${name(db, toId)} does "${chore.title}" this time`,
+      },
+      null,
+      handoff,
+    );
+    return handoff;
+  });
+}
+
+/** Undo `agreeHandoff`. The chore goes back to its usual person. */
+export function undoAgreedHandoff(db: Db, actor: Actor, id: number): void {
+  transaction(db, () => {
+    const before = getHandoff(db, id);
+    if (before.state !== "accepted") {
+      throw new HandoffError(`That round of "${before.choreTitle}" is already over.`);
+    }
+    db.prepare("UPDATE handoffs SET state = 'returned', closed_at = ? WHERE id = ?").run(
+      new Date().toISOString(),
+      id,
+    );
+    recordChange(
+      db,
+      actor,
+      {
+        entity: "handoff",
+        entityId: id,
+        action: "returned",
+        summary: `"${before.choreTitle}" went back to ${name(db, before.fromId)}`,
+      },
+      before,
+      getHandoff(db, id),
+    );
+  });
+}
 
 // ---------------------------------------------------------------- pushes
 

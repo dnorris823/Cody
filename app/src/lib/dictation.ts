@@ -9,21 +9,21 @@ import { useEffect, useRef, useState } from "react";
 
 // TypeScript's DOM library does not describe the API, so these cover the parts
 // Cody uses.
-interface Alternative {
+export interface Alternative {
   transcript: string;
 }
-interface Result {
+export interface Result {
   readonly isFinal: boolean;
   readonly length: number;
   [index: number]: Alternative;
 }
-interface ResultEvent {
+export interface ResultEvent {
   readonly results: { readonly length: number; [index: number]: Result };
 }
-interface ErrorEvent {
+export interface ErrorEvent {
   readonly error: string;
 }
-interface Recognition {
+export interface Recognition {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
@@ -34,9 +34,9 @@ interface Recognition {
   stop(): void;
   abort(): void;
 }
-type RecognitionClass = new () => Recognition;
+export type RecognitionClass = new () => Recognition;
 
-function recognitionClass(): RecognitionClass | null {
+export function recognitionClass(): RecognitionClass | null {
   if (typeof window === "undefined") return null;
   const w = window as unknown as {
     SpeechRecognition?: RecognitionClass;

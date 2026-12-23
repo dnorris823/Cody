@@ -32,6 +32,7 @@ import { findEvents, MAX_FOUND } from "../findEvents.ts";
 import { guideForAgent } from "../guide.ts";
 import { createNote, notesForAgent, updateNote } from "../notes.ts";
 import { perkLibrary, pointsPace } from "../perks.ts";
+import { listPlans } from "../plans.ts";
 import { planLibrary } from "../planTemplates.ts";
 import type { Notifier } from "../push.ts";
 import * as repo from "../repo.ts";
@@ -579,6 +580,42 @@ export function planTools(ctx: Pick<ToolContext, "db" | "timezone" | "calendar" 
             plan: t.plan?.title ?? null,
           })),
         });
+      },
+    ),
+  ];
+}
+
+/** What the Sunday reset may look at. */
+const RESET_LOOKUPS = ["list_chores", "list_areas", "read_calendar", "find_events"];
+
+/**
+ * Read-only tools for the Sunday reset (issue 110). None of them writes. The
+ * notes tool stays out, because a model could ask it for the sensitive ones.
+ */
+export function resetTools(ctx: ToolContext) {
+  const { db } = ctx;
+  return [
+    ...codyTools(ctx).filter((t) => RESET_LOOKUPS.includes(t.name)),
+    tool(
+      "list_plans",
+      "The household's open plans: events with a date and the tasks to do for them. " +
+        "tasks and done count a plan's tasks. The tasks themselves are in list_chores, under plan.",
+      {},
+      async () => {
+        ctx.onTool?.("list_plans");
+        return ok(
+          listPlans(db)
+            .filter((p) => p.closedAt === null)
+            .map(({ id, title, kind, eventOn, endsOn, tasks, done }) => ({
+              id,
+              title,
+              kind,
+              eventOn,
+              endsOn,
+              tasks,
+              done,
+            })),
+        );
       },
     ),
   ];
