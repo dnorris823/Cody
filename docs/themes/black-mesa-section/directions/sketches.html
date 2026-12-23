@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Two directions not taken</title>
+<style>
+/* Quick sketches of the two directions that lost. Not part of the theme. */
+body{margin:0;padding:24px;display:flex;gap:32px;background:#8b938c;font-family:"National Park Variable","Overpass",sans-serif}
+.ph{width:390px;height:844px;overflow:hidden;position:relative;border-radius:30px}
+*{box-sizing:border-box}p,h1,h2,ul{margin:0;padding:0;list-style:none}
+/* A. The mimic board: a control room wall of tiles. */
+.a{background:#b9c7b8;color:#17211c;
+ background-image:linear-gradient(#0000 25px,#8fa08f 25px,#8fa08f 26px),linear-gradient(90deg,#0000 25px,#8fa08f 25px,#8fa08f 26px),linear-gradient(135deg,#c3d0c1,#b3c2b3);background-size:26px 26px,26px 26px,100% 100%}
+.a svg{position:absolute;inset:0}
+.pl{position:absolute;background:#e9e6da;box-shadow:0 0 0 1px #6f7f70,0 1px 0 1px #fff8;padding:6px 8px;font-weight:650;font-size:16px;line-height:14px;height:26px;white-space:nowrap}
+.pb{position:absolute;width:51px;height:51px;background:radial-gradient(circle at 40% 30%,#f7dfb0,#ffb53d 55%,#c97b12);box-shadow:0 0 0 1px #55604f,inset 0 0 0 5px #2b2f2c,0 3px 5px #0005}
+.pb.off{background:radial-gradient(circle at 40% 30%,#e6e8dd,#aab3a4)}
+.m{position:absolute;font-size:15px;line-height:26px;font-weight:520}
+/* C. The orientation packet: a 1970s federal print system. */
+.c{background:#eceee9;color:#111}
+.c .band{background:#111;color:#fff;height:58px;padding:16px 18px;font-size:22px;font-weight:700;display:flex;justify-content:space-between}
+.c .cover{height:286px;background:#dd4b16;position:relative;overflow:hidden}
+.c .cover h1{position:absolute;left:18px;top:16px;font-size:58px;line-height:.92;font-weight:750;letter-spacing:-.03em;color:#fff}
+.c .cover svg{position:absolute;right:0;bottom:0}
+.c ul{padding:0 18px}.c li{display:grid;grid-template-columns:1fr 46px;align-items:center;border-top:3px solid #111;height:82px}
+.c li b{font-size:23px;font-weight:700;letter-spacing:-.012em;display:block;line-height:1.1}.c li span{font-size:15px}
+.c li i{width:46px;height:46px;border:3px solid #111}.c li.d i{background:#dd4b16}.c li.d b{color:#666}
+.c h2{padding:22px 18px 12px;font-size:20px;font-weight:700}
+</style></head><body>
+<div class="ph a"><svg width="390" height="844" fill="none"><g stroke-width="7"><path d="M65 221V273H195V377M195 325H325V221" stroke="#d2521b"/><path d="M65 481H195V585H325M195 585V715" stroke="#24516b"/><path d="M325 325V481" stroke="#2f6b50"/></g></svg>
+<div class="pl" style="left:26px;top:52px;height:52px;font-size:28px;line-height:40px">Good evening, Alex</div><div class="m" style="left:28px;top:104px">Six to do. Two are the minimum.</div>
+<div class="pb" style="left:40px;top:170px"></div><div class="pl" style="left:26px;top:234px">Living room</div>
+<div class="pb off" style="left:170px;top:378px"></div><div class="pl" style="left:234px;top:378px">Run the dishwasher</div><div class="m" style="left:236px;top:403px">Kitchen, every day</div>
+<div class="pb off" style="left:300px;top:170px"></div><div class="pl" style="left:286px;top:234px">Kids' room</div>
+<div class="pb" style="left:40px;top:456px"></div><div class="pl" style="left:26px;top:520px">Laundry</div>
+<div class="pb off" style="left:300px;top:482px"></div><div class="pl" style="left:234px;top:546px">Put the toys away</div>
+<div class="pb off" style="left:170px;top:690px"></div><div class="pl" style="left:26px;top:716px">Change the sheets</div><div class="m" style="left:28px;top:742px">Bedrooms</div></div>
+<div class="ph c"><div class="band"><span>Black Mesa</span><span>Summary</span></div><div class="cover"><h1>Good evening, Alex</h1><svg width="390" height="170" viewBox="0 0 390 170"><path d="M0 170V118H70L96 40H296L330 118H390V170Z" fill="#111"/><g fill="#eceee9"><rect x="118" y="66" width="50" height="26"/><rect x="118" y="104" width="50" height="26"/><rect x="180" y="66" width="38" height="64"/><rect x="230" y="66" width="44" height="26"/></g><rect x="230" y="104" width="44" height="26" fill="#dd4b16"/></svg></div>
+<h2>Six to do. Two are the minimum.</h2><ul><li><div><b>Run the dishwasher</b><span>Minimum. Kitchen, every day</span></div><i></i></li><li><div><b>Put the toys away</b><span>Minimum. Kids' room, every day</span></div><i></i></li><li class="d"><div><b>Wipe the counters</b><span>Done just now</span></div><i></i></li><li><div><b>Change the sheets</b><span>Bedrooms, once a week</span></div><i></i></li><li><div><b>Return the library books</b><span>Due Thursday</span></div><i></i></li></ul></div>
+</body></html>

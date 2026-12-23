@@ -1,0 +1,99 @@
+/* Black Mesa v2. The facility is a real place, drawn the way a 1998 game drew
+   one, and every area of the home is a room in it. Light is the desert by day.
+   Dark is the same place at night, when the lit rooms show what is done.
+
+   This file holds the tokens only. The layout, the engine and the pictures are
+   in black-mesa-v2/ and load when the theme is on. The plan, the references and
+   the critique rounds are in docs/themes/black-mesa-section/PLAN.md. */
+
+@import "@fontsource-variable/national-park/wght.css";
+
+[data-theme="black-mesa-v2"] {
+  --canvas: #c3c4af;
+  --surface: #d0d1bd;
+  --surface-sunk: #b7b8a2;
+  --text: #1b1e14;
+  --text-muted: #3e4234;
+  --line: #a0a28b;
+  --accent: #772504;
+  --on-accent: #f6ecd6;
+  --accent-soft: #dcc48c;
+  --cody: #184b57;
+  --on-cody: #eef6f2;
+  --cody-soft: #b9ccc6;
+  --good: #294a14;
+  --on-good: #eef2dc;
+  --bad: #7a0f1e;
+  --on-bad: #fbeeea;
+  --on-person: #ffffff;
+  --calendar-chores: #8a5a06;
+  --celebrate-1: #f0a21c;
+  --celebrate-2: #c94f1c;
+  --celebrate-3: #2f8f8a;
+  --celebrate-4: #6f8f2a;
+  --celebrate-5: #ece5cd;
+
+  /* The theme's own. A lamp that is on, a window's lit and shaded edge, the
+     names on the rock and on the sky, and the bar that joins the breakers. */
+  --bm-lamp: #f0a21c;
+  --bm-on-lamp: #231602;
+  --bm-hi: #e6e6d3;
+  --bm-lo: #7f8169;
+  --bm-seam: #f1ead6;
+  --bm-sky: #1a1f18;
+  --bm-bus: #8b8d78;
+
+  --shadow-pressed: inset 1px 1px 0 var(--bm-lo), inset -1px -1px 0 var(--bm-hi);
+  --shadow-float:
+    inset 1px 1px 0 var(--bm-hi), inset -1px -1px 0 var(--bm-lo), 3px 3px 0 rgb(0 0 0 / 0.35);
+  --shadow-fab: inset 1px 1px 0 rgb(255 255 255 / 0.45), inset -1px -1px 0 rgb(0 0 0 / 0.4);
+  --shadow-sheet: inset 0 1px 0 var(--bm-hi), 0 -1px 0 var(--bm-lo);
+  --shadow-dialog:
+    inset 1px 1px 0 var(--bm-hi), inset -1px -1px 0 var(--bm-lo), 4px 4px 0 rgb(0 0 0 / 0.4);
+  --shadow-panel: inset 1px 0 0 var(--bm-hi), -1px 0 0 var(--bm-lo);
+  --scrim: rgb(20 22 15 / 0.62);
+
+  --font-body: "National Park Variable", "Overpass Variable", system-ui, sans-serif;
+  --font-mono: var(--font-body);
+  --type-h1: calc(var(--type-base) * 1.75);
+  --type-h2: calc(var(--type-base) * 1.4375);
+  --leading-body: 1.4;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-pill: 0px;
+  --radius-round: 0px;
+  --duration-short: 160ms;
+  --duration-medium: 400ms;
+}
+
+[data-theme="black-mesa-v2"][data-mode="dark"] {
+  --canvas: #292d25;
+  --surface: #3a4034;
+  --surface-sunk: #1d201a;
+  --text: #ebe7d2;
+  --text-muted: #b0b29b;
+  --line: #474c3e;
+  --accent: #ffa53a;
+  --on-accent: #231602;
+  --accent-soft: #4b3a1c;
+  --cody: #84c9c4;
+  --on-cody: #0a2422;
+  --cody-soft: #27423f;
+  --good: #a9d06f;
+  --on-good: #1b2410;
+  --bad: #ff9a86;
+  --on-bad: #2b0905;
+  --calendar-chores: #e0b04a;
+
+  --bm-lamp: #ffb01e;
+  --bm-hi: #5e6653;
+  --bm-lo: #12140f;
+  --bm-seam: #efe8d4;
+  --bm-sky: #f2ecd8;
+  --bm-bus: #565c4c;
+  --scrim: rgb(6 7 4 / 0.7);
+}

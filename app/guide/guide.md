@@ -1211,12 +1211,31 @@ each has a light and a dark version.
 
 ![The theme choices](images/themes.webp)
 
-- **Themes.** Warm paper, Ink, Garden, Nordic, Sunny, Pastel, Black Mesa and
-  Jet Age.
+- **Themes.** Warm paper, Ink, Garden, Nordic, Sunny, Pastel, Black Mesa,
+  Black Mesa v2 and Jet Age.
 - **Light or dark.** Auto follows your phone.
+- **The theme's own switches.** Black Mesa v2 has two, for sounds and for smoother
+  graphics. Both start off, and each one is for this phone only.
 
 Your choice is yours alone. The card also offers to use the family default, or
 to make your choice the family default.
+
+### Black Mesa v2
+
+This theme changes how the app is laid out, not only its colours. Everything
+still works the same way.
+
+![Black Mesa v2 at night](images/black-mesa-v2.webp)
+
+- **Every area is a room** in one building. The number beside a room's name is how
+  many chores are due there. A dark room has work waiting. A lit room is done.
+- **Tap a room** to see its chores.
+- **Each chore has a switch.** Flip it when you're done, and the lights come on in
+  that room. Flip it back, or tap Undo, to undo it.
+- **The clock** beside a chore starts it, so the others can join in.
+- **On Chores**, the picture goes from room to room as you scroll.
+- **On Calendar**, a tram stops at the day you're looking at. Tap a day to go there.
+- **A plan** is a rocket, with the days left before it goes.
 
 ### Briefs
 

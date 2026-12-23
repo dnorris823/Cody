@@ -32,6 +32,11 @@ export async function markDone(choreId: number): Promise<ChoreDone> {
   return done;
 }
 
+/** Take the notice down, such as when what it announced is undone. */
+export function clearNotice(): void {
+  window.dispatchEvent(new CustomEvent<ChoreDone | null>(WELCOME, { detail: null }));
+}
+
 /** What the notice says, apart from the points. */
 export function doneMessage({ title, welcomeBack, newBestMs }: ChoreDone): string {
   const best = newBestMs === null ? null : `New best: ${formatDuration(newBestMs)}`;
@@ -47,7 +52,7 @@ export function WelcomeBack() {
   const [done, setDone] = useState<ChoreDone | null>(null);
 
   useEffect(() => {
-    const show = (e: Event) => setDone((e as CustomEvent<ChoreDone>).detail);
+    const show = (e: Event) => setDone((e as CustomEvent<ChoreDone | null>).detail);
     // A surprise line on a later chore replaces this message, so the two never
     // stack. Confetti and a chime show no text, so the notice stays.
     const hide = (e: Event) => speaks((e as CustomEvent<Surprise | null>).detail) && setDone(null);

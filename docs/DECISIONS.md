@@ -22,6 +22,38 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-22 Black Mesa v2 is a ninth theme, beside the original
+
+Decision: the new Black Mesa is its own theme, "Black Mesa v2", with the id
+`black-mesa-v2`. The original keeps its id, its look and everyone who chose it. The
+new one draws hard pixels. A smoother look is a switch in Settings, off to start.
+
+Reason: Dominic approved the new look and asked to keep the original for now. A
+separate id means nobody's saved theme changes under them, and either one can go
+later without touching the other.
+
+## 2026-12-22 A theme may bring its own layout, and it loads only while it is on
+
+Decision: a theme can replace the frame around the page, whole pages, the chore row
+and the Chores list. It does so with `parts` in its registry entry, a function that
+loads them. Before this, a theme could change only tokens, CSS and small touches.
+
+Reason: Dominic lifted the layout rule for Black Mesa and Jet Age, because one strong
+idea for a theme needs the whole page. Loading on demand keeps about 0.9 MB of
+pictures and code away from people on other themes. The app's row and a theme's row
+share `useChoreRow`, so what a button does can't drift between them.
+
+## 2026-12-22 The Black Mesa v2 picture is a small engine of our own
+
+Decision: the theme draws its level with about 900 lines of WebGL2 in
+`app/src/themes/black-mesa-v2/engine.ts` and no 3D library. Blender works out the
+light once, on a PC, from the code in `docs/themes/black-mesa-section/model`. The
+app ships the result and needs none of those tools.
+
+Reason: the look is a 1998 game's, with stored light on every wall and 256 colours. A
+modern library would bring hundreds of kilobytes for features the look can't use. The
+picture stops when nothing changes, which a phone's battery needs.
+
 ## 2026-12-22 The Sunday reset keeps the plan and not the conversation
 
 Decision: two people talk about the week, and the browser's own speech recognition
