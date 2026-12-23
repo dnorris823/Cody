@@ -8,7 +8,7 @@ import {
 } from "react";
 import type { ResolvedSetting } from "../../shared/settings.ts";
 import type { Appearance, Mode, ThemeId } from "../../shared/themes.ts";
-import { api } from "../lib/api.ts";
+import { api, notifyChanged, send } from "../lib/api.ts";
 import { useLoad } from "../lib/useLoad.ts";
 import { loadDayBrief } from "./dayBrief.ts";
 import {
@@ -32,6 +32,8 @@ interface ActiveLook {
   touches: ThemeTouches;
   /** What the theme draws its own way. Null for the moment it takes to load. */
   parts: ThemeParts | null;
+  /** Saves my own Light, Dark or Auto, for a theme with a switch of its own. */
+  setAppearance: (appearance: Appearance) => Promise<void>;
 }
 
 const LookContext = createContext<ActiveLook | null>(null);
@@ -55,6 +57,11 @@ function useParts(theme: BuiltTheme): ThemeParts | null {
   }, [id, load]);
   if (!load) return NO_PARTS;
   return loaded?.id === id ? loaded.parts : null;
+}
+
+async function saveAppearance(appearance: Appearance): Promise<void> {
+  await send("PUT", "/settings/appearance", { scope: "mine", value: appearance });
+  notifyChanged();
 }
 
 /**
@@ -84,6 +91,7 @@ export function LookProvider({ children }: { children: ReactNode }) {
     mode,
     touches,
     parts,
+    setAppearance: saveAppearance,
   };
   return (
     <LookContext.Provider value={active}>
