@@ -17,10 +17,23 @@ import {
 } from "../shared/chatModels.ts";
 import { TYPED_MAX } from "../shared/estimate.ts";
 import { HISTORY_GROUPS, HISTORY_MAX, WHEN_DAYS } from "../shared/history.ts";
-import { NeverStoreError } from "../shared/neverStore.ts";
+import { guardWrite, NeverStoreError } from "../shared/neverStore.ts";
 import { MAX_NEW_PLAN_TASKS } from "../shared/planDraft.ts";
 import { TAG_POINTS_MAX } from "../shared/points.ts";
 import { ANSWER_MAX } from "../shared/questionnaire.ts";
+import {
+  MAX_CHANGES,
+  MAX_FOLLOW_UPS,
+  MAX_QUESTIONS,
+  MAX_ROUNDS,
+  RESET_ANSWER_MAX,
+  type ResetEvent,
+  type ResetSaved,
+  type ResetState,
+  resetWeekOf,
+  SUMMARY_MAX,
+  TALK_MAX,
+} from "../shared/reset.ts";
 import { MAX_STEP_LENGTH, MAX_STEPS, STEP_DETAILS } from "../shared/steps.ts";
 import { TAG_COLORS, TAG_NAME_MAX } from "../shared/tags.ts";
 import {
@@ -37,6 +50,7 @@ import {
 import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
 import { answer, defaultChoice, isBusy, type QueryFn } from "./agent/chat.ts";
 import { draftPlan } from "./agent/draftPlan.ts";
+import { planWeek } from "./agent/planWeek.ts";
 import { proposePerks, StockPerksError } from "./agent/stockPerks.ts";
 import { fileProposals, proposeChores, TellCodyError } from "./agent/tellCody.ts";
 import { DraftPlanError } from "./agent/tools.ts";
@@ -123,9 +137,13 @@ import {
   skipQuestionnaire,
 } from "./questionnaire.ts";
 import * as repo from "./repo.ts";
+import { finishReset, lastReset, ResetError, resetAgenda, resetAssigned } from "./reset.ts";
 import { jobStatuses } from "./scheduler.ts";
 import { sessionStarted } from "./sessions.ts";
 import { UndoError, undo } from "./undo.ts";
+
+/** A phone gives up on a connection that stays quiet for about a minute. */
+const WAITING_MS = 15_000;
 
 type Env = { Variables: { user: User; actor: repo.Actor } };
 
@@ -216,6 +234,55 @@ const planSave = planCreate.extend({
   templateId: nullableId.default(null),
   /** Cody's offer it came from, and the day the calendar had then. It settles the offer. */
   offer: z.object({ id: z.number().int().positive(), eventOn: ymd }).optional(),
+});
+/** Every field a reset can change, with a value for each. repo.ts checks that they fit. */
+const resetFields = z.object({
+  title: text,
+  areaId: nullableId,
+  assigneeId: nullableId,
+  cadence,
+  everyDays,
+  weekday: z.number().int().min(0).max(6).nullable(),
+  flexible: z.boolean(),
+  startsOn: z.string().max(10).nullable(),
+  endsOn: z.string().max(10).nullable(),
+  seasonFrom: z.string().max(5).nullable(),
+  seasonTo: z.string().max(5).nullable(),
+  dueOn: z.string().max(10).nullable(),
+});
+const resetStep = z.object({
+  talk: z.string().trim().min(1).max(TALK_MAX),
+  answers: z
+    .array(
+      z.object({
+        question: z.string().trim().min(1).max(400),
+        answer: z.string().trim().max(RESET_ANSWER_MAX).nullable(),
+      }),
+    )
+    .max(MAX_QUESTIONS + MAX_FOLLOW_UPS)
+    .default([]),
+  round: z.number().int().min(0).max(MAX_ROUNDS),
+  model: z.enum(CHAT_MODEL_IDS).optional(),
+  effort: z.preprocess(currentEffort, z.enum(CHAT_EFFORT_IDS).optional()),
+});
+const choreId = z.number().int().positive();
+const resetFinish = z.object({
+  session: z.string().min(16).max(64),
+  summary: z.string().trim().max(SUMMARY_MAX),
+  changes: z
+    .array(
+      z.discriminatedUnion("kind", [
+        z.object({ kind: z.literal("add"), to: resetFields, planId: nullableId }),
+        z.object({ kind: z.literal("change"), choreId, from: resetFields, to: resetFields }),
+        z.object({ kind: z.literal("round"), choreId, fromId: nullableId, toId: choreId }),
+        z.object({ kind: z.literal("drop"), choreId }),
+        z.object({
+          kind: z.literal("plan"),
+          plan: planSave.omit({ fromCody: true, templateId: true, offer: true }),
+        }),
+      ]),
+    )
+    .max(MAX_CHANGES),
 });
 /** The tasks to keep when a plan closes. Every other task that is left goes. */
 const planClose = z.object({ keep: z.array(z.number().int().positive()).max(400).default([]) });
@@ -404,6 +471,7 @@ export function createApp(
     if (error instanceof repo.PlanError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.WaitError) return c.json({ error: error.message }, 409);
     if (error instanceof OfferError) return c.json({ error: error.message }, 409);
+    if (error instanceof ResetError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
     if (error instanceof PerkError) return c.json({ error: error.message }, 409);
     if (error instanceof HandoffError) return c.json({ error: error.message }, 409);
@@ -631,6 +699,49 @@ export function createApp(
     const body = planDraft.parse(await c.req.json());
     const deps = { db, config, calendar, ...(queryFn ? { queryFn } : {}) };
     return c.json(await draftPlan(deps, c.var.user, body));
+  });
+
+  // The Sunday reset (issue 110). What people said comes in with each step and is
+  // never saved or logged. Only /reset/finish writes, and only what they approved.
+  app.get("/reset", async (c) => {
+    const weekOf = resetWeekOf(localDate(new Date(), tz));
+    const state: ResetState = {
+      enabled: config.anthropicApiKey !== null,
+      weekOf,
+      agenda: await resetAgenda({ db, timezone: tz, calendar }, c.var.user),
+      done: lastReset(db, weekOf),
+      models: CHAT_MODELS.map((m) => ({ ...m, capUsd: config.chatBudgets[m.value] })),
+      defaults: defaultChoice(db, c.var.user.id),
+    };
+    return c.json(state);
+  });
+  app.post("/reset/step", async (c) => {
+    const { model, effort, ...body } = resetStep.parse(await c.req.json());
+    // Refuse a secret with a status code, before the stream starts.
+    guardWrite(body.talk, ...body.answers.map((a) => a.answer));
+    const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
+    const fallback = defaultChoice(db, c.var.user.id);
+    const choice = { model: model ?? fallback.model, effort: effort ?? fallback.effort };
+    return streamSSE(c, async (stream) => {
+      const abort = new AbortController();
+      // Someone who closed the page doesn't need the answer, so stop paying for it.
+      stream.onAbort(() => abort.abort());
+      const write = (event: ResetEvent) => stream.writeSSE({ data: JSON.stringify(event) });
+      const beat = setInterval(() => void write({ type: "waiting" }), WAITING_MS);
+      try {
+        for await (const event of planWeek(deps, c.var.user, { ...body, choice }, abort)) {
+          await write(event);
+        }
+      } finally {
+        clearInterval(beat);
+      }
+    });
+  });
+  app.post("/reset/finish", async (c) => {
+    const body = resetFinish.parse(await c.req.json());
+    const { given, ...saved } = finishReset(db, c.var.user, tz, body);
+    later(resetAssigned(db, notifier, c.var.user, given));
+    return c.json(saved satisfies ResetSaved, 201);
   });
   // Events Cody offers to make a plan for (issue 206).
   const offerDeps = { db, config, timezone: tz, calendar, ...(queryFn ? { queryFn } : {}) };

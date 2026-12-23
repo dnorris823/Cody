@@ -102,6 +102,20 @@ export const SETTINGS = {
     kind: "number",
     range: { min: 0, max: 60 },
   } satisfies SettingDef<number>,
+  resetNudge: {
+    label: "Sunday reset",
+    help: "One notification on Sunday to plan the week together. Nothing is sent once someone has done it.",
+    group: "notifications",
+    default: true,
+    kind: "boolean",
+  } satisfies SettingDef<boolean>,
+  resetNudgeTime: {
+    label: "Sunday reset time",
+    help: "When it arrives on Sunday.",
+    group: "notifications",
+    default: "18:00",
+    kind: "time",
+  } satisfies SettingDef<string>,
   notifyOnAssign: {
     label: "Tell me when I'm assigned a chore",
     help: "A notification when someone gives you a chore, a task or an area.",
