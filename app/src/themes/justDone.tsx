@@ -15,17 +15,18 @@ export function announceChoreDone(choreId: number): void {
   window.dispatchEvent(new CustomEvent<number>(CHORE_DONE_EVENT, { detail: choreId }));
 }
 
+/** Hear about every chore marked done on this device. Returns the way to stop. */
+export function onChoreDone(fn: (choreId: number) => void): () => void {
+  const listen = (e: Event) => fn((e as CustomEvent<number>).detail);
+  window.addEventListener(CHORE_DONE_EVENT, listen);
+  return () => window.removeEventListener(CHORE_DONE_EVENT, listen);
+}
+
 /** True for JUST_DONE_MS after this chore is marked done on this device. */
 export function useJustDone(choreId: number): boolean {
   const [doneAt, setDoneAt] = useState<number | null>(null);
 
-  useEffect(() => {
-    const onDone = (e: Event) => {
-      if ((e as CustomEvent<number>).detail === choreId) setDoneAt(Date.now());
-    };
-    window.addEventListener(CHORE_DONE_EVENT, onDone);
-    return () => window.removeEventListener(CHORE_DONE_EVENT, onDone);
-  }, [choreId]);
+  useEffect(() => onChoreDone((id) => id === choreId && setDoneAt(Date.now())), [choreId]);
 
   useEffect(() => {
     if (doneAt === null) return;

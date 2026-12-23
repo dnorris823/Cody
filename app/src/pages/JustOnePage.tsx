@@ -22,6 +22,7 @@ import { lowBatteryChores, useLowBattery } from "../lib/lowBattery.ts";
 import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
 import { useLoad } from "../lib/useLoad.ts";
+import { useStage } from "../themes/stage.ts";
 
 /** How long "Done" shows before "One more?". */
 const PAUSE_MS = 1200;
@@ -105,6 +106,7 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
   useEffect(() => {
     if (current && current.id !== currentId) setCurrentId(current.id);
   }, [current, currentId]);
+  useStage((phase === "pause" ? lastDone : current)?.areaId ?? null);
 
   const close = () => {
     // Opened from a button: step back, so the back button and close agree.

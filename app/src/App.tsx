@@ -1,16 +1,18 @@
 import { useEffect } from "react";
-import { matchPath, NavLink, type NavLinkProps, Route, Routes, useLocation } from "react-router";
+import { NavLink, Route, Routes, useLocation } from "react-router";
 import { ChatWidget } from "./components/ChatWidget.tsx";
 import { Icon } from "./components/Icon.tsx";
 import { PageBoundary } from "./components/PageBoundary.tsx";
+import { PageLink } from "./components/PageLink.tsx";
 import { Surprise } from "./components/Surprise.tsx";
 import { Page } from "./components/ui.tsx";
 import { WelcomeBack } from "./components/WelcomeBack.tsx";
 import { startHealthPoll, useOnline } from "./lib/connection.ts";
 import { clearOldReset } from "./lib/resetSession.ts";
 import { SessionProvider, useSession } from "./lib/session.tsx";
-import { type PageDef, pages } from "./pages/registry.tsx";
-import { LookProvider } from "./themes/LookProvider.tsx";
+import { pages } from "./pages/registry.tsx";
+import { LookProvider, useLook } from "./themes/LookProvider.tsx";
+import type { ShellProps } from "./themes/parts.ts";
 
 function OfflineBanner() {
   const online = useOnline();
@@ -20,21 +22,6 @@ function OfflineBanner() {
       <Icon name="offline" size={18} />
       Cody isn't reachable. Changes won't save until it's back.
     </div>
-  );
-}
-
-/** A page's link in the bars. It stays lit on the details pages that name it as `parent`. */
-function PageLink({ page, children }: { page: PageDef; children: NavLinkProps["children"] }) {
-  const { pathname } = useLocation();
-  const inside = pages.some((p) => p.parent === page.path && matchPath(p.path, pathname));
-  return (
-    <NavLink
-      to={page.path}
-      end={page.path === "/"}
-      className={({ isActive }) => (isActive || inside ? "active" : undefined)}
-    >
-      {children}
-    </NavLink>
   );
 }
 
@@ -93,29 +80,49 @@ function NotFound() {
   );
 }
 
+/** The app's own frame: the sidebar on a desktop, the bottom bar on a phone. */
+function StandardShell({ children }: ShellProps) {
+  return (
+    <div className="shell">
+      <Sidebar />
+      <main>{children}</main>
+      <BottomBar />
+    </div>
+  );
+}
+
+/** The page for the address, in the app's frame or the theme's own. */
+export function Screen() {
+  const { parts } = useLook();
+  const { pathname } = useLocation();
+  // A theme with its own layout is still loading. The page keeps the theme's
+  // background, which beats a flash of another layout.
+  if (!parts) return null;
+  const Shell = parts.Shell ?? StandardShell;
+  return (
+    <Shell>
+      <PageBoundary resetKey={pathname}>
+        <Routes>
+          {pages.map((p) => {
+            const Content = parts.pages?.[p.path] ?? p.component;
+            return <Route key={p.path} path={p.path} element={<Content />} />;
+          })}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </PageBoundary>
+    </Shell>
+  );
+}
+
 export function App() {
   useEffect(() => startHealthPoll(), []);
   // A reset nobody finished goes after a day, whichever page Cody opens on.
   useEffect(() => clearOldReset(), []);
-  const location = useLocation();
   return (
     <LookProvider>
       <OfflineBanner />
       <SessionProvider>
-        <div className="shell">
-          <Sidebar />
-          <main>
-            <PageBoundary resetKey={location.pathname}>
-              <Routes>
-                {pages.map((p) => (
-                  <Route key={p.path} path={p.path} element={<p.component />} />
-                ))}
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </PageBoundary>
-          </main>
-          <BottomBar />
-        </div>
+        <Screen />
         <WelcomeBack />
         <Surprise />
         <ChatWidget />

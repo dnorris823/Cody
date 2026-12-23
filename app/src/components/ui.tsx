@@ -42,14 +42,17 @@ export function Page({
 export function Card({
   title,
   aside,
+  day,
   children,
 }: {
   title?: ReactNode;
   aside?: ReactNode;
+  /** The day a calendar card shows, as YYYY-MM-DD. A theme can find the card by it. */
+  day?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="card">
+    <section className="card" data-day={day}>
       {(title || aside) && (
         <div className="card-head">
           {title && <h2>{title}</h2>}

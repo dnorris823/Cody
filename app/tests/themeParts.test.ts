@@ -1,0 +1,148 @@
+// What every theme gets from src/themes/parts.ts: the app's own layout unless
+// the theme brings one, and the app's own again when a theme can't load.
+
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { StaticRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pages } from "../src/pages/registry.tsx";
+import { announceChoreDone, onChoreDone } from "../src/themes/justDone.tsx";
+import { optionKey, readThemeOption, writeThemeOption } from "../src/themes/options.ts";
+import { loadParts, NO_PARTS, type ThemeParts } from "../src/themes/parts.ts";
+import { builtThemes } from "../src/themes/registry.ts";
+
+const look = vi.hoisted(() => ({ parts: null as unknown, touches: {}, mode: "light" }));
+const alex = { id: 1, name: "Alex", tailscaleLogin: null, color: "teal" };
+
+vi.mock("../src/themes/LookProvider.tsx", () => ({
+  useLook: () => look,
+  LookProvider: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("../src/lib/session.tsx", () => ({
+  useSession: () => ({ me: alex, users: [alex], userById: () => alex }),
+  SessionProvider: ({ children }: { children: ReactNode }) => children,
+}));
+
+const { Screen } = await import("../src/App.tsx");
+
+function draw(parts: ThemeParts | null, path = "/more"): string {
+  look.parts = parts;
+  return renderToStaticMarkup(
+    createElement(StaticRouter, { location: path }, createElement(Screen)),
+  );
+}
+
+const OwnShell = ({ children }: { children: ReactNode }) =>
+  createElement("div", { className: "own-shell" }, children);
+const OwnMore = () => createElement("p", null, "The theme's own page");
+
+describe("the frame around a page", () => {
+  it("is the app's own for a theme with no parts", () => {
+    const html = draw(NO_PARTS);
+    expect(html).toContain('class="shell"');
+    expect(html).toContain('class="sidebar"');
+    expect(html).toContain('class="bottombar"');
+    // Every page in the bars, and the page itself.
+    for (const p of pages.filter((p) => p.nav !== "hidden")) {
+      expect(html).toContain(`href="${p.path}"`);
+    }
+    expect(html).toContain("<h1>More</h1>");
+  });
+
+  it("is the theme's own when it brings one, around the same page", () => {
+    const html = draw({ Shell: OwnShell });
+    expect(html).toContain('class="own-shell"');
+    expect(html).not.toContain('class="sidebar"');
+    expect(html).toContain("<h1>More</h1>");
+  });
+
+  it("is empty while a theme loads, so no other layout flashes past", () => {
+    expect(draw(null)).toBe("");
+  });
+});
+
+describe("a page a theme draws itself", () => {
+  it("takes the place of the app's page at that path only", () => {
+    const parts = { pages: { "/more": OwnMore } };
+    expect(draw(parts)).toContain("The theme&#x27;s own page");
+    expect(draw(parts, "/nowhere")).toContain("That page doesn&#x27;t exist.");
+    expect(draw({ pages: { "/me": OwnMore } })).toContain("<h1>More</h1>");
+  });
+});
+
+describe("loading a theme's parts", () => {
+  it("gives what the theme brings", async () => {
+    const parts = { Shell: OwnShell };
+    expect(await loadParts(async () => parts)).toBe(parts);
+  });
+
+  it("falls back to the app's own layout when they can't load", async () => {
+    const lost = () => Promise.reject(new Error("Failed to fetch"));
+    const parts = await loadParts(lost);
+    expect(parts).toBe(NO_PARTS);
+    expect(draw(parts)).toContain('class="shell"');
+  });
+
+  it("falls back when a theme's code throws at once", async () => {
+    const broken = () => {
+      throw new Error("no");
+    };
+    expect(await loadParts(broken)).toBe(NO_PARTS);
+  });
+});
+
+describe("the themes in the registry", () => {
+  it("only draw pages that exist, and name each switch once", async () => {
+    const paths = pages.map((p) => p.path);
+    for (const theme of builtThemes()) {
+      const parts = (await theme.parts?.()) ?? NO_PARTS;
+      for (const path of Object.keys(parts.pages ?? {})) expect(paths).toContain(path);
+      const keys = (theme.options ?? []).map((o) => o.key);
+      expect(new Set(keys).size).toBe(keys.length);
+    }
+  });
+});
+
+describe("onChoreDone", () => {
+  beforeEach(() => vi.stubGlobal("window", new EventTarget()));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("hears each chore done, and stops when asked", () => {
+    const heard: number[] = [];
+    const stop = onChoreDone((id) => heard.push(id));
+    announceChoreDone(3);
+    announceChoreDone(8);
+    stop();
+    announceChoreDone(9);
+    expect(heard).toEqual([3, 8]);
+  });
+});
+
+describe("a theme's own switch", () => {
+  const store = new Map<string, string>();
+  beforeEach(() => {
+    store.clear();
+    vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+      removeItem: (k: string) => store.delete(k),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("starts off, and each theme keeps its own", () => {
+    expect(readThemeOption("nordic", "sound")).toBe(false);
+    writeThemeOption("nordic", "sound", true);
+    expect(readThemeOption("nordic", "sound")).toBe(true);
+    expect(readThemeOption("garden", "sound")).toBe(false);
+    writeThemeOption("nordic", "sound", false);
+    expect(store.has(optionKey("nordic", "sound"))).toBe(false);
+  });
+
+  it("stays off when storage is blocked", () => {
+    vi.stubGlobal("localStorage", undefined);
+    writeThemeOption("nordic", "sound", true);
+    expect(readThemeOption("nordic", "sound")).toBe(false);
+  });
+});
