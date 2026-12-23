@@ -197,7 +197,7 @@ export const SETTINGS = {
   } satisfies SettingDef<number>,
   chatModel: {
     label: "Chat model",
-    help: "The model a new chat starts on. You can change it in any chat. Bigger models cost more.",
+    help: "The model a new chat starts on. You can change it in any chat. Bigger models cost more. Anthropic keeps what goes to Opus 5.6 for 30 days.",
     group: "admin",
     default: DEFAULT_CHAT_MODEL,
     kind: "choice",

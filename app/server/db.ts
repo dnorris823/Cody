@@ -615,6 +615,13 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   `
   CREATE INDEX history_unwait ON history(entity_id) WHERE action = 'unwait';
   `,
+  // Off is no longer a thinking level, because no model on offer could honour
+  // it. A saved one becomes the nearest level. The model stays as it was.
+  // Messages and runs keep what they recorded.
+  `
+  UPDATE settings SET value = '"low"' WHERE key = 'chatEffort' AND value = '"off"';
+  UPDATE chat_conversations SET effort = 'low' WHERE effort = 'off';
+  `,
 ];
 
 export function openDb(path: string): Db {

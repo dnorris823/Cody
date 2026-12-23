@@ -9,7 +9,12 @@ import {
 } from "../shared/attachments.ts";
 import { bestTimes, newBest } from "../shared/bestTime.ts";
 import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
-import { CHAT_EFFORT_IDS, CHAT_MODEL_IDS, CHAT_MODELS } from "../shared/chatModels.ts";
+import {
+  CHAT_EFFORT_IDS,
+  CHAT_MODEL_IDS,
+  CHAT_MODELS,
+  currentEffort,
+} from "../shared/chatModels.ts";
 import { TYPED_MAX } from "../shared/estimate.ts";
 import { HISTORY_GROUPS, HISTORY_MAX, WHEN_DAYS } from "../shared/history.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
@@ -280,7 +285,7 @@ const chatMessage = z.object({
   conversationId: z.number().int().positive().nullable().optional(),
   /** The model and thinking level for this message. Missing falls back to the chat's, then Settings. */
   model: z.enum(CHAT_MODEL_IDS).optional(),
-  effort: z.enum(CHAT_EFFORT_IDS).optional(),
+  effort: z.preprocess(currentEffort, z.enum(CHAT_EFFORT_IDS).optional()),
   /** Files uploaded with POST /chat/attachments, to send with this message. */
   attachmentIds: z.array(z.number().int().positive()).max(ATTACHMENTS_PER_MESSAGE).default([]),
 });

@@ -186,11 +186,12 @@ The round button on every page opens a chat with Cody. Cody answers from the
 family's data and can add, assign and finish chores and edit notes. Every
 change it makes shows on the History page, marked as Cody, and can be undone.
 
-Chat needs `CODY_ANTHROPIC_API_KEY` in `.env`. Each chat runs on Haiku, Sonnet
-or Opus, with thinking off or at a level from low to max. The chip above the
-message box changes it. Settings holds the default for a new chat, under "For
-whoever runs Cody". The
-models and levels are in `shared/chatModels.ts`. `CODY_CHAT_MODEL` picks the
+Chat needs `CODY_ANTHROPIC_API_KEY` in `.env`. Each chat runs on Haiku 5.5, Sonnet
+5.5 or 5.6, or Opus 5.5 or 5.6, at a thinking level from low to max. The chip above
+the message box changes it. Settings holds the default for a new chat, under "For
+whoever runs Cody". The models and levels are in `shared/chatModels.ts`. No model
+runs with thinking off, because the Agent SDK never sends that. Anthropic keeps
+requests to Opus 5.6 for 30 days, and the picker says so. `CODY_CHAT_MODEL` picks the
 model for Tell Cody, plan drafts, break down and perks, and defaults to `claude-sonnet-5-5`.
 
 The paperclip attaches photos, screenshots, PDFs, text files and Word files,
@@ -216,7 +217,7 @@ The agent is the Claude Agent SDK, locked down in `server/agent/chat.ts`:
   of the server's other secrets.
 - At most 10 turns per question. A cap per model of $0.10 on Haiku, $0.25 on
   Sonnet and $0.75 on Opus, set with `CODY_CHAT_BUDGET_HAIKU`, `_SONNET` and
-  `_OPUS`. A timeout of 2 minutes, rising to 5 at the highest thinking level.
+  `_OPUS`. Both versions of a model share a cap. A timeout of 2 minutes, rising to 5 at the highest thinking level.
 - Each question's cost goes into the `agent_runs` table. A question that
   searches costs more. One search on Sonnet came to about $0.07 in testing.
 
