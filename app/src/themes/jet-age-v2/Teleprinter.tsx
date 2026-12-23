@@ -38,8 +38,6 @@ import { useDesktop } from "./Shell.tsx";
 import { sound } from "./sound.ts";
 
 const LINE = 28;
-/** The type ball rests at the left margin of the paper. */
-const HOME = 0;
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const touch = () => window.matchMedia("(pointer: coarse)").matches;
 
@@ -59,8 +57,15 @@ export function Teleprinter({ chat }: ChatPartProps) {
   useLayoutEffect(() => {
     refocus.current = desktop || !touch();
   }, [refocus, desktop]);
+  const amber = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
   useEffect(() => {
     if (open && !refocus.current) bay.current?.focus({ preventScroll: true });
+    // Put away with the keyboard's Escape, the focus goes back to where it came from.
+    const { activeElement } = document;
+    const lost = activeElement === document.body || machine.current?.contains(activeElement);
+    if (!open && wasOpen.current && lost) amber.current?.focus({ preventScroll: true });
+    wasOpen.current = open;
   }, [open, refocus]);
 
   // On a phone the page keys put the machine away. A desktop has room for both.
@@ -113,6 +118,7 @@ export function Teleprinter({ chat }: ChatPartProps) {
   return (
     <>
       <button
+        ref={amber}
         type="button"
         className="ja2-amber"
         onClick={() => setOpen(!open)}
@@ -509,7 +515,8 @@ function Printing({
     const carrier = ball.current;
     return () => {
       if ("highlights" in CSS) CSS.highlights.delete(TYPED);
-      carrier?.style.setProperty("--x", `${HOME}px`);
+      // The type ball rests at the left margin.
+      carrier?.style.setProperty("--x", "0px");
     };
   }, [ball]);
 

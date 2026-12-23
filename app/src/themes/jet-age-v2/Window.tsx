@@ -146,7 +146,9 @@ export function Window({ desktop }: { desktop: boolean }) {
   const colour = (userId: number) => userById(userId)?.color ?? "#8ba6c1";
   const nextUp = house?.summary.dueForMe[0]?.id ?? null;
   // On a plan's page it rests on the next task.
-  const stops = place.plan ? (house?.chores ?? []).filter((c) => c.plan?.id === place.plan) : [];
+  const stops = (house?.chores ?? [])
+    .filter((c) => place.plan !== null && c.plan?.id === place.plan)
+    .sort((a, b) => (a.dueOn ?? "9").localeCompare(b.dueOn ?? "9"));
   const nextStop = (stops.find((c) => c.due) ?? stops[0])?.id ?? null;
   const focus =
     scene === "home"
