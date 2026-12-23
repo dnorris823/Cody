@@ -26,6 +26,7 @@ import { Stopwatch } from "../../components/Stopwatch.tsx";
 import { TagChip } from "../../components/Tags.tsx";
 import { timeAgo } from "../../components/ui.tsx";
 import { WaitTags } from "../../components/WaitTags.tsx";
+import { clearNotice } from "../../components/WelcomeBack.tsx";
 import { WhenTags } from "../../components/WhenFields.tsx";
 import { notifyChanged, send } from "../../lib/api.ts";
 import { stateClass } from "../../lib/late.ts";
@@ -287,6 +288,7 @@ export function LandedRow({ done }: { done: WeekDone }) {
     setError(null);
     try {
       await send("POST", `/history/${done.undoId}/undo`);
+      clearNotice();
       notifyChanged();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

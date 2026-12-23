@@ -1,0 +1,1249 @@
+/* Black Mesa v2: the layout. The tokens are in ../black-mesa-v2.css. This file
+   loads with the theme's own parts, so nobody else pays for it. */
+
+[data-theme="black-mesa-v2"] {
+  --bar-h: 72px;
+  --bm-grain: url("./assets/grain.png") 0 0 / 128px;
+  --bm-breaker: url("./assets/breaker-light.png");
+  --bm-up: inset 1px 1px 0 var(--bm-hi), inset -1px -1px 0 var(--bm-lo);
+  --bm-down: inset 1px 1px 0 var(--bm-lo), inset -1px -1px 0 var(--bm-hi);
+  /* A bright plate, such as a lamp or the Cody button. */
+  --bm-plate: inset 1px 1px 0 rgb(255 255 255 / 0.45), inset -1px -1px 0 rgb(0 0 0 / 0.4);
+  --bm-panel: 448px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme="black-mesa-v2"][data-mode="dark"] {
+  --bm-breaker: url("./assets/breaker-dark.png");
+}
+
+/* ------------------------------------------------------------ the picture */
+
+.bm {
+  position: relative;
+  min-height: 100dvh;
+}
+.bm-view {
+  position: relative;
+  z-index: 3;
+  top: 0;
+  height: 238px;
+  overflow: clip;
+  background: var(--canvas);
+}
+/* Pages that go with the picture keep it on screen. The others scroll past it. */
+.bm:is([data-place="summary"], [data-place="walk"], [data-place="platform"]) .bm-view {
+  position: sticky;
+}
+.bm-glass {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  will-change: transform;
+}
+.bm-screen canvas {
+  display: block;
+}
+.bm-flat {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  image-rendering: pixelated;
+}
+.bm-hello {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto 0;
+  padding: 22px 16px 0;
+  opacity: var(--bm-hello, 1);
+  color: var(--bm-sky);
+  pointer-events: none;
+  transition: visibility 0.25s;
+}
+.bm-hello > * {
+  transition: opacity 0.25s;
+}
+/* The greeting waits until there is sky behind it. */
+.bm-flying .bm-hello > *,
+.bm-inside .bm-hello > * {
+  opacity: 0;
+}
+.bm-hello h1 {
+  font-size: 29px;
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.012em;
+}
+.bm-hello p {
+  margin: 5px 0 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+/* Hides the stars that would read as stray full stops. */
+[data-mode="dark"] .bm-hello {
+  text-shadow:
+    0 0 5px #111822,
+    0 0 5px #111822,
+    0 0 5px #111822;
+}
+
+.bm-names {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.25s;
+}
+.bm-flying .bm-names,
+.bm-inside .bm-names {
+  opacity: 0;
+  pointer-events: none;
+}
+.bm-room {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.bm-name {
+  position: absolute;
+  bottom: calc(100% + var(--gap, 4px));
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--bm-seam);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.bm-name b {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  background: var(--bm-lamp);
+  box-shadow: var(--bm-plate);
+  color: var(--bm-on-lamp);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 16.5px;
+  text-align: center;
+}
+/* Names on the sky get a sign, since the sky changes all day. */
+.bm-room:is([data-room="topside"], [data-room="silo"]) .bm-name {
+  left: 50%;
+  translate: -50% 0;
+  padding: 3px 7px 2px;
+  background: var(--surface);
+  box-shadow: var(--bm-up);
+  color: var(--text);
+}
+.bm-crew {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: flex;
+  gap: 3px;
+}
+.bm-crew i {
+  width: 23px;
+  height: 23px;
+  box-shadow: var(--bm-plate);
+  color: var(--on-person);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 23px;
+  text-align: center;
+}
+
+.bm-map {
+  position: absolute;
+  z-index: 2;
+  right: 10px;
+  bottom: 10px;
+  padding: 7px;
+  background: var(--surface);
+  box-shadow: var(--bm-up);
+}
+.bm-map svg {
+  display: block;
+  width: 64px;
+  height: 52px;
+}
+.bm-map rect {
+  fill: var(--line);
+  transition: fill 0.4s;
+}
+.bm-map .lit {
+  fill: var(--bm-lamp);
+}
+.bm-map .half {
+  fill: color-mix(in srgb, var(--bm-lamp) 55%, var(--line));
+}
+.bm-map .here {
+  stroke: var(--text);
+  stroke-width: 1.6;
+  paint-order: stroke;
+}
+.bm-bays {
+  display: none;
+}
+
+/* --------------------------------------------------------------- the links */
+
+.bm-bar {
+  position: fixed;
+  z-index: 10;
+  inset: auto 0 0 0;
+  display: flex;
+  align-items: center;
+  height: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
+  padding: 0 calc(66px + env(safe-area-inset-right, 0px))
+    calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
+}
+.bm-bar a {
+  position: relative;
+  flex: 1 1 auto;
+  height: 56px;
+  padding: 0 4px;
+  color: var(--text-muted);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 58px;
+  text-align: center;
+  text-decoration: none;
+}
+.bm-bar .active {
+  color: var(--text);
+}
+.bm-bar .active::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: 6px;
+  left: 6px;
+  height: 5px;
+  background: var(--bm-lamp);
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.4);
+}
+.bm-slim .bm-bar {
+  padding-left: 4px;
+}
+.bm-slim .bm-bar a {
+  padding: 0 2px;
+  font-size: 14px;
+}
+[data-theme="black-mesa-v2"] .chat-fab {
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: 52px;
+  height: 48px;
+  background: var(--cody);
+  color: var(--on-cody);
+}
+
+/* --------------------------------------------------------------- the sheet */
+
+.bm-sheet {
+  position: relative;
+  flex: 1 0 auto;
+  max-width: none;
+  margin: 0;
+  padding: 0 16px calc(var(--bar-h) + 40px + env(safe-area-inset-bottom, 0px));
+  background: var(--bm-grain);
+  image-rendering: pixelated;
+}
+.bm {
+  display: flex;
+  flex-direction: column;
+}
+.bm-view {
+  flex: none;
+}
+
+[data-theme="black-mesa-v2"] {
+  & .page {
+    gap: 34px;
+  }
+  & .page-head {
+    padding-top: 12px;
+  }
+  & h1,
+  & h2 {
+    font-weight: 650;
+  }
+  & .page-head h1 {
+    line-height: 1.1;
+  }
+  & .grid,
+  & .stack,
+  & .me-layout,
+  & .me-main,
+  & .me-side,
+  & .notes,
+  & .admin-section {
+    gap: 34px;
+  }
+
+  /* A card is a heading and what is under it. The page is one surface, so there
+     is no box to draw. */
+  & .card {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  & .card-head {
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  & .empty {
+    font-size: 16px;
+  }
+  & .card-head a:not(.row-link) {
+    padding: 12px 0;
+    margin: -12px 0;
+    color: var(--text-muted);
+    font-size: 15px;
+  }
+  & .muted.small,
+  & .small {
+    font-size: 15px;
+  }
+  & .tag {
+    border-radius: 0;
+    font-size: 13px;
+  }
+
+  /* ----------------------------------------------------------- the breakers */
+
+  & .rows {
+    position: relative;
+  }
+  & .chore {
+    border-top: 0;
+  }
+  & .chore + .chore::after,
+  & .bm-row + .bm-row::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 84px;
+    left: 0;
+    height: 1px;
+    background: var(--line);
+  }
+  & .bm-run::before {
+    content: "";
+    position: absolute;
+    top: -8px;
+    right: 32px;
+    bottom: 38px;
+    width: 5px;
+    background: var(--bm-bus);
+    box-shadow:
+      inset 1px 0 0 var(--bm-hi),
+      inset -1px 0 0 var(--bm-lo);
+  }
+  & .bm-run:empty::before {
+    display: none;
+  }
+  & .bm-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 72px;
+    align-items: center;
+    gap: 0 6px;
+    min-height: 74px;
+    padding: 0;
+  }
+  & .bm-row .chore-main {
+    display: block;
+    padding: 11px 0 12px;
+  }
+  & .bm-row .chore-title {
+    display: block;
+    font-size: 18px;
+    font-weight: 620;
+    line-height: 1.2;
+    letter-spacing: -0.003em;
+    text-decoration: none;
+    text-wrap: balance;
+    transition: color 0.3s;
+  }
+  /* The whole text side opens the chore, not only its words. */
+  & .bm-row .chore-title::after {
+    content: "";
+    position: absolute;
+    inset: 0 130px 0 0;
+  }
+  & .bm-row .chore-meta {
+    display: block;
+    margin-top: 3px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  & .bm-row .chore-meta b {
+    color: var(--accent);
+    font-weight: 650;
+  }
+  & .bm-row .chore-step {
+    display: block;
+    font-size: 15px;
+  }
+  & .bm-row.done .chore-title {
+    color: var(--text-muted);
+  }
+  & .bm-row.later .chore-title {
+    font-weight: 550;
+  }
+  /* The points read as part of the sentence and still open the receipt. */
+  & .bm-row .points-chip {
+    position: relative;
+    z-index: 1;
+    margin: -8px 0;
+    padding: 8px 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 550;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+  }
+  & .bm-row .chore-side {
+    grid-column: 1 / -1;
+    padding: 0 0 12px;
+  }
+  /* Something to answer with a button: no clock, and the button under the words. */
+  & .bm-row:has(> .chore-side) .chore-main {
+    padding-bottom: 8px;
+  }
+
+  & .bm-breaker,
+  & .check {
+    position: relative;
+    z-index: 1;
+    width: 72px;
+    height: 64px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  & .bm-breaker::before,
+  & .check::before {
+    content: "";
+    position: absolute;
+    inset: 8px 0;
+    background: var(--bm-breaker) 0 0 / 360px 96px;
+    box-shadow: 0 0 0 1px var(--bm-lo);
+    image-rendering: pixelated;
+    transition: background-position-x 0.16s steps(4, end);
+  }
+  & .check svg {
+    display: none;
+  }
+  & .chore .check,
+  & .chore.done .check {
+    border: 0;
+    background: none;
+  }
+  & .bm-breaker.first::before,
+  & .chore:has(.tag.minimum) .check::before {
+    background-position-y: -48px;
+  }
+  & .bm-breaker[aria-checked="true"]::before,
+  & .chore:is(.done, .just-done) .check::before {
+    background-position-x: -288px;
+  }
+  & .bm-breaker:disabled,
+  & .check:disabled {
+    opacity: 1;
+  }
+  /* The app's own rows, such as a plan's tasks, get the same switch on the right. */
+  & .chore:not(.bm-row) {
+    flex-wrap: nowrap;
+    min-height: 74px;
+    padding: 0;
+  }
+  & .chore:not(.bm-row) > .check {
+    order: 5;
+  }
+  & .chore:not(.bm-row) .chore-main {
+    padding: 11px 0 12px;
+  }
+  /* The title opens the page, so the arrow says nothing new. */
+  & .chore .row-more {
+    display: none;
+  }
+  & .chore:not(.bm-row) .chore-title {
+    font-size: 18px;
+    font-weight: 620;
+    line-height: 1.2;
+  }
+  & .chore:not(.bm-row) .chore-meta {
+    font-size: 15px;
+  }
+  & .chore:not(.bm-row):has(> .chore-side) {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    row-gap: 0;
+  }
+  & .chore-side {
+    order: 6;
+    padding: 0 0 14px;
+  }
+
+  & .bm-clock {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    min-width: 46px;
+    height: 46px;
+    padding: 0;
+    color: var(--text-muted);
+  }
+  & .bm-clock.on {
+    height: 36px;
+    padding: 0 11px;
+    background: var(--bm-lamp);
+    box-shadow: var(--bm-plate);
+    color: var(--bm-on-lamp);
+    font-size: 15px;
+    font-weight: 650;
+  }
+  & .bm-undo {
+    position: relative;
+    z-index: 1;
+    min-width: 46px;
+    height: 46px;
+    padding: 0 6px;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+  & .bm-pulse {
+    position: absolute;
+    z-index: 0;
+    right: 31px;
+    width: 7px;
+    height: 40px;
+    background: linear-gradient(
+      to top,
+      transparent 0 25%,
+      color-mix(in srgb, var(--bm-lamp) 50%, transparent) 25% 50%,
+      var(--bm-lamp) 50% 75%,
+      #fff3c4 75%
+    );
+    list-style: none;
+    pointer-events: none;
+  }
+
+  /* ------------------------------------------------------------ the buttons */
+
+  & :is(.primary, .secondary, .pill, .energy-picker, .calendar-chip, .person-picker) {
+    border: 0;
+    background: var(--surface);
+    box-shadow: var(--bm-up);
+    color: var(--text);
+  }
+  & :is(.primary, .secondary) {
+    min-height: 46px;
+    padding: 0 17px;
+    font-size: 16px;
+    font-weight: 620;
+  }
+  & .secondary:hover {
+    background: var(--surface);
+  }
+  & .primary {
+    background: var(--bm-lamp);
+    box-shadow: var(--bm-plate);
+    color: var(--bm-on-lamp);
+  }
+  & .cody-button.primary {
+    background: var(--cody);
+    color: var(--on-cody);
+  }
+  & .cody-button.small {
+    min-height: 40px;
+    padding: 0 12px;
+    background: var(--cody);
+    box-shadow: var(--bm-plate);
+    color: var(--on-cody);
+    font-size: 15px;
+  }
+  & .cody-button.small:hover {
+    background: var(--cody);
+  }
+  & .pill,
+  & .energy-picker {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
+    font-weight: 620;
+  }
+  & .pill.on {
+    background: var(--surface-sunk);
+    box-shadow: var(--bm-down);
+    color: var(--accent);
+  }
+  & :is(.primary, .secondary, .pill, .cody-button):active:not(:disabled) {
+    box-shadow: var(--bm-down);
+  }
+  & .danger {
+    color: var(--bad);
+  }
+  & .ghost {
+    min-height: 40px;
+  }
+  & :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+    border: 0;
+    background: var(--surface-sunk);
+    box-shadow: var(--bm-down);
+    color: var(--text);
+  }
+  & :is(input, select, textarea, button, a):focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  & .segmented {
+    gap: 18px;
+    padding: 0;
+    background: none;
+  }
+  & .segmented button {
+    min-height: 44px;
+    padding: 0;
+    border-bottom: 3px solid transparent;
+    font-size: 16px;
+  }
+  & .segmented button:is([aria-pressed="true"], [aria-selected="true"]) {
+    border-color: var(--accent);
+    background: none;
+    box-shadow: none;
+  }
+  & .button-row {
+    gap: 8px;
+    margin-top: 14px;
+  }
+  & .bm-summary .card .just-one {
+    margin: 0;
+  }
+
+  /* ------------------------------------------------------------ the chores */
+
+  /* The bar and the picture say which page this is, so the list starts sooner.
+     A screen reader still hears the title. */
+  & .bm:is([data-place="walk"], [data-place="platform"]) :is(.page-head h1, .intro) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  & .bm:is([data-place="walk"], [data-place="platform"]) .page {
+    gap: 14px;
+  }
+  & .bm[data-place="platform"] .page-head {
+    justify-content: flex-start;
+    column-gap: 0;
+  }
+  & .bm[data-place="platform"] .page > .stack {
+    margin-top: 14px;
+  }
+  & .chores-actions {
+    gap: 8px;
+  }
+  & .chores-actions > :is(a, button) {
+    padding: 0 12px;
+    font-size: 15px;
+  }
+  & .page-head .just-one {
+    margin: 0;
+  }
+  & .folder-tabs {
+    gap: 22px;
+    padding: 0;
+    margin-bottom: 14px;
+  }
+  & .folder-tabs button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    font-size: 17px;
+  }
+  & .folder-tabs button[aria-selected="true"] {
+    min-height: 44px;
+    margin: 0;
+    border-color: var(--accent);
+    background: none;
+  }
+  & .chore-toolbar {
+    margin: 0;
+    padding-bottom: 14px;
+    border: 0;
+  }
+  & .chore-toolbar select,
+  & .chore-toolbar .history-search input {
+    min-height: 44px;
+  }
+  & .bm-area > header {
+    position: sticky;
+    z-index: 2;
+    top: var(--bm-small);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 -16px;
+    padding: 12px 16px 8px;
+    background: var(--bm-grain) var(--canvas);
+    background-position-y: var(--bm-slip, 0);
+  }
+  & .bm-area > header span {
+    color: var(--text-muted);
+    font-size: 15px;
+    text-align: right;
+  }
+  & .bm-area + .bm-area {
+    margin-top: 20px;
+  }
+  & .bm-area {
+    scroll-margin-top: var(--bm-small);
+  }
+  & .chore:target {
+    scroll-margin-top: calc(var(--bm-small) + 60px);
+    padding-inline: 0;
+    background: var(--accent-soft);
+    box-shadow: -8px 0 0 var(--accent-soft);
+  }
+  /* Room for the last area to reach the top, so the camera gets to it. */
+  & .bm[data-place="walk"] .bm-area:last-child {
+    min-height: calc(100dvh - var(--bm-small) - var(--bar-h) - 40px);
+  }
+
+  /* ------------------------------------------------------------ the plans */
+
+  & .plan-progress .bar,
+  & .health-track,
+  & .split-bar {
+    height: 12px;
+    border-radius: 0;
+    box-shadow: var(--bm-down);
+  }
+  & .health.compact .health-track {
+    height: 10px;
+  }
+  & .plan-progress .bar span {
+    background: var(--bm-lamp);
+  }
+  & .bm-plans {
+    display: grid;
+    gap: 14px;
+  }
+  & .bm-plans:empty {
+    display: none;
+  }
+  /* The rocket stands beside the name and the countdown. The tasks under it get
+     the whole width. */
+  & .bm-plans .card {
+    position: relative;
+    min-height: 146px;
+    padding: 16px 10px 8px 16px;
+    background: var(--surface);
+    box-shadow: var(--bm-up);
+  }
+  & .bm-plans .card::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 148px;
+    height: 142px;
+    background: var(--bm-rocket, none) 0 0 / 148px 302px no-repeat;
+    image-rendering: pixelated;
+  }
+  & .bm-plans .card > :is(.card-head, .plan-progress, .plan-over, .empty) {
+    margin-right: 152px;
+  }
+  & .bm-plans .card-head {
+    display: grid;
+    gap: 2px;
+    padding: 0;
+  }
+  & .bm-plans .card-head .tag {
+    margin: 0;
+    padding: 0;
+    background: none;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 650;
+  }
+  & .bm-plans .plan-progress {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  & .bm-plans .rows {
+    margin-top: 22px;
+  }
+  & .bm-plans .plan-more {
+    margin: 4px 0 8px;
+  }
+  /* A button that answers a row, such as "I'll take it". It is not a switch. */
+  & .chore-side .pill.on {
+    background: var(--surface);
+    box-shadow: var(--bm-up);
+    color: var(--text);
+  }
+  & .bm-plans .chore-side .pill.on {
+    background: var(--canvas);
+  }
+
+  /* ------------------------------------------------------------- the rest */
+
+  & .bm-count {
+    color: var(--text-muted);
+    font-size: 15px;
+  }
+  & .bm-tally {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & .bm-tally li {
+    display: grid;
+    grid-template-columns: 5.2em 1fr auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  & .bm-tally li > span:nth-child(2) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  & .bm-tally i {
+    width: 11px;
+    height: 18px;
+    box-shadow: var(--bm-plate);
+  }
+  & .bm-tally strong {
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  & .feed li {
+    padding: 10px 0;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  & .feed time {
+    font-size: 15px;
+  }
+  & .person .dot {
+    box-shadow: var(--bm-plate);
+  }
+  & .menu a {
+    min-height: 60px;
+  }
+  & .win {
+    background: none;
+    padding: 0;
+  }
+
+  /* ---------------------------------------------------------- the calendar */
+
+  & .bm-week {
+    position: sticky;
+    z-index: 2;
+    top: var(--bm-small);
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    margin: 0 -16px;
+    padding: 6px 10px;
+    background: var(--bm-grain) var(--canvas);
+  }
+  & .bm-week button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 66px;
+    padding: 7px 0 0;
+  }
+  & .bm-week small {
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 550;
+    line-height: 1.2;
+  }
+  & .bm-week strong {
+    font-size: 21px;
+    font-weight: 620;
+    line-height: 1.25;
+  }
+  & .bm-week .today strong {
+    color: var(--accent);
+  }
+  & .bm-week span {
+    display: flex;
+    gap: 3px;
+    margin-top: 3px;
+    height: 7px;
+  }
+  & .bm-week i {
+    width: 7px;
+    height: 7px;
+    background: var(--cal);
+  }
+  & .bm-week [aria-current] {
+    background: var(--surface-sunk);
+    box-shadow: var(--bm-down);
+  }
+  & .cal-nav h2 {
+    margin: 0;
+    font-size: 19px;
+    text-wrap: balance;
+  }
+  & .calendar-chips {
+    margin: 0;
+  }
+  & .event-time {
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  & .event-title {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  & .calendar-chip {
+    min-height: 44px;
+  }
+  & .calendar-chip[aria-pressed="true"] {
+    background: var(--surface-sunk);
+    box-shadow: var(--bm-down);
+  }
+  & .month {
+    border: 0;
+    box-shadow: var(--bm-up);
+  }
+  & .cal-check {
+    order: 2;
+    width: 72px;
+    height: 48px;
+  }
+  & .cal-check::before {
+    inset: 0;
+  }
+  & .cal-chore .chore-title {
+    flex: 1;
+  }
+
+  /* -------------------------------------------------------------- just one */
+
+  & .one {
+    top: var(--bm-small);
+    padding-top: 0;
+    background: var(--bm-grain) var(--canvas);
+    image-rendering: pixelated;
+  }
+  & .one-body {
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 4px 0 24px;
+  }
+  & .one-actions button {
+    font-size: 18px;
+  }
+  & .one-actions .quiet {
+    border: 0;
+    box-shadow: var(--bm-up);
+  }
+
+  /* -------------------------------------------------- sheets, chat, notices */
+
+  & .event-sheet,
+  & .chat-panel {
+    background: var(--bm-grain) var(--canvas);
+    image-rendering: pixelated;
+  }
+  & .chat-head {
+    border: 0;
+    box-shadow: inset 0 -1px 0 var(--bm-lo);
+  }
+  & .bubble {
+    border: 0;
+    box-shadow: var(--bm-up);
+  }
+  & .chat-composer {
+    border: 0;
+    box-shadow: var(--bm-down);
+    background: var(--surface-sunk);
+  }
+  & .welcome-back,
+  & .surprise {
+    border: 0;
+  }
+  & .theme-option {
+    border: 0;
+    box-shadow: var(--bm-up);
+  }
+  & .theme-option:has(.theme-radio:checked) {
+    background: var(--surface-sunk);
+    box-shadow: var(--bm-down);
+  }
+}
+
+/* --------------------------------------------------------------- small phones */
+
+.bm-short .bm-hello {
+  padding-top: 14px;
+}
+.bm-short .bm-hello p {
+  margin-top: 2px;
+}
+.bm-slim .bm-hello h1 {
+  font-size: 27px;
+}
+.bm-slim .bm-name {
+  gap: 3px;
+  font-size: 12px;
+  letter-spacing: -0.015em;
+}
+.bm-slim .bm-name b {
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  font-size: 11px;
+  line-height: 15.5px;
+}
+
+/* ------------------------------------------------------------------ desktop */
+
+/* A phone on its side counts as one, because the picture needs the height. */
+@media (min-width: 900px), (min-width: 700px) and (max-height: 500px) {
+  .bm {
+    display: block;
+  }
+  /* On the root, because the chat button sits outside the frame. */
+  [data-theme="black-mesa-v2"] {
+    --bm-panel: clamp(400px, 50vw, 448px);
+  }
+  [data-theme="black-mesa-v2"]:has(.bm[data-sheet="roomy"]) {
+    --bm-panel: clamp(400px, 100vw - 540px, 760px);
+  }
+  .bm .bm-view,
+  .bm:is([data-place="summary"], [data-place="walk"], [data-place="platform"]) .bm-view {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: calc(100% - var(--bm-panel));
+    height: auto;
+  }
+  .bm-sheet {
+    width: var(--bm-panel);
+    min-height: 100dvh;
+    margin-left: auto;
+    padding: 20px 26px 60px;
+    background: var(--bm-grain) var(--canvas);
+  }
+  .bm-hello {
+    padding: 78px 28px 0;
+    opacity: 1;
+  }
+  .bm-hello h1 {
+    font-size: 42px;
+  }
+  .bm-hello p {
+    font-size: 19px;
+  }
+  .bm-name {
+    gap: 8px;
+    font-size: 16px;
+    line-height: 20px;
+  }
+  .bm-name b {
+    min-width: 20px;
+    height: 20px;
+    font-size: 14px;
+    line-height: 20.5px;
+  }
+  .bm-map {
+    right: 22px;
+    bottom: 22px;
+  }
+  .bm-bar {
+    inset: 0 var(--bm-panel) auto 0;
+    height: 64px;
+    padding: 0 26px 0 21px;
+    gap: 10px;
+    background: var(--canvas);
+    box-shadow: none;
+  }
+  .bm-bar a {
+    flex: none;
+    padding: 0 7px;
+    font-size: 16px;
+    color: var(--text);
+  }
+  .bm-bar .active::before {
+    top: 40px;
+    right: 7px;
+    left: 7px;
+  }
+  .bm:is([data-place="summary"], [data-place="overview"]) .bm-bar {
+    background: none;
+  }
+  .bm:is([data-place="summary"], [data-place="overview"]) .bm-bar a {
+    color: var(--bm-sky);
+  }
+  .bm-parked .bm-bays {
+    display: block;
+  }
+  /* A narrow picture: smaller names, and the chat button without its words. */
+  .bm-tight .bm-bar {
+    padding: 0 14px 0 12px;
+    gap: 2px;
+  }
+  .bm-tight .bm-bar a {
+    padding: 0 5px;
+    font-size: 15px;
+  }
+  .bm-tight .bm-hello {
+    padding: 70px 18px 0;
+  }
+  .bm-tight .bm-hello h1 {
+    font-size: 27px;
+  }
+  .bm-tight .bm-hello p {
+    font-size: 16px;
+  }
+  .bm-tight .bm-name {
+    gap: 5px;
+    font-size: 13px;
+    line-height: 16px;
+  }
+  .bm-tight .bm-name b {
+    min-width: 16px;
+    height: 16px;
+    font-size: 12px;
+    line-height: 16.5px;
+  }
+  .bm-tight .bm-room[data-room="silo"] .bm-name {
+    right: 0;
+    left: auto;
+    translate: none;
+  }
+  [data-theme="black-mesa-v2"]:has(.bm-tight) .chat-fab {
+    right: calc(var(--bm-panel) + 16px);
+    padding: 0 12px;
+  }
+  .bm-bays span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 90px;
+    padding: 5px 0;
+    color: var(--bm-seam);
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .bm-bays .at {
+    text-decoration: underline 3px var(--bm-lamp);
+    text-underline-offset: 5px;
+  }
+
+  [data-theme="black-mesa-v2"] {
+    & .bm-area > header {
+      top: 0;
+      margin: 0 -26px;
+      padding: 14px 26px 8px;
+    }
+    & .bm-area {
+      scroll-margin-top: 0;
+    }
+    & .bm-week {
+      top: 0;
+      margin: -20px -26px 0;
+      padding: 14px 20px 6px;
+    }
+    & .bm[data-place="walk"] .bm-area:last-child {
+      min-height: calc(100dvh - 60px);
+    }
+    /* The panel is as narrow as a phone, whatever the window says. */
+    & .bm:not([data-sheet="roomy"]) :is(.grid.two, .notes, .me-layout) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .chat-fab {
+      top: 10px;
+      right: calc(var(--bm-panel) + 22px);
+      bottom: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: auto;
+      height: 44px;
+      padding: 0 14px;
+      font-size: 16px;
+      font-weight: 620;
+    }
+    &:not(:has(.bm-tight)) .chat-fab::after {
+      content: "Ask Cody";
+    }
+    & .chat-fab svg {
+      width: 22px;
+      height: 22px;
+    }
+    & .one {
+      inset: 0 0 0 auto;
+      width: var(--bm-panel);
+    }
+    & :is(.welcome-back-region, .surprise-region) {
+      right: calc(var(--bm-panel) + 24px);
+      bottom: 24px;
+      left: 24px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bm-names,
+  .bm-hello > *,
+  .bm-map rect,
+  [data-theme="black-mesa-v2"] :is(.bm-breaker, .check)::before,
+  [data-theme="black-mesa-v2"] .chore-title {
+    transition: none;
+  }
+}
+
+/* A phone on its side: the greeting is one small line, and the silo needs no sign. */
+@media (min-width: 700px) and (max-height: 500px) {
+  .bm.bm-tight .bm-hello {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 50px 14px 0;
+  }
+  .bm.bm-tight .bm-hello h1 {
+    font-size: 19px;
+  }
+  .bm.bm-tight .bm-hello p {
+    margin: 0;
+    font-size: 14px;
+  }
+  .bm .bm-room[data-room="silo"] {
+    display: none;
+  }
+}

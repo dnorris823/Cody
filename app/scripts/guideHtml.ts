@@ -162,6 +162,9 @@ export function renderBody(
       para.push(l.trim());
       i++;
     }
+    // Nothing above reads this line, such as a "####" heading. Say so, or the loop
+    // never ends.
+    if (para.length === 0) throw new Error(`The guide builder can't read this line: ${line}`);
     // Paragraphs under the title, before the first section, open the page.
     // The first one is the lead.
     if (headings.length === 0) {

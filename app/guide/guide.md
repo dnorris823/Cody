@@ -1211,25 +1211,50 @@ each has a light and a dark version.
 
 ![The theme choices](images/themes.webp)
 
-- **Themes.** Warm paper, Ink, Garden, Nordic, Sunny, Pastel, Black Mesa, Jet Age
-  and Jet Age v2.
+- **Themes.** Warm paper, Ink, Garden, Nordic, Sunny, Pastel, Black Mesa,
+  Black Mesa v2, Jet Age and Jet Age v2.
 - **Light or dark.** Auto follows your phone.
-
-Jet Age v2 also changes the layout. The house is a globe on a 1960s airline desk:
-
-- Each area is a country. Each chore is an airport with a three-letter code made
-  from its title, so "Run the dishwasher" is DSH.
-- Each person is a plane in their own colour. Mark a chore done and your plane
-  flies there. By Sunday the globe shows who went where all week.
-- Tap a chore on the board to see its details and Start. The round light on the
-  right marks it done.
-- The seat-belt sign is lit until tonight's minimum is done.
-- The lamp switch changes light and dark for you.
-- The amber key with the spark opens the chat with Cody.
-- Its sounds are off until you turn them on in this card.
+- **The theme's own switches.** Black Mesa v2 has two, for sounds and for smoother
+  graphics. Jet Age v2 has one, for sounds. They start off, and each one is for this
+  phone only.
 
 Your choice is yours alone. The card also offers to use the family default, or
 to make your choice the family default.
+
+### Black Mesa v2
+
+This theme changes how the app is laid out, not only its colours. Everything
+still works the same way.
+
+![Black Mesa v2 at night](images/black-mesa-v2.webp)
+
+- **Every area is a room** in one building. The number beside a room's name is how
+  many chores are due there. A dark room has work waiting. A lit room is done.
+- **Tap a room** to see its chores.
+- **Each chore has a switch.** Flip it when you're done, and the lights come on in
+  that room. Flip it back, or tap Undo, to undo it.
+- **The clock** beside a chore starts it, so the others can join in.
+- **On Chores**, the picture goes from room to room as you scroll.
+- **On Calendar**, a tram stops at the day you're looking at. Tap a day to go there.
+- **A plan** is a rocket, with the days left before it goes.
+
+### Jet Age v2
+
+This theme changes the layout too. The house is a globe on an airline's desk in the
+1960s.
+
+![Jet Age v2 at night](images/jet-age-v2.webp)
+
+- **Every area is a country**, and every chore is an airport with a three-letter code
+  made from its title. "Run the dishwasher" is DSH.
+- **Each person is a plane** in their own colour. Mark a chore done and your plane
+  flies there. By Sunday the globe shows who went where all week.
+- **The round light** beside a chore marks it done. Press it again to undo.
+- **Tap a chore** on the board for its details and Start.
+- **The seat-belt sign** is lit until tonight's minimum is done.
+- **The lamp switch** changes light and dark for you.
+- **The amber key** with the spark opens the chat with Cody.
+- **On Family**, tap a person to see only their week on the globe.
 
 ### Briefs
 

@@ -48,6 +48,11 @@ describe("the guide", () => {
 });
 
 describe("the guide's page builder", () => {
+  it("says which line it can't read, and never hangs on it", () => {
+    const load = () => ({ mime: "", base64: "" });
+    expect(() => renderBody("# Guide\n\n## One\n\n#### Too deep\n", load)).toThrow("#### Too deep");
+  });
+
   it("makes anchors the way GitHub does", () => {
     expect(slug("Cody's questions")).toBe("codys-questions");
     expect(slug("Model, thinking and style")).toBe("model-thinking-and-style");

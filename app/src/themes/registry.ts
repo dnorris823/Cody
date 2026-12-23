@@ -5,6 +5,7 @@ import {
   BlackMesaCrowbar,
   blackMesaGreeting,
 } from "./black-mesa.tsx";
+import { ResonanceCascade } from "./black-mesa-v2.tsx";
 import { GardenCelebration } from "./garden.tsx";
 import { JetAgeAmbient, JetAgeCelebration, JetAgeTear, jetAgeGreeting } from "./jet-age.tsx";
 import { NordicWindow } from "./nordic.tsx";
@@ -85,6 +86,26 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
       DoneMark: BlackMesaCrowbar,
       greeting: blackMesaGreeting,
     },
+  },
+
+  // Black Mesa v2. The facility as a 1998 game would draw it, with a room for
+  // each area of the home. It brings its own layout, which loads when it is on.
+  "black-mesa-v2": {
+    themeColor: { light: "#c3c4af", dark: "#292d25" },
+    touches: { Celebration: ResonanceCascade },
+    parts: () => import("./black-mesa-v2/parts.ts").then((m) => m.parts),
+    options: [
+      {
+        key: "sound",
+        label: "Sounds",
+        help: "A switch, the lights and the tram, on this device.",
+      },
+      {
+        key: "smooth",
+        label: "Smooth graphics",
+        help: "Softer and sharper, like a graphics card from the time. It uses more battery.",
+      },
+    ],
   },
 
   // Jet Age. A small airline around 1960: the terminal at noon, a night flight.
