@@ -1,0 +1,633 @@
+/* Cody, on the teleprinter.
+
+   The machine fills the desk from the sill of the window to the key row. Its
+   height is a whole number of 28px lines plus the metal parts, so the paper
+   starts and ends on a line at every screen size. */
+
+/* The amber key at the end of the key row. It runs Cody, so it is a lamp. */
+.ja2-amber {
+  position: fixed;
+  z-index: 11;
+  right: calc(8px + env(safe-area-inset-right, 0px));
+  bottom: calc(10px + var(--ja2-foot));
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 52px;
+  border-radius: 5px;
+  background: var(--ja2-lamp);
+  color: var(--ja2-on-lamp);
+  box-shadow:
+    inset 0 1px 0 var(--ja2-lamp-lip),
+    0 3px 0 var(--ja2-lamp-edge);
+}
+.ja2-amber:is(:active, [aria-expanded="true"]) {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 var(--ja2-lamp-edge),
+    0 0 16px 2px rgb(255 195 77 / 0.5);
+}
+.ja2-amber:disabled {
+  background: #8d7a52;
+  box-shadow: 0 3px 0 #4a3d22;
+}
+
+.ja2-printer {
+  --line-up: 28px;
+  --rail: 54px;
+  --strip: 32px;
+  --front: 139px;
+  --foot: calc(var(--bar-h) + var(--ja2-foot));
+  --sky: calc(118px + var(--ja2-inset));
+  --metal: calc(var(--rail) + var(--strip) + var(--front));
+  --room: calc(100dvh - var(--sky) - var(--foot) - var(--metal));
+  --paper-a: #fcfdf9;
+  --paper-b: #e8f3d9;
+  --ink: #10283a;
+  --ink-you: #0060a6;
+  --ink-soft: #48606f;
+  position: fixed;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: var(--foot);
+  height: calc(var(--metal) + var(--room));
+  display: grid;
+  grid-template-rows: var(--rail) minmax(0, 1fr) var(--strip) auto;
+  background: var(--ja2-panel);
+  visibility: hidden;
+  transform: translateY(calc(100% + var(--foot)));
+  transition:
+    transform 420ms var(--ease-settle),
+    visibility 0s 420ms;
+}
+/* Without round() the paper only starts part way down a line. */
+@supports (height: round(down, 1px, 1px)) {
+  .ja2-printer {
+    height: calc(var(--metal) + round(down, var(--room), var(--line-up)));
+  }
+}
+html[data-mode="dark"] .ja2-printer {
+  --paper-a: #0c2e43;
+  --paper-b: #11394f;
+  --ink: #eaf4f1;
+  --ink-you: #8fdaf6;
+  --ink-soft: #a5c3d1;
+}
+.ja2-printer.up {
+  visibility: visible;
+  transform: none;
+  transition: transform 420ms var(--ease-settle);
+}
+/* With a phone's keyboard up, the machine takes all the room above it. */
+.ja2-printer.typing {
+  --rail: calc(54px + var(--ja2-inset));
+  z-index: 12;
+}
+.ja2-printer.typing .chat-head {
+  padding-top: var(--ja2-inset);
+}
+
+/* The page's title stays on the window. */
+@media (max-width: 1039px) {
+  html:has(.ja2-printer.up) {
+    overflow: hidden;
+  }
+  .ja2[data-cody] .page-head:not(:has(.back-link)) h1 {
+    position: fixed;
+  }
+}
+
+/* ------------------------------------------------------------- the rail */
+
+.ja2-printer .chat-head {
+  gap: 6px;
+  height: var(--rail);
+  padding: 0 12px 3px 18px;
+  background: var(--ja2-panel);
+  border: 0;
+  border-top: 2px solid var(--ja2-lip);
+}
+.ja2-printer .chat-head h2 {
+  font-size: 19px;
+  line-height: 1.1;
+}
+.ja2-printer .chat-head-title p,
+.ja2-printer .chat-head-title:not(:has(p))::after {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 18px;
+}
+.ja2-printer .chat-head-title:not(:has(p))::after {
+  content: "New chat";
+  display: block;
+}
+/* Enamel keys, on the rail and on the front panel. */
+.ja2-printer :is(.chat-head, .composer-bar) .ghost {
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 5px;
+  background: var(--ja2-key);
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 var(--ja2-lip),
+    0 3px 0 var(--ja2-edge);
+}
+.ja2-printer :is(.chat-head, .composer-bar) .ghost:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ja2-edge);
+}
+.ja2-printer :is(.chat-head, .composer-bar) button:disabled {
+  opacity: 0.45;
+}
+
+/* ------------------------------------------------------------- the paper */
+
+.ja2-bay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background: var(--ja2-slit);
+}
+.ja2-bay:focus-visible {
+  outline-offset: -3px;
+}
+/* The paper goes under the rail. */
+.ja2-printer::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: var(--rail);
+  height: 12px;
+  background: linear-gradient(rgb(1 20 33 / 0.42), rgb(1 20 33 / 0));
+  pointer-events: none;
+}
+.ja2-paper {
+  position: relative;
+  flex: none;
+  margin: auto 12px 0;
+  /* Three blank lines lead in, one whole bar. */
+  padding: 84px 34px 0;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: var(--line-up);
+  overflow-wrap: anywhere;
+  /* One hole a line, a row of perforations, and bars three lines deep. */
+  background:
+    radial-gradient(circle at 11px 14px, var(--ja2-slit) 3.4px, transparent 4px) 0 0 / 22px 28px
+    repeat-y,
+    radial-gradient(circle at 11px 14px, var(--ja2-slit) 3.4px, transparent 4px) 100% 0 / 22px 28px
+    repeat-y,
+    linear-gradient(rgb(70 100 120 / 0.42) 50%, transparent 50%) 22px 0 / 1px 7px repeat-y,
+    linear-gradient(rgb(70 100 120 / 0.42) 50%, transparent 50%) calc(100% - 22px) 0 / 1px 7px
+    repeat-y,
+    repeating-linear-gradient(var(--paper-a) 0 84px, var(--paper-b) 84px 168px);
+}
+/* The edge the last tear left. */
+.ja2-paper::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -5px;
+  height: 5.5px;
+  background:
+    conic-gradient(from 135deg at top, transparent, var(--paper-a) 1deg 89deg, transparent 90deg) 0
+    0 / 8px 5.5px repeat-x;
+}
+.ja2-paper:has(.ja2-printing) {
+  user-select: none;
+}
+.ja2-paper.torn {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  transform-origin: 80% 100%;
+  pointer-events: none;
+}
+/* The letters of a word that the ball hasn't reached. */
+::highlight(ja2-not-yet) {
+  color: transparent;
+}
+/* One clear line under the last words, so the type ball never covers them. */
+.ja2-paper:not(:has(.ja2-printing))::after {
+  content: "";
+  display: block;
+  height: var(--line-up);
+}
+/* A new sheet starts with one blank line, so its heading fits on a small phone. */
+.ja2-paper:has(.chat-empty, .chat-note) {
+  padding-top: var(--line-up);
+}
+
+/* You and Cody print in the two halves of one ribbon. */
+.ja2-paper .bubble {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.ja2-paper .bubble.user {
+  padding-top: var(--line-up);
+  color: var(--ink-you);
+  font-weight: 600;
+}
+.ja2-paper .bubble > * + p,
+.ja2-paper .bubble .ja2-printing > * + p {
+  margin-top: var(--line-up);
+}
+.ja2-paper .bubble p + ul,
+.ja2-paper .bubble ul + ul,
+.ja2-paper .bubble > .bubble-by {
+  margin-top: 0;
+}
+.ja2-paper :is(.bubble, .ja2-printing) > ul {
+  padding: 0;
+  list-style: none;
+}
+.ja2-paper :is(.bubble, .ja2-printing) > ul > li {
+  position: relative;
+  padding-left: 18px;
+}
+.ja2-paper :is(.bubble, .ja2-printing) > ul > li::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 12px;
+  width: 8px;
+  height: 3px;
+  background: currentColor;
+}
+.ja2-paper .bubble-by {
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 400;
+}
+.ja2-paper a {
+  color: var(--ink-you);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.ja2-paper strong {
+  font-weight: 650;
+}
+
+/* A photo takes four lines, and any other file two. */
+.ja2-paper .message-files {
+  gap: 0 10px;
+}
+.ja2-paper .file-thumb {
+  width: 112px;
+  height: 112px;
+  border-radius: 3px;
+}
+.ja2-paper .file-chip {
+  height: 44px;
+  margin: 6px 0;
+  border-color: var(--ja2-frame);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------- a new sheet */
+
+.ja2-paper .chat-empty {
+  display: block;
+  /* A block takes this too in newer browsers, and would centre the heading. */
+  justify-items: normal;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+.ja2-paper .chat-empty h3 {
+  font-size: 18px;
+  line-height: var(--line-up);
+}
+.ja2-paper :is(.chat-empty-help, .chat-note) {
+  color: var(--ink);
+  font-size: 17px;
+}
+.ja2-paper .cody-legend {
+  display: block;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14.5px;
+  line-height: var(--line-up);
+}
+.ja2-paper .cody-mark {
+  display: inline-grid;
+  margin-right: 6px;
+  vertical-align: -5px;
+}
+.ja2-starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 7px 0 0;
+}
+html[data-theme="jet-age-v2"] .ja2-paper .secondary {
+  min-height: 46px;
+  background: #ffffff;
+  color: #04263e;
+  line-height: 1.2;
+  box-shadow:
+    inset 0 0 0 1px #b3c7d2,
+    0 3px 0 #8fa9b8;
+}
+html[data-theme="jet-age-v2"][data-mode="dark"] .ja2-paper .secondary {
+  background: #1a4d68;
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 #2c6684,
+    0 3px 0 #041a28;
+}
+
+/* ------------------------------------------------------------- what Cody drafted: a punched card */
+
+.ja2-paper .bubble.steps-card {
+  --text: #2f2508;
+  --text-muted: #5c4a14;
+  --line: #cdb878;
+  --accent: #0060a6;
+  --bad: #a3221a;
+  --ja2-box: #fffaf0;
+  --ja2-box-line: #b39c58;
+  --ja2-key: #fffaf0;
+  --ja2-lip: #ffffff;
+  --ja2-edge: #b39c58;
+  margin: var(--line-up) -8px 0;
+  padding: 9px 14px 14px;
+  background: #f6e6b8;
+  color: var(--text);
+  clip-path: polygon(20px 0, 100% 0, 100% 100%, 0 100%, 0 20px);
+}
+html[data-mode="dark"] .ja2-paper .bubble.steps-card {
+  --text: #2a2006;
+  --text-muted: #4c3d10;
+  background: #d6c18b;
+}
+.ja2-paper .steps-card > p:first-child {
+  padding-left: 14px;
+}
+.ja2-paper .steps-card .primary {
+  line-height: 1.2;
+}
+.ja2-holes {
+  display: block;
+  height: 84px;
+  max-width: 100%;
+  margin: 2px 0 10px;
+}
+.ja2-holes path {
+  fill: #1b2b36;
+}
+
+/* ------------------------------------------------------------- the roller and the type ball */
+
+.ja2-roller {
+  position: relative;
+  z-index: 2;
+  background:
+    linear-gradient(#93a9b6 0 2px, #435a68 2px 3px, transparent 3px),
+    linear-gradient(transparent 21px, #7f98a7 21px 23px, #3b5261 23px 25px, transparent 25px),
+    linear-gradient(#04121c, #15303f 45%, #04121c);
+}
+/* The night shift reads by a small lamp over the type ball. */
+html[data-mode="dark"] .ja2-roller::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 100%;
+  height: 112px;
+  background: radial-gradient(ellipse 62% 100% at 50% 100%, rgb(255 195 77 / 0.13), transparent);
+  pointer-events: none;
+}
+.ja2-roller i {
+  position: absolute;
+  top: -27px;
+  left: 0;
+  width: 10px;
+  height: 46px;
+  border-radius: 0 4px 4px 0;
+  background: repeating-linear-gradient(#39505e 0 2px, #0a1a25 2px 5px);
+}
+.ja2-roller i + i {
+  left: auto;
+  right: 0;
+  border-radius: 4px 0 0 4px;
+}
+.ja2-roller span {
+  --x: 0px;
+  position: absolute;
+  left: 12px;
+  top: 0;
+  width: 40px;
+  height: 32px;
+  transform: translateX(var(--x));
+  transition: transform 90ms linear;
+}
+.ja2-roller svg {
+  display: block;
+  width: 40px;
+  height: 32px;
+}
+.ja2-roller .arm {
+  fill: #2a4150;
+  stroke: #7f98a7;
+}
+.ja2-roller .ball {
+  fill: #cfdbe2;
+  stroke: #0a1a25;
+  stroke-width: 1.5;
+}
+.ja2-roller .type {
+  fill: none;
+  stroke: #56707f;
+  stroke-width: 2.2;
+  stroke-dasharray: 1.7 1.5;
+}
+.ja2-roller .cap {
+  fill: #0a1a25;
+}
+
+/* ------------------------------------------------------------- the front panel */
+
+.ja2-front {
+  min-height: var(--front);
+  padding: 5px 12px 11px;
+  background: var(--ja2-panel);
+  border-top: 2px solid var(--ja2-lip);
+}
+.ja2-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 25px;
+  margin: 0;
+  padding: 0 4px;
+  color: var(--text-muted);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.ja2-status i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #53b390;
+  box-shadow: 0 0 0 2px var(--ja2-edge);
+}
+.ja2-status.off i {
+  background: var(--ja2-slit);
+}
+.ja2-status.on i {
+  background: var(--ja2-lamp);
+  box-shadow:
+    0 0 0 2px var(--ja2-edge),
+    0 0 9px 2px rgb(255 185 70 / 0.8);
+}
+.ja2-status.bad {
+  color: var(--bad);
+}
+.ja2-status.bad i {
+  background: #e4493c;
+}
+.ja2-front .chat-composer {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ja2-front .composer-input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  max-height: 140px;
+  padding: 9px 13px;
+  resize: none;
+  font: 400 17px / 26px var(--font-body);
+}
+@supports (field-sizing: content) {
+  .ja2-front .composer-input {
+    field-sizing: content;
+    height: auto;
+  }
+}
+.ja2-printer.typing .composer-input {
+  max-height: 96px;
+}
+.ja2-front .composer-bar {
+  gap: 8px;
+  padding-top: 8px;
+}
+.ja2-front .composer-icon {
+  border-radius: 5px;
+}
+.ja2-front .composer-model {
+  padding: 0 13px;
+  font-size: 15px;
+}
+.ja2-printer .composer-icon.listening {
+  background: var(--ja2-lamp);
+  color: var(--ja2-on-lamp);
+  animation: none;
+}
+.ja2-front .composer-send {
+  min-width: 62px;
+  padding: 0 8px;
+}
+.ja2-front .chat-uploads {
+  padding-bottom: 8px;
+}
+.ja2-front .upload {
+  border-color: var(--ja2-edge);
+  background: var(--ja2-key);
+}
+.ja2-front .chat-hint {
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+/* ------------------------------------------------------------- the drawers */
+
+/* Past chats, the model and a drafted plan slide out of the machine. */
+.ja2-printer .event-sheet {
+  inset: var(--sill, 0px) 0 var(--foot);
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  border-top: 2px solid var(--ja2-lip);
+  box-shadow: none;
+  overscroll-behavior: contain;
+}
+.ja2-printer .event-sheet::backdrop {
+  background: transparent;
+}
+
+@media (max-width: 375px) {
+  .ja2-paper {
+    padding-inline: 30px;
+  }
+  .ja2-paper .chat-empty h3 {
+    font-size: 16.5px;
+  }
+}
+
+/* A phone on its side has no room for the window too. */
+@media (max-height: 520px) and (max-width: 1039px) {
+  .ja2-printer {
+    --sky: 0px;
+  }
+}
+
+/* ------------------------------------------------------------- a desktop */
+
+/* The machine stands in the window's column, so the page stays in view. */
+@media (min-width: 1040px) {
+  .ja2-printer {
+    --foot: 0px;
+    --sky: max(200px, 29dvh);
+    right: auto;
+    width: var(--ja2-left);
+  }
+  .ja2-printer .chat-head {
+    padding-inline: 20px 16px;
+  }
+  .ja2-amber {
+    top: 9px;
+    right: 32px;
+    bottom: auto;
+    width: 62px;
+  }
+  .ja2-printer .event-sheet {
+    right: auto;
+    width: var(--ja2-left);
+  }
+}
+@media (min-width: 1040px) and (max-width: 1280px) {
+  .ja2-amber {
+    right: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ja2-printer,
+  .ja2-printer.up,
+  .ja2-roller span {
+    transition: none;
+  }
+}

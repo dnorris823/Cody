@@ -1,0 +1,689 @@
+/* The dispatch desk: the frame of every page. The window with the globe, the
+   instruments under it, and the lit key row. A phone stacks them. From 1040px the
+   window stands on the left and the page is beside it.
+
+   These styles load only while the theme is on, and stay in the page after it is
+   changed, so every rule is tied to the theme or to one of its own classes. */
+
+html[data-theme="jet-age-v2"] {
+  --ja2-midnight: #01426a;
+  --ja2-white: #ffffff;
+  --ja2-go: #c0e585;
+  --ja2-on-go: #01283f;
+  --ja2-go-edge: #6b8f3c;
+  --ja2-go-lip: #e2f6c0;
+  --ja2-lamp: #ffc34d;
+  --ja2-on-lamp: #3a2300;
+  --ja2-lamp-edge: #8a5a08;
+  --ja2-lamp-lip: #ffe3a6;
+
+  --ja2-field: #d9ecf4;
+  --ja2-on-field: #012c4a;
+  --ja2-panel: #dfeaef;
+  --ja2-edge: #b3c7d2;
+  --ja2-lip: #ffffff;
+  --ja2-key: #ffffff;
+  --ja2-board: #012a45;
+  --ja2-frame: #a9bfcb;
+  --ja2-flap: #0a3d60;
+  --ja2-flap-low: #07324f;
+  --ja2-slit: #011d31;
+  --ja2-letters: #f3f9fc;
+  --ja2-letters-low: #a9cbde;
+  --ja2-dial: #012c4a;
+  --ja2-glass: #d5e4ec;
+  --ja2-rim: #c3d3dc;
+  --ja2-rim-line: #7891a0;
+  --ja2-needle: #ffffff;
+  --ja2-bar: #01426a;
+  --ja2-bar-line: #2a6e99;
+  --ja2-bar-key: #0d5583;
+  --ja2-bar-lip: #3c80aa;
+  --ja2-bar-edge: #012035;
+  --ja2-bar-on: #0a4a74;
+
+  /* The land, in the order the globe prints it. See LAND in inks.ts. */
+  --ja2-land-0: #c0e585;
+  --ja2-land-1: #2bc4de;
+  --ja2-land-2: #f4fafc;
+  --ja2-land-3: #9db8d1;
+  --ja2-land-4: #53b390;
+  --ja2-land-5: #ffc857;
+  --ja2-land-islands: #7fc4e6;
+  --ja2-on-land: #012c4a;
+
+  --ja2-wide: var(--font-display);
+  --ja2-narrow: "Special Gothic Condensed One", "Arial Narrow", sans-serif;
+  --ja2-inset: env(safe-area-inset-top, 0px);
+  --ja2-foot: env(safe-area-inset-bottom, 0px);
+  --bar-h: 70px;
+  background: var(--canvas);
+}
+html[data-theme="jet-age-v2"][data-mode="dark"] {
+  --ja2-field: #03141f;
+  --ja2-on-field: #eaf6fb;
+  --ja2-panel: #0a3048;
+  --ja2-edge: #021019;
+  --ja2-lip: #1c5272;
+  --ja2-key: #0f3e5c;
+  --ja2-board: #020f18;
+  --ja2-frame: #1d4a66;
+  --ja2-flap: #0c3550;
+  --ja2-flap-low: #092a41;
+  --ja2-slit: #01090f;
+  --ja2-letters: #f6f3e6;
+  --ja2-letters-low: #a3c4d3;
+  --ja2-dial: #01121e;
+  --ja2-glass: #7d9aab;
+  --ja2-rim: #24485e;
+  --ja2-rim-line: #01090f;
+  --ja2-needle: #ffe2a8;
+  --ja2-land-2: #e8f0ee;
+  --ja2-bar: #041a28;
+  --ja2-bar-line: #14425c;
+  --ja2-bar-key: #0b334b;
+  --ja2-bar-lip: #1c5272;
+  --ja2-bar-edge: #01090f;
+  --ja2-bar-on: #0e3f5c;
+}
+
+/* The wide and condensed faces come in one weight. The browser must not fake a bold. */
+html[data-theme="jet-age-v2"] :is(h1, h2, h3, legend) {
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+/* ------------------------------------------------------------- the window */
+
+.ja2 {
+  /* How tall the window is, and how much of it stays when the page scrolls. */
+  --window: calc(288px + var(--ja2-inset));
+  --shut: calc(122px + var(--ja2-inset));
+  position: relative;
+  min-height: 100dvh;
+  background: var(--canvas);
+}
+.ja2[data-scene="list"] {
+  --window: calc(256px + var(--ja2-inset));
+  --shut: calc(172px + var(--ja2-inset));
+}
+.ja2[data-scene="crew"] {
+  --window: calc(330px + var(--ja2-inset));
+  --shut: calc(190px + var(--ja2-inset));
+}
+.ja2[data-scene="detail"] {
+  --window: calc(150px + var(--ja2-inset));
+  --shut: 0px;
+}
+.ja2[data-scene="slice"] {
+  --window: calc(104px + var(--ja2-inset));
+  --shut: 0px;
+}
+.ja2[data-scene="one"] {
+  --window: 44dvh;
+  --shut: 44dvh;
+}
+.ja2-slot {
+  position: sticky;
+  z-index: 3;
+  top: calc(var(--shut) - var(--window));
+  height: var(--window);
+}
+.ja2-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ja2-field);
+  border-bottom: 2px solid var(--ja2-lip);
+}
+.ja2-window canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ja2-overlay {
+  touch-action: pan-y;
+  cursor: grab;
+}
+.ja2-overlay:active {
+  cursor: grabbing;
+}
+.ja2-holding {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.ja2-holding svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  stroke-width: 8;
+  paint-order: stroke;
+}
+/* While Cody is open, the window rises until its lower edge meets the machine. */
+.ja2-window.strip {
+  position: fixed;
+  z-index: 19;
+  inset: auto 0;
+  transition: transform 420ms var(--ease-settle);
+}
+@starting-style {
+  .ja2-window.strip {
+    transform: none !important;
+  }
+}
+
+.ja2-label {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  bottom: 2px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  max-width: 100%;
+  margin: 0;
+  padding: 7px 16px 6px 18px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ja2-label strong {
+  font: 400 17px / 1.2 var(--ja2-wide);
+  letter-spacing: -0.01em;
+}
+
+/* ------------------------------------------------------------- the instruments */
+
+.ja2-console {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px 9px 12px;
+  background: var(--ja2-panel);
+  border-bottom: 3px solid var(--ja2-edge);
+}
+.ja2:is([data-scene="slice"], [data-scene="detail"], [data-scene="one"]) .ja2-console {
+  display: none;
+}
+
+.ja2-sign {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  align-items: center;
+  height: 50px;
+  border-radius: 5px;
+  background: #0b1a25;
+  color: #41535f;
+  overflow: hidden;
+}
+.ja2-sign svg {
+  width: 38px;
+  height: 30px;
+  justify-self: center;
+}
+.ja2-sign > svg:not(.ja2-jet) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ja2-sign b,
+.ja2-sign small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ja2-sign b {
+  font: 400 21px / 1.05 var(--ja2-narrow);
+  color: #dfe8ec;
+}
+.ja2-sign small {
+  font-size: 13px;
+  line-height: 1.2;
+  color: #a7b7c1;
+}
+.ja2-sign.lit svg {
+  color: var(--ja2-lamp);
+  filter: drop-shadow(0 0 5px rgb(255 185 70 / 0.65));
+}
+.ja2-sign.lit b {
+  color: var(--ja2-lamp);
+}
+.ja2-air .ja2-jet {
+  width: 34px;
+}
+.ja2-air b {
+  color: #8fe3f2;
+}
+.ja2-clock {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--ja2-slit);
+}
+.ja2-clock .ja2-flap {
+  width: 39px;
+  height: 42px;
+  font: 400 33px / 43px var(--ja2-narrow);
+  text-align: center;
+}
+.ja2-toggle {
+  width: 50px;
+  height: 54px;
+  padding: 0;
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+}
+.ja2-toggle svg {
+  width: 38px;
+  height: 38px;
+  overflow: visible;
+}
+.ja2-toggle .plate {
+  fill: var(--ja2-key);
+  stroke: var(--ja2-edge);
+  stroke-width: 1.5;
+}
+.ja2-toggle .nut {
+  fill: #8fa6b4;
+  stroke: #4d6675;
+}
+.ja2-toggle .bat {
+  fill: #e9f1f5;
+  stroke: #4d6675;
+  stroke-width: 1.2;
+  transform-origin: 19px 19px;
+  transition: transform 110ms var(--ease-settle);
+}
+.ja2-toggle[aria-pressed="true"] .bat {
+  transform: scaleY(-1);
+}
+.ja2-toggle span {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.ja2-dials {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 8px;
+}
+.ja2-dials a {
+  display: grid;
+  justify-items: center;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+.ja2-dials b {
+  margin-top: 5px;
+  font-weight: 600;
+}
+.ja2-dials small {
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+.ja2-dial {
+  width: 100%;
+  max-width: 104px;
+  overflow: visible;
+}
+.ja2-dial .rim {
+  fill: var(--ja2-rim);
+  stroke: var(--ja2-rim-line);
+}
+.ja2-dial .plate {
+  fill: var(--ja2-dial);
+}
+.ja2-dial .mark {
+  stroke: var(--ja2-needle);
+  stroke-width: 2;
+}
+.ja2-dial .fine {
+  stroke: #8fb0c2;
+  stroke-width: 1;
+}
+.ja2-dial .arc {
+  fill: none;
+  stroke-width: 5;
+}
+.ja2-dial .low {
+  stroke: var(--ja2-lamp);
+}
+.ja2-dial .mid {
+  stroke: #d7e6ee;
+}
+.ja2-dial .high {
+  stroke: #53b390;
+}
+.ja2-dial .needle {
+  fill: var(--ja2-needle);
+  transform-origin: 50px 50px;
+  transition: transform 900ms cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+.ja2-dial .hub {
+  fill: var(--at);
+  stroke: #011d31;
+  stroke-width: 1.5;
+}
+
+/* ------------------------------------------------------------- the page */
+
+main.ja2-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 12px 12px calc(var(--bar-h) + 28px + var(--ja2-foot));
+}
+/* The page's title is lettered on the window. A title that is the family's own
+   words, such as a chore's, may be long, so it stays on the page. */
+.ja2 .page-head h1 {
+  position: absolute;
+  z-index: 4;
+  left: 18px;
+  right: 18px;
+  top: calc(18px + var(--ja2-inset));
+  color: var(--ja2-on-field);
+  font-size: 27px;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  pointer-events: none;
+}
+.ja2 .page-head:has(.back-link) h1 {
+  position: static;
+  color: inherit;
+  font-size: 25px;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.ja2 .page-head {
+  align-items: center;
+}
+/* Nothing but a title: it takes no room on the page. */
+.ja2 .page-head:not(:has(.intro, .back-link, .page-actions)),
+.ja2 .page-head:not(:has(.intro, .back-link, .page-actions)) > div {
+  display: contents;
+}
+.ja2 .intro {
+  margin: 0;
+  font-size: 15px;
+}
+.ja2-under-board {
+  margin-top: -4px;
+}
+
+/* ------------------------------------------------------------- the key row */
+
+.ja2-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  height: calc(var(--bar-h) + var(--ja2-foot));
+  padding: 8px calc(8px + 58px + 3px + env(safe-area-inset-right, 0px)) 0
+    calc(8px + env(safe-area-inset-left, 0px));
+  background: var(--ja2-bar);
+  border-top: 2px solid var(--ja2-bar-line);
+}
+.ja2-main-keys {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.ja2-main-keys a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 52px;
+  padding-top: 13px;
+  border-radius: 5px;
+  background: var(--ja2-bar-key);
+  color: #eaf5fb;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow:
+    inset 0 1px 0 var(--ja2-bar-lip),
+    0 3px 0 var(--ja2-bar-edge);
+}
+/* A pilot light on each key. */
+.ja2-main-keys a::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 8px);
+  top: 9px;
+  width: 16px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--ja2-bar-edge);
+}
+.ja2-main-keys a:active,
+.ja2-main-keys a.active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ja2-bar-edge);
+  background: var(--ja2-bar-on);
+  color: #ffffff;
+}
+.ja2-main-keys a.active::before,
+.ja2-side-keys a.active::before {
+  background: var(--ja2-go);
+  box-shadow: 0 0 8px 1px rgb(192 229 133 / 0.8);
+}
+.ja2-side-keys {
+  display: none;
+}
+/* Just one has nothing else to tap. */
+.ja2[data-scene="one"] .ja2-bar {
+  display: none;
+}
+@media (max-width: 375px) {
+  .ja2-main-keys a {
+    font-size: 12px;
+  }
+  .ja2 .page-head h1 {
+    font-size: 25px;
+  }
+  .ja2-console {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+}
+
+/* A phone on its side. The window is a slice, and it scrolls away. */
+@media (max-height: 520px) and (max-width: 1039px) {
+  .ja2,
+  .ja2:is([data-scene="list"], [data-scene="crew"], [data-scene="one"]) {
+    --window: 132px;
+    --shut: 0px;
+  }
+}
+
+/* ------------------------------------------------------------- a desktop */
+
+@media (min-width: 1040px) {
+  html[data-theme="jet-age-v2"] {
+    /* The window's share of the screen. Reading pages get more of it. */
+    --ja2-left: 46vw;
+    --ja2-top: 104px;
+  }
+  html[data-theme="jet-age-v2"][data-scene="slice"] {
+    --ja2-left: 34vw;
+  }
+  .ja2 {
+    --window: calc(100dvh - var(--ja2-desk, 226px));
+    --shut: var(--window);
+    padding-left: var(--ja2-left);
+  }
+  .ja2-slot {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: var(--ja2-left);
+    height: auto;
+    bottom: var(--ja2-desk-h, 226px);
+  }
+  .ja2-window.strip {
+    right: auto;
+    width: var(--ja2-left);
+  }
+  .ja2-console,
+  .ja2:is([data-scene="slice"], [data-scene="detail"], [data-scene="one"]) .ja2-console {
+    position: fixed;
+    inset: auto auto 0 0;
+    width: var(--ja2-left);
+    height: 226px;
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto;
+    align-content: center;
+    gap: 14px 10px;
+    padding: 0 20px;
+    border-bottom: 0;
+  }
+  .ja2-console .ja2-dials {
+    grid-column: 1 / -1;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(84px, 1fr);
+    gap: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px;
+  }
+  .ja2-console .ja2-dial {
+    max-width: 86px;
+  }
+  .ja2-house {
+    display: none;
+  }
+  .ja2 .page-head h1 {
+    position: fixed;
+    left: 32px;
+    right: auto;
+    top: 28px;
+    width: calc(var(--ja2-left) - 64px);
+    font-size: clamp(28px, 3.2vw, 42px);
+    line-height: 1;
+    letter-spacing: -0.025em;
+  }
+  .ja2 .page-head:has(.back-link) h1 {
+    font-size: 32px;
+  }
+  .ja2-label {
+    top: 92px;
+    bottom: auto;
+    padding: 8px 18px 8px 32px;
+  }
+  .ja2[data-cody] .ja2-label {
+    display: none;
+  }
+  main.ja2-page {
+    max-width: 900px;
+    padding: calc(var(--ja2-top) + 22px) 32px 60px;
+  }
+  .ja2-bar {
+    inset: 0 0 auto var(--ja2-left);
+    height: var(--ja2-top);
+    padding: 9px 32px 0;
+    border-top: 0;
+    border-bottom: 2px solid var(--ja2-bar-line);
+  }
+  .ja2-main-keys {
+    padding-right: 66px;
+  }
+  .ja2-main-keys a {
+    font-size: 14px;
+  }
+  .ja2-more-key {
+    display: none !important;
+  }
+  .ja2-side-keys {
+    display: flex;
+    gap: 2px;
+    margin-top: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ja2-side-keys a {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: none;
+    height: 32px;
+    padding: 0 10px 0 8px;
+    color: #cfe3ee;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .ja2-side-keys a::before {
+    content: "";
+    width: 12px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--ja2-bar-edge);
+  }
+  .ja2-side-keys a:is(:hover, .active) {
+    color: #ffffff;
+  }
+  .ja2-signed-in {
+    margin-left: auto;
+    align-self: center;
+    color: #a9cbde;
+    font-size: 14px;
+  }
+}
+@media (min-width: 1040px) and (max-width: 1280px) {
+  .ja2-bar {
+    padding-inline: 16px;
+  }
+  .ja2-main-keys {
+    padding-right: 64px;
+  }
+  main.ja2-page {
+    padding-inline: 18px;
+  }
+  .ja2-console,
+  .ja2:is([data-scene="slice"], [data-scene="detail"], [data-scene="one"]) .ja2-console {
+    padding-inline: 14px;
+  }
+  .ja2-sign {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+  .ja2-sign svg {
+    width: 32px;
+  }
+  .ja2-sign small {
+    font-size: 12.5px;
+  }
+}
+/* A narrower left column has room for the signs, one over the other. */
+@media (min-width: 1040px) {
+  .ja2[data-scene="slice"] .ja2-console {
+    grid-template-columns: 1fr auto auto;
+  }
+  .ja2[data-scene="slice"] .ja2-air {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ja2-window.strip,
+  .ja2-toggle .bat,
+  .ja2-dial .needle {
+    transition: none;
+  }
+}

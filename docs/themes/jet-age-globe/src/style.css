@@ -1,0 +1,1109 @@
+/* Jet Age, the globe on the dispatch desk. Light: arctic daylight on enamel.
+   Dark: the night shift, with the globe, the signs and the dials lit. */
+
+.device {
+  --midnight: #01426a;
+  --deep: #012c4a;
+  --go: #c0e585;
+  --lamp: #ffc34d;
+
+  --field: #d9ecf4;
+  --on-field: #012c4a;
+  --sheet: #eef5f8;
+  --panel: #dfeaef;
+  --panel-edge: #b3c7d2;
+  --panel-lip: #ffffff;
+  --key: #ffffff;
+  --text: #04263e;
+  --muted: #3d5f76;
+  --line: #cbdce5;
+  --accent: #0060a6;
+  --board: #012a45;
+  --board-edge: #a9bfcb;
+  --flap: #0a3d60;
+  --flap-low: #07324f;
+  --slit: #011d31;
+  --letters: #f3f9fc;
+  --letters-low: #a9cbde;
+  --dial: #012c4a;
+  --glass: #d5e4ec;
+
+  --land-0: #c0e585;
+  --land-1: #2bc4de;
+  --land-2: #f4fafc;
+  --land-3: #9db8d1;
+  --land-4: #53b390;
+  --land-5: #ffc857;
+  --land-islands: #7fc4e6;
+  --ink-on-land: #012c4a;
+
+  --body: "Special Gothic Variable", "Arial Narrow", sans-serif;
+  --wide: "Special Gothic Expanded One", "Special Gothic Variable", sans-serif;
+  --code: "Special Gothic Condensed One", "Arial Narrow", sans-serif;
+  --ease: cubic-bezier(0.3, 0, 0.1, 1);
+
+  position: relative;
+  overflow: hidden;
+  background: var(--sheet);
+  color: var(--text);
+  font: 400 16px/1.42 var(--body);
+  container: device / size;
+  -webkit-font-smoothing: antialiased;
+}
+.device[data-mode="dark"] {
+  --field: #03141f;
+  --on-field: #eaf6fb;
+  --sheet: #05202f;
+  --panel: #0a3048;
+  --panel-edge: #021019;
+  --panel-lip: #1c5272;
+  --key: #0f3e5c;
+  --text: #e6f3f9;
+  --muted: #9cc0d2;
+  --line: #14425c;
+  --accent: #7cd0f0;
+  --board: #020f18;
+  --board-edge: #1d4a66;
+  --flap: #0c3550;
+  --flap-low: #092a41;
+  --slit: #01090f;
+  --letters: #f6f3e6;
+  --letters-low: #a3c4d3;
+  --dial: #01121e;
+  --glass: #7d9aab;
+  --land-2: #e8f0ee;
+}
+.device *,
+.device *::before,
+.device *::after {
+  box-sizing: border-box;
+}
+.device button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.device :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.device h1,
+.device h2,
+.device p,
+.device ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet,
+.console,
+.board,
+.key,
+.flap {
+  transition:
+    background-color 450ms,
+    color 300ms,
+    border-color 450ms;
+}
+
+/* ------------------------------------------------------------- the window */
+
+.scroller {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.stage {
+  position: sticky;
+  z-index: 3;
+  top: -166px;
+  height: 288px;
+  overflow: hidden;
+  background: var(--field);
+  color: var(--on-field);
+}
+.device[data-page="chores"] .stage {
+  top: -76px;
+  height: 256px;
+}
+.device[data-page="family"] .stage {
+  top: -130px;
+  height: 330px;
+}
+.stage canvas {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: var(--stage);
+}
+.stage .overlay {
+  touch-action: pan-y;
+  cursor: grab;
+}
+.stage .overlay:active {
+  cursor: grabbing;
+}
+.stage h1 {
+  position: absolute;
+  z-index: 2;
+  left: 18px;
+  top: 18px;
+  font: 400 27px/1.04 var(--wide);
+  letter-spacing: -0.015em;
+  pointer-events: none;
+}
+.caption {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 16px 7px 18px;
+  background: var(--at);
+  color: var(--on-at);
+  font-size: 14px;
+  transition: background-color 260ms;
+}
+.caption[hidden] {
+  display: none;
+}
+.caption .plane {
+  width: 30px;
+  height: 22px;
+  margin: -4px 7px -5px -4px;
+  stroke: #ffffff;
+  stroke-width: 7;
+  paint-order: stroke;
+}
+.caption strong {
+  font: 400 17px/1.2 var(--wide);
+  letter-spacing: -0.01em;
+}
+
+/* ------------------------------------------------------------- the console */
+
+.console {
+  position: relative;
+  z-index: 2;
+  background: var(--panel);
+  border-top: 2px solid var(--panel-lip);
+  border-bottom: 3px solid var(--panel-edge);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px 9px 12px;
+}
+.console .dials {
+  display: none;
+}
+
+/* The cabin sign. It is lit while the minimum is still to do. */
+.sign {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 50px 1fr;
+  align-items: center;
+  height: 50px;
+  border-radius: 5px;
+  background: #0b1a25;
+  color: #7d8f9b;
+  overflow: hidden;
+  text-align: left;
+}
+.sign svg {
+  width: 38px;
+  height: 30px;
+  justify-self: center;
+  fill: none;
+  stroke: #41535f;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: stroke 90ms 380ms;
+}
+.sign b {
+  display: block;
+  font: 400 21px/1 var(--code);
+  color: #dfe8ec;
+}
+.sign small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.2;
+  color: #a7b7c1;
+}
+.sign.lit svg {
+  stroke: var(--lamp);
+  filter: drop-shadow(0 0 5px rgb(255 185 70 / 0.65));
+}
+.sign.lit b {
+  color: var(--lamp);
+}
+
+/* A flip clock: one flap for the hour, one for the minutes. */
+/* On a desktop there is room for a second sign: who is on a chore now. */
+.sign.air {
+  display: none;
+}
+.sign.air .plane {
+  width: 34px;
+  filter: none;
+}
+.sign.air b {
+  color: #8fe3f2;
+}
+.clock {
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--slit);
+}
+.clock .flap {
+  width: 39px;
+  height: 42px;
+  font: 400 33px/43px var(--code);
+}
+
+.toggle {
+  width: 50px;
+  height: 54px;
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+}
+.toggle svg {
+  width: 38px;
+  height: 38px;
+  overflow: visible;
+}
+.toggle .plate {
+  fill: var(--key);
+  stroke: var(--panel-edge);
+  stroke-width: 1.5;
+}
+.toggle .nut {
+  fill: #8fa6b4;
+  stroke: #4d6675;
+}
+.toggle .bat {
+  fill: #e9f1f5;
+  stroke: #4d6675;
+  stroke-width: 1.2;
+  transform-origin: 19px 19px;
+  transform: scaleY(1);
+  transition: transform 110ms var(--ease);
+}
+.device[data-mode="dark"] .toggle .bat {
+  transform: scaleY(-1);
+}
+.toggle span {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* ------------------------------------------------------------- the board */
+
+.sheet {
+  position: relative;
+  z-index: 1;
+  min-height: 420px;
+  background: var(--sheet);
+  padding: 12px 12px 104px;
+}
+.sheet h2 {
+  font: 400 18px/1.2 var(--wide);
+  letter-spacing: -0.012em;
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.head span,
+.sub {
+  color: var(--muted);
+  font-size: 15px;
+}
+.block {
+  margin: 30px 6px 0;
+}
+.board {
+  background: var(--board);
+  color: var(--letters);
+  border: 4px solid var(--board-edge);
+  border-radius: 8px;
+  padding: 10px 8px 8px;
+}
+.board .head {
+  padding: 0 4px 9px;
+}
+.board .head span,
+.board .sub {
+  color: var(--letters-low);
+}
+.board .sub {
+  padding: 0 4px 9px;
+  margin-top: -5px;
+}
+.block .board {
+  margin: 11px -6px 0;
+  padding-top: 8px;
+}
+
+.row + .row {
+  margin-top: 4px;
+}
+.line {
+  display: grid;
+  grid-template-columns: 76px 1fr 46px;
+  column-gap: 5px;
+  align-items: center;
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+
+/* A flap is one card cut across the middle. */
+.flap {
+  --top: var(--flap);
+  --low: var(--flap-low);
+  position: relative;
+  display: block;
+  height: 54px;
+  border-radius: 3px;
+  background: linear-gradient(
+    var(--top) 0 calc(50% - 1px),
+    var(--slit) calc(50% - 1px) calc(50% + 1px),
+    var(--low) calc(50% + 1px)
+  );
+  color: var(--letters);
+  perspective: 260px;
+}
+.flap .face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.flap .face::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 0.75px);
+  height: 1.5px;
+  background: var(--slit);
+}
+.cells .flap {
+  --top: var(--at);
+  --low: color-mix(in oklab, var(--at), #012c4a 9%);
+  color: var(--ink-on-land);
+  font: 400 41px/55px var(--code);
+  text-align: center;
+}
+.idle .cells .flap {
+  --top: var(--flap);
+  --low: var(--flap-low);
+  color: var(--at);
+}
+.half {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    var(--top) 0 calc(50% - 1px),
+    var(--slit) calc(50% - 1px) calc(50% + 1px),
+    var(--low) calc(50% + 1px)
+  );
+  backface-visibility: hidden;
+}
+.half.up {
+  clip-path: inset(0 0 50% 0);
+}
+.half.down {
+  clip-path: inset(50% 0 0 0);
+}
+
+/* The title on the top half of the card, and the details on the bottom half. */
+.what {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.what .face {
+  padding: 0 9px;
+}
+.what b,
+.what small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.what b {
+  font: 400 21px/27px var(--code);
+  letter-spacing: 0.012em;
+}
+.what small {
+  font-size: 14px;
+  line-height: 25px;
+  color: var(--letters-low);
+}
+.what .rest {
+  display: inline;
+  font-size: 18px;
+  line-height: 25px;
+  color: var(--letters);
+}
+.what .on {
+  color: var(--lamp);
+}
+
+/* The lighted push-button. White glass until the chore is done, then green. */
+.lens {
+  width: 46px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+}
+.lens svg {
+  width: 38px;
+  height: 38px;
+  overflow: visible;
+}
+.lens .bezel {
+  fill: #06263a;
+  stroke: #9db4c1;
+  stroke-width: 2.4;
+}
+.lens .glass {
+  fill: var(--glass);
+  stroke: #06263a;
+  stroke-width: 1.5;
+  transition: fill 90ms;
+}
+.lens .shine {
+  fill: none;
+  stroke: #ffffff;
+  stroke-opacity: 0.75;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.lens .tick {
+  fill: none;
+  stroke: none;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lens:active svg {
+  transform: scale(0.93);
+}
+.done .lens .glass {
+  fill: var(--go);
+}
+.done .lens .tick {
+  stroke: #0b3a22;
+}
+.done .lens svg {
+  filter: drop-shadow(0 0 7px rgb(192 229 133 / 0.75));
+}
+.idle .lens svg {
+  width: 27px;
+  height: 27px;
+}
+.done .cells .flap {
+  --top: var(--flap);
+  --low: var(--flap-low);
+  color: var(--letters-low);
+}
+.done .what b {
+  color: var(--letters-low);
+}
+.cost {
+  display: none;
+}
+.more {
+  padding: 10px 4px 12px 81px;
+}
+.more p {
+  font-size: 15px;
+  margin-bottom: 10px;
+  color: var(--letters);
+}
+
+/* ------------------------------------------------------------- keys */
+
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.key {
+  min-height: 44px;
+  padding: 0 16px !important;
+  border-radius: 5px;
+  font-weight: 600 !important;
+  background: var(--key) !important;
+  box-shadow:
+    inset 0 1px 0 var(--panel-lip),
+    0 3px 0 var(--panel-edge);
+}
+.key:active,
+.key[aria-pressed="true"],
+.key[aria-selected="true"] {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 1px 0 var(--panel-edge);
+}
+.key[aria-pressed="true"],
+.key[aria-selected="true"],
+.key.go {
+  background: var(--go) !important;
+  color: #01283f !important;
+}
+.key.go {
+  box-shadow:
+    inset 0 1px 0 #e2f6c0,
+    0 3px 0 #6b8f3c;
+}
+.board .key:not(.go):not([aria-pressed="true"]) {
+  background: #cfdfe7 !important;
+  color: #04263e !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 3px 0 #6e8796;
+}
+.set {
+  display: flex;
+  gap: 3px;
+  padding: 4px 4px 6px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+}
+.set .key {
+  flex: 1;
+  padding: 0 8px !important;
+  font-size: 15px;
+}
+.tools {
+  display: flex;
+  gap: 8px;
+  margin: 12px -12px 12px;
+  padding: 0 12px 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tools .key {
+  flex: none;
+}
+
+/* ------------------------------------------------------------- the plan */
+
+.legs {
+  display: flex;
+  margin: 15px -18px 0 !important;
+  padding: 0 18px !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.legs li {
+  flex: 0 0 94px;
+  position: relative;
+  padding: 28px 10px 0 0;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.legs li::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: -10px;
+  top: 8px;
+  height: 4px;
+  background: var(--line);
+}
+.legs li:last-child::before {
+  display: none;
+}
+.legs i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--sheet);
+  box-shadow: inset 0 0 0 3px var(--muted);
+}
+.legs .did i {
+  background: var(--go);
+  box-shadow:
+    inset 0 0 0 2px #5d8231,
+    0 0 7px rgb(192 229 133 / 0.8);
+}
+.legs .did {
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------- the dials */
+
+.dials {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 8px;
+  margin-top: 14px;
+}
+.dials button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.dials button b {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+}
+.dials small {
+  display: block;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.dial {
+  width: 100%;
+  max-width: 108px;
+  overflow: visible;
+}
+.dial .rim {
+  fill: #c3d3dc;
+  stroke: #7891a0;
+}
+.device[data-mode="dark"] .dial .rim {
+  fill: #24485e;
+  stroke: #01090f;
+}
+.dial .plate {
+  fill: var(--dial);
+}
+.dial .mark {
+  stroke: #e8f2f7;
+  stroke-width: 2;
+}
+.dial .fine {
+  stroke: #8fb0c2;
+  stroke-width: 1;
+}
+.dial .low {
+  stroke: var(--lamp);
+}
+.dial .mid {
+  stroke: #d7e6ee;
+}
+.dial .high {
+  stroke: #53b390;
+}
+.dial .arc {
+  fill: none;
+  stroke-width: 5;
+}
+.dial .needle {
+  fill: #ffffff;
+  transform-origin: 50px 50px;
+  transform: rotate(var(--turn));
+  transition: transform 900ms cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+.device[data-mode="dark"] .dial .needle,
+.device[data-mode="dark"] .dial .mark {
+  fill: #ffe2a8;
+  stroke: #ffe2a8;
+}
+.dial .hub {
+  fill: var(--at);
+  stroke: #011d31;
+  stroke-width: 1.5;
+}
+
+/* ------------------------------------------------------------- the tidy */
+
+.tidy {
+  display: grid;
+  grid-template-columns: 118px 1fr;
+  align-items: center;
+  gap: 16px;
+  margin: 30px -12px 0;
+  padding: 16px 18px;
+  background: var(--midnight);
+  color: #f1f8fb;
+}
+.tidy h2 {
+  margin-bottom: 4px;
+}
+.tidy p {
+  font-size: 15px;
+  line-height: 1.35;
+  margin-bottom: 11px;
+}
+.tidy .dial .sweep {
+  fill: var(--go);
+  fill-opacity: 0.9;
+}
+.tidy .dial text {
+  fill: #e8f2f7;
+  font: 400 11px/1 var(--code);
+  text-anchor: middle;
+}
+.tidy .left {
+  font: 400 34px/1 var(--code);
+  margin-bottom: 9px;
+}
+
+/* ------------------------------------------------------------- the crew */
+
+.person {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 11px 8px 12px !important;
+  border-radius: 6px;
+}
+.person[aria-pressed="true"] {
+  background: var(--panel) !important;
+}
+.person .top {
+  display: grid;
+  grid-template-columns: 58px 1fr auto;
+  column-gap: 12px;
+  align-items: center;
+}
+.person .plane {
+  width: 58px;
+  height: 48px;
+  overflow: visible;
+}
+.person strong {
+  display: block;
+  font: 400 18px/1.2 var(--wide);
+}
+.person small {
+  font-size: 15px;
+  color: var(--muted);
+}
+.person .n {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  font-size: 13px;
+  line-height: 1.1;
+  color: var(--muted);
+}
+.person .n .cells {
+  grid-template-columns: repeat(2, 25px);
+}
+.person .n .flap {
+  --top: var(--flap);
+  --low: var(--flap-low);
+  color: var(--letters);
+  height: 36px;
+  font-size: 28px;
+  line-height: 37px;
+}
+.person .codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 9px 0 0 70px;
+}
+.tagged {
+  width: 47px;
+  height: 30px;
+  border-radius: 3px;
+  background: var(--at);
+  color: var(--ink-on-land);
+  box-shadow: inset 0 0 0 1px rgb(1 44 74 / 0.22);
+  font: 400 22px/31px var(--code);
+  text-align: center;
+}
+.split {
+  display: flex;
+  gap: 3px;
+  height: 54px;
+  margin-top: 12px;
+}
+.split span {
+  display: flex;
+  align-items: flex-end;
+  padding: 0 0 5px 9px;
+  border-radius: 3px;
+  background: var(--c);
+  font: 400 27px/1 var(--code);
+}
+.owners {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 12px !important;
+}
+.owners li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px 10px;
+  border-radius: 3px;
+  background: var(--at);
+  color: var(--ink-on-land);
+  box-shadow: inset 0 0 0 1px rgb(1 44 74 / 0.22);
+}
+.owners b {
+  font-weight: 600;
+}
+.owners span {
+  font-size: 14px;
+}
+
+/* ------------------------------------------------------------- the key row */
+
+.bar {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 70px;
+  padding: 8px 8px 0;
+  background: var(--midnight);
+  border-top: 2px solid #2a6e99;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr) 58px;
+  gap: 3px;
+}
+.bar button {
+  position: relative;
+  height: 52px;
+  border-radius: 5px;
+  background: #0d5583;
+  color: #eaf5fb;
+  font-size: 13px;
+  font-weight: 600;
+  padding-top: 15px;
+  box-shadow:
+    inset 0 1px 0 #3c80aa,
+    0 3px 0 #012035;
+}
+.device[data-mode="dark"] .bar {
+  background: #041a28;
+  border-color: #14425c;
+}
+.device[data-mode="dark"] .bar button {
+  background: #0b334b;
+  box-shadow:
+    inset 0 1px 0 #1c5272,
+    0 3px 0 #01090f;
+}
+/* A pilot light on each key. */
+.bar button::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 9px;
+  width: 16px;
+  height: 5px;
+  margin-left: -8px;
+  border-radius: 3px;
+  background: #06304d;
+}
+.bar button[aria-current="page"] {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #012035;
+  background: #0a4a74;
+  color: #ffffff;
+}
+.device[data-mode="dark"] .bar button[aria-current="page"] {
+  background: #0e3f5c;
+}
+.bar button[aria-current="page"]::before {
+  background: var(--go);
+  box-shadow: 0 0 8px 1px rgb(192 229 133 / 0.8);
+}
+.bar .ask,
+.device[data-mode="dark"] .bar .ask {
+  background: var(--lamp);
+  color: #3a2300;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  box-shadow:
+    inset 0 1px 0 #ffe3a6,
+    0 3px 0 #8a5a08;
+}
+.bar .ask::before {
+  display: none;
+}
+.bar .ask[aria-expanded="true"],
+.device[data-mode="dark"] .bar .ask[aria-expanded="true"] {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 #b57a14,
+    0 1px 0 #8a5a08;
+}
+.ask svg {
+  width: 27px;
+  height: 27px;
+}
+
+/* ------------------------------------------------------------- a small phone */
+
+@container device (max-width: 375px) {
+  .bar button {
+    font-size: 12.5px;
+  }
+  .stage h1 {
+    font-size: 25px;
+  }
+  .console {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+}
+
+/* ------------------------------------------------------------- a desktop */
+
+@container device (min-width: 1040px) {
+  .scroller {
+    display: grid;
+    grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    overflow: hidden;
+  }
+  .stage,
+  .device[data-page] .stage {
+    grid-area: 1 / 1;
+    position: relative;
+    top: 0;
+    height: auto;
+  }
+  .stage h1 {
+    left: 32px;
+    top: 28px;
+    font-size: 42px;
+    line-height: 1;
+    letter-spacing: -0.025em;
+  }
+  .caption {
+    top: 84px;
+    bottom: auto;
+    padding: 8px 18px 8px 32px;
+  }
+  .console {
+    grid-area: 2 / 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto;
+    gap: 14px 12px;
+    padding: 14px 22px 18px;
+    border-bottom: 0;
+  }
+  .console .dials {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin: 0;
+  }
+  .sheet .dials-block {
+    display: none;
+  }
+  .sign.air {
+    display: grid;
+  }
+  .sheet {
+    grid-area: 1 / 2 / span 2;
+    height: 100cqh;
+    overflow-y: auto;
+    padding: 90px 32px 50px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--panel-edge) transparent;
+  }
+  .bar {
+    left: 46%;
+    top: 0;
+    bottom: auto;
+    border-top: 0;
+    border-bottom: 2px solid #2a6e99;
+    padding: 9px 32px 0;
+    grid-template-columns: repeat(8, 1fr) 58px;
+  }
+  .line {
+    grid-template-columns: 82px 1fr auto 46px;
+    column-gap: 7px;
+  }
+  .cost {
+    display: block;
+    width: 84px;
+    height: 54px;
+    padding: 6px 0;
+    text-align: right;
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--letters-low);
+  }
+  .more {
+    padding-left: 89px;
+  }
+  .tidy {
+    margin-inline: 0;
+    border-radius: 8px;
+  }
+  .legs li {
+    flex: 1;
+  }
+}
+
+@container device (min-width: 1040px) and (max-width: 1260px) {
+  .stage h1 {
+    left: 24px;
+    font-size: 34px;
+  }
+  .console {
+    padding-inline: 16px;
+    column-gap: 9px;
+  }
+  .bar {
+    padding-inline: 14px;
+  }
+  .sign {
+    grid-template-columns: 42px 1fr;
+  }
+  .sign svg {
+    width: 32px;
+  }
+  .sign small {
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .device *,
+  .device {
+    transition: none !important;
+    animation: none !important;
+  }
+}

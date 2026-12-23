@@ -22,6 +22,25 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-22 Jet Age v2 sits beside Jet Age
+
+Decision: the globe theme is a tenth theme, "Jet Age v2". The first Jet Age stays in
+the picker, unchanged.
+
+Reason: Dominic asked for both. They are two ideas and not two versions of one. The
+first puts a prop from an airport on each page. The second is one desk with one globe
+that stays on screen.
+
+## 2026-12-22 A theme can bring its own chat panel
+
+Decision: the chat's state is in `useChat.ts` and its pieces are in `ChatParts.tsx`. The
+app's own panel and a theme's panel are both put together from them. A test fails when
+a theme's panel misses a piece.
+
+Reason: Jet Age v2 prints Cody's answer a letter at a time, and the globe turns to the
+chore Cody names. Styles alone can't do that. A second copy of the chat would fall
+behind the first.
+
 ## 2026-12-22 Black Mesa v2 is a ninth theme, beside the original
 
 Decision: the new Black Mesa is its own theme, "Black Mesa v2", with the id

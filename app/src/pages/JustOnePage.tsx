@@ -106,7 +106,8 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
   useEffect(() => {
     if (current && current.id !== currentId) setCurrentId(current.id);
   }, [current, currentId]);
-  useStage((phase === "pause" ? lastDone : current)?.areaId ?? null);
+  const onStage = phase === "pause" ? lastDone : current;
+  useStage(onStage?.areaId ?? null, onStage?.id ?? null);
 
   const close = () => {
     // Opened from a button: step back, so the back button and close agree.

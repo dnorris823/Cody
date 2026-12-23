@@ -9,6 +9,7 @@ import {
   GUESS_MINUTES,
   type Plate,
   type Share,
+  type Split,
   split,
   tonight,
   weeklyLabel,
@@ -63,49 +64,58 @@ export function FamilyPage() {
             </ul>
           </Card>
           <UpForGrabs tasks={upForGrabs(data.chores)} areas={data.areas} />
-          <Card title="The split">
-            {result.totalMinutes === 0 ? (
-              <Empty>No repeating chores yet, so there is nothing to split.</Empty>
-            ) : (
-              <SplitBar shares={result.shares} />
-            )}
-            {result.guessed > 0 && (
-              <p className="muted small split-note">
-                {plural(result.guessed, "chore")} {result.guessed === 1 ? "has" : "have"} no time
-                yet, so {result.guessed === 1 ? "it counts" : "each counts"} as {GUESS_MINUTES} min.
-                Time a chore once and the split gets sharper.
-              </p>
-            )}
-          </Card>
-          <Card title="Areas" aside={<Link to="/chores?tab=areas">All areas</Link>}>
-            {data.areas.length === 0 && <Empty>No areas yet. Add them on the Chores page.</Empty>}
-            <ul className="rows area-loads">
-              {[...data.areas]
-                .map((area) => ({
-                  area,
-                  load: result.areas.find((a) => a.areaId === area.id),
-                }))
-                .sort((a, b) => (b.load?.minutes ?? 0) - (a.load?.minutes ?? 0))
-                .map(({ area, load }) => (
-                  <li key={area.id} className="area-load">
-                    <div className="area-load-main">
-                      <Link to={`/chores/areas/${area.id}`} className="area-load-name">
-                        {area.name}
-                      </Link>
-                      <span className="muted small">
-                        {load && load.chores > 0
-                          ? `${plural(load.chores, "chore")}, ${weeklyLabel(load.minutes)}`
-                          : "No repeating chores"}
-                      </span>
-                    </div>
-                    <OwnerPicker area={area} />
-                  </li>
-                ))}
-            </ul>
-          </Card>
+          <SplitCards areas={data.areas} result={result} />
         </>
       )}
     </Page>
+  );
+}
+
+/** How the week splits, and who owns each area. A theme's own Family page shows these too. */
+export function SplitCards({ areas, result }: { areas: Area[]; result: Split }) {
+  return (
+    <>
+      <Card title="The split">
+        {result.totalMinutes === 0 ? (
+          <Empty>No repeating chores yet, so there is nothing to split.</Empty>
+        ) : (
+          <SplitBar shares={result.shares} />
+        )}
+        {result.guessed > 0 && (
+          <p className="muted small split-note">
+            {plural(result.guessed, "chore")} {result.guessed === 1 ? "has" : "have"} no time yet,
+            so {result.guessed === 1 ? "it counts" : "each counts"} as {GUESS_MINUTES} min. Time a
+            chore once and the split gets sharper.
+          </p>
+        )}
+      </Card>
+      <Card title="Areas" aside={<Link to="/chores?tab=areas">All areas</Link>}>
+        {areas.length === 0 && <Empty>No areas yet. Add them on the Chores page.</Empty>}
+        <ul className="rows area-loads">
+          {[...areas]
+            .map((area) => ({
+              area,
+              load: result.areas.find((a) => a.areaId === area.id),
+            }))
+            .sort((a, b) => (b.load?.minutes ?? 0) - (a.load?.minutes ?? 0))
+            .map(({ area, load }) => (
+              <li key={area.id} className="area-load">
+                <div className="area-load-main">
+                  <Link to={`/chores/areas/${area.id}`} className="area-load-name">
+                    {area.name}
+                  </Link>
+                  <span className="muted small">
+                    {load && load.chores > 0
+                      ? `${plural(load.chores, "chore")}, ${weeklyLabel(load.minutes)}`
+                      : "No repeating chores"}
+                  </span>
+                </div>
+                <OwnerPicker area={area} />
+              </li>
+            ))}
+        </ul>
+      </Card>
+    </>
   );
 }
 

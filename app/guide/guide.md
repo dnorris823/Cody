@@ -1212,10 +1212,11 @@ each has a light and a dark version.
 ![The theme choices](images/themes.webp)
 
 - **Themes.** Warm paper, Ink, Garden, Nordic, Sunny, Pastel, Black Mesa,
-  Black Mesa v2 and Jet Age.
+  Black Mesa v2, Jet Age and Jet Age v2.
 - **Light or dark.** Auto follows your phone.
 - **The theme's own switches.** Black Mesa v2 has two, for sounds and for smoother
-  graphics. Both start off, and each one is for this phone only.
+  graphics. Jet Age v2 has one, for sounds. They start off, and each one is for this
+  phone only.
 
 Your choice is yours alone. The card also offers to use the family default, or
 to make your choice the family default.
@@ -1236,6 +1237,24 @@ still works the same way.
 - **On Chores**, the picture goes from room to room as you scroll.
 - **On Calendar**, a tram stops at the day you're looking at. Tap a day to go there.
 - **A plan** is a rocket, with the days left before it goes.
+
+### Jet Age v2
+
+This theme changes the layout too. The house is a globe on an airline's desk in the
+1960s.
+
+![Jet Age v2 at night](images/jet-age-v2.webp)
+
+- **Every area is a country**, and every chore is an airport with a three-letter code
+  made from its title. "Run the dishwasher" is DSH.
+- **Each person is a plane** in their own colour. Mark a chore done and your plane
+  flies there. By Sunday the globe shows who went where all week.
+- **The round light** beside a chore marks it done. Press it again to undo.
+- **Tap a chore** on the board for its details and Start.
+- **The seat-belt sign** is lit until tonight's minimum is done.
+- **The lamp switch** changes light and dark for you.
+- **The amber key** with the spark opens the chat with Cody.
+- **On Family**, tap a person to see only their week on the globe.
 
 ### Briefs
 

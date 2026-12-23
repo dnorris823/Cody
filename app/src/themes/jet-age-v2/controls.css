@@ -1,0 +1,433 @@
+/* The app's own pages and controls, on the desk: enamel panels, keys that press,
+   lamps that light. Colour and size come from the tokens. This is the shape. */
+
+html[data-theme="jet-age-v2"] {
+  & .card,
+  & .event-sheet {
+    border-width: 0;
+  }
+  & .card {
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 3px 0 var(--ja2-edge);
+  }
+  & h2 {
+    letter-spacing: -0.012em;
+  }
+
+  /* ----------------------------------------------------------- keys */
+
+  & :is(.primary, .secondary, .pill, .ghost.small, .one-actions button, .menu a) {
+    text-decoration: none;
+  }
+  & :is(.primary, .secondary, .pill, .one-actions button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--ja2-key);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow:
+      inset 0 1px 0 var(--ja2-lip),
+      0 0 0 1px color-mix(in srgb, var(--ja2-edge) 60%, transparent),
+      0 3px 0 var(--ja2-edge);
+  }
+  & .pill {
+    padding: 0 14px;
+    font-size: 15px;
+  }
+  & :is(.primary, .secondary, .pill, .one-actions button):active:not(:disabled),
+  & .pill:is(.on, [aria-pressed="true"]) {
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 1px 0 var(--ja2-lip),
+      0 0 0 1px color-mix(in srgb, var(--ja2-edge) 60%, transparent),
+      0 1px 0 var(--ja2-edge);
+  }
+  & :is(.primary, .one-actions .primary, .pill.on) {
+    background: var(--ja2-go);
+    color: var(--ja2-on-go);
+    box-shadow:
+      inset 0 1px 0 var(--ja2-go-lip),
+      0 3px 0 var(--ja2-go-edge);
+  }
+  & :is(.primary, .pill.on):active:not(:disabled) {
+    box-shadow: 0 1px 0 var(--ja2-go-edge);
+  }
+  /* A key that runs Cody is an amber lamp. */
+  & .cody-button:is(.primary, .small) {
+    background: var(--ja2-lamp);
+    color: var(--ja2-on-lamp);
+    box-shadow:
+      inset 0 1px 0 var(--ja2-lamp-lip),
+      0 3px 0 var(--ja2-lamp-edge);
+  }
+  & .cody-button.small {
+    padding: 0 12px;
+    border-radius: 5px;
+  }
+  & .cody-button:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--ja2-lamp-edge);
+  }
+  & .cody-mark {
+    padding: 3px;
+    border-radius: 3px;
+    background: var(--ja2-lamp);
+    color: var(--ja2-on-lamp);
+  }
+  /* Keys on the dark board keep the colour of enamel. */
+  & .ja2-board :is(.secondary, .pill:not(.on)),
+  & .card:has(> .rows > .ja2-row) :is(.secondary, .pill:not(.on)) {
+    background: #cfdfe7;
+    color: #04263e;
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      0 3px 0 #6e8796;
+  }
+
+  & .segmented,
+  & .folder-tabs {
+    display: flex;
+    gap: 3px;
+    padding: 4px 4px 6px;
+    border-radius: 8px;
+    background: var(--ja2-panel);
+    box-shadow: inset 0 0 0 1px var(--ja2-edge);
+  }
+  & :is(.segmented, .folder-tabs) button {
+    flex: 1;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--ja2-key);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow:
+      inset 0 1px 0 var(--ja2-lip),
+      0 3px 0 var(--ja2-edge);
+  }
+  & :is(.segmented, .folder-tabs) button:is([aria-pressed="true"], [aria-selected="true"]) {
+    transform: translateY(2px);
+    background: var(--ja2-go);
+    color: var(--ja2-on-go);
+    box-shadow: 0 1px 0 var(--ja2-go-edge);
+  }
+  & .folder {
+    display: grid;
+    gap: 12px;
+  }
+
+  /* ----------------------------------------------------------- boxes */
+
+  &
+    :is(
+      input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
+      select,
+      textarea
+    ) {
+    border: 0;
+    border-radius: 5px;
+    background-color: var(--ja2-box);
+    color: var(--text);
+    font-weight: 400;
+    box-shadow:
+      inset 0 0 0 1.5px var(--ja2-box-line),
+      inset 0 3px 0 rgb(1 44 74 / 0.1);
+  }
+  & select {
+    appearance: none;
+    padding-right: 34px;
+    background-image: var(--ja2-chevron);
+    background-repeat: no-repeat;
+    background-position: right 11px center;
+    background-size: 14px;
+  }
+  & :is(input, textarea)::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+  /* A small lamp says which one is on. A square lamp is one of many, a round one
+     is one of a set. */
+  & input:is([type="checkbox"], [type="radio"]) {
+    appearance: none;
+    flex: none;
+    display: inline-grid;
+    place-content: center;
+    width: 24px;
+    height: 24px;
+    border: 2px solid #06263a;
+    border-radius: 50%;
+    outline: 2px solid #8fa9b8;
+    outline-offset: 0;
+    background: var(--ja2-glass);
+  }
+  & input[type="checkbox"] {
+    border-radius: 5px;
+  }
+  & input:is([type="checkbox"], [type="radio"]):checked {
+    background: var(--ja2-go);
+    box-shadow: 0 0 9px 3px rgb(192 229 133 / 0.6);
+  }
+  & input[type="checkbox"]:checked::before {
+    content: "";
+    width: 11px;
+    height: 6px;
+    margin-top: -3px;
+    border: solid #0b3a22;
+    border-width: 0 0 3px 3px;
+    transform: rotate(-45deg);
+  }
+  & input:is([type="checkbox"], [type="radio"]):disabled {
+    opacity: 0.5;
+  }
+  & input:is([type="checkbox"], [type="radio"]):focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  /* ----------------------------------------------------------- a plan's tasks, and a chore's own page */
+
+  & .check {
+    position: relative;
+    border: 3px solid #9db4c1;
+    background: radial-gradient(circle at 50% 50%, var(--ja2-glass) 0 11px, #06263a 11.8px);
+  }
+  & .chore.done .check,
+  & .chore.just-done .check {
+    background: radial-gradient(circle at 50% 50%, var(--ja2-go) 0 11px, #06263a 11.8px);
+    box-shadow: 0 0 9px rgb(192 229 133 / 0.75);
+    border-color: #9db4c1;
+  }
+  & .check svg,
+  & .check:hover svg {
+    width: 17px;
+    height: 17px;
+    stroke: transparent;
+    stroke-width: 3.4;
+  }
+  & :is(.chore.done, .chore.just-done) .check svg {
+    stroke: #0b3a22;
+  }
+
+  /* ----------------------------------------------------------- small things */
+
+  & .tag {
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+  & :is(.bar, .health-track, .split-bar) {
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px var(--ja2-edge);
+  }
+  & :is(.bar span, .health-fill) {
+    border-radius: 2px;
+  }
+  & .bar {
+    height: 12px;
+  }
+  & .split-bar {
+    height: 40px;
+  }
+  & .person .dot {
+    border-radius: 4px;
+  }
+  & .balance,
+  & .totals dd {
+    font: 400 40px / 1.05 var(--ja2-narrow);
+  }
+  & .menu a {
+    min-height: 52px;
+  }
+  & .welcome-back,
+  & .surprise {
+    background: var(--ja2-midnight);
+    border: 0;
+    color: #ffffff;
+  }
+  @media (min-width: 1040px) {
+    & :is(.welcome-back-region, .surprise-region) {
+      right: 32px;
+      bottom: 24px;
+      left: calc(var(--ja2-left) + 32px);
+    }
+  }
+  & .welcome-back .points-earned,
+  & .surprise .points-earned {
+    color: var(--ja2-go);
+  }
+  & .welcome-back .ghost {
+    color: #ffffff;
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  /* ----------------------------------------------------------- room for a thumb */
+
+  & :is(select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) {
+    min-height: 44px;
+  }
+  & :is(.back-link, .ghost, .cody-button.small, .calendar-chip) {
+    min-height: 44px;
+  }
+  & .ghost.small {
+    min-width: 44px;
+  }
+  /* A lamp is small, so the room around it counts too. */
+  & input:is([type="checkbox"], [type="radio"]) {
+    position: relative;
+  }
+  & input:is([type="checkbox"], [type="radio"])::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+  & .back-link {
+    margin: -6px 0;
+  }
+  & .calendar-chip {
+    border-radius: 5px;
+  }
+  & .row-more {
+    min-width: 44px;
+    margin-inline: -10px -6px;
+  }
+  /* A link on its own line is taller to a thumb than it looks. */
+  & :is(.row-link, .area-load-name, .card-head > a) {
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  & .points-chip {
+    position: relative;
+  }
+  & .points-chip::after {
+    content: "";
+    position: absolute;
+    inset: -11px -2px;
+  }
+
+  /* The app's rows of chores that are the theme's own. Nothing between them. */
+  & .rows:has(> .ja2-row) {
+    display: block;
+  }
+  & .chore-toolbar {
+    border-color: transparent;
+    margin-bottom: 0;
+    padding: 0 0 12px;
+  }
+  & .card:has(> .rows > .ja2-row) .chore-toolbar label {
+    color: var(--ja2-letters-low);
+  }
+
+  /* ----------------------------------------------------------- the tidy: an elapsed-time clock */
+
+  & .card:has(> .timer) {
+    background: var(--ja2-midnight);
+    color: #f1f8fb;
+    box-shadow: 0 3px 0 var(--ja2-bar-edge);
+  }
+  & .card:has(> .timer) .muted {
+    color: #c5dcea;
+  }
+  & .timer {
+    position: relative;
+    display: grid;
+    justify-items: start;
+    align-content: center;
+    gap: 6px;
+    min-height: 104px;
+    padding-left: 122px;
+  }
+  /* The green part of the face is what is left. The app puts how much on the clock. */
+  & .timer:not(:has(.timer-clock))::before,
+  & .timer-clock::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: calc(50% - 52px);
+    width: 104px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, #c3d3dc 0 5px, #011d31 5.5px 6.5px, transparent 7px),
+      conic-gradient(
+        from 0deg,
+        #ffffff 0 1.2deg,
+        transparent 1.2deg 118.8deg,
+        #ffffff 118.8deg 121.2deg,
+        transparent 121.2deg 238.8deg,
+        #ffffff 238.8deg 241.2deg,
+        transparent 241.2deg 358.8deg,
+        #ffffff 358.8deg
+      ),
+      radial-gradient(circle, transparent 0 34px, var(--ja2-dial) 34.6px),
+      conic-gradient(var(--ja2-go) calc(var(--timer-left, 1) * 1turn), var(--ja2-dial) 0);
+    box-shadow:
+      0 0 0 5px var(--ja2-rim),
+      0 0 0 6px var(--ja2-rim-line);
+    transform: scale(0.88);
+  }
+  & .timer strong {
+    font: 400 18px / 1.2 var(--ja2-wide);
+  }
+  & .timer p {
+    margin: 4px 0 0;
+  }
+  & .timer > button.ghost {
+    min-height: 44px;
+    padding: 0 16px;
+    background: rgb(255 255 255 / 0.14);
+    color: #ffffff;
+    font-weight: 600;
+  }
+  & .timer-clock {
+    font: 400 40px / 1 var(--ja2-narrow);
+  }
+}
+html[data-theme="jet-age-v2"] {
+  --ja2-box: #ffffff;
+  --ja2-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%233d5f76' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 5 5 5 5-5'/%3E%3C/svg%3E");
+  --ja2-box-line: #a9bfcb;
+}
+html[data-theme="jet-age-v2"][data-mode="dark"] {
+  --ja2-box: #03141f;
+  --ja2-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%239cc0d2' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 5 5 5 5-5'/%3E%3C/svg%3E");
+  --ja2-box-line: #2a5c79;
+}
+
+/* With no connection, a sign lights over the key row. The window keeps its place. */
+html[data-theme="jet-age-v2"] .offline {
+  position: fixed;
+  top: auto;
+  right: 0;
+  bottom: calc(var(--bar-h) + var(--ja2-foot));
+  left: 0;
+  padding: 9px 14px;
+  background: #0b1a25;
+  color: var(--ja2-lamp);
+  border-top: 2px solid var(--ja2-bar-line);
+}
+html[data-theme="jet-age-v2"][data-scene="one"] .offline {
+  bottom: 0;
+  padding-bottom: calc(9px + var(--ja2-foot));
+}
+@media (max-width: 1039px) {
+  /* The machine's own lamp says it. */
+  html[data-theme="jet-age-v2"]:has(.ja2-printer.up) .offline {
+    display: none;
+  }
+}
+@media (min-width: 1040px) {
+  html[data-theme="jet-age-v2"] .offline,
+  html[data-theme="jet-age-v2"][data-scene="one"] .offline {
+    bottom: 0;
+    left: var(--ja2-left);
+    padding: 11px 14px;
+  }
+}
