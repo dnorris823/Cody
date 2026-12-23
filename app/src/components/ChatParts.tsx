@@ -203,8 +203,14 @@ export function ChatPending({ chat }: ChatPartProps) {
   );
 }
 
-/** Steps and plans Cody drafted, waiting for the person to save them. */
-export function ChatDrafts({ chat }: ChatPartProps) {
+/**
+ * Steps and plans Cody drafted, waiting for the person to save them. `stamp` is a
+ * theme's own mark on the card of a plan that isn't saved yet.
+ */
+export function ChatDrafts({
+  chat,
+  stamp,
+}: ChatPartProps & { stamp?: (title: string) => ReactNode }) {
   const { proposals, dropProposal, drafts, setOpenDraft, setOpen } = chat;
   return (
     <>
@@ -239,6 +245,7 @@ export function ChatDrafts({ chat }: ChatPartProps) {
                 {withTasks(d.review.tasks.filter((t) => t.keep).length)}. Nothing is saved until you
                 save it.
               </p>
+              {stamp?.(d.review.title)}
               <button type="button" className="primary" onClick={() => setOpenDraft(d.key)}>
                 Look it over
               </button>

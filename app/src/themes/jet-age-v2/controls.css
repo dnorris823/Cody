@@ -146,8 +146,43 @@ html[data-theme="jet-age-v2"] {
     color: var(--text-muted);
     opacity: 1;
   }
+  /* A small lamp says which one is on. A square lamp is one of many, a round one
+     is one of a set. */
   & input:is([type="checkbox"], [type="radio"]) {
-    accent-color: var(--accent);
+    appearance: none;
+    flex: none;
+    display: inline-grid;
+    place-content: center;
+    width: 24px;
+    height: 24px;
+    border: 2px solid #06263a;
+    border-radius: 50%;
+    outline: 2px solid #8fa9b8;
+    outline-offset: 0;
+    background: var(--ja2-glass);
+  }
+  & input[type="checkbox"] {
+    border-radius: 5px;
+  }
+  & input:is([type="checkbox"], [type="radio"]):checked {
+    background: var(--ja2-go);
+    box-shadow: 0 0 9px 3px rgb(192 229 133 / 0.6);
+  }
+  & input[type="checkbox"]:checked::before {
+    content: "";
+    width: 11px;
+    height: 6px;
+    margin-top: -3px;
+    border: solid #0b3a22;
+    border-width: 0 0 3px 3px;
+    transform: rotate(-45deg);
+  }
+  & input:is([type="checkbox"], [type="radio"]):disabled {
+    opacity: 0.5;
+  }
+  & input:is([type="checkbox"], [type="radio"]):focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
   }
 
   /* ----------------------------------------------------------- a plan's tasks, and a chore's own page */

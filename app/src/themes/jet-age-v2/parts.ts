@@ -6,13 +6,16 @@ import { BoardRow } from "./BoardRow.tsx";
 import { ChoreBoard } from "./ChoreBoard.tsx";
 import { Shell } from "./Shell.tsx";
 import { Summary } from "./Summary.tsx";
+import { Teleprinter } from "./Teleprinter.tsx";
 import "./desk.css";
 import "./board.css";
 import "./controls.css";
+import "./printer.css";
 
 export const parts: ThemeParts = {
   Shell,
   ChoreRow: BoardRow,
   ChoreList: ChoreBoard,
+  Chat: Teleprinter,
   pages: { "/": Summary },
 };

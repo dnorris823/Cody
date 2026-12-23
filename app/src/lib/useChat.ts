@@ -90,6 +90,10 @@ export function useChat() {
   // earlier send, while Cody names its chat, must not touch a later view.
   const view = useRef(0);
   const input = useRef<HTMLTextAreaElement>(null);
+  const refocus = useRef(true);
+  const toInput = () => {
+    if (refocus.current) input.current?.focus();
+  };
   const busy = pending !== null;
   const uploads = useUploads();
   // The names of files on the message being sent, until it is saved.
@@ -104,7 +108,7 @@ export function useChat() {
         .then(setState)
         .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
     }
-    input.current?.focus();
+    if (refocus.current) input.current?.focus();
     // A sheet over the panel closes itself on Escape. Leave the panel open.
     const onKey = (e: KeyboardEvent) =>
       e.key === "Escape" && !document.querySelector("dialog[open]") && setOpen(false);
@@ -186,7 +190,7 @@ export function useChat() {
         setWorking(null);
         if (changed) notifyChanged();
         changed = false;
-        input.current?.focus();
+        toInput();
       } else if (event.type === "error") {
         setError(event.error);
         setDraft(text);
@@ -214,7 +218,7 @@ export function useChat() {
     setDrafts([]);
     setState((s) => (s ? { ...s, conversation: null, messages: [] } : s));
     setError(null);
-    input.current?.focus();
+    toInput();
   }
 
   async function openChat(chat: ChatConversation) {
@@ -230,7 +234,7 @@ export function useChat() {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-    input.current?.focus();
+    toInput();
   }
 
   const messages: ChatMessage[] = state?.messages ?? [];
@@ -285,5 +289,10 @@ export function useChat() {
     setPicked,
     /** The message box. A panel puts it on its text area, and the hook moves the focus. */
     input,
+    /**
+     * Whether the focus goes to the message box when the chat opens and after each
+     * answer. A theme's panel turns it off where a phone's keyboard would cover it.
+     */
+    refocus,
   };
 }
