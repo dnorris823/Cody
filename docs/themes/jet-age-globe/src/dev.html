@@ -7,8 +7,9 @@
   body { margin: 0; background: #888; }
 </style>
 <link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="printer.css" />
 <div id="d"></div>
-<script src="world.js"></script><script src="palette.js"></script><script src="globe.js"></script><script src="data.js"></script><script src="app.js"></script>
+<script src="world.js"></script><script src="palette.js"></script><script src="globe.js"></script><script src="data.js"></script><script src="printer.js"></script><script src="app.js"></script>
 <script>
   const q = new URLSearchParams(location.search);
   Promise.all(["20px 'Special Gothic Expanded One'", "20px 'Special Gothic Condensed One'", "500 20px 'Special Gothic Variable'"].map((f) => document.fonts.load(f))).then(() => {

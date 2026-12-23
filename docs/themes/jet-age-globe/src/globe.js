@@ -11,7 +11,7 @@ const FRAG = `#version 300 es
 precision highp float;
 uniform vec2 uC; uniform float uR; uniform mat3 uRot;
 uniform sampler2D uDay; uniform sampler2D uNight;
-uniform float uLamp; uniform float uPx; uniform vec2 uView; uniform float uT;
+uniform float uLamp; uniform float uPx; uniform vec2 uView; uniform float uT; uniform float uSink;
 uniform vec3 uShade; uniform vec3 uGlow;
 out vec4 o;
 const float PI=3.14159265;
@@ -70,7 +70,7 @@ vec3 outside(vec2 s){
 void main(){
   vec2 p=(gl_FragCoord.xy-uC)/uR; float r=length(p); float px=1./uR;
   float a=1.-smoothstep(1.-px,1.+px*.5,r);
-  vec3 bg=outside(gl_FragCoord.xy/uPx);
+  vec3 bg=outside(gl_FragCoord.xy/uPx+vec2(0.,uSink));
   if(a>0.){
   vec3 n=vec3(p,sqrt(max(0.,1.-r*r)));
   vec3 q=uRot*n;
@@ -305,9 +305,9 @@ function makeGlobe({ canvas, overlay, world, inks, onTap, onFocus }) {
   let H = 0;
   let dpr = 1;
 
-  const cam = { lon: 0, lat: 0, r: 200, x: 0, y: 0, lamp: 0, tilt: -0.2 };
+  const cam = { lon: 0, lat: 0, r: 200, x: 0, y: 0, lamp: 0, tilt: -0.2, dip: 0, sink: 0 };
   let mode = "light";
-  let anims = [];
+  const anims = new Set();
   const flights = [];
   const state = { airports: new Map(), routes: [], planes: [], focus: null, only: null };
   let dirty = true;
@@ -351,7 +351,7 @@ function makeGlobe({ canvas, overlay, world, inks, onTap, onFocus }) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    for (const u of ["uC", "uR", "uRot", "uDay", "uNight", "uLamp", "uPx", "uView", "uT", "uShade", "uGlow"]) {
+    for (const u of ["uC", "uR", "uRot", "uDay", "uNight", "uLamp", "uPx", "uView", "uT", "uSink", "uShade", "uGlow"]) {
       U[u] = gl.getUniformLocation(prog, u);
     }
     gl.uniform1i(U.uDay, 0);
@@ -380,7 +380,7 @@ function makeGlobe({ canvas, overlay, world, inks, onTap, onFocus }) {
   function matrix() {
     // Object to view: spin about the axis, look down by latitude, lean the axis.
     const [sl, cl] = [Math.sin(-cam.lon), Math.cos(-cam.lon)];
-    const [sp, cp] = [Math.sin(cam.lat), Math.cos(cam.lat)];
+    const [sp, cp] = [Math.sin(cam.lat - cam.dip), Math.cos(cam.lat - cam.dip)];
     const [st, ct] = [Math.sin(cam.tilt), Math.cos(cam.tilt)];
     const spin = [
       [cl, 0, sl],
@@ -409,18 +409,22 @@ function makeGlobe({ canvas, overlay, world, inks, onTap, onFocus }) {
   const seen = (p) => p.z > 0.02 || Math.hypot(p.x - cam.x, p.y - cam.y) > cam.r;
 
   // ------------------------------------------------------------ drawing
-  function strokePath(points, width, colour) {
+  /** Draws the part of a line in view. Under `least` px, a scrap at the edge of the globe is left out. */
+  function strokePath(points, width, colour, least = 0) {
     g.beginPath();
-    let pen = false;
-    for (const p of points) {
-      if (!seen(p)) {
-        pen = false;
-        continue;
+    let run = [];
+    const lay = () => {
+      const [a, z] = [run[0], run.at(-1)];
+      if (run.length > 1 && (run.length === points.length || Math.hypot(a.x - z.x, a.y - z.y) >= least)) {
+        run.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
       }
-      if (pen) g.lineTo(p.x, p.y);
-      else g.moveTo(p.x, p.y);
-      pen = true;
+      run = [];
+    };
+    for (const p of points) {
+      if (seen(p)) run.push(p);
+      else lay();
     }
+    lay();
     g.lineWidth = width;
     g.strokeStyle = colour;
     g.stroke();
@@ -549,6 +553,7 @@ function makeGlobe({ canvas, overlay, world, inks, onTap, onFocus }) {
       gl.uniform1f(U.uPx, dpr);
       gl.uniform2f(U.uView, W, H);
       gl.uniform1f(U.uT, wind);
+      gl.uniform1f(U.uSink, cam.sink);
       gl.uniform1f(U.uLamp, cam.lamp);
       // The shader needs view to object, which is the transpose, read by columns.
       gl.uniformMatrix3fv(U.uRot, false, M.flat());
@@ -568,8 +573,8 @@ function makeGlobe({ canvas, overlay, world, inks, onTap, onFocus }) {
       const faded = state.only !== null && r.by !== state.only;
       const pts = leg(r.a, r.b, { bow: r.bow, around: r.around, steps: r.around ? 120 : 32 });
       g.globalAlpha = faded ? 0.12 : 1;
-      strokePath(pts, (r.today ? 6.2 : 4.4) * scale, ink.casing);
-      strokePath(pts, (r.today ? 3.4 : 2.2) * scale, r.colour);
+      strokePath(pts, (r.today ? 6.2 : 4.4) * scale, ink.casing, 34);
+      strokePath(pts, (r.today ? 3.4 : 2.2) * scale, r.colour, 34);
       g.globalAlpha = 1;
     }
 
@@ -733,19 +738,21 @@ function makeGlobe({ canvas, overlay, world, inks, onTap, onFocus }) {
   function tick(now) {
     wind += Math.min(60, now - before) / 1000;
     before = now;
-    anims = anims.filter((a) => {
+    // A set, because an animation that ends may start the next one from here.
+    for (const a of anims) {
       const t = a.ms === 0 ? 1 : Math.min(1, Math.max(0, (now - a.start) / a.ms));
       a.step(a.ease(t), t);
       dirty = true;
       turned = true;
-      if (t >= 1) a.done?.();
-      return t < 1;
-    });
+      if (t < 1) continue;
+      anims.delete(a);
+      a.done?.();
+    }
     if (dirty) {
       dirty = false;
       draw();
     }
-    if (anims.length > 0 || dirty) requestAnimationFrame(tick);
+    if (anims.size > 0 || dirty) requestAnimationFrame(tick);
     else running = false;
   }
   /** Draws one more frame. `ink` redraws only the routes and planes, not the sphere. */
@@ -758,8 +765,8 @@ function makeGlobe({ canvas, overlay, world, inks, onTap, onFocus }) {
     }
   }
   function animate(name, ms, step, { ease = easeInOut, done } = {}) {
-    if (name) anims = anims.filter((a) => a.name !== name);
-    anims.push({ name, ms, step, ease, done, start: performance.now() });
+    for (const a of anims) if (name && a.name === name) anims.delete(a);
+    anims.add({ name, ms, step, ease, done, start: performance.now() });
     wake();
   }
 
@@ -844,7 +851,7 @@ function makeGlobe({ canvas, overlay, world, inks, onTap, onFocus }) {
   // ------------------------------------------------------------ hands
   let grab = null;
   overlay.addEventListener("pointerdown", (e) => {
-    anims = anims.filter((a) => a.name !== "turn");
+    for (const a of anims) if (a.name === "turn") anims.delete(a);
     grab = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, vx: 0, moved: false, at: performance.now() };
   });
   const move = (e) => {
@@ -940,7 +947,7 @@ function makeGlobe({ canvas, overlay, world, inks, onTap, onFocus }) {
     },
     /** Gives the graphics memory back. */
     stop() {
-      anims = [];
+      anims.clear();
       gl?.getExtension("WEBGL_lose_context")?.loseContext();
     },
     /** How many frames it has drawn, to check that it rests. */

@@ -957,69 +957,16 @@
 .bar .ask::before {
   display: none;
 }
+.bar .ask[aria-expanded="true"],
+.device[data-mode="dark"] .bar .ask[aria-expanded="true"] {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 #b57a14,
+    0 1px 0 #8a5a08;
+}
 .ask svg {
   width: 27px;
   height: 27px;
-}
-
-/* ------------------------------------------------------------- the teleprinter */
-
-.printer {
-  position: absolute;
-  z-index: 6;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 74%;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  background: rgb(1 20 33 / 0.55);
-}
-.paper {
-  position: relative;
-  margin: 0 14px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 18px 34px 14px;
-  color: #10283a;
-  background:
-    radial-gradient(circle at 11px 11px, #6d8794 3.4px, transparent 4px) 0 0 / 22px 22px repeat-y,
-    radial-gradient(circle at 11px 11px, #6d8794 3.4px, transparent 4px) 100% 0 / 22px 22px repeat-y,
-    repeating-linear-gradient(#f9fcf4 0 28px, #e6f3d3 28px 56px);
-  background-position:
-    left bottom,
-    right bottom,
-    0 bottom;
-  animation: feed 420ms steps(9) both;
-}
-.paper p {
-  font-size: 17px;
-  line-height: 28px;
-}
-.paper .you {
-  color: #0060a6;
-}
-.paper .you::before {
-  content: "You: ";
-  font-weight: 600;
-}
-.slot {
-  background: var(--panel);
-  border-top: 5px solid #01131f;
-  padding: 12px 14px 16px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.slot .key {
-  flex: 1 1 auto;
-}
-@keyframes feed {
-  from {
-    transform: translateY(100%);
-  }
 }
 
 /* ------------------------------------------------------------- a small phone */
@@ -1126,10 +1073,6 @@
   }
   .legs li {
     flex: 1;
-  }
-  .printer {
-    left: 46%;
-    height: 62%;
   }
 }
 

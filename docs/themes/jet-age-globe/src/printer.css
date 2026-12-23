@@ -1,0 +1,731 @@
+/* Cody, on the teleprinter.
+
+   The machine fills the desk from the sill of the window to the key row. Its
+   height is a whole number of 28px lines plus the metal parts, so the paper
+   starts and ends on a line at every screen size. */
+
+.device {
+  --line-up: 28px;
+  --rail: 54px;
+  --strip: 32px;
+  --front: 139px;
+  --foot: 70px;
+  --sky: 118px;
+  --metal: calc(var(--rail) + var(--strip) + var(--front));
+  --paper-a: #fcfdf9;
+  --paper-b: #e8f3d9;
+  --ink: #10283a;
+  --ink-you: #0060a6;
+  --ink-soft: #48606f;
+  --field-in: #ffffff;
+  --bad: #a3221a;
+}
+.device[data-mode="dark"] {
+  --paper-a: #0c2e43;
+  --paper-b: #11394f;
+  --ink: #eaf4f1;
+  --ink-you: #8fdaf6;
+  --ink-soft: #a5c3d1;
+  --field-in: #03141f;
+  --bad: #ffa294;
+}
+
+/* The window rises until its sill meets the machine. The page title stays. */
+.stage,
+.stage h1,
+.stage .caption {
+  transition: transform 420ms var(--ease);
+}
+.device[data-cody] .stage {
+  transform: translateY(calc(-1 * var(--lift)));
+}
+.device[data-cody] .stage h1 {
+  transform: translateY(var(--hold));
+}
+
+.printer {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: var(--foot);
+  height: calc(var(--metal) + round(down, 100cqh - var(--sky) - var(--foot) - var(--metal), var(--line-up)));
+  display: grid;
+  grid-template-rows: var(--rail) minmax(0, 1fr) var(--strip) auto;
+  background: var(--panel);
+  visibility: hidden;
+  transform: translateY(calc(100% + var(--foot)));
+  transition:
+    transform 420ms var(--ease),
+    visibility 0s 420ms;
+}
+.printer.up {
+  visibility: visible;
+  transform: none;
+  transition: transform 420ms var(--ease);
+}
+.printer h2,
+.printer h3 {
+  margin: 0;
+  font: 400 19px/1.1 var(--wide);
+  letter-spacing: -0.012em;
+}
+
+/* ------------------------------------------------------------- the rail */
+
+.rail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 44px);
+  gap: 6px;
+  align-items: center;
+  height: var(--rail);
+  padding: 0 12px 3px 18px;
+  background: var(--panel);
+  border-top: 2px solid var(--panel-lip);
+}
+.rail p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.key.icon {
+  width: 44px;
+  padding: 0 !important;
+  display: grid;
+  place-items: center;
+}
+.key.icon svg {
+  width: 21px;
+  height: 21px;
+}
+.printer .key:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ------------------------------------------------------------- the paper */
+
+.bay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  background: var(--slit);
+}
+/* The paper goes under the rail and round the roller. */
+.printer::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: var(--rail);
+  height: 12px;
+  background: linear-gradient(rgb(1 20 33 / 0.42), rgb(1 20 33 / 0));
+  pointer-events: none;
+}
+.paper {
+  position: relative;
+  flex: none;
+  margin: auto 12px 0;
+  /* Three blank lines lead in, one whole bar. */
+  padding: 84px 34px 0;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: var(--line-up);
+  /* One hole a line, a row of perforations, and bars three lines deep. */
+  background:
+    radial-gradient(circle at 11px 14px, var(--slit) 3.4px, transparent 4px) 0 0 / 22px 28px repeat-y,
+    radial-gradient(circle at 11px 14px, var(--slit) 3.4px, transparent 4px) 100% 0 / 22px 28px repeat-y,
+    linear-gradient(rgb(70 100 120 / 0.42) 50%, transparent 50%) 22px 0 / 1px 7px repeat-y,
+    linear-gradient(rgb(70 100 120 / 0.42) 50%, transparent 50%) calc(100% - 22px) 0 / 1px 7px repeat-y,
+    repeating-linear-gradient(var(--paper-a) 0 84px, var(--paper-b) 84px 168px);
+}
+/* The edge the last tear left. */
+.paper::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -5px;
+  height: 5.5px;
+  background: conic-gradient(from 135deg at top, transparent, var(--paper-a) 1deg 89deg, transparent 90deg) 0 0 / 8px 5.5px repeat-x;
+}
+.paper.printing {
+  user-select: none;
+}
+.paper.torn {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  transform-origin: 80% 100%;
+  pointer-events: none;
+}
+.word {
+  white-space: nowrap;
+}
+.word i {
+  visibility: hidden;
+  font-style: normal;
+}
+.paper a {
+  color: var(--ink-you);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.paper strong {
+  font-weight: 650;
+}
+.msg > * + p,
+.msg > .shot + p {
+  margin-top: var(--line-up);
+}
+.msg li {
+  position: relative;
+  padding-left: 18px;
+}
+.msg li::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 12px;
+  width: 8px;
+  height: 3px;
+  background: currentColor;
+}
+/* You and Cody print in the two halves of one ribbon. */
+.msg.you {
+  padding-top: var(--line-up);
+  color: var(--ink-you);
+  font-weight: 600;
+}
+.by {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+/* One clear line under the last words, so the type ball never covers them. */
+.paper:not(.printing)::after {
+  content: "";
+  display: block;
+  height: var(--line-up);
+}
+/* A new sheet starts with one blank line, so its heading fits on a small phone. */
+.paper:has(.hello) {
+  padding-top: var(--line-up);
+}
+.printer .hello h3 {
+  font-size: 18px;
+  line-height: var(--line-up);
+}
+.printer .hello p {
+  margin-top: 0;
+}
+.printer .legend {
+  color: var(--ink-soft);
+  font-size: 14.5px;
+}
+.legend svg {
+  width: 19px;
+  height: 19px;
+  padding: 2px;
+  margin-right: 3px;
+  border-radius: 4px;
+  background: var(--lamp);
+  color: #3a2300;
+  vertical-align: -4px;
+}
+.starts {
+  display: grid;
+  justify-items: start;
+  padding-top: 5px;
+  margin-bottom: -5px;
+}
+.starts .key {
+  height: 46px;
+  margin-bottom: 10px;
+  color: #04263e;
+  background: #ffffff !important;
+  box-shadow:
+    inset 0 0 0 1px #b3c7d2,
+    0 3px 0 #8fa9b8;
+}
+.device[data-mode="dark"] .starts .key {
+  color: inherit;
+  background: #1a4d68 !important;
+  box-shadow:
+    inset 0 1px 0 #2c6684,
+    0 3px 0 #041a28;
+}
+
+/* A photo takes four lines. */
+.shot {
+  display: flex;
+  gap: 14px;
+  height: 112px;
+}
+.shot svg {
+  width: 84px;
+  height: 112px;
+}
+.shot b,
+.shot small {
+  display: block;
+  font-weight: 600;
+}
+.shot small {
+  color: var(--ink-soft);
+  font-weight: 400;
+  font-size: 14px;
+}
+
+/* Something Cody drafted, waiting for you: a punched card. Nine lines. */
+.card {
+  padding: var(--line-up) 0;
+}
+.stock {
+  height: 224px;
+  margin: 0 -8px;
+  padding: 7px 14px 0;
+  background: #f6e6b8;
+  color: #2f2508;
+  clip-path: polygon(20px 0, 100% 0, 100% 100%, 0 100%, 0 20px);
+}
+.device[data-mode="dark"] .stock {
+  background: #d6c18b;
+  color: #2a2006;
+}
+.printer .stock h3 {
+  padding-left: 14px;
+  line-height: 28px;
+}
+.stock p {
+  font-size: 15px;
+}
+.holes {
+  display: block;
+  height: 84px;
+  margin-bottom: 8px;
+  max-width: 100%;
+}
+.holes path {
+  fill: var(--slit);
+}
+
+/* ------------------------------------------------------------- the roller and the type ball */
+
+.strip {
+  position: relative;
+  z-index: 2;
+  background:
+    linear-gradient(#93a9b6 0 2px, #435a68 2px 3px, transparent 3px),
+    linear-gradient(transparent 21px, #7f98a7 21px 23px, #3b5261 23px 25px, transparent 25px),
+    linear-gradient(#04121c, #15303f 45%, #04121c);
+}
+/* The night shift reads by a small lamp over the type ball. */
+.device[data-mode="dark"] .strip::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 100%;
+  height: 112px;
+  background: radial-gradient(ellipse 62% 100% at 50% 100%, rgb(255 195 77 / 0.13), transparent);
+  pointer-events: none;
+}
+.knob {
+  position: absolute;
+  top: -27px;
+  left: 0;
+  width: 10px;
+  height: 46px;
+  border-radius: 0 4px 4px 0;
+  background: repeating-linear-gradient(#39505e 0 2px, #0a1a25 2px 5px);
+}
+.knob + .knob {
+  left: auto;
+  right: 0;
+  border-radius: 4px 0 0 4px;
+}
+.typist {
+  --x: 0px;
+  position: absolute;
+  left: 12px;
+  top: 0;
+  width: 40px;
+  height: 32px;
+  transform: translateX(var(--x));
+  transition: transform 90ms linear;
+}
+.typist svg {
+  display: block;
+  width: 40px;
+  height: 32px;
+}
+.typist .arm {
+  fill: #2a4150;
+  stroke: #7f98a7;
+}
+.typist .ball {
+  fill: #cfdbe2;
+  stroke: #0a1a25;
+  stroke-width: 1.5;
+}
+.typist .type {
+  fill: none;
+  stroke: #56707f;
+  stroke-width: 2.2;
+  stroke-dasharray: 1.7 1.5;
+}
+.typist .cap {
+  fill: #0a1a25;
+}
+
+/* ------------------------------------------------------------- the front panel */
+
+.front {
+  background: var(--panel);
+  border-top: 2px solid var(--panel-lip);
+  padding: 5px 12px 11px;
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 25px;
+  padding-left: 4px;
+  color: var(--muted);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.status i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #53b390;
+  box-shadow: 0 0 0 2px var(--panel-edge);
+}
+.status.on i,
+.status.hear i {
+  background: var(--lamp);
+  box-shadow:
+    0 0 0 2px var(--panel-edge),
+    0 0 9px 2px rgb(255 185 70 / 0.8);
+}
+.status.bad {
+  color: var(--bad);
+}
+.status.bad i {
+  background: #e4493c;
+}
+.message {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  max-height: 140px;
+  margin: 0;
+  padding: 9px 13px;
+  resize: none;
+  field-sizing: content;
+  border: 0;
+  border-radius: 5px;
+  background: var(--field-in);
+  color: var(--text);
+  font: 400 17px/26px var(--body);
+  box-shadow:
+    inset 0 0 0 1.5px var(--panel-edge),
+    inset 0 3px 0 rgb(1 44 74 / 0.12);
+}
+.device[data-mode="dark"] .message {
+  box-shadow: inset 0 0 0 1.5px #2a5c79;
+}
+.message::placeholder,
+.inside input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.keys {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+}
+.keys .model {
+  margin-left: auto;
+  font-weight: 400 !important;
+  padding: 0 13px !important;
+}
+.keys .send {
+  width: 62px;
+  padding: 0 !important;
+  display: grid;
+  place-items: center;
+  background: var(--lamp) !important;
+  color: #3a2300;
+  box-shadow:
+    inset 0 1px 0 #ffe3a6,
+    0 3px 0 #8a5a08;
+}
+.keys .send svg {
+  width: 22px;
+  height: 22px;
+}
+.keys [data-mic][aria-pressed="true"] {
+  background: var(--lamp) !important;
+  color: #3a2300 !important;
+}
+.chips {
+  padding-bottom: 8px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.chip {
+  display: grid;
+  grid-template-columns: 36px 1fr 44px;
+  gap: 11px;
+  align-items: center;
+  margin-bottom: 5px;
+  color: var(--text);
+}
+.chip svg[role] {
+  width: 36px;
+  height: 48px;
+}
+.chip b,
+.chip small {
+  display: block;
+  font-size: 15px;
+}
+.chip small {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------- the drawers */
+
+.drawer {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  grid-template-rows: var(--rail) minmax(0, 1fr);
+  background: var(--sheet);
+  animation: slide 240ms var(--ease);
+}
+@keyframes slide {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+.drawer .rail {
+  grid-template-columns: minmax(0, 1fr) 44px;
+  border-bottom: 3px solid var(--panel-edge);
+}
+.inside {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--panel-edge) transparent;
+  padding: 14px 18px 22px;
+}
+.inside b,
+.inside small {
+  display: block;
+}
+.inside b {
+  font-weight: 600;
+}
+.inside small {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.inside label:has(input[type="search"]) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+  font-weight: 600;
+}
+.inside input[type="search"] {
+  min-width: 0;
+  height: 46px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--field-in);
+  color: var(--text);
+  font: 400 17px/1 var(--body);
+  box-shadow: inset 0 0 0 1.5px var(--panel-edge);
+}
+.inside .filed {
+  margin-top: 12px;
+}
+.filed li,
+.tasks li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+.filed .open {
+  min-height: 46px;
+  text-align: left;
+}
+.filed .acts {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  padding: 2px 0 6px;
+}
+.filed .acts[hidden],
+.chips[hidden] {
+  display: none;
+}
+.filed .none {
+  display: block;
+  padding-top: 16px;
+}
+.inside fieldset {
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+.inside legend {
+  padding: 0 0 5px;
+  font: 400 17px/1.2 var(--wide);
+}
+.inside label:has(input[type="radio"]),
+.tasks button {
+  display: grid !important;
+  grid-template-columns: 26px 1fr;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 5px 0 !important;
+  text-align: left;
+  cursor: pointer;
+}
+.inside input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+}
+/* A small lamp says which one is on. */
+.inside label i,
+.tasks i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--glass);
+  box-shadow:
+    inset 0 0 0 2px #06263a,
+    0 0 0 2px #9db4c1;
+}
+.inside input:checked + i,
+.tasks [aria-pressed="true"] i {
+  background: var(--go);
+  box-shadow:
+    inset 0 0 0 2px #06263a,
+    0 0 0 2px #9db4c1,
+    0 0 9px 3px rgb(192 229 133 / 0.7);
+}
+.inside input:focus-visible + i {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.tasks {
+  margin: 12px 0 16px !important;
+}
+.tasks li {
+  grid-template-columns: 1fr;
+  padding: 3px 0;
+}
+.tasks [aria-pressed="false"] b {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------- with a phone's keyboard up */
+
+/* The window and the key row fold away, so the paper keeps its room. */
+.device[data-keys] {
+  --foot: 292px;
+  --sky: 0px;
+}
+.device[data-keys] .printer {
+  height: calc(100cqh - var(--foot));
+}
+.device[data-keys] .bar {
+  display: none;
+}
+.thumbs {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 292px;
+  padding: 12px 5px;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 11px 6px;
+  background: #cdd2d6;
+  color: #3b444b;
+}
+.device[data-mode="dark"] .thumbs {
+  background: #20262b;
+  color: #c4ccd2;
+}
+.thumbs i {
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.85);
+}
+.device[data-mode="dark"] .thumbs i {
+  background: rgb(255 255 255 / 0.16);
+}
+.thumbs p {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 14px;
+}
+
+@container device (max-width: 375px) {
+  .printer .hello h3 {
+    font-size: 16.5px;
+  }
+  .paper {
+    padding-inline: 30px;
+  }
+}
+
+/* ------------------------------------------------------------- a desktop */
+
+/* The machine stands in the window's column, so the board stays in view. */
+@container device (min-width: 1040px) {
+  .printer {
+    --foot: 0px;
+    --sky: max(200px, 29cqh);
+    right: auto;
+    width: 46%;
+  }
+  .rail {
+    padding-inline: 20px 16px;
+  }
+  .device[data-cody] .stage .caption {
+    transform: translateY(var(--hold));
+  }
+}
+@container device (max-width: 1039px) {
+  .device[data-cody] .stage .caption {
+    visibility: hidden;
+  }
+}

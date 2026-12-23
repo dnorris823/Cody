@@ -32,22 +32,22 @@ def page(frames: str, look: dict[str, str]) -> str:
     chrome = read("page.css")
     for key, value in look.items():
         chrome = chrome.replace(key, value)
-    script = "\n".join(read(f) for f in ("world.js", "palette.js", "globe.js", "data.js", "app.js", "page.js"))
+    script = "\n".join(read(f) for f in ("world.js", "palette.js", "globe.js", "data.js", "printer.js", "app.js", "page.js"))
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        f"<title>Jet Age, the globe</title><style>{faces}{read('style.css')}{chrome}</style></head>"
+        f"<title>Jet Age, the globe</title><style>{faces}{read('style.css')}{read('printer.css')}{chrome}</style></head>"
         f'<body><div class="frames"></div><script>const FRAMES={frames};\n{script}</script></body></html>'
     )
 
 
 PHONES = (
-    '{width:390,height:844,mode:"light",page:"summary"},'
-    '{width:390,height:844,mode:"dark",page:"summary",wideOnly:true}'
+    '[{width:390,height:844,mode:"light",page:"summary"},'
+    '{width:390,height:844,mode:"dark",page:"summary",wideOnly:true}]'
 )
-DESK = '{width:1280,height:820,mode:"light",page:"summary"}'
-DESK_SMALL = '{width:1080,height:720,mode:"light",page:"summary"}'
-OWN = {"PAGE_BG": "#d9d4d4", "PAGE_INK": "#3a0f1f", "BTN_BG": "#3a0f1f", "BTN_INK": "#ffffff"}
+DESK = '[{width:1280,height:820,mode:"light",page:"summary"}]'
+DESK_SMALL = '[{width:1080,height:760,mode:"light",page:"summary"}]'
+OWN = {"PAGE_BG": "#d3dade", "PAGE_INK": "#04263e", "BTN_BG": "#01426a", "BTN_INK": "#ffffff"}
 CHAT = {
     "PAGE_BG": "transparent",
     "PAGE_INK": "var(--foreground)",

@@ -6,8 +6,8 @@ build starts.
 
 The mock is [jet-age-globe-mock.html](jet-age-globe-mock.html). Download it and
 open it in a browser. It needs no server and no network. It shows Summary,
-Chores and Family, on a phone and on a desktop, in light and dark. All the data
-is invented. The source is in [jet-age-globe/src](jet-age-globe/src).
+Chores and Family, on a phone and on a desktop, in light and dark. The buttons
+above each picture play Cody's part. All the data is invented. The source is in [jet-age-globe/src](jet-age-globe/src).
 
 ## The idea
 
@@ -40,10 +40,10 @@ new prop on every page.
 | Elapsed-time clock | The 15-minute tidy. The green part is what is left. |
 | Toggle switch | The globe's lamp, which is dark mode. |
 | Lit key row | Navigation. The key for this page is pressed in, with its light on. |
-| Teleprinter | Cody. The amber key opens it, and Cody's answer types out on sprocket paper. |
+| Teleprinter | Cody. The amber key opens it, and Cody's answer prints on sprocket paper. See [Cody, on the teleprinter](#cody-on-the-teleprinter). |
 | The window | Mountains and a low sun by day. The northern lights at night. |
 
-![The dials, the tidy clock and the teleprinter](jet-age-globe/instruments.jpg)
+![The dials and the tidy clock](jet-age-globe/instruments.jpg)
 
 ## Three directions
 
@@ -151,7 +151,7 @@ dials and the signs, and the page is on the right.
 | History | Turn back the days and the routes come off | The log, with filters and undo |
 | Me | Only your routes | Profile, totals, your chores |
 | Notes, Settings, More | A thin slice at the top | Plain enamel pages, for reading and forms. No equipment except switches |
-| Chat with Cody | Stays above the paper | The teleprinter, with a text box. Long answers scroll like paper |
+| Chat with Cody | A strip of it stays above the machine, and turns to the chore Cody is talking about | [The teleprinter](#cody-on-the-teleprinter) |
 | Sunday reset | The week's map, printed flat, to look at together before it clears | The reset steps |
 
 ![Chores, light and dark](jet-age-globe/chores.jpg)
@@ -160,10 +160,72 @@ dials and the signs, and the page is on the right.
 
 ![Desktop, light and dark](jet-age-globe/desktop.jpg)
 
+## Cody, on the teleprinter
+
+The first version was a sheet of paper laid over the page at a fixed height. It
+cut through the globe at a different place on every page, and its text sat
+between the green bars. This version is a machine with a place on the desk.
+
+![The same chat on every page and size](jet-age-globe/teleprinter-pages.jpg)
+
+### Where it stands
+
+- Its top edge is the sill of the window. When Cody opens, the window rises to a
+  strip of sky and globe, and the machine comes up to meet it. The page title
+  stays in the window.
+- On a phone it fills the space from the sill to the key row. A page key puts it
+  away and goes to that page. The paper keeps its words for next time.
+- On a desktop it stands in the window's column, over the dials. The page on the
+  right stays in view and in use. When Cody marks a chore done, you see the
+  board turn over and the plane fly.
+- With the phone's keyboard up, the window and the key row fold away. A 390 by
+  844 phone still shows 11 lines.
+
+### What keeps it lined up
+
+Everything on the paper sits on one grid of 28px lines. A green bar is three
+lines. There is one sprocket hole a line. A photo is four lines and a card is
+eight. The machine's height is a whole number of lines plus its metal parts, so
+the paper starts and ends on a line at every screen size. The paper is as wide
+as the text box under it.
+
+### What it does
+
+![An answer, a draft, a photo and a long answer](jet-age-globe/teleprinter.jpg)
+
+| Part of the chat | On the machine |
+|---|---|
+| Your message | Blue and bold. Cody's answer is under it in navy. |
+| Cody's answer | The type ball rides along under the letters and the paper feeds up a line at a time. A long answer prints faster, so none takes more than about three seconds. A tap on the paper prints the rest at once. |
+| "Checking chores", "Thinking" and errors | A lamp and a line of text on the front panel. Green is ready, amber is working, red is a problem. |
+| No connection | The message rolls back off the paper and returns to the text box. |
+| A plan or steps that Cody drafted | A punched card. The holes spell its title in IBM's real card code. Nothing is saved until you press "Look it over" and save. |
+| Photos and files | Printed on the paper with the name and size. Before you send, they wait above the text box with the warning about passwords. |
+| New chat | The sheet tears off and a fresh one feeds in. |
+| Past chats, and model, thinking and style | They open over the machine, at the same edges. |
+| Reading back | Scroll the paper. New lines never pull you down while you read. |
+
+At night the paper is dark blue with pale letters, so it doesn't glare at 11pm.
+A small lamp lights the line being printed.
+
+![Past chats, the choices, a plan to check, and the phone's keyboard](jet-age-globe/teleprinter-more.jpg)
+
+### What I checked
+
+- A script opened Cody on three pages, seven screen sizes, light and dark, and
+  measured five states of the chat each time. Every edge met its neighbour
+  within 0.6px, and every line of text sat on its own line.
+- The type ball stayed within 14px of its letter in every frame.
+- With the machine open and nobody on a chore, it draws no frames.
+- The lowest contrast for text on the machine is 5.54.
+- A screen reader needs the finished answer once, not letter by letter. The mock
+  doesn't do this yet. The build must.
+- I have not tried it with a real phone's keyboard. The mock shows a stand-in.
+
 ## Speed, battery and access
 
 - The sphere is one rectangle and one shader. There is no 3D library. The mock
-  is about 215 KB with its three fonts inside.
+  is about 265 KB with its three fonts inside.
 - It draws only when something changes. I measured 0 frames in 1.5 seconds at
   rest. The northern lights ripple only while a plane flies or the globe turns.
 - While someone is on a chore, their plane circles, and only the thin layer of
@@ -185,26 +247,40 @@ dials and the signs, and the page is on the right.
 
 ## Shared code the build needs
 
-The Black Mesa overhaul needs some of these too. The orchestrator thread picks
-one approach for both, so none of this is built.
+`main` now lets a theme bring its own layout. The Black Mesa work added it, and
+`app/DESIGN.md` describes it under "A theme with its own layout". It covers the
+shell, whole pages, the chore row, the chore list, the theme's own switches such
+as sound, and loading the code only while the theme is on. Jet Age uses that and
+adds these:
 
 | Where | What is needed |
 |---|---|
-| `src/themes/registry.ts`, `touches.ts` | A theme can supply its own shell and its own page components. A page it leaves out shows the default. |
-| `src/App.tsx` | The sidebar, the bottom bar and the page area move behind that shell. The shell stays mounted when the page changes, so the globe does too. |
-| `src/pages/*.tsx` | Each page's loading and actions move out of its markup into a hook, such as `useSummaryPage()`. The default page and a theme's page then share one source, and no feature goes missing. |
-| `src/components/ChoreRow.tsx` | The same split: a hook with done, start, stop, tags and errors, and the default markup on top. |
-| Theme loading | A theme's own code loads only while the theme is active, through a dynamic import. No page does this today. |
-| `src/themes/justDone.tsx` | The done event also says who did it, and fires for a chore someone else did. |
-| `server/app.ts` | One read of this week's finished chores: chore, person and time. `/summary` returns only the last few changes. |
-| `src/themes/LookProvider.tsx` | A way for a theme to set Appearance, for the lamp. |
-| `shared/settings.ts` | A per-person setting for theme sounds, off by default. |
-| `src/themes/ThemePicker.tsx` | A theme can supply a still picture for its preview. |
-| `DESIGN.md` | The two rules that stop themes from changing layout and components need new wording. The ban list gains one line: a soft gradient sky behind one white rounded card. |
+| `server/app.ts` | One read of this week's finished chores: chore, person and time. The routes need everyone's, and `onChoreDone` hears only this device. |
+| `src/themes/LookProvider.tsx` | A way for a theme to set Appearance, for the lamp switch. |
+| `src/components/ChatWidget.tsx`, `src/themes/parts.ts` | A `Chat` part, described below. |
+| `DESIGN.md` | The ban list gains one line: a soft gradient sky behind one white rounded card. |
 
-The board needs one more hook: the done notice and the undo it offers, so the
-theme can put Undo on the row. The build removes the Jost and Sofia Sans Extra Condensed packages, the old
-theme's code and `tests/jetAgeClocks.test.ts`.
+### The chat panel
+
+CSS alone can't do this one. The answer has to print by the word, the ball has
+to follow the letters, and the window has to know the chat is open. Two changes
+are enough:
+
+1. The state in `ChatWidget.tsx` moves into a hook, `useChat()`. It holds the
+   messages, the streaming answer, the tool being used, uploads, dictation,
+   drafts, the model choice, past chats and errors. The app's own panel keeps its
+   markup and calls the hook, so other themes don't change.
+2. `parts.ts` gains `Chat`. The teleprinter calls the same hook. It keeps the
+   app's own `PastChats`, `ChatChoiceSheet`, `PlanReviewForm` and `StepsEditor`,
+   and styles them.
+
+Today's chat tests cover only the server, so the hook needs its own. A new
+feature in the hook still needs a place on the teleprinter, and `DESIGN.md` gets
+a rule that says so.
+
+The build removes the Jost and Sofia Sans Extra Condensed packages, the old
+theme's code and `tests/jetAgeClocks.test.ts`. If Dominic keeps the old theme
+too, all of that stays.
 
 ## Before and after
 
@@ -235,6 +311,11 @@ airline ambience. Notes from both rounds:
 8. Sam's blue route vanished on the blue sea at night. Routes now have a lit
    edge.
 9. Long titles were cut off. They now run on to the lower half of the card.
+10. The teleprinter didn't line up with anything. It is now a machine with a
+    fixed place and one line grid.
+11. A finished route floated a little above the map, because the landing
+    animation was dropped. The low view over the teleprinter showed it. Routes
+    now lie flat.
 
 ## For Dominic to decide
 
@@ -242,5 +323,6 @@ airline ambience. Notes from both rounds:
    mine: mostly blues, green for done and lit keys, amber for lamps.
 2. **The codes.** Everyone sees DSH and BTL next to the full titles. If they
    annoy you, the three cards can show a picture of the area instead.
-3. **Cody as a teleprinter.** It suits short answers. A long chat on striped
-   paper is a bigger commitment, and it can stay a plain chat instead.
+3. **Cody as a teleprinter.** Long answers now fit it as well as short ones.
+4. **The old Jet Age.** This replaces it. The old one can stay beside it
+   instead, the way Black Mesa and Black Mesa v2 do.

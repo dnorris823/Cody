@@ -130,6 +130,7 @@ function riffle(root, before) {
 /** A jet going over, the board's clatter and the cabin chime. Off until someone turns it on. */
 function makeSound() {
   let ctx = null;
+  let struck = 0;
   const noise = (seconds, shape) => {
     const source = ctx.createBufferSource();
     const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate);
@@ -145,6 +146,26 @@ function makeSound() {
   };
   return {
     on: false,
+    /** One letter from the type ball. */
+    tick() {
+      if (!ready(this) || ctx.currentTime - struck < 0.035) return;
+      struck = ctx.currentTime;
+      const key = noise(0.02, (t) => (Math.random() * 2 - 1) * (1 - t / 0.02) ** 2 * 0.16);
+      const band = ctx.createBiquadFilter();
+      band.type = "bandpass";
+      band.frequency.value = 1500 + Math.random() * 900;
+      key.connect(band).connect(ctx.destination);
+      key.start();
+    },
+    rip() {
+      if (!ready(this)) return;
+      const paper = noise(0.32, (t) => (Math.random() * 2 - 1) * Math.sin((Math.PI * t) / 0.32) * 0.2);
+      const high = ctx.createBiquadFilter();
+      high.type = "highpass";
+      high.frequency.value = 2200;
+      paper.connect(high).connect(ctx.destination);
+      paper.start();
+    },
     pass(seconds) {
       if (!ready(this)) return;
       const now = ctx.currentTime;
@@ -212,7 +233,7 @@ function mountCody(root, { width, height, mode = "light", page = "summary", spin
   const byId = (id) => chores.find((c) => c.id === id);
   const desk = width >= 1040;
   const sound = makeSound();
-  const ui = { page, open: null, who: null, filter: "all", tidy: null, minutes: 12, printer: false };
+  const ui = { page, open: null, who: null, filter: "all", tidy: null, minutes: 12 };
 
   // Sam put the washer on 12 minutes ago, so one plane is in the air on open.
   byId(4).air = "sam";
@@ -577,16 +598,14 @@ function mountCody(root, { width, height, mode = "light", page = "summary", spin
 
   function goTo(next) {
     if (!PAGES[next]) return;
+    // A phone has no room for both, so a page key puts the machine away.
+    if (!desk) printer.toggle(false);
     ui.page = next;
     ui.who = null;
     ui.open = null;
     scroller.scrollTop = 0;
     render({ flip: true });
-    const v = view[next];
-    const from = { r: globe.cam.r, x: globe.cam.x, y: globe.cam.y };
-    globe.animate("view", 620, (e) => {
-      for (const k of ["r", "x", "y"]) globe.cam[k] = from[k] + (v[k] - from[k]) * e;
-    });
+    sight(620);
     if (next === "chores") {
       reading = null;
       follow();
@@ -726,49 +745,48 @@ function mountCody(root, { width, height, mode = "light", page = "summary", spin
 
   // ---------------------------------------------------------- Cody, on the teleprinter
 
-  let typing = null;
-  function type(paper, text) {
-    clearInterval(typing);
-    const p = document.createElement("p");
-    paper.append(p);
-    if (calmly()) {
-      p.textContent = text;
-      return;
-    }
-    let i = 0;
-    typing = setInterval(() => {
-      i += 1;
-      p.textContent = text.slice(0, i);
-      if (i >= text.length) clearInterval(typing);
-    }, 24);
-  }
-  const ANSWERS = {
-    left: [
-      "What's left tonight?",
-      () => {
-        const todo = chores.filter((c) => c.due && c.who === ME && !c.done);
-        if (todo.length === 0) return "Nothing. The couch is clear for landing.";
-        const min = todo.filter((c) => c.minimum);
-        const total = todo.reduce((s, c) => s + c.minutes, 0);
-        return min.length > 0
-          ? `${say(min.length, "chore")} for the minimum. Start with "${min[0].title}", about ${min[0].minutes} minutes. All ${todo.length} together take about ${total}.`
-          : `The minimum is done. ${say(todo.length, "chore")} can wait, about ${total} minutes in all.`;
+  const printer = makePrinter({
+    root,
+    sound,
+    house: {
+      left: () => chores.filter((c) => c.due && c.who === ME && !c.done),
+      washer: () => ui.minutes,
+      look: (id) => globe.turnTo(at(id), 900),
+      mark(id) {
+        if (byId(id).done) return false;
+        done(id);
+        return true;
       },
-    ],
-    who: ["Who's doing the washer?", () => `Sam started it ${ui.minutes} minutes ago. "Fold and put away" opens up when it's done.`],
-  };
-  function printer(open) {
-    ui.printer = open;
-    clearInterval(typing);
-    $(".printer")?.remove();
-    if (!open) return;
-    const box = document.createElement("div");
-    box.className = "printer";
-    box.innerHTML = `<div class="paper" role="log"></div><div class="slot">${Object.entries(ANSWERS)
-      .map(([k, [q]]) => `<button type="button" class="key" data-ask="${k}">${q}</button>`)
-      .join("")}<button type="button" class="key go" data-tear>Put it away</button></div>`;
-    root.append(box);
-    setTimeout(() => type(box.querySelector(".paper"), `${greeting()}, ${person(ME).name}. Cody here. What do you need?`), calmly() ? 0 : 430);
+    },
+    /** The window rises until its sill meets the machine, and sinks back after. */
+    moved(top) {
+      const open = top !== null;
+      if (open) {
+        // Offsets, not rectangles, so a half-finished animation can't skew them.
+        const above = stage.offsetTop - (desk ? 0 : scroller.scrollTop);
+        root.style.setProperty("--lift", `${above + stage.offsetHeight - top}px`);
+        root.style.setProperty("--hold", `${stage.offsetHeight - top}px`);
+      }
+      root.toggleAttribute("data-cody", open);
+      for (const el of desk ? [$(".console")] : [$(".console"), sheet]) el.inert = open;
+      for (const b of root.querySelectorAll(".bar .ask")) b.setAttribute("aria-expanded", String(open));
+      sight(420, top);
+    },
+  });
+
+  /** Swings the camera to the view this page uses, or to the strip over the machine. */
+  function sight(ms, sill = printer.box.offsetTop) {
+    const h = desk ? stage.clientHeight : 330;
+    const w = desk ? stage.clientWidth : width;
+    const v = root.hasAttribute("data-cody")
+      ? desk
+        ? { r: w * 0.5, x: w * 0.56, y: h - sill + 98 + w * 0.5, dip: 0.98, sink: h * 0.27 }
+        : { r: 205, x: width * 0.5, y: 330 - sill + 60 + 205, dip: 0.98, sink: 96 }
+      : { ...view[ui.page], dip: 0, sink: 0 };
+    const from = { ...globe.cam };
+    globe.animate("view", calmly() ? 0 : ms, (e) => {
+      for (const k of ["r", "x", "y", "dip", "sink"]) globe.cam[k] = from[k] + (v[k] - from[k]) * e;
+    });
   }
 
   // ---------------------------------------------------------- taps
@@ -827,16 +845,10 @@ function mountCody(root, { width, height, mode = "light", page = "summary", spin
       ui.tidy = ui.tidy === null ? 900 : null;
       return render();
     }
-    if ("cody" in d) return printer(!ui.printer);
-    if ("tear" in d) return printer(false);
-    if (d.ask) {
-      const [q, a] = ANSWERS[d.ask];
-      const paper = $(".paper");
-      const p = document.createElement("p");
-      p.className = "you";
-      p.textContent = q;
-      paper.append(p);
-      return type(paper, a());
+    if ("cody" in d) {
+      printer.toggle();
+      if (printer.open && desk) printer.focus();
+      return;
     }
     if ("one" in d) goTo("summary");
   });
@@ -861,11 +873,28 @@ function mountCody(root, { width, height, mode = "light", page = "summary", spin
     sound,
     printer,
     next: nextUp,
+    /** Changes the page behind the machine and leaves the machine open. */
+    behind(next) {
+      goTo(next);
+      printer.toggle(true);
+    },
+    /** Shows the layout with a phone's keyboard up. The real one can't open in a mock. */
+    thumbs(up) {
+      $(".thumbs")?.remove();
+      root.toggleAttribute("data-keys", up);
+      if (up) {
+        const el = document.createElement("div");
+        el.className = "thumbs";
+        el.innerHTML = `${"<i></i>".repeat(40)}<p>Your phone's own keyboard</p>`;
+        root.append(el);
+      }
+      printer.box.querySelector(".bay").scrollTop = 1e6;
+    },
     /** Ends this copy, so "Start over" can make a new one. */
     stop() {
       clearInterval(everySecond);
       clearInterval(holding);
-      clearInterval(typing);
+      printer.stop();
       globe.stop();
     },
     lamp(on, ms) {
