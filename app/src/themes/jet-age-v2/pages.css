@@ -1,0 +1,315 @@
+/* Family, and the pages the app draws itself. */
+
+/* ------------------------------------------------------------- the crew */
+
+.ja2-crew {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.ja2-member {
+  padding: 8px 8px 12px;
+  border-radius: 6px;
+}
+.ja2-member:has([aria-pressed="true"]) {
+  background: var(--ja2-panel);
+}
+.ja2-head {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 4px 0;
+  color: inherit;
+  text-align: left;
+}
+.ja2-head .ja2-jet {
+  width: 58px;
+}
+.ja2-name b {
+  display: block;
+  font: 400 19px / 1.25 var(--ja2-wide);
+  letter-spacing: -0.012em;
+}
+.ja2-name small {
+  display: block;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ja2-minutes {
+  display: grid;
+  justify-items: end;
+}
+.ja2-minutes > span:first-child {
+  display: flex;
+  gap: 2px;
+}
+.ja2-minutes .ja2-flap {
+  width: 26px;
+  height: 36px;
+  font: 400 27px / 37px var(--ja2-narrow);
+  text-align: center;
+}
+.ja2-minutes small {
+  color: var(--text-muted);
+  font-size: 13.5px;
+}
+.ja2-stops {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.ja2-stops a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-right: 6px;
+  color: var(--text);
+  font-size: 15px;
+  text-decoration: none;
+}
+.ja2-stops a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The baggage label of the chore's airport. */
+.ja2-stops i {
+  padding: 0 7px;
+  border-radius: 3px;
+  background: var(--at);
+  color: var(--ja2-on-land);
+  font: 400 22px / 32px var(--ja2-narrow);
+  box-shadow: inset 0 0 0 1px rgb(1 44 74 / 0.22);
+}
+.ja2-stops .ja2-landed-today {
+  flex-basis: 100%;
+  padding-top: 4px;
+}
+@media (min-width: 640px) {
+  .ja2-stops {
+    padding-left: 70px;
+  }
+}
+
+/* What a page is for is said once, in the guide. On a phone the lists come first. */
+@media (max-width: 1039px) {
+  .ja2:is([data-scene="list"], [data-scene="crew"]) .intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* With the title on the window and that line hidden, nothing is left in it. */
+  .ja2:is([data-scene="list"], [data-scene="crew"]) .page-head > div:first-child {
+    display: contents;
+  }
+  .ja2 .page-actions {
+    width: 100%;
+  }
+  .ja2 .chore-toolbar .pill {
+    padding: 0 11px;
+    white-space: nowrap;
+  }
+  .ja2 .chore-toolbar {
+    gap: 10px 8px;
+  }
+  .ja2 .page-head .chores-actions,
+  .ja2 .page-head .chores-actions:has(> :nth-child(4)) {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .ja2 .page-head .chores-actions > :is(a, button) {
+    flex: 1 1 auto;
+    margin: 0;
+    padding-inline: 4px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .ja2 .cal-nav h2 {
+    font-size: 17px;
+    line-height: 1.15;
+  }
+}
+@media (max-width: 375px) {
+  .ja2 .page-head .chores-actions > :is(a, button) {
+    font-size: 14px;
+  }
+}
+
+/* ------------------------------------------------------------- just one */
+
+/* One airport in the window, and one chore under it. */
+html[data-theme="jet-age-v2"] .one {
+  inset: 44dvh 0 0;
+  padding-top: 0;
+}
+html[data-theme="jet-age-v2"] .one-top {
+  position: fixed;
+  top: calc(8px + var(--ja2-inset));
+  right: 12px;
+  padding: 0;
+}
+html[data-theme="jet-age-v2"] .one-top .ghost {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 5px;
+  background: var(--ja2-key);
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 var(--ja2-lip),
+    0 3px 0 var(--ja2-edge);
+}
+html[data-theme="jet-age-v2"] .one-body {
+  min-height: 0;
+  padding: 18px 0;
+}
+html[data-theme="jet-age-v2"] .one-title {
+  font-size: clamp(27px, 8vw, 38px);
+  line-height: 1.08;
+}
+html[data-theme="jet-age-v2"] .one-timer {
+  font: 400 46px / 1 var(--ja2-narrow);
+}
+@media (min-width: 1040px) {
+  html[data-theme="jet-age-v2"] .one {
+    inset: 0 0 0 var(--ja2-left);
+    padding-inline: 32px;
+  }
+}
+
+/* ------------------------------------------------------------- the Sunday reset */
+
+/* Where you are in it: three signs, and one is lit. */
+.ja2 .reset-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  width: 100%;
+  max-width: 420px;
+}
+.ja2 .reset-steps li {
+  padding: 9px 10px 8px;
+  border-radius: 5px;
+  background: #0b1a25;
+  color: #8b9ca7;
+  font: 400 18px / 1.15 var(--ja2-narrow);
+  text-align: center;
+}
+.ja2 .reset-steps li[aria-current="step"] {
+  background: #0b1a25;
+  color: var(--ja2-lamp);
+  text-shadow: 0 0 12px rgb(255 185 70 / 0.7);
+}
+
+/* The talk goes on tape. The reels turn only while it listens. */
+.ja2 .card:has(> .reset-mic) {
+  padding-top: 0;
+  overflow: hidden;
+}
+.ja2 .reset-mic {
+  display: grid;
+  grid-template-columns: 1fr 84px 1fr;
+  justify-items: center;
+  align-items: center;
+  gap: 14px 8px;
+  margin: 0 -18px;
+  padding: 22px 14px 18px;
+  background:
+    linear-gradient(#5b3f2c, #5b3f2c) 50% 117px / calc(66% - 60px) 3px no-repeat,
+    linear-gradient(transparent 131px, #02111c 131px 133px, transparent 133px),
+    #0b2436;
+  color: #eaf4f1;
+}
+.ja2 .reset-mic::before,
+.ja2 .reset-mic::after {
+  content: "";
+  width: 98px;
+  height: 98px;
+  border-radius: 50%;
+  background: var(--reel) 50% / 100% no-repeat;
+}
+/* A reel of tape. The full one is on the left. */
+.ja2 .reset-mic {
+  --reel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Ccircle r='49' fill='%23c3d3dc'/%3E%3Ccircle r='46' fill='%235b3f2c'/%3E%3Cg fill='%23dfe9ee'%3E%3Cpath d='M-8-47h16L6 0h-12z'/%3E%3Cpath transform='rotate(120)' d='M-8-47h16L6 0h-12z'/%3E%3Cpath transform='rotate(240)' d='M-8-47h16L6 0h-12z'/%3E%3Ccircle r='17'/%3E%3C/g%3E%3Ccircle r='48' fill='none' stroke='%23dfe9ee' stroke-width='4'/%3E%3Ccircle r='6' fill='%230b2436'/%3E%3Cpath d='M-1.500-12h3v7h-3zM-1.500-12h3v7h-3z' fill='%230b2436'/%3E%3C/svg%3E");
+}
+.ja2 .reset-mic::after {
+  --reel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Ccircle r='49' fill='%23c3d3dc'/%3E%3Ccircle r='46' fill='%230b2436'/%3E%3Ccircle r='30' fill='%235b3f2c'/%3E%3Cg fill='%23dfe9ee'%3E%3Cpath d='M-8-47h16L6 0h-12z'/%3E%3Cpath transform='rotate(120)' d='M-8-47h16L6 0h-12z'/%3E%3Cpath transform='rotate(240)' d='M-8-47h16L6 0h-12z'/%3E%3Ccircle r='17'/%3E%3C/g%3E%3Ccircle r='48' fill='none' stroke='%23dfe9ee' stroke-width='4'/%3E%3Ccircle r='6' fill='%230b2436'/%3E%3Cpath d='M-1.500-12h3v7h-3z' fill='%230b2436'/%3E%3C/svg%3E");
+}
+.ja2 .reset-mic-button {
+  grid-area: 1 / 2;
+  width: 76px;
+  height: 76px;
+  border: 4px solid #9db4c1;
+  background: var(--ja2-glass);
+  color: #06263a;
+}
+.ja2 .reset-mic.on .reset-mic-button {
+  background: var(--ja2-lamp);
+  color: var(--ja2-on-lamp);
+  box-shadow: 0 0 20px 3px rgb(255 185 70 / 0.6);
+  animation: none;
+}
+.ja2 .reset-mic::before {
+  grid-area: 1 / 1;
+}
+.ja2 .reset-mic::after {
+  grid-area: 1 / 3;
+}
+.ja2 .reset-mic > div {
+  grid-area: 2 / 1 / 3 / 4;
+  padding-top: 6px;
+  text-align: center;
+}
+.ja2 .reset-mic .muted {
+  color: #a9c6d5;
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ja2 .reset-mic.on::before,
+  .ja2 .reset-mic.on::after {
+    animation: ja2-reel 3.2s linear infinite;
+  }
+  .ja2 .reset-mic.on::after {
+    animation-duration: 2.4s;
+  }
+}
+@keyframes ja2-reel {
+  to {
+    transform: rotate(-1turn);
+  }
+}
+.ja2 .reset-dots span {
+  width: 14px;
+  height: 14px;
+  background: var(--ja2-lamp);
+  box-shadow: 0 0 9px 1px rgb(255 185 70 / 0.6);
+}
+.ja2 .reset-question {
+  font-size: 23px;
+  line-height: 1.15;
+}
+.ja2 .reset-options .secondary {
+  justify-content: flex-start;
+}
+.ja2 .reset-options .secondary.on {
+  background: var(--ja2-go);
+  color: var(--ja2-on-go);
+}

@@ -254,6 +254,11 @@ function useKeyboard(on: boolean): { top: number; height: number } | null {
 
 // ------------------------------------------------------------ the paper
 
+/** The newest line is at the end. On a sheet with nothing on it yet, the start is what to read. */
+function toNewest(bay: HTMLElement) {
+  bay.scrollTop = bay.querySelector(".chat-empty") ? 0 : bay.scrollHeight;
+}
+
 /** The part you scroll. It follows the newest line until someone scrolls back to read. */
 function Bay({
   ref,
@@ -287,7 +292,7 @@ function Bay({
       const fresh = paper.dataset.sheet !== on;
       tall += more;
       on = paper.dataset.sheet;
-      if (atEnd.current || fresh) el.scrollTop = el.scrollHeight;
+      if (atEnd.current || fresh) toNewest(el);
       if (more <= 0 || fresh || !atEnd.current || calm() || el.closest("[inert]")) return;
       // The sprockets pull the paper up by the lines just added.
       const lines = Math.round(more / LINE);
@@ -308,7 +313,7 @@ function Bay({
     const el = ref.current;
     if (open && el) {
       atEnd.current = true;
-      el.scrollTop = el.scrollHeight;
+      toNewest(el);
     }
   }, [ref, open]);
   return (
@@ -358,7 +363,7 @@ class Sheet extends Component<{
     const { paper } = this;
     const bay = this.props.bay.current;
     if (before.n === this.props.n || !paper || !bay) return;
-    bay.scrollTop = bay.scrollHeight;
+    toNewest(bay);
     if (!torn) return;
     bay.parentElement?.append(torn);
     torn

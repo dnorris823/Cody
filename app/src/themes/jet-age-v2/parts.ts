@@ -4,6 +4,7 @@
 import type { ThemeParts } from "../parts.ts";
 import { BoardRow } from "./BoardRow.tsx";
 import { ChoreBoard } from "./ChoreBoard.tsx";
+import { Family } from "./Family.tsx";
 import { Shell } from "./Shell.tsx";
 import { Summary } from "./Summary.tsx";
 import { Teleprinter } from "./Teleprinter.tsx";
@@ -11,11 +12,12 @@ import "./desk.css";
 import "./board.css";
 import "./controls.css";
 import "./printer.css";
+import "./pages.css";
 
 export const parts: ThemeParts = {
   Shell,
   ChoreRow: BoardRow,
   ChoreList: ChoreBoard,
   Chat: Teleprinter,
-  pages: { "/": Summary },
+  pages: { "/": Summary, "/family": Family },
 };
