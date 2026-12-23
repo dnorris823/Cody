@@ -151,6 +151,13 @@
   }
 }
 
+/* The window takes half of a small laptop, so the page beside it is one column. */
+@media (min-width: 1040px) and (max-width: 1280px) {
+  .ja2 :is(.grid.two, .me-layout) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ------------------------------------------------------------- just one */
 
 /* One airport in the window, and one chore under it. */

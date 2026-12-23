@@ -30,9 +30,17 @@ export function MinimumSign({ minimum }: { minimum: Summary["minimum"] | undefin
         <path d="M16 11h6v8h-6z" />
       </svg>
       <span>
-        <b>{left > 0 ? `${left} to go` : none ? "No minimum" : "All done"}</b>
+        <b>
+          {!minimum ? "Minimum" : left > 0 ? `${left} to go` : none ? "No minimum" : "All done"}
+        </b>
         <small>
-          {left > 0 ? "for the minimum" : none ? "Nothing has to happen" : "Free to move about"}
+          {!minimum
+            ? "Checking"
+            : left > 0
+              ? "for the minimum"
+              : none
+                ? "Nothing tonight"
+                : "Free to move about"}
         </small>
       </span>
     </div>
@@ -57,7 +65,7 @@ export function AirSign({ sessions }: { sessions: readonly ChoreSession[] }) {
         </b>
         <small>
           {!first
-            ? "Nobody is on a chore"
+            ? "No chore started"
             : sessions.length > 1
               ? names.join(" and ")
               : first.choreTitle}

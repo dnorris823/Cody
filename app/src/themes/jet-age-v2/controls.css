@@ -68,7 +68,6 @@ html[data-theme="jet-age-v2"] {
       0 3px 0 var(--ja2-lamp-edge);
   }
   & .cody-button.small {
-    min-height: 38px;
     padding: 0 12px;
     border-radius: 5px;
   }
@@ -268,9 +267,37 @@ html[data-theme="jet-age-v2"] {
     color: #ffffff;
     background: rgb(255 255 255 / 0.14);
   }
+
+  /* ----------------------------------------------------------- room for a thumb */
+
+  & :is(select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) {
+    min-height: 44px;
+  }
+  & :is(.back-link, .ghost.small, .cody-button.small, .calendar-chip) {
+    min-height: 44px;
+  }
   & .back-link {
-    min-height: 32px;
-    margin: 0;
+    margin: -6px 0;
+  }
+  & .calendar-chip {
+    border-radius: 5px;
+  }
+  & .row-more {
+    min-width: 44px;
+    margin-inline: -10px -6px;
+  }
+  /* A link on its own line is taller to a thumb than it looks. */
+  & :is(.row-link, .area-load-name, .card-head > a) {
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  & .points-chip {
+    position: relative;
+  }
+  & .points-chip::after {
+    content: "";
+    position: absolute;
+    inset: -11px -2px;
   }
 
   /* The app's rows of chores that are the theme's own. Nothing between them. */

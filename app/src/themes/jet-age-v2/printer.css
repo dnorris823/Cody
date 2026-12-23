@@ -81,10 +81,11 @@ html[data-mode="dark"] .ja2-printer {
 }
 /* With a phone's keyboard up, the machine takes all the room above it. */
 .ja2-printer.typing {
+  --rail: calc(54px + var(--ja2-inset));
   z-index: 12;
 }
 .ja2-printer.typing .chat-head {
-  padding-top: 0;
+  padding-top: var(--ja2-inset);
 }
 
 /* The page's title stays on the window. */
