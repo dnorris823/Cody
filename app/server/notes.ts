@@ -29,7 +29,12 @@ function toNote(row: Row): Note {
 export function listNotes(db: Db): Note[] {
   return (
     db
-      .prepare("SELECT * FROM notes WHERE archived = 0 ORDER BY about_user_id IS NOT NULL, title")
+      .prepare(
+        // The Sunday reset adds a note every week. Those go last, the newest first.
+        `SELECT n.* FROM notes n LEFT JOIN weekly_resets r ON r.note_id = n.id
+         WHERE n.archived = 0
+         ORDER BY n.about_user_id IS NOT NULL, r.id IS NOT NULL, r.week_of DESC, r.id DESC, n.title`,
+      )
       .all() as Row[]
   ).map(toNote);
 }
@@ -164,7 +169,23 @@ export function restoreNote(db: Db, actor: Actor, id: number): Note {
  * Sensitive notes are left out unless `includeSensitive` is set, which the
  * agent does only when a person asks about that subject directly. Every path
  * that hands notes to the agent must go through this function.
+ *
+ * Of the Sunday reset's notes, Cody reads only the newest. A year of old plans
+ * would cost money in every brief and could pass for this week's.
  */
 export function notesForAgent(db: Db, options: { includeSensitive?: boolean } = {}): Note[] {
-  return listNotes(db).filter((note) => options.includeSensitive === true || !note.sensitive);
+  const old = new Set(
+    (
+      db
+        .prepare(
+          `SELECT note_id FROM weekly_resets WHERE note_id IS NOT NULL
+           AND id < (SELECT MAX(r.id) FROM weekly_resets r JOIN notes n ON n.id = r.note_id
+                     WHERE n.archived = 0)`,
+        )
+        .all() as Array<{ note_id: number }>
+    ).map((r) => r.note_id),
+  );
+  return listNotes(db).filter(
+    (note) => (options.includeSensitive === true || !note.sensitive) && !old.has(note.id),
+  );
 }

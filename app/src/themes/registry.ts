@@ -8,6 +8,8 @@ import {
 import { GardenCelebration } from "./garden.tsx";
 import { JetAgeAmbient, JetAgeCelebration, JetAgeTear, jetAgeGreeting } from "./jet-age.tsx";
 import { NordicWindow } from "./nordic.tsx";
+import type { ThemeOption } from "./options.ts";
+import type { ThemeParts } from "./parts.ts";
 import { PastelBubbles } from "./pastel.tsx";
 import type { ThemeTouches } from "./touches.ts";
 
@@ -25,6 +27,13 @@ export interface ThemeEntry {
   themeColor: Record<Mode, string>;
   /** Code-driven touches. Leave out any the theme doesn't change. */
   touches?: ThemeTouches;
+  /**
+   * Loads what the theme draws its own way: the frame, some pages, the chore
+   * row. It runs only while the theme is on screen. See parts.ts.
+   */
+  parts?: () => Promise<ThemeParts>;
+  /** The theme's own switches, for the Theme card in Settings. All start off. */
+  options?: readonly ThemeOption[];
 }
 
 export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {

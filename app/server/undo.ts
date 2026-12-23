@@ -8,6 +8,7 @@
 import type { Area, Chore, Note, Perk, Plan, PlanTemplate, Tag } from "../shared/types.ts";
 import { reopenPlan } from "./closePlans.ts";
 import type { Db } from "./db.ts";
+import { undoAgreedHandoff } from "./handoffs.ts";
 import { archiveNote, restoreNote, updateNote } from "./notes.ts";
 import { showOffers } from "./offers.ts";
 import {
@@ -263,6 +264,9 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
       updatePlanTemplate(db, actor, id, { title, kind, tasks });
       break;
     }
+    case "handoff:agree":
+      undoAgreedHandoff(db, actor, id);
+      break;
     case "event_offer:hide":
       showOffers(db, actor, id, parse<unknown>(row.after));
       break;

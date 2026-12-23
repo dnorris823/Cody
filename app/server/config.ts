@@ -69,8 +69,11 @@ export function loadConfig(): Config {
     briefModel: model(env.CODY_BRIEF_MODEL),
     chatBudgets: {
       "claude-haiku-5-5": dollars(env.CODY_CHAT_BUDGET_HAIKU, 0.1),
+      // One cap for each size of model. Both versions cost the same.
       "claude-sonnet-5-5": dollars(env.CODY_CHAT_BUDGET_SONNET, 0.25),
+      "claude-sonnet-5-6": dollars(env.CODY_CHAT_BUDGET_SONNET, 0.25),
       "claude-opus-5-5": dollars(env.CODY_CHAT_BUDGET_OPUS, 0.75),
+      "claude-opus-5-6": dollars(env.CODY_CHAT_BUDGET_OPUS, 0.75),
     },
   };
 }

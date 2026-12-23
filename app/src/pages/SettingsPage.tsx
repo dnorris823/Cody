@@ -275,6 +275,7 @@ const KIND_LABEL: Record<string, string> = {
   chat: "Chat",
   tell: "Tell Cody",
   plan: "Plan drafts",
+  reset: "Sunday reset",
   offers: "Looking for events",
   breakdown: "Break down",
   perks: "Perks",

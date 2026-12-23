@@ -11,9 +11,11 @@ explains why.
   `var(--token)` in the tables below.
 - Never write a hex value or a colour function such as `rgb()` outside
   `src/themes/`. `tests/rawColours.test.ts` fails if you do.
-- A component never changes per theme. A theme changes token values, adds CSS
-  that targets existing classes, and plugs in the special touches below.
-- Themes do not move things around. Layout belongs to the components.
+- A component never asks which theme is on. A theme changes token values, adds
+  CSS that targets existing classes, and plugs in the special touches below.
+- Most themes do not move things around. Layout belongs to the components. A
+  theme with one strong idea may bring its own layout, through the parts in
+  "A theme with its own layout".
 - Nothing floats over the page on a phone. The chat button has its own column
   at the right end of the bottom bar. It floats only on a desktop, and the
   page's bottom padding lets the last row scroll clear of it.
@@ -201,6 +203,49 @@ Less motion:
   done. When `reducedMotion` is true, show the end state with no movement.
 - Guard any CSS animation with `@media (prefers-reduced-motion: no-preference)`
   or turn it off under `reduce`.
+
+## A theme with its own layout
+
+A theme can draw some of the app its own way. It sets `parts` in its registry
+entry, a function that loads them:
+
+```ts
+parts: () => import("./<id>/parts.ts").then((m) => m.parts),
+```
+
+The code, the CSS and the pictures behind it load only while the theme is on
+screen. Until they arrive the page shows the theme's `--canvas` and nothing
+else. If they fail to load, the app's own layout shows in the theme's colours.
+The types are in `src/themes/parts.ts`.
+
+| Part        | What it replaces                                                                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Shell`     | The sidebar, the bottom bar and the frame around the page. It stays mounted while pages change, so a picture in it can move from page to page.   |
+| `pages`     | Whole pages, by their path in `pages/registry.tsx`. A page the theme leaves out keeps the app's own.                                             |
+| `ChoreRow`  | One chore, in every list that shows one. `useChoreRow` in `src/lib/useChoreRow.ts` holds what the buttons do, so the two rows can't drift apart. |
+| `ChoreList` | The list on the Chores tab, under its filters. It gets the chores already filtered and in order.                                                 |
+
+Rules for a theme that uses them:
+
+- Every feature still works. A page of its own is built from the app's own
+  components wherever it can be, so a new feature on that page shows up in it.
+- `Shell` takes its links from `pages/registry.tsx`, with `PageLink`. A new page
+  must not need a change in a theme.
+- `src/themes/<id>.css` holds the tokens and the theme's name for its fonts, and
+  nothing else. The picker draws the preview from it. The rest of the CSS goes in
+  the folder `src/themes/<id>/`, imported by the parts.
+- Keep a picture still while nothing changes. It must survive a phone that has
+  no WebGL2, or takes it away in the background.
+
+Three small helpers go with it:
+
+- `options` in the registry entry lists the theme's own switches, such as its
+  sounds. The Theme card shows them. Each one starts off and belongs to the
+  device. Read one with `useThemeOption`.
+- `useStagedArea` in `src/themes/stage.ts` is the area the page is about, for a
+  page whose address doesn't say, such as "Just one".
+- `onChoreDone` in `src/themes/justDone.tsx` hears each chore marked done on this
+  device.
 
 ## Shared hooks
 

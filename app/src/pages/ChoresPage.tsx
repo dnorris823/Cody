@@ -42,6 +42,8 @@ import {
 import { lowBatteryChores, useLowBattery } from "../lib/lowBattery.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
+import { useLook } from "../themes/LookProvider.tsx";
+import type { ChoreListProps } from "../themes/parts.ts";
 import { JustOneLink } from "./JustOnePage.tsx";
 
 const TABS = { chores: "Chores", areas: "Areas", plans: "Plans" } as const;
@@ -342,13 +344,26 @@ function ChoresTab({
           <Empty>Nothing to do yet. Add a chore or a task, or tell Cody a few at once.</Empty>
         )
       ) : (
-        <ul className="rows">
-          {shown.map((chore) => (
-            <ChoreRow key={chore.id} chore={chore} areaName={areaName(chore.areaId)} />
-          ))}
-        </ul>
+        <ChoreList chores={shown} areas={areas} sort={view.sort} />
       )}
     </Card>
+  );
+}
+
+/** The chores the filters let through. A theme may draw the list its own way. */
+function ChoreList(props: ChoreListProps) {
+  const Own = useLook().parts?.ChoreList;
+  if (Own) return <Own {...props} />;
+  return (
+    <ul className="rows">
+      {props.chores.map((chore) => (
+        <ChoreRow
+          key={chore.id}
+          chore={chore}
+          areaName={props.areas.find((a) => a.id === chore.areaId)?.name}
+        />
+      ))}
+    </ul>
   );
 }
 

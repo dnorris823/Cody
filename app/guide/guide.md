@@ -102,7 +102,7 @@ On a phone, a bar along the bottom holds the four main pages:
 | Chores   | Every chore, task and area of the house, and our plans |
 | Calendar | The family calendars Cody can see                      |
 | Family   | Who has what tonight, and handing chores to each other |
-| More     | Notes, Perks, History, Me and Settings                 |
+| More     | Sunday reset, Notes, Perks, History, Me and Settings   |
 
 On a computer, the same pages sit in a column on the left.
 
@@ -115,7 +115,8 @@ Some buttons show a small four-pointed spark. A spark means the button asks
 Cody, the AI, to do some work. Each tap costs a few cents. Buttons without the
 spark are free. The spark shows on the chat's Send button, on Sort it out in
 Tell Cody, on Ask Cody when you break a chore into steps, on Make a plan when
-Cody spots an event, and on Suggest when you ask Cody for perks.
+Cody spots an event, on Done talking in the [Sunday reset](#sunday-reset), and on
+Suggest when you ask Cody for perks.
 
 ### When Cody can't be reached
 
@@ -132,6 +133,7 @@ evening.
 
 From the top:
 
+- **Plan the week.** Opens the [Sunday reset](#sunday-reset). It's there every day.
 - **Getting started.** Only until you finish setting up.
 - **Can you take these?** Only when someone asked you to take a chore for them.
   See [Ask for a hand](#ask-for-a-hand).
@@ -756,6 +758,67 @@ Tap Remove this plan at the bottom of its page. Cody asks first, because its tas
 go too. Points you earned for them stay. Undo on the
 [History](#history-and-undo) page brings the plan back with its tasks.
 
+## Sunday reset
+
+Sit down together once a week, talk about the days ahead, and let Cody write it
+up. Tap "Plan the week" on the Summary page, or tap the notification that comes on
+Sunday at 6:00 p.m. It works on any day. From Thursday on, it plans the coming
+week. Before that, it plans the week you're in.
+
+### Talk
+
+![Talking, with the words as they arrive](images/reset-talk.webp)
+
+1. Put the phone on the table between you and tap the big microphone.
+2. Talk through the list under "Talk about": last week's wins, what slipped, and
+   what the calendar holds.
+3. Your words show up in the box. Fix any of them, or type instead.
+4. Tap Done talking.
+
+- **Listening** shows while Cody hears you. Tap the button to pause, and tap it
+  again to carry on. The screen stays on.
+- Cody hears everyone but doesn't know who is who. Say names, such as "Sam takes the
+  bins". If it matters and nobody said, Cody asks.
+- If no words come for a while, Cody says so. Tap pause, then start again. On an
+  iPhone, listening can go deaf after a break. If a restart doesn't help, close Cody and
+  open it again. Your words are still there.
+- The microphone on your phone's own keyboard works in the box too.
+- The words next to the button, such as "Sonnet 5.5 High", pick the model for this
+  reset. See [Model, thinking and style](#model-thinking-and-style).
+
+### Answer Cody's questions
+
+![One of Cody's questions](images/reset-question.webp)
+
+Cody asks only about gaps: who does something, when, or two things that clash. Tap
+an answer, type your own, or skip it. Then tap Show the changes. Cody may ask up to
+three more, once.
+
+### Look over the changes
+
+![The changes Cody proposes](images/reset-changes.webp)
+
+Every change is in one list, with what it is now and what it will be. Nothing is
+saved yet.
+
+- Untick anything you don't want.
+- Tap Edit to change a name, a person, a day or a plan's tasks.
+- "This time only" gives a chore to someone for the next time it comes up. A chore that
+  comes every day goes back the day after.
+- Change the week's note if you like. It goes in [Notes](#notes), with the changes
+  you saved under it.
+
+Tap the Save button at the bottom. To take one change back later, undo it in
+[History](#history-and-undo).
+
+### What happens to what you said
+
+It stays on the phone you used until you save, and then it's deleted. If you stop
+halfway, it waits there for a day. Cody reads it to write the questions and the
+changes, and never saves it. If it holds something that looks like a password or a
+card number, Cody shows you the words and won't read any of it until you take them
+out.
+
 ## Just one
 
 Just one shows a single chore from your list, full screen. You don't have to
@@ -946,12 +1009,14 @@ sound.
 
 ### Model, thinking and style
 
-The words next to the Send button, such as "Sonnet High", say which model
+The words next to the Send button, such as "Sonnet 5.5 High", say which model
 answers and how long it thinks. Tap them to change:
 
 - **Model.** Haiku is quick and cheap. Sonnet is the usual one. Opus is the most
-  capable and costs the most.
-- **Thinking.** From Off to Max. More thinking is slower and costs more.
+  capable and costs the most. Sonnet and Opus come in two versions. 5.6 is newer
+  and costs the same. Anthropic, the company behind the models, keeps what you
+  send to Opus 5.6 for 30 days.
+- **Thinking.** From Low to Max. More thinking is slower and costs more.
 - **Style.** How Cody talks to you. This applies to all your chats.
 
 | Style          | How Cody talks                                 |
@@ -977,6 +1042,8 @@ Anyone can read and change any note.
 - Tap New note. Give it a title, say who it's about, and write it.
 - Tap a note to change it. Tap Save when you're done, or Delete to remove it.
 - If Cody learns something wrong, open the note and fix or delete it.
+- Each [Sunday reset](#sunday-reset) adds a note, such as "Week of January 11". Cody
+  reads only the newest of those.
 
 ### Sensitive notes
 
@@ -1128,6 +1195,8 @@ separately.
 | Evening nudge                       | One notification with tonight's chores. Nothing comes if nothing is due  | On        |
 | Nudge time                          | When the nudge comes                                                     | 8:00 p.m. |
 | Days of warning for a task          | How many days before a [task](#tasks) is due the nudge starts to name it | 3         |
+| Sunday reset                        | One notification to plan the week. Nothing comes once someone has        | On        |
+| Sunday reset time                   | When it comes on Sunday                                                  | 6:00 p.m. |
 | Tell me when I'm assigned a chore   | When someone gives you a chore, a task or an area. Handoffs too          | On        |
 | Tell me when someone starts a chore | So you can join in                                                       | Off       |
 | Tell me when someone high-fives me  | When someone high-fives a chore you did                                  | On        |
@@ -1202,6 +1271,9 @@ Cody sends a notification when:
   is due.
 - **It's evening and a task has nobody.** The same nudge tells everyone, such as
   "Nobody has "Book the pet sitter" yet." See [Up for grabs](#up-for-grabs).
+- **It's Sunday at 6:00 p.m.** and nobody has done the week's
+  [Sunday reset](#sunday-reset).
+- **A Sunday reset gave you something new.** One notification for all of it.
 - **Someone gives you a chore** or an area.
 - **Someone asks you for a hand**, and when they hear back.
 - **Someone high-fives you.**
@@ -1241,7 +1313,8 @@ Cody is built to be private and still useful. Here is exactly where things go.
   Cody's own server searches the calendar and sends only the matches, 20 at
   most. To write the list for a plan, it sends what you said, our names, our tags,
   the tasks that aren't done yet, how much each of us has to do, and our templates
-  and past plans. Under Anthropic's terms for paying customers, they don't train
+  and past plans. In a Sunday reset, it sends what we said and answered, our chores and
+  plans, and the events up to the end of that week. Under Anthropic's terms for paying customers, they don't train
   their models on it. Pages, buttons and lists without the spark send nothing to Anthropic.
 - **What goes out by itself.** Your briefs, and once a day, the titles of new events
   on the shared calendars, with how many days each lasts. Cody asks Anthropic which
@@ -1265,13 +1338,17 @@ Cody is built to be private and still useful. Here is exactly where things go.
 - **Sensitive notes.** Mark a note sensitive and Cody leaves it out of what it
   sends to Anthropic, unless someone asks about that subject directly.
 - **Files.** Cody deletes attached files 30 days after upload.
-- **Voice typing.** Your phone turns speech into words. Cody never gets the
-  sound.
+- **Voice typing.** Your phone turns speech into words. Android sends the sound to
+  Google to do it, and an iPhone may send it to Apple. Cody never gets the sound.
+- **What we say in a Sunday reset.** It stays on the phone until we save, or for a day
+  if we stop halfway. Cody's server and the backup never keep it. What stays is the
+  changes we ticked and a short note.
 - **The backup.** Every night at 3 a.m. Cody makes a copy, scrambles it with a
   password only we have, and sends it to a backup company. They store something
   they can't open.
-- **No microphone, no camera.** Cody isn't listening in the house. It only knows
-  what we type, share or attach.
+- **No microphone in the house, no camera.** Cody listens only after someone taps a
+  microphone in the app, and it shows when it does. Otherwise it knows what we
+  type, share or attach.
 - **You can see everything it does.** The History page lists every change, by
   whom, and marks the ones Cody made. You can undo any of them.
 

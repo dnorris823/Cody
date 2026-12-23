@@ -6,6 +6,7 @@ import { GettingStarted } from "../components/GettingStarted.tsx";
 import { AsksForMe } from "../components/Handoffs.tsx";
 import { HouseHealth } from "../components/HealthMeter.tsx";
 import { HighFiveButton } from "../components/HighFive.tsx";
+import { Icon } from "../components/Icon.tsx";
 import { PlanOffers } from "../components/PlanOffers.tsx";
 import { PlanCards } from "../components/Plans.tsx";
 import { TidyingNow } from "../components/TidyingNow.tsx";
@@ -13,6 +14,7 @@ import { TimerCard } from "../components/TimerCard.tsx";
 import { UpForGrabs } from "../components/UpForGrabs.tsx";
 import { Card, ChangedBy, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
+import { hasStarted, readReset } from "../lib/resetSession.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { useLook } from "../themes/LookProvider.tsx";
@@ -36,7 +38,15 @@ export function SummaryPage() {
   const most = Math.max(1, ...wins.values());
 
   return (
-    <Page title={`${hello}, ${me.name}`}>
+    <Page
+      title={`${hello}, ${me.name}`}
+      actions={
+        <Link to="/reset" className="secondary reset-link">
+          <Icon name="talk" size={18} />
+          {hasStarted(readReset(me.id)) ? "Back to the reset" : "Plan the week"}
+        </Link>
+      }
+    >
       <ErrorNote error={error} />
       <GettingStarted />
       <TimerCard place="top" />
