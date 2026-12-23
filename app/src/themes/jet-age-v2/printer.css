@@ -588,6 +588,13 @@ html[data-mode="dark"] .ja2-roller::before {
   }
 }
 
+/* A phone on its side has no room for the window too. */
+@media (max-height: 520px) and (max-width: 1039px) {
+  .ja2-printer {
+    --sky: 0px;
+  }
+}
+
 /* ------------------------------------------------------------- a desktop */
 
 /* The machine stands in the window's column, so the page stays in view. */

@@ -195,6 +195,15 @@ html[data-theme="jet-age-v2"] .one-title {
 html[data-theme="jet-age-v2"] .one-timer {
   font: 400 46px / 1 var(--ja2-narrow);
 }
+@media (max-height: 520px) and (max-width: 1039px) {
+  html[data-theme="jet-age-v2"] .one {
+    inset: 132px 0 0;
+  }
+  html[data-theme="jet-age-v2"] .one-actions {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    min-height: 0;
+  }
+}
 @media (min-width: 1040px) {
   html[data-theme="jet-age-v2"] .one {
     inset: 0 0 0 var(--ja2-left);

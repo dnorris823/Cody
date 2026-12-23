@@ -504,6 +504,15 @@ main.ja2-page {
   }
 }
 
+/* A phone on its side. The window is a slice, and it scrolls away. */
+@media (max-height: 520px) and (max-width: 1039px) {
+  .ja2,
+  .ja2:is([data-scene="list"], [data-scene="crew"], [data-scene="one"]) {
+    --window: 132px;
+    --shut: 0px;
+  }
+}
+
 /* ------------------------------------------------------------- a desktop */
 
 @media (min-width: 1040px) {
