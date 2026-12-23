@@ -1,13 +1,56 @@
-# Jet Age, second version: the globe
+# Jet Age v2: the globe
 
-This plan replaces the theme described in [jet-age.md](jet-age.md). It is a
-concept. Nothing here is in the app yet. Dominic approves the mock before the
-build starts.
+This is the plan for the theme `jet-age-v2`. Dominic approved the mock and asked
+to keep the first [Jet Age](jet-age.md), so both are in the picker. The theme is
+built. [As built](#as-built) says what it looks like in the app and where it
+differs from this plan. Everything after that section is the plan as approved.
 
 The mock is [jet-age-globe-mock.html](jet-age-globe-mock.html). Download it and
 open it in a browser. It needs no server and no network. It shows Summary,
 Chores and Family, on a phone and on a desktop, in light and dark. The buttons
 above each picture play Cody's part. All the data is invented. The source is in [jet-age-globe/src](jet-age-globe/src).
+
+## As built
+
+![Eight pages on a phone](jet-age-globe/built-phone.jpg)
+
+![Cody and the Sunday reset on a phone](jet-age-globe/built-cody.jpg)
+
+![Summary at night and Chores by day, on a desktop](jet-age-globe/built-desktop.jpg)
+
+![Cody next to the page on a desktop](jet-age-globe/built-cody-desktop.jpg)
+
+The code is in `app/src/themes/jet-age-v2/`. All the data in the pictures is
+invented, and Cody's answers come from a stand-in.
+
+### Where it differs from the plan
+
+| Plan | In the app |
+|---|---|
+| This replaces Jet Age | It sits beside it |
+| Sunday reset: the week's map, printed flat | A tape recorder. The reels turn while it listens. What people say is wiped at the end, and tape is what a recording was wiped from. The three steps are lighted signs |
+| Plan: the tasks as stops, joined in order | The globe rests on the next task. I built the stops and took them out. Ten tasks made a knot of lines |
+| Perks: how far your points have flown. History: the routes come off as you go back. Calendar: today on a board | Not built. These pages have the desk, the window and the enamel, and the globe doesn't add to them |
+| The three-letter codes stand alone on Family | Each has the chore's title next to it |
+| Sample questions send a message | They fill the box. Nothing is sent, and nothing costs money, until you press Send |
+
+### What I checked
+
+| Check | Result |
+|---|---|
+| 20 page views at 6 screen sizes, light and dark | No errors, no sideways scroll and no requests to an outside server |
+| Text contrast on those pages | At least 4.5 to 1, except the initials in people's coloured squares, which every theme shares |
+| Touch targets on phones and tablets | At least 44px, counting the room around small links |
+| The teleprinter's grid, at 7 sizes, light and dark, in 8 states | Nothing off the grid once the paper stops moving |
+| Frames drawn at rest | None, with someone on a chore and with Cody open. The circling planes are CSS animations |
+| A phone four times slower than this PC | The board is up in 1.2 seconds. The light comes on 0.13 seconds after a tap. Most frames of a flight take 6ms, and the slowest took 62ms |
+| Less motion, no WebGL2, and WebGL2 taken away and given back | All work |
+| The other eight themes against `main`, 112 screenshots | The same, apart from a few single pixels that change from run to run |
+| Leaving the theme for four others | Nothing stays behind |
+| Size | 28 KB of code, 10 KB of styles and 81 KB of fonts. They load only while the theme is on |
+
+I have not tried it on a real phone. The slow phone above has this PC's graphics
+card, so it says nothing about a phone's. The keyboard was a stand-in too.
 
 ## The idea
 
@@ -245,15 +288,13 @@ A small lamp lights the line being printed.
 - Sound is a jet going over, the board's clatter and the cabin ding, made in the
   browser. It is off until a person turns it on.
 
-## Shared code the build needs
+## Shared code the build added
 
-`main` now lets a theme bring its own layout. The Black Mesa work added it, and
-`app/DESIGN.md` describes it under "A theme with its own layout". It covers the
-shell, whole pages, the chore row, the chore list, the theme's own switches such
-as sound, and loading the code only while the theme is on. Jet Age uses that and
-adds these:
+`main` already let a theme bring its own layout. The Black Mesa work added that, and
+`app/DESIGN.md` describes it under "A theme with its own layout". Jet Age v2 uses it
+and adds these:
 
-| Where | What is needed |
+| Where | What it is |
 |---|---|
 | `server/app.ts` | One read of this week's finished chores: chore, person and time. The routes need everyone's, and `onChoreDone` hears only this device. |
 | `src/themes/LookProvider.tsx` | A way for a theme to set Appearance, for the lamp switch. |
@@ -274,13 +315,9 @@ are enough:
    app's own `PastChats`, `ChatChoiceSheet`, `PlanReviewForm` and `StepsEditor`,
    and styles them.
 
-Today's chat tests cover only the server, so the hook needs its own. A new
-feature in the hook still needs a place on the teleprinter, and `DESIGN.md` gets
-a rule that says so.
-
-The build removes the Jost and Sofia Sans Extra Condensed packages, the old
-theme's code and `tests/jetAgeClocks.test.ts`. If Dominic keeps the old theme
-too, all of that stays.
+A new feature in the hook still needs a place on the teleprinter. `DESIGN.md` has a
+rule that says so, and a test fails when the teleprinter misses one of the app's
+chat pieces.
 
 ## Before and after
 
@@ -317,12 +354,10 @@ airline ambience. Notes from both rounds:
     animation was dropped. The low view over the teleprinter showed it. Routes
     now lie flat.
 
-## For Dominic to decide
+## What Dominic decided
 
-1. **The colours.** They are the airline's published values. Only the balance is
-   mine: mostly blues, green for done and lit keys, amber for lamps.
-2. **The codes.** Everyone sees DSH and BTL next to the full titles. If they
-   annoy you, the three cards can show a picture of the area instead.
-3. **Cody as a teleprinter.** Long answers now fit it as well as short ones.
-4. **The old Jet Age.** This replaces it. The old one can stay beside it
-   instead, the way Black Mesa and Black Mesa v2 do.
+1. **The colours.** The airline's published values, mostly blues, with green for
+   done and lit keys and amber for lamps.
+2. **The codes.** They stay, next to the full titles.
+3. **Cody as a teleprinter.** Yes, after the second version.
+4. **The old Jet Age.** It stays in the picker. This one is "Jet Age v2".

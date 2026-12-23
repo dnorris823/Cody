@@ -1211,9 +1211,22 @@ each has a light and a dark version.
 
 ![The theme choices](images/themes.webp)
 
-- **Themes.** Warm paper, Ink, Garden, Nordic, Sunny, Pastel, Black Mesa and
-  Jet Age.
+- **Themes.** Warm paper, Ink, Garden, Nordic, Sunny, Pastel, Black Mesa, Jet Age
+  and Jet Age v2.
 - **Light or dark.** Auto follows your phone.
+
+Jet Age v2 also changes the layout. The house is a globe on a 1960s airline desk:
+
+- Each area is a country. Each chore is an airport with a three-letter code made
+  from its title, so "Run the dishwasher" is DSH.
+- Each person is a plane in their own colour. Mark a chore done and your plane
+  flies there. By Sunday the globe shows who went where all week.
+- Tap a chore on the board to see its details and Start. The round light on the
+  right marks it done.
+- The seat-belt sign is lit until tonight's minimum is done.
+- The lamp switch changes light and dark for you.
+- The amber key with the spark opens the chat with Cody.
+- Its sounds are off until you turn them on in this card.
 
 Your choice is yours alone. The card also offers to use the family default, or
 to make your choice the family default.

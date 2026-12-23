@@ -30,11 +30,11 @@ ids are in `shared/themes.ts`.
 
 `src/themes/look.ts` puts three attributes on `<html>`:
 
-| Attribute         | Values                                                                              | Meaning                                                                                             |
-| ----------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `data-theme`      | `warm-paper`, `nordic`, `garden`, `ink`, `sunny`, `pastel`, `black-mesa`, `jet-age` | The theme on screen. An unbuilt theme shows the default.                                            |
-| `data-appearance` | `auto`, `light`, `dark`                                                             | The person's setting.                                                                               |
-| `data-mode`       | `light`, `dark`                                                                     | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
+| Attribute         | Values                                                                                            | Meaning                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `data-theme`      | `warm-paper`, `nordic`, `garden`, `ink`, `sunny`, `pastel`, `black-mesa`, `jet-age`, `jet-age-v2` | The theme on screen. An unbuilt theme shows the default.                                            |
+| `data-appearance` | `auto`, `light`, `dark`                                                                           | The person's setting.                                                                               |
+| `data-mode`       | `light`, `dark`                                                                                   | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
 
 Theme CSS keys on `data-mode`, so each theme writes its dark values once. The
 theme picker draws previews by putting `data-theme` and `data-mode` on a small
@@ -224,6 +224,7 @@ The types are in `src/themes/parts.ts`.
 | `pages`     | Whole pages, by their path in `pages/registry.tsx`. A page the theme leaves out keeps the app's own.                                             |
 | `ChoreRow`  | One chore, in every list that shows one. `useChoreRow` in `src/lib/useChoreRow.ts` holds what the buttons do, so the two rows can't drift apart. |
 | `ChoreList` | The list on the Chores tab, under its filters. It gets the chores already filtered and in order.                                                 |
+| `Chat`      | The chat with Cody, closed and open. It gets `useChat()`, which holds everything the chat knows and does.                                        |
 
 Rules for a theme that uses them:
 
@@ -231,19 +232,30 @@ Rules for a theme that uses them:
   components wherever it can be, so a new feature on that page shows up in it.
 - `Shell` takes its links from `pages/registry.tsx`, with `PageLink`. A new page
   must not need a change in a theme.
+- `Chat` is built from the pieces in `src/components/ChatParts.tsx`, the same ones
+  the app's own panel uses. A new chat feature goes in one of those pieces or in
+  `useChat`, and needs a place on every theme's own panel. The Jet Age v2 tests
+  fail when its panel misses a piece.
+- The theme's CSS stays in the page after someone changes theme, so tie every rule
+  to `html[data-theme="<id>"]` or to a class only the theme uses.
 - `src/themes/<id>.css` holds the tokens and the theme's name for its fonts, and
   nothing else. The picker draws the preview from it. The rest of the CSS goes in
   the folder `src/themes/<id>/`, imported by the parts.
 - Keep a picture still while nothing changes. It must survive a phone that has
   no WebGL2, or takes it away in the background.
 
-Three small helpers go with it:
+Some small helpers go with it:
 
 - `options` in the registry entry lists the theme's own switches, such as its
   sounds. The Theme card shows them. Each one starts off and belongs to the
   device. Read one with `useThemeOption`.
-- `useStagedArea` in `src/themes/stage.ts` is the area the page is about, for a
-  page whose address doesn't say, such as "Just one".
+- `useStagedArea` and `useStagedChore` in `src/themes/stage.ts` are the area and
+  the chore the page is about, for a page whose address doesn't say, such as "Just
+  one".
+- `setAppearance` from `useLook()` saves the person's own light or dark, for a
+  switch in the theme.
+- `GET /completions/week` lists this week's finished chores, with who did each and
+  when. It is for a picture of the week. Never use it to rank people.
 - `onChoreDone` in `src/themes/justDone.tsx` hears each chore marked done on this
   device.
 
@@ -318,6 +330,7 @@ These are the signs of a generated page. Check every theme against them.
 - Fade-and-slide-up on every element. Hover lift on every card. Bounce easing
   used as decoration.
 - Emoji as icons. Sparkle icons, except the Cody spark.
+- A soft gradient sky behind one white rounded card.
 
 A theme may use one item on the list if its brief asks for it by name. Ink's
 brief, for example, asks for print rules.
@@ -331,7 +344,7 @@ Each brief names a real thing to copy, so the design comes from the subject
 and not from defaults. Font names are candidates. The design pass picks the
 final pair from fonts with an open licence that Fontsource packages. Build
 order: Warm paper, Ink, Garden, Nordic, Sunny, Pastel. Black Mesa came later,
-as a seventh, and Jet Age as an eighth.
+as a seventh, Jet Age as an eighth, and Jet Age v2 as a ninth.
 
 Every theme has its own Cody tint, which must never match or sit close to the
 theme's main accent.
@@ -473,3 +486,34 @@ where Black Mesa is a lab.
 Built. The plan, the mock, twelve rounds of critique and the places are in
 `docs/themes/jet-age.md`. It added the `late` class and `.tag.area.quiet` to
 the shared hooks above.
+
+### Jet Age v2
+
+The house is a small globe on an airline's dispatch desk in the 1960s. Areas are
+countries, chores are airports with three-letter codes, and people are planes in
+their own colours. Doing a chore flies your plane there and inks the route. It is
+a second idea and not a new coat on the first, so both are in the picker. Drawn
+from scratch. The blues and greens are an airline's published colour values, and
+nothing else of the airline's is used.
+
+- Colour: enamel, arctic daylight, midnight blue, tropical green. Amber is the
+  only warm colour, and it always means a lamp. Dark is the night shift: the lamp
+  inside the globe is on, the signs and dials glow, and the northern lights are
+  outside. The Cody tint is amber glass.
+- Type: Special Gothic in three widths. Expanded for titles, condensed for codes,
+  the board and numbers, and normal for everything else.
+- Shape: every page is on the desk, under or beside the window with the globe. The
+  lists are a split-flap board with lighted push-buttons. Navigation is a row of
+  lit keys. Cody is a teleprinter with everything on a 28px line grid. The Sunday
+  reset goes on a tape recorder. Every instrument shows something real: the
+  seat-belt sign is the minimum, the dials are the areas' health, and the lamp
+  switch is dark mode.
+- Motion: cards riffle when a list changes, planes fly when a chore is done, and
+  the last chore of the minimum sends your plane round the world. Nothing draws
+  while nothing changes. All of it stops with less motion.
+- Special touch: the globe itself. It is one shader on one rectangle, and it draws
+  flat on a phone with no WebGL2.
+
+Built. The plan, the mock and the critique are in `docs/themes/jet-age-globe.md`.
+It brings its own `Shell`, `ChoreRow`, `ChoreList`, `Chat`, Summary and Family, and
+was the first to use `Chat`.
