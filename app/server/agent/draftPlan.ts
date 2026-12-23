@@ -88,7 +88,8 @@ export function draftRequest(me: User | null, request: DraftRequest): string {
 const whole = z.number().transform((n) => Math.round(n));
 const ids = z.array(z.number().int()).catch([]);
 
-const answerShape = z.object({
+/** A plan as the model writes one. The Sunday reset uses it too. */
+export const planAnswer = z.object({
   title: z.string().trim().min(1).max(200),
   kind: z.enum(PLAN_KINDS).catch("other"),
   event_on: z.string().nullable().optional().catch(null),
@@ -115,7 +116,7 @@ const answerShape = z.object({
     .min(1)
     .max(200),
 });
-export type DraftAnswer = z.infer<typeof answerShape>;
+export type DraftAnswer = z.infer<typeof planAnswer>;
 
 /** The JSON object in the model's answer, even if it wrapped it in a code fence. */
 function parseAnswer(text: string): DraftAnswer | null {
@@ -123,7 +124,7 @@ function parseAnswer(text: string): DraftAnswer | null {
   const end = text.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
   try {
-    const parsed = answerShape.safeParse(JSON.parse(text.slice(start, end + 1)));
+    const parsed = planAnswer.safeParse(JSON.parse(text.slice(start, end + 1)));
     return parsed.success ? parsed.data : null;
   } catch {
     return null;

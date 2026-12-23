@@ -77,7 +77,7 @@ import {
 export const MAX_TURNS = 10;
 
 /** More thinking takes longer, so the deadline grows with the level. */
-const TIMEOUT_MS: Record<ChatEffort, number> = {
+export const TIMEOUT_MS: Record<ChatEffort, number> = {
   low: 120_000,
   medium: 120_000,
   high: 180_000,
