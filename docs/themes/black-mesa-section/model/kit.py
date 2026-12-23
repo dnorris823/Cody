@@ -1,315 +1,256 @@
-"""Shapes and materials for the facility model.
+"""Brushes, cards and figures: the few shapes a 1998 level was made from.
 
-Everything is built from code, from scratch. x runs right, z runs up, y runs
-into the hill. The hill is sliced open at y = 0 and the camera looks along +y.
+x runs right, z runs up, y runs into the hill. The hill is sliced at y = 0 and
+the camera always looks along +y, so faces that point away are never made.
 One unit is one metre.
 """
 
 import math
-import random
 
-import bpy
+from textures import NAMES, N
 
-# ------------------------------------------------------------------ materials
-
-
-def srgb(hex_):
-    h = hex_.lstrip("#")
-    out = []
-    for i in (0, 2, 4):
-        c = int(h[i : i + 2], 16) / 255
-        out.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
-    return (*out, 1.0)
+LUXEL = 0.46  # Sixteen Quake units, near enough.
+TILE = 4.0  # A texture covers four metres unless told otherwise.
 
 
-MATS = {}
-# Every lamp belongs to one light group, so each group renders on its own.
-EMITTERS = []
+def luxels(length):
+    """Samples along an edge. Small faces get one, so they shade flat."""
+    return 1 if length < 0.8 else min(200, max(2, round(length / LUXEL) + 1))
 
 
-def mat(name, color, rough=0.8, metal=0.0, wear=0.0, scale=1.6, coat=0.0):
-    """A painted or cast surface. `wear` adds faint uneven tone, like paint."""
-    if name in MATS:
-        return MATS[name]
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    nt = m.node_tree
-    p = nt.nodes["Principled BSDF"]
-    p.inputs["Base Color"].default_value = srgb(color)
-    p.inputs["Roughness"].default_value = rough
-    p.inputs["Metallic"].default_value = metal
-    p.inputs["Coat Weight"].default_value = coat
-    if wear:
-        geo = nt.nodes.new("ShaderNodeNewGeometry")
-        n = nt.nodes.new("ShaderNodeTexNoise")
-        n.inputs["Scale"].default_value = scale
-        n.inputs["Detail"].default_value = 6
-        n.inputs["Roughness"].default_value = 0.62
-        nt.links.new(geo.outputs["Position"], n.inputs["Vector"])
-        r = nt.nodes.new("ShaderNodeMapRange")
-        r.inputs["From Min"].default_value = 0.3
-        r.inputs["From Max"].default_value = 0.72
-        r.inputs["To Min"].default_value = 1 - wear
-        r.inputs["To Max"].default_value = 1 + wear * 0.35
-        nt.links.new(n.outputs["Fac"], r.inputs["Value"])
-        mul = nt.nodes.new("ShaderNodeMix")
-        mul.data_type = "RGBA"
-        mul.blend_type = "MULTIPLY"
-        mul.inputs["Factor"].default_value = 1
-        mul.inputs[6].default_value = srgb(color)
-        nt.links.new(r.outputs["Result"], mul.inputs[7])
-        nt.links.new(mul.outputs[2], p.inputs["Base Color"])
-        b = nt.nodes.new("ShaderNodeBump")
-        b.inputs["Strength"].default_value = 0.12
-        b.inputs["Distance"].default_value = 0.03
-        nt.links.new(n.outputs["Fac"], b.inputs["Height"])
-        nt.links.new(b.outputs["Normal"], p.inputs["Normal"])
-    MATS[name] = m
-    return m
+class Chunk:
+    """Part of the level that is drawn, and lit, together."""
 
-
-def lamp(group, color, power, ghost=False):
-    """A light in one group. A ghost lamp is invisible while its group is off."""
-    name = f"lamp-{group}-{color}-{power}-{int(ghost)}"
-    if name in MATS:
-        return MATS[name]
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    nt = m.node_tree
-    p = nt.nodes["Principled BSDF"]
-    if ghost:
-        nt.nodes.remove(p)
-        out = nt.nodes["Material Output"]
-        e = nt.nodes.new("ShaderNodeEmission")
-        t = nt.nodes.new("ShaderNodeBsdfTransparent")
-        a = nt.nodes.new("ShaderNodeAddShader")
-        e.inputs["Color"].default_value = srgb(color)
-        nt.links.new(e.outputs[0], a.inputs[0])
-        nt.links.new(t.outputs[0], a.inputs[1])
-        nt.links.new(a.outputs[0], out.inputs["Surface"])
-        sock = e.inputs["Strength"]
-    else:
-        p.inputs["Base Color"].default_value = srgb("#d9d8d0")
-        p.inputs["Roughness"].default_value = 0.35
-        p.inputs["Emission Color"].default_value = srgb(color)
-        sock = p.inputs["Emission Strength"]
-    sock.default_value = 0
-    EMITTERS.append((group, sock, power))
-    MATS[name] = m
-    return m
-
-
-def glass(name, color="#dfeee8", rough=0.02, tint=0.12):
-    """Thin panes: mostly see-through, a little reflection."""
-    if name in MATS:
-        return MATS[name]
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    nt = m.node_tree
-    nt.nodes.remove(nt.nodes["Principled BSDF"])
-    out = nt.nodes["Material Output"]
-    t = nt.nodes.new("ShaderNodeBsdfTransparent")
-    c = srgb(color)
-    t.inputs["Color"].default_value = tuple(1 - tint * (1 - v) * 2 for v in c[:3]) + (1,)
-    g = nt.nodes.new("ShaderNodeBsdfGlossy")
-    g.inputs["Roughness"].default_value = rough
-    f = nt.nodes.new("ShaderNodeLayerWeight")
-    f.inputs["Blend"].default_value = 0.18
-    mx = nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(f.outputs["Fresnel"], mx.inputs[0])
-    nt.links.new(t.outputs[0], mx.inputs[1])
-    nt.links.new(g.outputs[0], mx.inputs[2])
-    nt.links.new(mx.outputs[0], out.inputs["Surface"])
-    MATS[name] = m
-    return m
-
-
-# --------------------------------------------------------------------- shapes
-
-
-class Kit:
-    """Collects shapes by material, then makes one bevelled mesh for each."""
-
-    def __init__(self, name, bevel=0.025):
+    def __init__(self, name, group=None):
         self.name = name
-        self.bevel = bevel
-        self.parts = {}
+        self.group = group
+        self.faces = []
+        self.sprites = []
+        self.move = None
 
-    def _add(self, m, verts, faces, smooth=False):
-        v, f, s = self.parts.setdefault((m.name, smooth), ([], [], []))
-        o = len(v)
-        v.extend(verts)
-        f.extend([tuple(i + o for i in q) for q in faces])
+    def poly(self, tex, pts, uvs, lm=None, size=None):
+        """One flat face. `lm` places each corner in the face's own lightmap."""
+        if self.move:
+            pts = [self.move(p) for p in pts]
+        if lm is None:
+            lm = [(0, 0), (1, 0), (1, 1), (0, 1)][: len(pts)]
+            size = (luxels(math.dist(pts[0], pts[1])), luxels(math.dist(pts[1], pts[2])))
+        self.faces.append((NAMES.index(tex) if isinstance(tex, str) else tex, pts, uvs, lm, size))
 
-    def box(self, m, x0, x1, y0, y1, z0, z1, rot=0, at=None, tilt=0):
-        """An axis box. `rot` turns it about z, `tilt` about x, round `at`."""
-        vs = [(x, y, z) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
-        if rot or tilt:
-            cx, cy, cz = at or ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
-            c, s = math.cos(rot), math.sin(rot)
-            ct, st = math.cos(tilt), math.sin(tilt)
-            out = []
-            for x, y, z in vs:
-                x, y, z = x - cx, y - cy, z - cz
-                y, z = y * ct - z * st, y * st + z * ct
-                x, y = x * c - y * s, x * s + y * c
-                out.append((x + cx, y + cy, z + cz))
-            vs = out
-        self._add(
-            m,
-            vs,
-            [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)],
-        )
+    def quad(self, tex, bl, br, tr, tl, uv=(0, 0, 1, 1)):
+        u0, v0, u1, v1 = uv
+        self.poly(tex, [bl, br, tr, tl], [(u0, v1), (u1, v1), (u1, v0), (u0, v0)])
 
-    def cyl(self, m, a, b, r, r2=None, seg=20, caps=True):
-        """A cylinder or cone from point a to point b."""
+    def box(
+        self,
+        tex,
+        x0,
+        x1,
+        y0,
+        y1,
+        z0,
+        z1,
+        sides="flrt",
+        fit=False,
+        tile=TILE,
+        rot=0.0,
+        tilt=0.0,
+        at=None,
+        uv=None,
+    ):
+        """An axis box. `tex` is one name, or a name for each side."""
+        t = tex if isinstance(tex, dict) else dict.fromkeys("flrtd", tex)
+        c, s = math.cos(rot), math.sin(rot)
+        ct, st = math.cos(tilt), math.sin(tilt)
+        ox, oy, oz = at or ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+
+        def m(x, y, z):
+            if not rot and not tilt:
+                return (x, y, z)
+            x, y, z = x - ox, y - oy, z - oz
+            y, z = y * ct - z * st, y * st + z * ct
+            return (x * c - y * s + ox, x * s + y * c + oy, z + oz)
+
+        def span(w, h, a=0.0):
+            if uv:
+                return uv
+            return (0, 0, 1, 1) if fit else (a / tile, 1 - h / tile, (a + w) / tile, 1)
+
+        w, d, h = x1 - x0, y1 - y0, z1 - z0
+        for side in sides:
+            k = t.get(side, t.get("*", t.get("f")))
+            if side == "f":
+                self.quad(
+                    k, m(x0, y0, z0), m(x1, y0, z0), m(x1, y0, z1), m(x0, y0, z1), span(w, h, x0)
+                )
+            elif side == "l":
+                self.quad(k, m(x0, y1, z0), m(x0, y0, z0), m(x0, y0, z1), m(x0, y1, z1), span(d, h))
+            elif side == "r":
+                self.quad(k, m(x1, y0, z0), m(x1, y1, z0), m(x1, y1, z1), m(x1, y0, z1), span(d, h))
+            elif side == "t":
+                self.quad(
+                    k, m(x0, y0, z1), m(x1, y0, z1), m(x1, y1, z1), m(x0, y1, z1), span(w, d, x0)
+                )
+            elif side == "d":
+                self.quad(
+                    k, m(x0, y1, z0), m(x1, y1, z0), m(x1, y0, z0), m(x0, y0, z0), span(w, d, x0)
+                )
+            elif side == "b":
+                self.quad(k, m(x1, y1, z0), m(x0, y1, z0), m(x0, y1, z1), m(x1, y1, z1), span(w, h))
+
+    def prism(self, tex, a, b, r, r2=None, seg=8, wrap=(1, 1), caps=None, turn=0.0, back=False):
+        """A faceted cylinder or cone, from point a to point b."""
         r2 = r if r2 is None else r2
         ax = [b[i] - a[i] for i in range(3)]
-        n = math.sqrt(sum(c * c for c in ax)) or 1
-        w = [c / n for c in ax]
-        t = (0, 0, 1) if abs(w[2]) < 0.9 else (1, 0, 0)
+        n = math.sqrt(sum(q * q for q in ax)) or 1
+        w = [q / n for q in ax]
+        t = (0, 1, 0) if abs(w[1]) < 0.9 else (1, 0, 0)
         u = [w[1] * t[2] - w[2] * t[1], w[2] * t[0] - w[0] * t[2], w[0] * t[1] - w[1] * t[0]]
-        k = math.sqrt(sum(c * c for c in u))
-        u = [c / k for c in u]
+        k = math.sqrt(sum(q * q for q in u))
+        u = [q / k for q in u]
         v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]]
-        vs = []
-        for p, rr in ((a, r), (b, r2)):
-            for i in range(seg):
-                q = 2 * math.pi * i / seg
-                c, s = math.cos(q) * rr, math.sin(q) * rr
-                vs.append(tuple(p[j] + u[j] * c + v[j] * s for j in range(3)))
-        fs = [(i, (i + 1) % seg, seg + (i + 1) % seg, seg + i) for i in range(seg)]
-        if caps:
-            fs += [tuple(reversed(range(seg))), tuple(range(seg, 2 * seg))]
-        self._add(m, vs, fs, True)
 
-    def ring(self, m, c, r, t, axis="z", seg=48, sides=10, a0=0.0, a1=2 * math.pi):
-        """A torus or part of one."""
-        full = abs(a1 - a0 - 2 * math.pi) < 1e-6
-        cols = seg if full else seg + 1
-        vs = []
-        for i in range(cols):
-            q = a0 + (a1 - a0) * i / seg
-            for j in range(sides):
-                p = 2 * math.pi * j / sides
-                rr = r + t * math.cos(p)
-                x, y, z = rr * math.cos(q), rr * math.sin(q), t * math.sin(p)
-                if axis == "y":
-                    x, y, z = x, z, y
-                elif axis == "x":
-                    x, y, z = z, x, y
-                vs.append((c[0] + x, c[1] + y, c[2] + z))
-        fs = []
+        def ring(p, rr):
+            return [
+                tuple(p[j] + rr * (u[j] * math.cos(q) + v[j] * math.sin(q)) for j in range(3))
+                for q in (2 * math.pi * i / seg + turn for i in range(seg))
+            ]
+
+        lo, hi = ring(a, r), ring(b, r2)
+        mid = [(a[j] + b[j]) / 2 for j in range(3)]
         for i in range(seg):
-            for j in range(sides):
-                a, b = i % cols, (i + 1) % cols
-                k = (j + 1) % sides
-                fs.append((a * sides + j, b * sides + j, b * sides + k, a * sides + k))
-        self._add(m, vs, fs, True)
-
-    def ball(self, m, c, r, seg=16, squash=1.0, half=False):
-        rows = seg // 2
-        top = rows // 2 if half else rows
-        vs = []
-        for i in range(top + 1):
-            p = math.pi * i / rows
-            for j in range(seg):
-                q = 2 * math.pi * j / seg
-                vs.append(
-                    (
-                        c[0] + r * math.sin(p) * math.cos(q),
-                        c[1] + r * math.sin(p) * math.sin(q),
-                        c[2] + r * math.cos(p) * squash,
+            j = (i + 1) % seg
+            my = (lo[i][1] + lo[j][1] + hi[i][1] + hi[j][1]) / 4
+            if my > mid[1] + 0.25 * max(r, r2) and not back and not self.move:
+                continue  # Points away from the camera.
+            u0, u1 = i / seg * wrap[0], (i + 1) / seg * wrap[0]
+            self.quad(tex, lo[i], lo[j], hi[j], hi[i], (u0, 0, u1, wrap[1]))
+        if caps:
+            for pts, on in ((lo, "lo" in caps), (hi, "hi" in caps)):
+                if on:
+                    p, rr = (a, r) if pts is lo else (b, r2)
+                    uv = [
+                        (
+                            0.5 + math.cos(2 * math.pi * i / seg) / 2,
+                            0.5 + math.sin(2 * math.pi * i / seg) / 2,
+                        )
+                        for i in range(seg)
+                    ]
+                    c = luxels(rr * 2)
+                    if pts is lo:
+                        pts, uv = pts[::-1], uv[::-1]
+                    self.poly(
+                        caps.get("tex", tex) if isinstance(caps, dict) else tex, pts, uv, uv, (c, c)
                     )
-                )
-        fs = []
-        for i in range(top):
-            for j in range(seg):
-                k = (j + 1) % seg
-                fs.append((i * seg + j, (i + 1) * seg + j, (i + 1) * seg + k, i * seg + k))
-        self._add(m, vs, fs, True)
+                    del p
 
-    def pipe(self, m, pts, r, seg=12):
-        """A pipe through points, with a ball at each elbow."""
+    def pipe(self, tex, pts, r, seg=6):
         for a, b in zip(pts, pts[1:]):
-            self.cyl(m, a, b, r, seg=seg)
-        for p in pts[1:-1]:
-            self.ball(m, p, r * 1.12, seg=seg)
+            self.prism(tex, a, b, r, seg=seg, wrap=(1, max(1, round(math.dist(a, b) / 2))))
 
-    def flange(self, m, p, r, axis=0, w=0.08):
-        a, b = list(p), list(p)
-        a[axis] -= w
-        b[axis] += w
-        self.cyl(m, a, b, r, seg=16)
+    def card(self, tex, x, y, z, w, h, turn=0.0):
+        """A flat cut-out standing on its foot."""
+        dx, dy = math.cos(turn) * w / 2, math.sin(turn) * w / 2
+        self.quad(
+            tex,
+            (x - dx, y - dy, z),
+            (x + dx, y + dy, z),
+            (x + dx, y + dy, z + h),
+            (x - dx, y - dy, z + h),
+        )
 
-    def rail(self, m, pts, h=1.0, step=1.2, r=0.028):
-        """A guard rail along floor points."""
+    def tree(self, tex, x, y, z, w, h):
+        self.card(tex, x, y, z, w, h, 0.35)
+        self.card(tex, x, y + 0.02, z, w, h, -0.75)
+
+    def rail(self, pts, h=1.05, tex="rail"):
+        """A guard rail is one picture with holes in it."""
         for a, b in zip(pts, pts[1:]):
-            d = math.dist(a, b)
-            n = max(1, round(d / step))
-            for i in range(n + 1):
-                p = [a[k] + (b[k] - a[k]) * i / n for k in range(3)]
-                self.cyl(m, p, (p[0], p[1], p[2] + h), r, seg=8)
-            for f in (1.0, 0.55):
-                self.cyl(
-                    m,
-                    (a[0], a[1], a[2] + h * f),
-                    (b[0], b[1], b[2] + h * f),
-                    r,
-                    seg=8,
-                )
+            n = max(1, round(math.dist(a, b) / 1.6))
+            self.quad(tex, a, b, (b[0], b[1], b[2] + h), (a[0], a[1], a[2] + h), (0, 0, n, 1))
 
-    def ladder(self, m, x, y, z0, z1, w=0.45):
-        for s in (-1, 1):
-            self.cyl(m, (x + s * w / 2, y, z0), (x + s * w / 2, y, z1), 0.03, seg=8)
-        z = z0 + 0.25
-        while z < z1:
-            self.cyl(m, (x - w / 2, y, z), (x + w / 2, y, z), 0.02, seg=6)
-            z += 0.3
+    def glow(self, x, y, z, size, colour, power=1.0):
+        """A soft additive picture in front of a lamp."""
+        self.sprites.append((x, y, z, size, colour, power))
 
-    def person(self, x, y, z, coat, legs, skin, hair, turn=0.0, h=1.75, arm=None):
-        """A model maker's scale figure."""
-        k = h / 1.75
+    def man(self, skin, x, y, z, h=1.8, turn=0.0, arm=0, coat=True):
+        """Six boxes and one skin."""
+        k = h / 1.8
         c, s = math.cos(turn), math.sin(turn)
+        self.move = lambda p: (
+            x + (p[0] * c - p[1] * s) * k,
+            y + (p[0] * s + p[1] * c) * k,
+            z + p[2] * k,
+        )
 
-        def at(dx, dy, dz):
-            return (x + (dx * c - dy * s) * k, y + (dx * s + dy * c) * k, z + dz * k)
+        def part(
+            w0, w1, d0, d1, z0, z1, front, side, back, cx=0.0, cx1=None, cy=0.0, cy1=None, top=None
+        ):
+            cx1 = cx if cx1 is None else cx1
+            cy1 = cy if cy1 is None else cy1
+            lo = [
+                (cx - w0 / 2, cy - d0 / 2, z0),
+                (cx + w0 / 2, cy - d0 / 2, z0),
+                (cx + w0 / 2, cy + d0 / 2, z0),
+                (cx - w0 / 2, cy + d0 / 2, z0),
+            ]
+            hi = [
+                (cx1 - w1 / 2, cy1 - d1 / 2, z1),
+                (cx1 + w1 / 2, cy1 - d1 / 2, z1),
+                (cx1 + w1 / 2, cy1 + d1 / 2, z1),
+                (cx1 - w1 / 2, cy1 + d1 / 2, z1),
+            ]
+            for i, r in enumerate((front, side, back, side)):
+                j = (i + 1) % 4
+                self.quad(skin, lo[i], lo[j], hi[j], hi[i], [q / N for q in r])
+            if top:
+                self.quad(skin, hi[0], hi[1], hi[2], hi[3], [q / N for q in top])
 
-        for i in (-1, 1):
-            self.cyl(legs, at(i * 0.09, 0, 0), at(i * 0.09, 0, 0.8), 0.075 * k, 0.09 * k, seg=10)
-            hand = at(i * 0.3, -0.05, 0.82)
-            if arm == i:
-                hand = at(i * 0.38, -0.42, 1.25)
-            self.cyl(coat, at(i * 0.2, 0, 1.36), hand, 0.055 * k, 0.045 * k, seg=8)
-            self.ball(skin, hand, 0.055 * k, seg=8)
-        self.cyl(coat, at(0, 0, 0.62), at(0, 0, 1.02), 0.185 * k, 0.15 * k, seg=16)
-        self.cyl(coat, at(0, 0, 1.02), at(0, 0, 1.36), 0.15 * k, 0.185 * k, seg=16)
-        self.ball(coat, at(0, 0, 1.36), 0.185 * k, seg=16, squash=0.45)
-        self.cyl(skin, at(0, 0, 1.4), at(0, 0, 1.52), 0.055 * k, seg=8)
-        self.ball(skin, at(0, -0.01, 1.62), 0.105 * k, seg=16, squash=1.18)
-        self.ball(hair, at(0, 0.025, 1.65), 0.108 * k, seg=16, squash=1.05)
-
-    def build(self):
-        made = []
-        for (mname, smooth), (v, f, _) in self.parts.items():
-            me = bpy.data.meshes.new(f"{self.name}-{mname}")
-            me.from_pydata(v, [], f)
-            me.materials.append(MATS[mname])
-            if smooth:
-                me.shade_smooth()
-                me.set_sharp_from_angle(angle=math.radians(40))
-            me.validate()
-            ob = bpy.data.objects.new(me.name, me)
-            bpy.context.scene.collection.objects.link(ob)
-            if self.bevel and not smooth:
-                b = ob.modifiers.new("bevel", "BEVEL")
-                b.width = self.bevel
-                b.segments = 2
-                b.limit_method = "ANGLE"
-                b.harden_normals = False
-            made.append(ob)
-        return made
-
-
-def seeded(n):
-    return random.Random(n)
+        leg, sleeve = (45, 25, 63, 63), (25, 26, 33, 60)
+        for q in (-1, 1):
+            part(0.15, 0.19, 0.2, 0.2, 0, 0.86, leg, leg, leg, q * 0.105)
+        part(
+            0.44 if coat else 0.38,
+            0.47,
+            0.3,
+            0.27,
+            0.5 if coat else 0.82,
+            1.5,
+            (0, 24, 24, 64) if coat else (0, 24, 24, 50),
+            (24, 24, 34, 64),
+            (24, 24, 44, 64),
+            top=(25, 26, 40, 36),
+        )
+        for q in (-1, 1):
+            up = arm == q
+            hx, hy, hz = (q * 0.32, -0.42, 1.18) if up else (q * 0.31, -0.03, 0.78)
+            part(0.1, 0.14, 0.11, 0.16, hz, 1.47, sleeve, sleeve, sleeve, hx, q * 0.285, hy, 0.0)
+            part(
+                0.09,
+                0.1,
+                0.1,
+                0.1,
+                hz - 0.12,
+                hz,
+                (53, 1, 63, 11),
+                (53, 1, 63, 11),
+                (53, 1, 63, 11),
+                hx,
+                None,
+                hy - 0.02,
+            )
+        part(0.12, 0.12, 0.12, 0.12, 1.48, 1.56, (4, 20, 16, 24), (4, 20, 16, 24), (4, 20, 16, 24))
+        part(
+            0.2,
+            0.22,
+            0.22,
+            0.24,
+            1.54,
+            1.84,
+            (0, 0, 20, 24),
+            (20, 0, 40, 24),
+            (40, 0, 52, 24),
+            cy=-0.01,
+            top=(41, 1, 51, 23),
+        )
+        self.move = None
