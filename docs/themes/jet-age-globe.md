@@ -45,7 +45,7 @@ invented, and Cody's answers come from a stand-in.
 | Frames drawn at rest | None, with someone on a chore and with Cody open. The circling planes are CSS animations |
 | A phone four times slower than this PC | The board is up in 1.2 seconds. The light comes on 0.13 seconds after a tap. Most frames of a flight take 6ms, and the slowest took 62ms |
 | Less motion, no WebGL2, and WebGL2 taken away and given back | All work |
-| The other eight themes against `main`, 112 screenshots | The same, apart from a few single pixels that change from run to run |
+| The other nine themes against `main`, 126 pairs of screenshots | The same, apart from pixels that also differ when `main` is compared with itself |
 | Leaving the theme for four others | Nothing stays behind |
 | Size | 28 KB of code, 10 KB of styles and 81 KB of fonts. They load only while the theme is on |
 
