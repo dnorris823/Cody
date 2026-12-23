@@ -100,6 +100,21 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
       greeting: jetAgeGreeting,
     },
   },
+
+  // Jet Age v2. The house is a small globe on a 1960s dispatch desk: areas are
+  // countries, chores are airports, and doing one flies your plane there. It has
+  // a layout of its own, so nearly all of it is in src/themes/jet-age-v2/.
+  "jet-age-v2": {
+    themeColor: { light: "#d9ecf4", dark: "#03141f" },
+    parts: () => import("./jet-age-v2/parts.ts").then((m) => m.parts),
+    options: [
+      {
+        key: "sound",
+        label: "Sounds",
+        help: "A jet going over, the board turning, and Cody's teleprinter. On this device only.",
+      },
+    ],
+  },
 };
 
 export interface BuiltTheme extends ThemeEntry {

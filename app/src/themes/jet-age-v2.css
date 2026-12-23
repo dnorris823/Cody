@@ -1,0 +1,82 @@
+/* Jet Age v2. The house is a small globe on a 1960s dispatch desk. Light is the
+   day shift: arctic daylight on enamel. Dark is the night shift: the globe, the
+   signs and the dials lit in amber, with the northern lights outside.
+
+   The plan is docs/themes/jet-age-globe.md. This file holds the tokens. The
+   desk, the globe and every instrument are in src/themes/jet-age-v2/, and load
+   only while the theme is on. The blues and greens are an airline's published
+   colour values. Amber is the only warm colour, and it always means a lamp. */
+
+@import "@fontsource-variable/special-gothic/wght.css";
+@import "@fontsource/special-gothic-condensed-one/400.css";
+@import "@fontsource/special-gothic-expanded-one/400.css";
+
+[data-theme="jet-age-v2"] {
+  --canvas: #eef5f8; /* Arctic daylight */
+  --surface: #ffffff; /* Enamel */
+  --surface-sunk: #dfeaef; /* The desk */
+  --text: #04263e; /* Night ink */
+  --text-muted: #3d5f76;
+  --line: #cbdce5;
+  --accent: #0060a6; /* Atlas blue, a step down for text */
+  --on-accent: #ffffff;
+  --accent-soft: #d3e8f5;
+  --cody: #7a4a00; /* Amber glass, unlit */
+  --on-cody: #ffe3a6;
+  --cody-soft: #ffedc7;
+  --good: #1f6b47;
+  --on-good: #ffffff;
+  --bad: #a3221a;
+  --on-bad: #ffffff;
+  --on-person: #ffffff;
+  --calendar-chores: #0074c8;
+  --celebrate-1: #0074c8;
+  --celebrate-2: #00c7e6;
+  --celebrate-3: #c0e585;
+  --celebrate-4: #53b390;
+  --celebrate-5: #ffc34d;
+  --shadow-pressed: inset 0 1px 0 rgb(1 44 74 / 0.14);
+  --shadow-float: 0 3px 0 #b3c7d2, 0 14px 26px -12px rgb(1 44 74 / 0.45);
+  --shadow-fab: 0 3px 0 #8a5a08;
+  --shadow-sheet: 0 -3px 0 #ffffff, 0 -18px 40px rgb(1 44 74 / 0.28);
+  --shadow-dialog: 0 4px 0 #b3c7d2, 0 30px 70px rgb(1 44 74 / 0.4);
+  --shadow-panel: -14px 0 34px rgb(1 44 74 / 0.24);
+  --scrim: rgb(1 32 53 / 0.56);
+
+  --font-body: "Special Gothic Variable", "Arial Narrow", sans-serif;
+  --font-display: "Special Gothic Expanded One", "Special Gothic Variable", sans-serif;
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 5px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-pill: 5px;
+  --ease-settle: cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+[data-theme="jet-age-v2"][data-mode="dark"] {
+  --canvas: #05202f; /* The night shift */
+  --surface: #0a3048;
+  --surface-sunk: #0f3e5c;
+  --text: #e6f3f9;
+  --text-muted: #9cc0d2;
+  --line: #1c4a66;
+  --accent: #7cd0f0; /* Breeze blue */
+  --on-accent: #04263e;
+  --accent-soft: #124862;
+  --cody: #ffc857; /* Amber glass, lit */
+  --on-cody: #3a2300;
+  --cody-soft: #3a3010;
+  --good: #9fdc8a;
+  --on-good: #0b3a22;
+  --bad: #ffa294;
+  --on-bad: #3d0b05;
+  --calendar-chores: #7cd0f0;
+  --shadow-pressed: inset 0 1px 0 rgb(0 0 0 / 0.35);
+  --shadow-float: 0 3px 0 #021019, 0 14px 26px -12px rgb(0 0 0 / 0.7);
+  --shadow-sheet: 0 -2px 0 #1c5272, 0 -18px 40px rgb(0 0 0 / 0.5);
+  --shadow-dialog: 0 4px 0 #021019, 0 30px 70px rgb(0 0 0 / 0.6);
+  --shadow-panel: -14px 0 34px rgb(0 0 0 / 0.5);
+  --scrim: rgb(0 8 14 / 0.66);
+}

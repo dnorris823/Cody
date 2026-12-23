@@ -1,0 +1,294 @@
+/* The departures board: every list of chores. A row is a code, a card with the
+   title on its top half and one line on its lower half, and a lighted button. */
+
+.ja2-flap {
+  --top: var(--ja2-flap);
+  --low: var(--ja2-flap-low);
+  position: relative;
+  display: block;
+  height: 54px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to bottom,
+    var(--top) 0 calc(50% - 1px),
+    var(--ja2-slit) calc(50% - 1px) calc(50% + 1px),
+    var(--low) calc(50% + 1px)
+  );
+  color: var(--ja2-letters);
+  perspective: 260px;
+}
+.ja2-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.ja2-face::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 0.75px);
+  height: 1.5px;
+  background: var(--ja2-slit);
+}
+.ja2-half {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    to bottom,
+    var(--top) 0 calc(50% - 1px),
+    var(--ja2-slit) calc(50% - 1px) calc(50% + 1px),
+    var(--low) calc(50% + 1px)
+  );
+  backface-visibility: hidden;
+}
+.ja2-half.up {
+  clip-path: inset(0 0 50% 0);
+}
+.ja2-half.down {
+  clip-path: inset(50% 0 0 0);
+}
+
+/* The card that holds rows is the board. */
+html[data-theme="jet-age-v2"] .card:is(.ja2-board, :has(> .rows > .ja2-row)) {
+  padding: 10px 8px 8px;
+  background: var(--ja2-board);
+  color: var(--ja2-letters);
+  border: 4px solid var(--ja2-frame);
+  border-radius: 8px;
+  box-shadow: none;
+}
+html[data-theme="jet-age-v2"]
+  .card:is(.ja2-board, :has(> .rows > .ja2-row))
+  :is(.muted, .empty, .ja2-count) {
+  color: var(--ja2-letters-low);
+}
+html[data-theme="jet-age-v2"] .card:is(.ja2-board, :has(> .rows > .ja2-row)) > :is(.card-head, p) {
+  margin: 0;
+  padding: 0 4px 9px;
+}
+html[data-theme="jet-age-v2"] .ja2-board .win {
+  margin: 0;
+  padding: 0 4px 9px;
+  background: none;
+  color: var(--ja2-go);
+}
+.ja2-count {
+  font-size: 15px;
+}
+
+.ja2-row {
+  position: relative;
+  list-style: none;
+}
+.ja2-row + .ja2-row {
+  margin-top: 4px;
+}
+.ja2-line {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 46px;
+  column-gap: 5px;
+  align-items: center;
+}
+.ja2-code {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+.ja2-code .ja2-flap {
+  --top: var(--at);
+  --low: color-mix(in oklab, var(--at), #012c4a 9%);
+  color: var(--ja2-on-land);
+  font: 400 41px / 55px var(--ja2-narrow);
+  text-align: center;
+}
+.ja2-row.idle .ja2-code .ja2-flap {
+  --top: var(--ja2-flap);
+  --low: var(--ja2-flap-low);
+  color: var(--at);
+}
+.ja2-row.lit .ja2-code .ja2-flap {
+  --top: var(--ja2-flap);
+  --low: var(--ja2-flap-low);
+  color: var(--ja2-letters-low);
+}
+.ja2-what {
+  display: block;
+  width: 100%;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+.ja2-words {
+  display: block;
+  margin: 0 9px;
+}
+.ja2-words > b,
+.ja2-words > small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ja2-words b {
+  font: 400 21px / 27px var(--ja2-narrow);
+  letter-spacing: 0.012em;
+}
+.ja2-words small {
+  font-size: 14px;
+  line-height: 25px;
+  color: var(--ja2-letters-low);
+}
+.ja2-words small b {
+  font-size: 18px;
+  line-height: 25px;
+  color: var(--ja2-letters);
+}
+.ja2-words .on {
+  color: var(--ja2-lamp);
+}
+.ja2-row.lit .ja2-words b {
+  color: var(--ja2-letters-low);
+}
+.ja2-cost {
+  display: none;
+}
+
+/* The lighted push-button. White glass until the chore is done, then green. */
+.ja2-lens {
+  width: 46px;
+  height: 54px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.ja2-lens:disabled {
+  opacity: 1;
+}
+.ja2-lens svg {
+  width: 38px;
+  height: 38px;
+  overflow: visible;
+}
+.ja2-lens .bezel {
+  fill: #06263a;
+  stroke: #9db4c1;
+  stroke-width: 2.4;
+}
+.ja2-lens .glass {
+  fill: var(--ja2-glass);
+  stroke: #06263a;
+  stroke-width: 1.5;
+  transition: fill 90ms;
+}
+.ja2-lens .shine {
+  fill: none;
+  stroke: #ffffff;
+  stroke-opacity: 0.75;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ja2-lens .tick {
+  fill: none;
+  stroke: none;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ja2-lens:active svg {
+  transform: scale(0.93);
+}
+.ja2-row.idle .ja2-lens svg {
+  width: 27px;
+  height: 27px;
+}
+.ja2-row.lit .glass {
+  fill: var(--ja2-go);
+}
+.ja2-row.lit .tick {
+  stroke: #0b3a22;
+}
+.ja2-row.lit .ja2-lens svg {
+  filter: drop-shadow(0 0 7px rgb(192 229 133 / 0.75));
+}
+
+.ja2-more {
+  display: grid;
+  gap: 9px;
+  padding: 10px 4px 14px 81px;
+  font-size: 15px;
+}
+.ja2-more p {
+  margin: 0;
+}
+.ja2-more > p:first-child a {
+  color: var(--ja2-letters);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ja2-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ja2-tags .tag {
+  margin: 0;
+}
+html[data-theme="jet-age-v2"] .ja2-row .tag {
+  background: var(--ja2-flap);
+  color: var(--ja2-letters);
+}
+html[data-theme="jet-age-v2"] .ja2-row .points-chip {
+  min-height: 28px;
+  background: #1d4a33;
+  color: var(--ja2-go);
+}
+.ja2-action,
+.ja2-problem {
+  margin: 0;
+  padding: 6px 4px 9px 81px;
+}
+.ja2-problem {
+  color: #ffa294;
+  font-weight: 600;
+}
+.ja2-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+/* The chore a notification opened. */
+.ja2-row:target .ja2-what .ja2-flap {
+  box-shadow: 0 0 0 2px var(--ja2-lamp);
+}
+
+@media (min-width: 1040px) {
+  .ja2-line {
+    grid-template-columns: 82px minmax(0, 1fr) auto 46px;
+    column-gap: 7px;
+  }
+  .ja2-cost {
+    display: grid;
+    align-content: center;
+    width: 84px;
+    height: 54px;
+    text-align: right;
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--ja2-letters-low);
+  }
+  .ja2-more,
+  .ja2-action,
+  .ja2-problem {
+    padding-left: 89px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ja2-lens .glass {
+    transition: none;
+  }
+}
