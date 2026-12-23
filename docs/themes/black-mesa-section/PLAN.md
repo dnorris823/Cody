@@ -274,6 +274,7 @@ the rules under "A theme with its own layout".
 | 12 | A plan's tasks were squeezed beside the rocket. The lowest rooms left half a desktop window bare. Chores with no area counted toward someone's room. | The rocket stands beside the heading only. Low rooms sit low in the window. A room counts only its own chores. |
 | 13 | A phone on its side crammed the names together. "Ask Cody" covered a link on a small laptop. The flat picture had no names. | A phone on its side gets the desktop layout. The button drops its words when space is short. The names wait for the areas to load. |
 | 14 | Headings, rows and buttons started at two left edges, 4px apart. | One left edge on every page, the greeting included. |
+| 15 | On the way back to Summary, the greeting sat on a close-up room and bare page showed under the rock. On a desktop the links lost their bar over dark rock. | The greeting waits for the sky. The page follows the rock down. The bar stays until sky is behind the links. |
 
 Checked against the ban list in `DESIGN.md`. This version does have square corners
 and a one pixel rule between rows, which the list ties to newspaper layouts. The

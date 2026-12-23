@@ -64,6 +64,8 @@
 .bm-hello > * {
   transition: opacity 0.25s;
 }
+/* The greeting waits until there is sky behind it. */
+.bm-flying .bm-hello > *,
 .bm-inside .bm-hello > * {
   opacity: 0;
 }

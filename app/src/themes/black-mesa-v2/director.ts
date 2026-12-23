@@ -106,6 +106,8 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
   let place: Place = { kind: "whole" };
   let here: Room | null = null;
   let busy = false;
+  /** The camera is on its way back to the whole mountain. */
+  let opening = false;
   /** The camera's latest errand. An older one stops when it sees a newer number. */
   let errand = 0;
   let levels: ReadonlyMap<Room, number> | null = null;
@@ -204,6 +206,7 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
   function label() {
     const s = scene?.S;
     if (!s) return;
+    if (opening) frame();
     const away = place.kind !== "whole" || Math.abs(s.view.ppu - over(heightNow()).ppu) > 0.6;
     root.classList.toggle("bm-flying", away);
     if (!away) {
@@ -264,16 +267,31 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
   }
 
   // ------------------------------------------------------------------ layout
+  /** While the camera pulls back from a low room, the page starts where the rock ends. */
+  function covered(h: number): number {
+    if (!opening) return h;
+    const [, y] = scene.toPx(0, ROCK_BOTTOM);
+    return Math.round(Math.min(h, Math.max(small, y)));
+  }
+  /** On a desktop, the links keep their bar until there is sky behind them. */
+  function bar(): number {
+    if (place.kind !== "whole") return BAR;
+    if (!opening) return 0;
+    const end = over(measured.h);
+    const settled = scene.S.h / 2 - (4 - end.z) * end.ppu;
+    const [, y] = scene.toPx(0, 4);
+    return BAR * (1 - Math.min(1, Math.max(0, (y - BAR) / Math.max(1, settled - BAR))));
+  }
   function frame() {
-    const h = heightNow();
-    scene.S.edge = wide ? [place.kind === "whole" ? 0 : BAR, 1e5, across] : [0, h, 1e5];
+    const h = covered(heightNow());
+    scene.S.edge = wide ? [bar(), 1e5, across] : [0, h, 1e5];
     if (wide) {
       view.style.height = "";
       glass.style.transform = "";
       return;
     }
     const full = place.kind === "whole" && tallPage();
-    view.style.height = `${full ? tall : small}px`;
+    view.style.height = `${full ? covered(tall) : small}px`;
     view.style.top = `${full ? short - tall : 0}px`;
     glass.style.transform = full ? `translateY(${Math.min(scrolled(), tall - short)}px)` : "";
     root.style.setProperty("--bm-hello", String(full ? Math.max(0, 1 - scrolled() / 70) : 0));
@@ -356,6 +374,7 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
       place = to;
       const mine = ++errand;
       hold = null;
+      opening = to.kind === "whole" && (wide || tallPage()) && !first && !opts.calm;
       root.classList.remove("bm-inside");
       root.classList.remove("bm-parked");
       if (to.kind !== "walk") {
@@ -387,6 +406,10 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
       await scene.look(target(), first ? 0 : go(900));
       if (mine !== errand) return;
       busy = false;
+      if (opening) {
+        opening = false;
+        frame();
+      }
       follow();
     },
     /** The tram goes to another day. */
@@ -429,6 +452,8 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
       const mine = ++errand;
       busy = true;
       hold = { room, until: performance.now() + 480 };
+      opening = false;
+      frame();
       root.classList.add("bm-inside");
       const h = heightNow();
       const [x0, x1, z0, z1] = roomRect(LAYOUT, room, false);
@@ -443,8 +468,7 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
       void scene.look(near, 560);
       await wait(1600);
       if (mine !== errand) return;
-      // The greeting comes back once there is sky behind it again.
-      setTimeout(() => mine === errand && root.classList.remove("bm-inside"), 430);
+      root.classList.remove("bm-inside");
       await scene.look(over(heightNow()), 700);
       if (mine === errand) busy = false;
     },
