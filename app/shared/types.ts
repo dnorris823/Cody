@@ -599,6 +599,19 @@ export interface Summary {
   recent: HistoryEntry[];
 }
 
+/** One chore someone finished this week (GET /completions/week). */
+export interface WeekDone {
+  /** The completion's id. */
+  id: number;
+  choreId: number;
+  title: string;
+  areaId: number | null;
+  userId: number;
+  at: string;
+  /** The history entry that takes it back. Only on what I did today, while it can still be undone. */
+  undoId: number | null;
+}
+
 export interface PointBalance {
   userId: number;
   points: number;

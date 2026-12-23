@@ -65,6 +65,7 @@ import {
   type Via,
   type WaitEnd,
   type WaitsFor,
+  type WeekDone,
   weekdayName,
 } from "../shared/types.ts";
 import { circleLabel, findCircle, type Move, movesBehind } from "../shared/waits.ts";
@@ -2257,6 +2258,38 @@ export function summary(
     doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
     recent: listHistory(db, SUMMARY_RECENT, me.id),
   };
+}
+
+/**
+ * What everyone finished since Monday, oldest first. A chore I did today carries
+ * the history entry that undoes it, so a list that shows it can take it back.
+ */
+export function weekDone(db: Db, meId: number, timezone: string, at = new Date()): WeekDone[] {
+  const today = localDate(at, timezone);
+  const monday = localMidnight(weekStart(today), timezone).toISOString();
+  const rows = db
+    .prepare(
+      `SELECT k.id, k.chore_id, c.title, c.area_id, k.user_id, k.done_at
+       FROM completions k JOIN chores c ON c.id = k.chore_id
+       WHERE k.done_at >= ? AND k.user_id IS NOT NULL ORDER BY k.done_at, k.id`,
+    )
+    .all(monday) as Row[];
+  const undo = new Map(
+    listHistory(db, 200, meId, {
+      actorId: meId,
+      entities: ["chore"],
+      since: localMidnight(today, timezone),
+    }).flatMap((h) => (h.highFives && h.undoable ? [[h.highFives.completionId, h.id]] : [])),
+  );
+  return rows.map((r) => ({
+    id: r.id as number,
+    choreId: r.chore_id as number,
+    title: r.title as string,
+    areaId: (r.area_id as number | null) ?? null,
+    userId: r.user_id as number,
+    at: r.done_at as string,
+    undoId: undo.get(r.id as number) ?? null,
+  }));
 }
 
 // ---------------------------------------------------------------- done totals

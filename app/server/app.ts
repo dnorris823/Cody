@@ -541,6 +541,7 @@ export function createApp(
     undo(db, c.var.actor, tz, id.parse(c.req.param("id")));
     return c.json(repo.listHistory(db, 200, c.var.user.id));
   });
+  app.get("/completions/week", (c) => c.json(repo.weekDone(db, c.var.user.id, tz)));
   // One high five per person per completion. A second one changes nothing.
   app.post("/completions/:id/high-five", (c) => {
     const result = repo.highFive(db, c.var.actor, id.parse(c.req.param("id")));
