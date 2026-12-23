@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import type { Area, Chore } from "../../shared/types.ts";
+import type { ChatPartProps } from "../components/ChatParts.tsx";
 import type { SortOrder } from "../lib/choreList.ts";
 
 // The parts of the app a theme may draw its own way. Most themes need none of
@@ -42,6 +43,11 @@ export interface ThemeParts {
   ChoreRow?: ComponentType<ChoreRowProps>;
   /** The list on the Chores tab, under its filters. */
   ChoreList?: ComponentType<ChoreListProps>;
+  /**
+   * The chat with Cody: its button and its panel. It stays mounted, closed or
+   * open. Put it together from components/ChatParts.tsx, and leave none out.
+   */
+  Chat?: ComponentType<ChatPartProps>;
 }
 
 /** What a theme with no parts of its own gets. */

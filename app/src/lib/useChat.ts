@@ -1,0 +1,289 @@
+// Everything the chat with Cody knows and does (issues 28, 170 and 184). The
+// app's own panel in ChatWidget.tsx and a theme's own panel both use it, with
+// the pieces in ChatParts.tsx, so a theme can't miss a feature.
+
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router";
+import type {
+  ChatChoice,
+  ChatConversation,
+  ChatEvent,
+  ChatMessage,
+  ChatState,
+  Plan,
+  StepProposal,
+} from "../../shared/types.ts";
+import { useUploads } from "../components/ChatFiles.tsx";
+import { pages } from "../pages/registry.tsx";
+import { api, notifyChanged } from "./api.ts";
+import { useOnline } from "./connection.ts";
+import { useDictation } from "./dictation.ts";
+import { type PlanReview, startReview } from "./planReview.ts";
+import { stream } from "./stream.ts";
+
+const TOOL_LABEL: Record<string, string> = {
+  list_chores: "Checking chores",
+  list_areas: "Checking areas",
+  list_tags: "Checking tags",
+  add_chore: "Adding a chore",
+  complete_chore: "Marking it done",
+  assign_chore: "Reassigning",
+  list_notes: "Reading notes",
+  add_note: "Saving a note",
+  edit_note: "Updating a note",
+  read_calendar: "Reading the calendar",
+  find_events: "Searching the calendar",
+  recent_history: "Checking history",
+  break_down_chore: "Breaking it down",
+  draft_plan: "Writing the list",
+  list_plan_templates: "Checking templates",
+  read_guide: "Reading the guide",
+  WebSearch: "Searching the web",
+};
+
+let nextProposal = 0;
+
+/** A plan Cody drafted in the chat, as the person has changed it. `saved` is set once they save. */
+export interface PlanInChat {
+  key: number;
+  review: PlanReview;
+  saved: Plan | null;
+}
+
+/** POST a message and yield each part of the answer as it arrives. */
+function ask(
+  text: string,
+  page: string | null,
+  conversationId: number | null,
+  choice: ChatChoice | null,
+  attachmentIds: number[],
+): AsyncGenerator<ChatEvent | { type: "error"; error: string }> {
+  return stream<ChatEvent>("/chat", { text, page, conversationId, ...choice, attachmentIds });
+}
+
+export type Chat = ReturnType<typeof useChat>;
+
+export function useChat() {
+  const online = useOnline();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<ChatState | null>(null);
+  const [draft, setDraft] = useState("");
+  const [pending, setPending] = useState<string | null>(null);
+  const [reply, setReply] = useState("");
+  const [working, setWorking] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // Steps Cody proposed in this conversation, waiting for the person to save or dismiss.
+  const [proposals, setProposals] = useState<Array<StepProposal & { key: number }>>([]);
+  // Plans Cody drafted in this conversation. Each keeps its changes until it is saved.
+  const [drafts, setDrafts] = useState<PlanInChat[]>([]);
+  const [openDraft, setOpenDraft] = useState<number | null>(null);
+  const [showPast, setShowPast] = useState(false);
+  const [showChoice, setShowChoice] = useState(false);
+  // A model or thinking level picked for the next message. Null keeps what the
+  // open chat ran on last, or the person's default for a new chat.
+  const [picked, setPicked] = useState<ChatChoice | null>(null);
+  // Opening the panel the first time loads the chat used last. After that the
+  // panel keeps whatever chat the person moved to, including a new empty one.
+  const loaded = useRef(false);
+  // Counts each send and each switch of chat. A stream still open from an
+  // earlier send, while Cody names its chat, must not touch a later view.
+  const view = useRef(0);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const busy = pending !== null;
+  const uploads = useUploads();
+  // The names of files on the message being sent, until it is saved.
+  const [pendingFiles, setPendingFiles] = useState<string[]>([]);
+  const dictation = useDictation(setDraft);
+
+  useEffect(() => {
+    if (!open) return;
+    if (!loaded.current) {
+      loaded.current = true;
+      api<ChatState>("/chat")
+        .then(setState)
+        .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    }
+    input.current?.focus();
+    // A sheet over the panel closes itself on Escape. Leave the panel open.
+    const onKey = (e: KeyboardEvent) =>
+      e.key === "Escape" && !document.querySelector("dialog[open]") && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const page = pages.find((p) => p.path === location.pathname)?.title ?? null;
+  const choice: ChatChoice | null =
+    picked ??
+    (state
+      ? {
+          model: state.conversation?.model ?? state.defaults.model,
+          effort: state.conversation?.effort ?? state.defaults.effort,
+        }
+      : null);
+
+  async function submit() {
+    const text = draft.trim();
+    const attachmentIds = uploads.ids;
+    if ((!text && attachmentIds.length === 0) || busy || uploads.uploading) return;
+    dictation.stop();
+    setDraft("");
+    setError(null);
+    setPending(text);
+    setPendingFiles(uploads.items.flatMap((u) => (u.saved ? [u.saved.name] : [])));
+    setReply("");
+    let changed = false;
+    let into = state?.conversation?.id ?? null;
+    const mine = ++view.current;
+    const current = () => view.current === mine;
+    let sent = false;
+    for await (const event of ask(text, page, into, choice, attachmentIds)) {
+      if (event.type === "conversation") {
+        // The message is saved, and its files now belong to it.
+        if (!sent) {
+          sent = true;
+          uploads.clear();
+        }
+        const conversation = event.conversation;
+        into = conversation.id;
+        // The new chat this message started, or a new title for the open chat.
+        setState((s) =>
+          s && (s.conversation?.id === conversation.id || (current() && s.conversation === null))
+            ? { ...s, conversation }
+            : s,
+        );
+        continue;
+      }
+      if (!current()) continue;
+      if (event.type === "text") {
+        setWorking(null);
+        setReply((r) => r + event.text);
+      } else if (event.type === "tool") {
+        setWorking(TOOL_LABEL[event.name] ?? "Working");
+        if (!event.name.startsWith("list_") && !event.name.startsWith("read_")) changed = true;
+      } else if (event.type === "steps") {
+        const proposal = { ...event.proposal, key: nextProposal++ };
+        setProposals((list) => [...list, proposal]);
+      } else if (event.type === "plan") {
+        const draft = { key: nextProposal++, review: startReview(event.draft, true), saved: null };
+        setDrafts((list) => [...list, draft]);
+      } else if (event.type === "done") {
+        // Reload rather than trust the stream: the saved answer may differ.
+        // The stream stays open a moment longer while Cody names a new chat.
+        const saved =
+          into === null
+            ? null
+            : await api<ChatState>(`/chat/conversations/${into}`).catch(() => null);
+        if (!current()) continue;
+        // The chat now remembers the choice, so the pick is no longer needed.
+        if (saved) {
+          setState(saved);
+          setPicked(null);
+        }
+        setPending(null);
+        setPendingFiles([]);
+        setReply("");
+        setWorking(null);
+        if (changed) notifyChanged();
+        changed = false;
+        input.current?.focus();
+      } else if (event.type === "error") {
+        setError(event.error);
+        setDraft(text);
+      }
+    }
+    if (changed) notifyChanged();
+    if (!current()) return;
+    setPending(null);
+    setPendingFiles([]);
+    setReply("");
+    setWorking(null);
+  }
+
+  /** Files from the picker, a paste or a drop. */
+  function attach(files: FileList | File[] | null | undefined) {
+    const list = Array.from(files ?? []);
+    if (list.length > 0) void uploads.add(list);
+  }
+
+  /** An empty chat. It is saved only once the first message is sent. */
+  function startOver() {
+    view.current++;
+    setPicked(null);
+    setProposals([]);
+    setDrafts([]);
+    setState((s) => (s ? { ...s, conversation: null, messages: [] } : s));
+    setError(null);
+    input.current?.focus();
+  }
+
+  async function openChat(chat: ChatConversation) {
+    const mine = ++view.current;
+    setShowPast(false);
+    setPicked(null);
+    setError(null);
+    setProposals([]);
+    setDrafts([]);
+    try {
+      const opened = await api<ChatState>(`/chat/conversations/${chat.id}`);
+      if (view.current === mine) setState(opened);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+    input.current?.focus();
+  }
+
+  const messages: ChatMessage[] = state?.messages ?? [];
+  const lastSaved = messages.at(-1);
+  // Once the person's message is saved it is in the list. Don't show it twice.
+  const showPending =
+    pending !== null && !(lastSaved?.role === "user" && lastSaved.text === pending);
+
+  return {
+    online,
+    open,
+    setOpen,
+    /** The open chat, the models and whether chat is set up. Null until it loads. */
+    state,
+    /** False once the server says it has no API key. */
+    enabled: state?.enabled ?? false,
+    conversation: state?.conversation ?? null,
+    messages,
+    /** A message is on its way or being answered. */
+    busy,
+    /** My message until it is saved, or null when it is already in the list. */
+    pending: showPending ? pending : null,
+    pendingFiles,
+    /** The answer so far. */
+    reply,
+    /** What Cody is doing now, such as "Checking chores". */
+    working,
+    error,
+    draft,
+    setDraft,
+    uploads,
+    attach,
+    dictation,
+    submit,
+    startOver,
+    openChat,
+    setConversation: (chat: ChatConversation) =>
+      setState((s) => (s && s.conversation?.id === chat.id ? { ...s, conversation: chat } : s)),
+    proposals,
+    dropProposal: (key: number) => setProposals((list) => list.filter((x) => x.key !== key)),
+    drafts,
+    updateDraft: (key: number, change: (draft: PlanInChat) => PlanInChat) =>
+      setDrafts((list) => list.map((x) => (x.key === key ? change(x) : x))),
+    dropDraft: (key: number) => setDrafts((list) => list.filter((x) => x.key !== key)),
+    openDraft,
+    setOpenDraft,
+    showPast,
+    setShowPast,
+    showChoice,
+    setShowChoice,
+    choice,
+    setPicked,
+    /** The message box. A panel puts it on its text area, and the hook moves the focus. */
+    input,
+  };
+}
