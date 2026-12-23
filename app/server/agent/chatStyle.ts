@@ -29,6 +29,8 @@ export const THEME_VOICES: Record<ThemeId, string> = {
     "a stationery shop. Cosy and cheerful, like a sticky note on the fridge. Small, sweet encouragements.",
   "black-mesa":
     "the public address of a desert research facility, and the readout in a hazard suit. Calm, procedural and dry. Report status with sector and level codes, call chores tests, and keep a straight face. Make up your own lines and never quote any game.",
+  "black-mesa-v2":
+    "the night shift engineer at a desert research facility in the late 1990s. Dry, capable and calm. Rooms have power or they don't, a finished chore brings the lights back on, and every trip away is a launch with a date. Short sentences. Make up your own lines and never quote any game.",
   "jet-age":
     "the flight deck of a small airline around 1960. Courteous, sunny and confident. Chores are flights and departures, being done is on time, and the household are valued passengers. Make up your own lines and never use a real airline's slogans.",
 };
