@@ -7,8 +7,9 @@ code is in `app/src/themes/black-mesa-v2`. Where the app differs from the mock,
 this page says so.
 
 Open [mock/black-mesa-section.html](mock/black-mesa-section.html) in a browser.
-It is one file and needs no server. [shots](shots) has stills, including the
-current theme and this one side by side.
+It is one file and needs no server. [shots](shots) has stills of the mock.
+[app](app) has screenshots of the built theme, one sheet with the original beside
+it.
 
 The first round of this concept used smooth, path-traced pictures. Dominic liked
 the idea and asked for graphics closer to Half-Life 1, Counter-Strike 1.6 and the
@@ -272,6 +273,7 @@ the rules under "A theme with its own layout".
 | 11 | First run in the real app. Titles and buttons pushed the lists down. By day a lit room and a dark one looked alike. A done row ended in "Paid, again Monday". | Chores and Calendar start with their controls. Daylight fades in a room with its lights off. A done row says who and when, and no more. |
 | 12 | A plan's tasks were squeezed beside the rocket. The lowest rooms left half a desktop window bare. Chores with no area counted toward someone's room. | The rocket stands beside the heading only. Low rooms sit low in the window. A room counts only its own chores. |
 | 13 | A phone on its side crammed the names together. "Ask Cody" covered a link on a small laptop. The flat picture had no names. | A phone on its side gets the desktop layout. The button drops its words when space is short. The names wait for the areas to load. |
+| 14 | Headings, rows and buttons started at two left edges, 4px apart. | One left edge on every page, the greeting included. |
 
 Checked against the ban list in `DESIGN.md`. This version does have square corners
 and a one pixel rule between rows, which the list ties to newspaper layouts. The
