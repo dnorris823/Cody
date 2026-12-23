@@ -3266,3 +3266,229 @@ textarea.plain-text {
   border-radius: var(--radius-md);
   object-fit: contain;
 }
+
+/* ------------------------------------------------------- sunday reset */
+
+.reset-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.secondary.reset-link {
+  color: var(--text);
+}
+.reset-steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.reset-steps li {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+}
+.reset-steps li[aria-current="step"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.reset-talk {
+  align-items: start;
+}
+.reset-print {
+  grid-column: 1 / -1;
+}
+
+/* The one control that matters while two people talk, so it reads from across a table. */
+.reset-mic {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.reset-mic > div {
+  display: grid;
+  gap: 2px;
+}
+.reset-mic h2 {
+  font-size: var(--type-xl);
+}
+.reset-mic-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border-radius: var(--radius-round);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.reset-mic.on .reset-mic-button {
+  box-shadow: 0 0 0 6px var(--accent-soft);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reset-mic.on .reset-mic-button {
+    animation: reset-listen 2s var(--ease-standard) infinite;
+  }
+}
+@keyframes reset-listen {
+  50% {
+    box-shadow: 0 0 0 12px var(--accent-soft);
+  }
+}
+.reset-said {
+  display: grid;
+  gap: 4px;
+  margin: 16px 0 10px;
+  font-size: var(--type-md);
+}
+.reset-said textarea {
+  width: 100%;
+}
+
+.reset-agenda,
+.reset-agenda ul,
+.reset-heard {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.reset-agenda > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.reset-agenda .person {
+  align-self: center;
+}
+.reset-agenda.reset-days > li {
+  display: grid;
+}
+.reset-agenda ul {
+  gap: 2px;
+  margin: 0;
+}
+.reset-agenda .tag {
+  margin-left: 8px;
+}
+.reset-heard {
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.reset-doing {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 88px;
+  font-size: var(--type-lg);
+}
+.reset-doing p {
+  margin: 0;
+}
+.reset-dots {
+  display: flex;
+  gap: 5px;
+}
+.reset-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-round);
+  background: var(--cody);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reset-dots span {
+    animation: reset-wait 1.2s var(--ease-standard) infinite;
+  }
+  .reset-dots span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .reset-dots span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+@keyframes reset-wait {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.reset-ask {
+  display: grid;
+  gap: 14px;
+}
+.reset-ask > p {
+  margin: 0;
+}
+.reset-question {
+  font-size: var(--type-h1);
+  text-wrap: balance;
+}
+.reset-options {
+  display: grid;
+  gap: 8px;
+}
+.reset-options .secondary {
+  min-height: 56px;
+  padding: 10px 16px;
+  font-size: var(--type-lg);
+  text-align: left;
+}
+.reset-options .secondary.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.reset-typed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.reset-typed input {
+  flex: 1;
+}
+.reset-answer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: var(--space-row) 0;
+  border-top: 1px solid var(--line);
+}
+.rows .reset-answer:first-child {
+  border-top: 0;
+}
+.reset-answer > div {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+
+.reset-row .proposal-keep {
+  margin-top: 4px;
+}
+.reset-change {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.reset-change > .tag {
+  justify-self: start;
+  margin-left: 0;
+}
+.reset-change del {
+  margin-right: 8px;
+  color: var(--text-muted);
+}
+.reset-change ins {
+  font-weight: 600;
+  text-decoration: none;
+}

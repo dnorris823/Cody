@@ -7,6 +7,7 @@ import { Surprise } from "./components/Surprise.tsx";
 import { Page } from "./components/ui.tsx";
 import { WelcomeBack } from "./components/WelcomeBack.tsx";
 import { startHealthPoll, useOnline } from "./lib/connection.ts";
+import { clearOldReset } from "./lib/resetSession.ts";
 import { SessionProvider, useSession } from "./lib/session.tsx";
 import { type PageDef, pages } from "./pages/registry.tsx";
 import { LookProvider } from "./themes/LookProvider.tsx";
@@ -94,6 +95,8 @@ function NotFound() {
 
 export function App() {
   useEffect(() => startHealthPoll(), []);
+  // A reset nobody finished goes after a day, whichever page Cody opens on.
+  useEffect(() => clearOldReset(), []);
   const location = useLocation();
   return (
     <LookProvider>

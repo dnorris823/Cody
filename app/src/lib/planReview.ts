@@ -52,7 +52,9 @@ export interface PlanReview {
   tasks: ReviewTask[];
 }
 
-let nextKey = 0;
+// Starts from the clock, because the Sunday reset keeps a review through a reload.
+// A counter that started again would give a new task the key of a kept one.
+let nextKey = Date.now();
 
 /** The sheet's state for a draft from anywhere: Cody, a template or a stored one. */
 export function startReview(draft: PlanDraft, fromCody: boolean): PlanReview {
