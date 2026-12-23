@@ -1,0 +1,5 @@
+# These are one-off art scripts for Blender, not part of Cody's Python code.
+extend = "../../../../pyproject.toml"
+
+[lint]
+extend-ignore = ["ANN", "S", "E501", "E741", "B", "RUF"]
