@@ -157,7 +157,7 @@ Every text colour passes 4.5:1 on all three surfaces. The tightest is Cody on th
 sunk surface in light, at 4.76. Against the darkest single pixel of the grain it
 is 4.79. Room names sit on dark seams in the rock that I put there for them, and
 names over the sky sit on a small sign. In the mock's own pixels they read at
-6.1:1 or better. The large afternoon greeting reads at 4.2:1, and large text
+6.0:1 or better. The large afternoon greeting reads at 3.9:1, and large text
 needs 3:1. In OKLab the Cody tint is at least 0.17 from the orange. Its closest
 neighbour is the text colour at night, at 0.157, against a floor of 0.15.
 
