@@ -273,8 +273,20 @@ html[data-theme="jet-age-v2"] {
   & :is(select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) {
     min-height: 44px;
   }
-  & :is(.back-link, .ghost.small, .cody-button.small, .calendar-chip) {
+  & :is(.back-link, .ghost, .cody-button.small, .calendar-chip) {
     min-height: 44px;
+  }
+  & .ghost.small {
+    min-width: 44px;
+  }
+  /* A lamp is small, so the room around it counts too. */
+  & input:is([type="checkbox"], [type="radio"]) {
+    position: relative;
+  }
+  & input:is([type="checkbox"], [type="radio"])::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
   }
   & .back-link {
     margin: -6px 0;
