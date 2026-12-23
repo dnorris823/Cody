@@ -1,0 +1,45 @@
+// The inks. Light is the globe by day with its lamp off. Dark is the same
+// globe with its lamp on, in a dark room.
+
+const INKS = {
+  light: {
+    sea: "#8fd3cf",
+    grid: "#7ec7c3",
+    shoal: ["#c9eeea", "#b2e3df", "#a1dbd7"],
+    land: ["#d93b25", "#f7b731", "#ffecd2", "#1f64a3", "#f58aa2", "#2b7f5c"],
+    islands: "#ffecd2",
+    name: ["#fff6ea", "#4a1024", "#4a1024", "#fff6ea", "#4a1024", "#fff6ea"],
+    code: ["#ffffff", "#3a0f1f", "#3a0f1f", "#ffffff", "#3a0f1f", "#ffffff"],
+    seaCode: "#3a0f1f",
+    seaName: "#1d6b6b",
+    shade: "#7a5a86",
+    casing: "#ffffff",
+    hole: "#ffffff",
+    pin: "#3a0f1f",
+    shadow: "#3a0f1f",
+    steel: ["#fff4f3", "#d9a9ae", "#a56f7a"],
+    tick: "#6d3a48",
+  },
+  dark: {
+    sea: "#1f8f8b",
+    grid: "#2d9c96",
+    shoal: ["#57bdae", "#3cab9f", "#2d9c94"],
+    land: ["#ff7a4a", "#ffc040", "#efc48e", "#4a97d6", "#ff9db0", "#6fc08c"],
+    islands: "#efc48e",
+    name: ["#5a1210", "#5a2a08", "#5a2a18", "#0a2038", "#5a1226", "#0c3320"],
+    code: ["#33080a", "#331704", "#331810", "#06182b", "#330a18", "#062414"],
+    seaCode: "#fff1dc",
+    seaName: "#c6f2e4",
+    shade: "#000000",
+    glow: "#ffb765",
+    casing: "#32101d",
+    hole: "#fff1d0",
+    pin: "#32101d",
+    lightCore: "rgba(255, 244, 210, 0.95)",
+    lightEdge: "rgba(255, 224, 160, 0)",
+    shadow: "#1c0610",
+    steel: ["#c98f62", "#5e2a35", "#260c17"],
+    tick: "#e9b98c",
+  },
+};
+INKS.light.glow = INKS.dark.glow;

@@ -1,5 +1,7 @@
 # Jet Age theme: design plan
 
+A second version of this theme is proposed in [jet-age-globe.md](jet-age-globe.md). This plan describes the theme the app has now.
+
 Part of [Six themes, each with light and dark](https://github.com/dnorris823/Cody/issues/150). This is a wildcard theme. It is a plan and a mock only. Nothing here is built into the app yet.
 
 The house is a small airline in the jet age, around 1958 to 1965. Light mode is the terminal at noon: white concrete curving overhead, sky through tall glass, one warm signal red. Dark mode is a night flight: deep navy, moonlight, the runway lit at the horizon, the departures board glowing.

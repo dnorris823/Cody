@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: "Special Gothic Variable"; src: url(FONT_TEXT) format("woff2"); font-weight: 400 700; }
+  @font-face { font-family: "Special Gothic Condensed One"; src: url(FONT_CODE) format("woff2"); }
+  @font-face { font-family: "Special Gothic Expanded One"; src: url(FONT_WIDE) format("woff2"); }
+  body { margin: 0; background: #888; }
+</style>
+<link rel="stylesheet" href="style.css" />
+<div id="d"></div>
+<script src="world.js"></script><script src="palette.js"></script><script src="globe.js"></script><script src="data.js"></script><script src="app.js"></script>
+<script>
+  const q = new URLSearchParams(location.search);
+  Promise.all(["20px 'Special Gothic Expanded One'", "20px 'Special Gothic Condensed One'", "500 20px 'Special Gothic Variable'"].map((f) => document.fonts.load(f))).then(() => {
+    window.cody = mountCody(document.getElementById("d"), { width: +(q.get("w") ?? 390), height: +(q.get("h") ?? 844), mode: q.get("mode") ?? "light", page: q.get("page") ?? "summary", spin: q.has("spin") });
+    window.ready = true;
+  });
+</script>
