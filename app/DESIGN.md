@@ -30,11 +30,11 @@ ids are in `shared/themes.ts`.
 
 `src/themes/look.ts` puts three attributes on `<html>`:
 
-| Attribute         | Values                                                                              | Meaning                                                                                             |
-| ----------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `data-theme`      | `warm-paper`, `nordic`, `garden`, `ink`, `sunny`, `pastel`, `black-mesa`, `jet-age` | The theme on screen. An unbuilt theme shows the default.                                            |
-| `data-appearance` | `auto`, `light`, `dark`                                                             | The person's setting.                                                                               |
-| `data-mode`       | `light`, `dark`                                                                     | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
+| Attribute         | Values                                                                                               | Meaning                                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `data-theme`      | `warm-paper`, `nordic`, `garden`, `ink`, `sunny`, `pastel`, `black-mesa`, `black-mesa-v2`, `jet-age` | The theme on screen. An unbuilt theme shows the default.                                            |
+| `data-appearance` | `auto`, `light`, `dark`                                                                              | The person's setting.                                                                               |
+| `data-mode`       | `light`, `dark`                                                                                      | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
 
 Theme CSS keys on `data-mode`, so each theme writes its dark values once. The
 theme picker draws previews by putting `data-theme` and `data-mode` on a small
@@ -318,6 +318,9 @@ These are the signs of a generated page. Check every theme against them.
 - Fade-and-slide-up on every element. Hover lift on every card. Bounce easing
   used as decoration.
 - Emoji as icons. Sparkle icons, except the Cody spark.
+- A row of little grey tags standing in for one sentence.
+- A picture that stops at a straight line, with the page starting below it.
+- A different novelty object on each page, in place of one idea.
 
 A theme may use one item on the list if its brief asks for it by name. Ink's
 brief, for example, asks for print rules.
@@ -331,7 +334,7 @@ Each brief names a real thing to copy, so the design comes from the subject
 and not from defaults. Font names are candidates. The design pass picks the
 final pair from fonts with an open licence that Fontsource packages. Build
 order: Warm paper, Ink, Garden, Nordic, Sunny, Pastel. Black Mesa came later,
-as a seventh, and Jet Age as an eighth.
+as a seventh, Jet Age as an eighth, and Black Mesa v2 as a ninth.
 
 Every theme has its own Cody tint, which must never match or sit close to the
 theme's main accent.
@@ -439,6 +442,41 @@ from scratch: no Valve logos, fonts, textures or sounds.
 
 Built. The plan, the mock and eight rounds of critique are in
 `docs/themes/black-mesa.md`. It added the three shared hooks above.
+
+### Black Mesa v2
+
+The same facility as one real place, drawn the way Half-Life and Quake drew
+theirs. A mesa is sliced open, and every area of the home is a room in it. Drawn
+from scratch: no Valve logos, fonts, textures, models or sounds. It is a separate
+theme from Black Mesa, and it brings its own layout.
+
+- Colour: olive and khaki, with amber for a lamp that is on. Light is the desert
+  by day, and the sun follows the clock. Dark is the desert at night, when the lit
+  rooms show what is done. The Cody tint is the coolant water.
+- Type: National Park for everything, after the routed signs on US federal land.
+  No second face, no stencil, no capitals. The type is smooth where the picture is
+  hard pixels, because people read it every day.
+- Shape: square corners and a one pixel bevel lit from the top left. No cards.
+  The page is the deepest rock, and the picture meets it on a ragged edge. A chore
+  is a breaker on a bus bar, with its details said as one sentence.
+- Motion: every page is a camera position. Chores walks down the building as it
+  scrolls. Nothing draws while nothing changes.
+- Special touch: finishing a chore strikes the lights in its room, with two false
+  starts. The celebration is the resonance cascade.
+
+Built, with the parts in "A theme with its own layout". Three things keep it
+honest:
+
+- `rooms.ts` decides which area gets which room, how lit it is and where each page
+  stands. It has tests. A room only ever counts its own chores.
+- With no WebGL2, `flat.ts` shows one picture of the lit mountain. The names still
+  sit on their rooms.
+- The level and its pictures come from code in
+  `docs/themes/black-mesa-section/model`. Never edit the files in `assets/` by
+  hand.
+
+The plan, the mock and the critique rounds are in
+`docs/themes/black-mesa-section/PLAN.md`.
 
 ### Jet Age
 

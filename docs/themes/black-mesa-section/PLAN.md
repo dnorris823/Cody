@@ -1,9 +1,10 @@
 # Black Mesa, the section: concept and plan
 
-This is a proposal. Nothing here is built into the app. The concept needs a yes
-before the build starts. With one, this theme replaces the current one and keeps
-the id `black-mesa`. The current theme's plan is
-[black-mesa.md](../black-mesa.md).
+Built, as the theme "Black Mesa v2" with the id `black-mesa-v2`. Dominic approved
+the look on 2026-12-22 and asked to keep the original Black Mesa for now, so the
+two sit side by side. The original's plan is [black-mesa.md](../black-mesa.md). The
+code is in `app/src/themes/black-mesa-v2`. Where the app differs from the mock,
+this page says so.
 
 Open [mock/black-mesa-section.html](mock/black-mesa-section.html) in a browser.
 It is one file and needs no server. [shots](shots) has stills, including the
@@ -99,12 +100,14 @@ as they should.
 | Libraries added | 0. One font package. |
 | Time to light the level again | about 50 seconds on this PC |
 
-The mock has a **3D card** button. It smooths the textures and draws at full
+The mock has a **3D card** button. In the app it is "Smooth graphics" on the Theme
+card. It smooths the textures and draws at full
 resolution, as those games did with a graphics card. I recommend the hard pixels.
 They read as 1998 at a glance, and they are less work for the phone.
 
-If a browser has no WebGL2, the built theme will show one flat picture for each
-mode, and everything else works. The mock doesn't have that fallback.
+If a browser has no WebGL2, the app shows one flat picture for each mode, and
+everything else works. The mock doesn't have that fallback. If the phone takes the
+picture away in the background, the app builds a new one when you come back.
 
 ## The rooms
 
@@ -212,47 +215,41 @@ tubes catching, a tram motor.
 |---|---|
 | Summary | The whole mountain |
 | Chores | Down the building, room by room, as the list scrolls |
-| One area, one chore | Inside its room, close up |
+| Chores, Areas tab | The top of the mountain, with its names |
+| One area, one chore | Inside its room, with the light as it is |
 | Just one | One room lit, all the others dark |
-| Calendar | The tram platform. Month pulls back to show the whole line. |
-| Family | The bunks. Each person has one, and tonight's work is beside it. |
-| Plans, and one plan | The silo. Work lights come on as tasks finish. |
+| Calendar | The tram platform. The tram stops at the day at the top of the list. Month shows the whole line. |
+| Family, Me | The bunks |
+| Plans, and one plan | The silo. Work lights come up as tasks finish. |
 | Perks | The stores |
-| Me | The bunks, closer, at your own |
-| Notes and chat with Cody | The control room |
-| History | The lift shaft. Scrolling down goes back in time. |
+| Notes | The control room |
 | Settings | The machine hall |
-| Sunday reset | The whole mountain at dawn, with every room dark, then lit as it is planned |
+| Sunday reset | The top of the mesa, under the open sky |
+| History, More | The lift shaft. Scrolling down History goes down the shaft. |
 
-## Shared code this needs
+A page nobody planned for gets the lift shaft, which goes everywhere. So a new page
+needs no change here.
 
-The orchestrator settles one approach for this theme and Jet Age. I have built
-none of it.
+## Shared code
 
-1. **A theme can supply its own shell.** The bars, the page frame and a layer
-   that stays mounted while pages change. `App.tsx` fixes these today. This is
-   the one that matters most: the picture must survive navigation.
-2. **A theme can supply its own version of a page.** `pages/registry.tsx` names
-   one component for each path. A theme needs to replace some and fall back to
-   the app's own for the rest.
-3. **A theme can supply its own chore row.** The logic in `ChoreRow.tsx`, such as
-   done, start, stop, handoff and errors, should move to a hook. Then two rows
-   can share it. The same goes for the pieces inside the bigger pages.
-4. **The theme's code loads on demand.** `main.tsx` loads every theme's CSS at
-   once. This theme's shader, layouts and images must load only when it is
-   active.
-5. **What each room needs to know.** How many chores are due and done today in
-   each area, for everyone. The areas endpoint gives health today, not counts.
-6. **Points and the surprise text** need a place in the theme's row, since the
-   done notice floats over the page now.
+This is on `main` as its own change, and any theme can use it. `app/DESIGN.md` has
+the rules under "A theme with its own layout".
 
-`DESIGN.md` needs its two rules about layout and components changed to match.
+1. **A theme can supply its own frame.** The picture stays mounted while pages
+   change.
+2. **A theme can supply its own version of a page.** This one draws only Summary.
+   Every other page is the app's own, restyled.
+3. **A theme can supply its own chore row and Chores list.** The logic is in
+   `useChoreRow`, and both rows share it.
+4. **The theme's code loads on demand.** It is about 0.9 MB with every picture.
+5. **What each room needs to know** comes from the areas and chores endpoints. The
+   server didn't change.
 
 ## What could go wrong
 
-- **It needs a mid-range phone in hand.** I have only run it on this PC. A moving
-  frame is 9,284 triangles into a picture smaller than the screen, which should be
-  light work.
+- **It needs a mid-range phone in hand.** I have only run it on this PC. With the
+  processor slowed six times, a typical frame took 6 ms and the worst took 88 ms, as
+  a chore saved. That says nothing about a phone's graphics chip.
 - **A family can have more than nine areas.** The tenth shares the stores. If that
   looks wrong, the model can grow another floor.
 - **The picture takes half of Summary.** Four chores still show under it on a
@@ -272,6 +269,9 @@ none of it.
 | 8 | The rock face was black, because its triangles faced away from the sun. Rooms were dim and speckled. The page still had round corners and a smooth switch. | Triangles face out. Each strip light has a lamp under it. Bevels, square corners and a painted breaker. |
 | 9 | Phone pixels were so coarse that rooms were hard to read. Thin railings vanished. The rock was too busy behind the names. | One picture pixel for each layout pixel. Railings keep their holes at a distance. Calmer rock, darker seams. |
 | 10 | On short lists the camera stopped between two rooms. A strip of rock was black. A tall sky smeared into stripes. The Yard name was weak against the sunset. Four light colours missed 4.5:1 on the sunk surface. | The camera waits for each heading. A finer light grid on the rock. A plain top to the sky. A sign behind the name. Darker colours. |
+| 11 | First run in the real app. Titles and buttons pushed the lists down. By day a lit room and a dark one looked alike. A done row ended in "Paid, again Monday". | Chores and Calendar start with their controls. Daylight fades in a room with its lights off. A done row says who and when, and no more. |
+| 12 | A plan's tasks were squeezed beside the rocket. The lowest rooms left half a desktop window bare. Chores with no area counted toward someone's room. | The rocket stands beside the heading only. Low rooms sit low in the window. A room counts only its own chores. |
+| 13 | A phone on its side crammed the names together. "Ask Cody" covered a link on a small laptop. The flat picture had no names. | A phone on its side gets the desktop layout. The button drops its words when space is short. The names wait for the areas to load. |
 
 Checked against the ban list in `DESIGN.md`. This version does have square corners
 and a one pixel rule between rows, which the list ties to newspaper layouts. The

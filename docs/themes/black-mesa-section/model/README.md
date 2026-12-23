@@ -21,6 +21,19 @@ node ../mock/src/build.mjs assets national-park-latin-wght-normal.woff2 ../mock/
 
 The font file comes from `@fontsource-variable/national-park` 5.3.1.
 
+To put a new bake into the app:
+
+```sh
+node ship.mjs assets
+```
+
+Then run `npm run format` in `app/`, which tidies the one text file.
+
+That leaves two files alone, `flat-light.webp` and `flat-dark.webp`. They are
+pictures of the whole mountain with every light on, for a phone with no WebGL2.
+Take them again if the rooms move. They show 26 metres left of the middle to 54
+metres right of it, and 20 metres up to 34 metres down, at 16 pixels to a metre.
+
 For a quick look while you change the level, use 128 samples in place of 512. To
 see the textures alone, run
 `python textures.py sheet.png pictures.png`.

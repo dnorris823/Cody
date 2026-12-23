@@ -690,7 +690,8 @@ which taps cost money, so a paid action on a plain button is a bug.
 Read `DESIGN.md` first. A theme is one CSS file in `src/themes/`, one entry in
 `src/themes/registry.ts`, and any fonts it needs from Fontsource. Components
 use tokens only, and `npm test` checks every theme's contrast in light and
-dark.
+dark. A theme can also bring its own frame, pages and chore row. They load only
+while it is on. See "A theme with its own layout" in `DESIGN.md`.
 
 ## Add a setting
 
