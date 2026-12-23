@@ -12,7 +12,7 @@
 <script>
   const q = new URLSearchParams(location.search);
   Promise.all(["20px 'Special Gothic Expanded One'", "20px 'Special Gothic Condensed One'", "500 20px 'Special Gothic Variable'"].map((f) => document.fonts.load(f))).then(() => {
-    window.cody = mountCody(document.getElementById("d"), { width: +(q.get("w") ?? 390), height: +(q.get("h") ?? 844), mode: q.get("mode") ?? "light", page: q.get("page") ?? "summary", spin: q.has("spin") });
+    window.cody = mountCody(document.getElementById("d"), { width: +(q.get("w") ?? 390), height: +(q.get("h") ?? 844), mode: q.get("mode") ?? "light", page: q.get("page") ?? "summary", spin: q.has("spin"), time: new Date(2026, 11, 22, q.get("mode") === "dark" ? 20 : 7, 12) });
     window.ready = true;
   });
 </script>

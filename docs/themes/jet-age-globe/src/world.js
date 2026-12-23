@@ -69,7 +69,7 @@ function slerp(a, b, t) {
 const SKIP = new Set(
   ("the a an and of to up out for in on with at off away put my our run wash wipe clean do " +
     "change fold take make feed water buy book pick check pack restock scrub mow return fix " +
-    "find ask renew empty sweep vacuum tidy sort set clear load get").split(" "),
+    "find ask renew empty sweep vacuum tidy sort set clear load get everyones").split(" "),
 );
 /** Codes nobody wants on a luggage tag. */
 const REFUSED = new Set(["SHT", "FCK", "CNT", "ASS", "TTS", "DCK", "CKS", "FKR", "PSS", "CRP"]);
