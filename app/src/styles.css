@@ -2952,6 +2952,20 @@ textarea.plain-text {
   align-items: center;
   gap: 8px 12px;
 }
+/* A switch of the theme's own, such as its sounds. */
+.look-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 14px;
+  cursor: pointer;
+}
+.look-option input {
+  flex: none;
+}
+.look-option > span {
+  display: grid;
+}
 .look-family {
   margin-top: 14px;
   padding-top: 12px;

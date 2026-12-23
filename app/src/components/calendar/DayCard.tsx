@@ -15,6 +15,7 @@ export function DayCard({ day, title }: { day: CalendarDay; title: string }) {
   const chores = useContext(ChoresContext);
   return (
     <Card
+      day={day.date}
       title={title}
       aside={clashes > 0 ? <span className="tag overlap">{clashes} overlapping</span> : null}
     >

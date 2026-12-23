@@ -2,7 +2,8 @@ import type { ResolvedSetting, SettingValue } from "../../shared/settings.ts";
 import { APPEARANCES, type Mode, type ThemeId, themeLabel } from "../../shared/themes.ts";
 import { Card } from "../components/ui.tsx";
 import { toLook } from "./look.ts";
-import { builtThemes } from "./registry.ts";
+import { type ThemeOption, useThemeOption, writeThemeOption } from "./options.ts";
+import { builtTheme, builtThemes } from "./registry.ts";
 
 type Save = (key: string, scope: "family" | "mine", value: SettingValue | null) => void;
 
@@ -25,6 +26,24 @@ function ThemePreview({ theme, mode }: { theme: ThemeId; mode: Mode }) {
         <span className="theme-preview-button theme-preview-cody" />
       </span>
     </span>
+  );
+}
+
+/** One of the active theme's own switches. It belongs to this device. */
+function OptionSwitch({ theme, option }: { theme: ThemeId; option: ThemeOption }) {
+  const on = useThemeOption(theme, option.key);
+  return (
+    <label className="look-option">
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => writeThemeOption(theme, option.key, e.target.checked)}
+      />
+      <span>
+        <strong>{option.label}</strong>
+        <span className="muted small">{option.help}</span>
+      </span>
+    </label>
   );
 }
 
@@ -83,6 +102,9 @@ export function LookCard({ settings, save }: { settings: ResolvedSetting[]; save
         </fieldset>
         <p className="muted small look-note">Auto follows the phone.</p>
       </div>
+      {(builtTheme(mine.theme).options ?? []).map((option) => (
+        <OptionSwitch key={option.key} theme={mine.theme} option={option} />
+      ))}
       <div className="look-family">
         <p className="muted small look-note">The family default is {familyLabel}.</p>
         <div className="button-row">
