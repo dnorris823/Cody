@@ -67,6 +67,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - the read-only Google Calendar page
 - chat with Cody, and Tell Cody for adding chores in bulk
 - morning and weekly briefs, per person
+- the Sunday reset: two people talk, Cody asks, and they approve its changes
 
 Forwarded mail and Cody sending email are not built. GitHub issues
 track the rest, grouped into phase milestones.
@@ -125,6 +126,11 @@ a chore title would leave the house. In the app:
 The Python versions, `cody.classification.guard_write` and `Memory.audit`, guard
 the old code until it is removed. Never weaken any of these to make a test pass.
 
+**What people say in a Sunday reset is never stored.** It lives in the browser and
+goes to the model with each request. Never write it to the database, the history,
+`agent_runs` or a log, and never log an error's message from that run. The database
+goes into the backups.
+
 **Bind every published container port to `127.0.0.1`.** Docker writes iptables
 rules that bypass UFW, so a bare port mapping exposes the service on the LAN
 while UFW still reports it blocked. `tailscale serve` is the only thing that
@@ -161,6 +167,7 @@ app/
     plans.ts         Plans and their tasks, written through repo.ts
     closePlans.ts    Closing a plan that is over, and the job that does it
     planTemplates.ts Plan templates, and saving a plan back to one
+    reset.ts         The Sunday reset: the agenda, saving it, and the nudge
     db.ts            SQLite connection and migrations
     dates.ts         When a chore is due, in the family's timezone
   shared/            Types, settings and the never-store guard, used by both sides
