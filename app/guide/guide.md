@@ -429,7 +429,7 @@ up when it's time.
 
 A task with a Due by day joins your evening on that day. Until then it is on its own day
 further down. One with no Due by day can fill an evening as soon as it shows. The evening
-nudge names a task from 3 days before it's due. Change that number in
+nudge names a task from 3 days before it's due, under "Due soon". Change that number in
 [Settings](#notifications) under "Days of warning for a task".
 
 A finished task leaves the List. To find it again, open the filters and set When to Done.
@@ -1316,7 +1316,7 @@ separately.
 
 | Setting                             | What it does                                                             | Starts    |
 | ----------------------------------- | ------------------------------------------------------------------------ | --------- |
-| Evening nudge                       | One notification with tonight's chores. Nothing comes if nothing is due  | On        |
+| Evening nudge                       | One notification with tonight's list. Nothing comes if nothing is left   | On        |
 | Nudge time                          | When the nudge comes                                                     | 8:00 p.m. |
 | Days of warning for a task          | How many days before a [task](#tasks) is due the nudge starts to name it | 3         |
 | Sunday reset                        | One notification to plan the week. Nothing comes once someone has        | On        |
@@ -1446,12 +1446,12 @@ such as last night's backup. Everyone can see it. Most people never need it.
 Cody sends a notification when:
 
 - **Your brief is ready.** See [Briefs](#your-briefs).
-- **It's evening and you have chores due.** One nudge at your nudge time. If
-  [minimum evening](#the-minimum-evening) chores are due, the nudge is titled
-  "Tonight's minimum". Chores with any other "goes first" tag come next. It ends with
-  the first step of a chore, so you know where to start. Nothing comes if nothing
-  is due.
-- **It's evening and a task has nobody.** The same nudge tells everyone, such as
+- **It's evening and something is left.** One nudge at your nudge time. The events still to
+  come tonight are first. Then it reads out [your list](#your-evening), such as "Tonight,
+  25 min: Take out the trash and run the washer." Tasks that are due in the next days
+  follow. It ends with the first step of a chore, so you know where to start. Nothing comes
+  if nothing is left.
+- **It's evening and nobody has something.** The same nudge tells everyone, such as
   "Nobody has "Book the pet sitter" yet." See [When nobody has a task](#when-nobody-has-a-task).
 - **It's Sunday at 6:00 p.m.** and nobody has done the week's
   [Sunday reset](#sunday-reset).
@@ -1514,6 +1514,9 @@ Cody is built to be private and still useful. Here is exactly where things go.
   Cody writes can name an event: a brief, and a list it wrote ahead of time because
   someone chose "Draft a plan". It deletes that list once we make the plan, once
   nobody wants it, or when the event is gone.
+- **What a notification sends.** The text goes through Google's or Apple's push service,
+  scrambled, so only your phone can read it. The evening nudge can name tonight's events.
+  Cody doesn't keep those names.
 - **What a web search sends.** When Cody looks something up, a few search words
   go out through Anthropic's search. Cody is told to leave out our names, our
   address, and anything from the notes or the calendar. If you ask about a

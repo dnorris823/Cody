@@ -6,7 +6,6 @@ import { codyTools } from "../server/agent/tools.ts";
 import { completionPoints, type Pointable, pointsInfo, pointsLines } from "../server/bounty.ts";
 import type { Calendar } from "../server/calendar.ts";
 import { MIGRATIONS, migrate } from "../server/db.ts";
-import { nudgeMessage } from "../server/evening.ts";
 import * as repo from "../server/repo.ts";
 import { diceWeight } from "../shared/choreDice.ts";
 import { byLongestDue } from "../shared/pickChore.ts";
@@ -231,23 +230,6 @@ describe("goes first", () => {
   it("leads the ones that are due", () => {
     const due = [chore(1, "Dishes", []), chore(2, "Feed the fish", [pets])];
     expect(due.sort(byLongestDue).map((c) => c.id)).toEqual([2, 1]);
-  });
-
-  it("gets named in the nudge after the minimum, and only the rest can wait", () => {
-    const dishes = chore(1, "Dishes", []);
-    const bottles = chore(2, "Wash bottles", [MINIMUM]);
-    const fish = chore(3, "Feed the fish", [pets]);
-    expect(nudgeMessage([bottles, fish, dishes])).toMatchObject({
-      title: "Tonight's minimum",
-      body: "Wash bottles. Then feed the fish. The other 1 can wait if tonight is hard.",
-    });
-    expect(nudgeMessage([bottles, fish])?.body).toBe(
-      "Wash bottles. Then feed the fish. That's all tonight.",
-    );
-    expect(nudgeMessage([fish, dishes])).toMatchObject({
-      title: "2 things tonight",
-      body: "Feed the fish and Dishes.",
-    });
   });
 });
 

@@ -2,12 +2,15 @@
 // mock, with the same household. The phone is 390 by 844 and the computer 1280 by 800.
 // It writes results.json.
 //
-//   node measure/measure.mjs <port of serve.mjs> <path to playwright-core>
+//   node measure/measure.mjs <port of serve.mjs> <path to playwright-core> [built]
+//
+// "built" measures the new layout in the real app, once it is there, and leaves the other
+// three as they were. They need the app from before the switch.
 //
 // A name counts as a row when it has a line or a spot of its own, and as text when it
 // shares a sentence with other names. It uses the Chrome on this computer.
 
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { CHORES, EVENTS, NOW, PLANS, TASKS } from "../src/household.js";
 
@@ -106,6 +109,12 @@ const SUBJECTS = {
     list: ['.bottombar a:has-text("Chores")'],
     paths: { now: [], events: ['.bottombar a:has-text("Calendar")'], thursday: ['.bottombar a:has-text("Calendar")'], waiting: ['.bottombar a:has-text("Chores")'], them: ['.bottombar a:has-text("Family")'], trip: ['.bottombar a:has-text("Chores")', 'role=tab[name="Plans"]', 'a:has-text("Beach trip")'] },
   },
+  built: {
+    open: (view) => SUBJECTS.today.open(view),
+    tap: (p, sel) => SUBJECTS.today.tap(p, sel),
+    list: ['.bottombar a:has-text("List")'],
+    paths: { now: [], events: [], thursday: [".line-days button:nth-child(3)"], waiting: ['.bottombar a:has-text("List")', '.list-views button:has-text("Waiting")'], them: [], trip: ['.plan-line:has-text("Beach trip")'] },
+  },
   first: {
     open: async (view) => {
       const p = await b.newPage({ ...view, viewport: { ...view.viewport, height: view.viewport.height + 60 } });
@@ -125,8 +134,17 @@ const SUBJECTS = {
     paths: { now: [], events: [], thursday: ["day:2"], waiting: ["page:list", "view:waiting"], them: [], trip: ["plan:2"] },
   },
 };
-const results = {};
-await Promise.all(Object.entries(SUBJECTS).map(async ([id, s]) => {
+const file = new URL("results.json", import.meta.url);
+const built = process.argv[4] === "built";
+const results = built ? JSON.parse(readFileSync(file, "utf8")) : {};
+if (built) {
+  // The app picks by its own rules, so the right answer is what it picked.
+  const { chores, list, others } = await (await fetch(`http://127.0.0.1:${port}/api/tonight`, { headers: { "x-cody-dev-user": "1" } })).json();
+  const names = (items) => items.filter((t) => !t.done).map((t) => chores.find((c) => c.id === t.choreId).title);
+  ANSWERS.now = names(list);
+  ANSWERS.them = names(others[0].list);
+}
+await Promise.all(Object.entries(SUBJECTS).filter(([id]) => (id === "built") === built).map(async ([id, s]) => {
   const r = (results[id] = { asks: {} });
   const to = async (view, taps) => {
     const p = await s.open(view);
@@ -147,7 +165,7 @@ await Promise.all(Object.entries(SUBJECTS).map(async ([id, s]) => {
   ]);
 }));
 await b.close();
-writeFileSync(new URL("results.json", import.meta.url), `${JSON.stringify(results, null, 1)}\n`);
+writeFileSync(file, `${JSON.stringify(results, null, 1)}\n`);
 for (const [id, r] of Object.entries(results)) {
   console.log(id, "phone", JSON.stringify(r.phone), "long", r.long, "| list", JSON.stringify(r.list), "| computer", JSON.stringify(r.computer));
   for (const [q, a] of Object.entries(r.asks)) console.log("   ", q, JSON.stringify(a));

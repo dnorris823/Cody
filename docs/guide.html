@@ -386,7 +386,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <tr><td>Only Show from</td><td>From that day</td><td>The day after it first shows</td></tr>
 <tr><td>Neither</td><td>Right away</td><td>The day after you add it</td></tr>
 </tbody></table></div>
-<p>A task with a Due by day joins your evening on that day. Until then it is on its own day further down. One with no Due by day can fill an evening as soon as it shows. The evening nudge names a task from 3 days before it's due. Change that number in <a href="#notifications">Settings</a> under &quot;Days of warning for a task&quot;.</p>
+<p>A task with a Due by day joins your evening on that day. Until then it is on its own day further down. One with no Due by day can fill an evening as soon as it shows. The evening nudge names a task from 3 days before it's due, under &quot;Due soon&quot;. Change that number in <a href="#notifications">Settings</a> under &quot;Days of warning for a task&quot;.</p>
 <p>A finished task leaves the List. To find it again, open the filters and set When to Done. To get it back, undo it on the <a href="#history-and-undo">History</a> page.</p>
 <p>A task can turn into a chore, and a chore into a task. Change How often on its own page.</p>
 <h3 id="who-does-a-chore">Who does a chore</h3>
@@ -875,7 +875,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <p>At the top of the Notifications group. It says whether notifications are on for the phone in your hand, with buttons to turn them on, turn them off, or send a test. Each phone is set separately.</p>
 <h3 id="notifications">Notifications</h3>
 <div class="table"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th><th scope="col">Starts</th></tr></thead><tbody>
-<tr><td>Evening nudge</td><td>One notification with tonight's chores. Nothing comes if nothing is due</td><td>On</td></tr>
+<tr><td>Evening nudge</td><td>One notification with tonight's list. Nothing comes if nothing is left</td><td>On</td></tr>
 <tr><td>Nudge time</td><td>When the nudge comes</td><td>8:00 p.m.</td></tr>
 <tr><td>Days of warning for a task</td><td>How many days before a <a href="#tasks">task</a> is due the nudge starts to name it</td><td>3</td></tr>
 <tr><td>Sunday reset</td><td>One notification to plan the week. Nothing comes once someone has</td><td>On</td></tr>
@@ -960,8 +960,8 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <p>Cody sends a notification when:</p>
 <ul>
 <li><strong>Your brief is ready.</strong> See <a href="#your-briefs">Briefs</a>.</li>
-<li><strong>It's evening and you have chores due.</strong> One nudge at your nudge time. If <a href="#the-minimum-evening">minimum evening</a> chores are due, the nudge is titled &quot;Tonight's minimum&quot;. Chores with any other &quot;goes first&quot; tag come next. It ends with the first step of a chore, so you know where to start. Nothing comes if nothing is due.</li>
-<li><strong>It's evening and a task has nobody.</strong> The same nudge tells everyone, such as &quot;Nobody has &quot;Book the pet sitter&quot; yet.&quot; See <a href="#when-nobody-has-a-task">When nobody has a task</a>.</li>
+<li><strong>It's evening and something is left.</strong> One nudge at your nudge time. The events still to come tonight are first. Then it reads out <a href="#your-evening">your list</a>, such as &quot;Tonight, 25 min: Take out the trash and run the washer.&quot; Tasks that are due in the next days follow. It ends with the first step of a chore, so you know where to start. Nothing comes if nothing is left.</li>
+<li><strong>It's evening and nobody has something.</strong> The same nudge tells everyone, such as &quot;Nobody has &quot;Book the pet sitter&quot; yet.&quot; See <a href="#when-nobody-has-a-task">When nobody has a task</a>.</li>
 <li><strong>It's Sunday at 6:00 p.m.</strong> and nobody has done the week's <a href="#sunday-reset">Sunday reset</a>.</li>
 <li><strong>A Sunday reset gave you something new.</strong> One notification for all of it.</li>
 <li><strong>Someone gives you a chore</strong> or an area.</li>
@@ -988,6 +988,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li><strong>What goes to Anthropic.</strong> Cody's AI is Claude, made by Anthropic. When you chat or tap a spark button, Cody sends your question to Anthropic. To write a brief, it sends the events, your chores and the notes that aren't marked sensitive. It also sends what it looks up to answer, such as the chores, notes or the week's events, and any file you attach. To find an event months away, Cody's own server searches the calendar and sends only the matches, 20 at most. To write the list for a plan, it sends what you said, our names, our tags, the tasks that aren't done yet, how much each of us has to do, and our templates and past plans. In Tell Cody, it sends what you said and answered, our chores and plans, and the titles and first words of our notes that aren't sensitive. In a Sunday reset, it sends what we said and answered, our chores and plans, and the events up to the end of that week. Under Anthropic's terms for paying customers, they don't train their models on it. Pages, buttons and lists without the spark send nothing to Anthropic.</li>
 <li><strong>What goes out by itself.</strong> Your briefs, and once a day, the titles of new events on the shared calendars, with how many days each lasts. Cody asks Anthropic which of them are trips, birthdays and the like, and asks about each event once. To write a list for one, it sends that event's name and days again. Private and Busy events, public holidays and anything that repeats more than once a year stay home. If everyone picks &quot;Wait until I ask&quot; in <a href="#plan-offers">Settings</a>, no titles go.</li>
 <li><strong>What Cody keeps about events.</strong> For each one it looked at, Google's ID, the kind, the first day, and what we answered. It doesn't keep the title. Two things Cody writes can name an event: a brief, and a list it wrote ahead of time because someone chose &quot;Draft a plan&quot;. It deletes that list once we make the plan, once nobody wants it, or when the event is gone.</li>
+<li><strong>What a notification sends.</strong> The text goes through Google's or Apple's push service, scrambled, so only your phone can read it. The evening nudge can name tonight's events. Cody doesn't keep those names.</li>
 <li><strong>What a web search sends.</strong> When Cody looks something up, a few search words go out through Anthropic's search. Cody is told to leave out our names, our address, and anything from the notes or the calendar. If you ask about a health question, the topic goes in the search, but not whose it is.</li>
 <li><strong>What Google holds.</strong> Cody has its own Google account. It can see only the calendars we share with it. It never signs in to your account.</li>
 <li><strong>What Cody never stores.</strong> No passwords, account numbers, card numbers or keys. This is built into the code. If you type one into a chore, a note or a chat, Cody refuses to save it and says so.</li>

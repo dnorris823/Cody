@@ -79,8 +79,12 @@ describe("chore notifications", () => {
     const two = [{ id: 1 }, { id: 2 }].map(
       (c) => ({ ...c, title: `Chore ${c.id}`, tags: [] as Chore["tags"] }) as Chore,
     );
-    expect(nudgeMessage(two)?.actions).toBeUndefined();
-    expect(nudgeMessage(two.slice(0, 1))).toMatchObject({ choreId: 1, url: "/#chore-1" });
+    const today = "2027-04-13";
+    expect(nudgeMessage({ today, left: two })?.actions).toBeUndefined();
+    expect(nudgeMessage({ today, left: two.slice(0, 1) })).toMatchObject({
+      choreId: 1,
+      url: "/#chore-1",
+    });
   });
 });
 
@@ -127,6 +131,16 @@ describe("Later", () => {
     expect(lastPush()).toEqual(push);
     expect(await sendDueLater(t.db, t.notifier, inAnHour(inAnHour(tapped)))).toBe(0);
     expect(t.notifier.sent).toHaveLength(1);
+  });
+
+  it("doesn't keep the events' names", async () => {
+    const chore = await choreForAlex("Dishes");
+    await t.request(t.alex, `/api/chores/${chore.id}/later`, "POST", {
+      title: "Tuesday",
+      body: "8:00 Book club\nTonight, 10 min: Dishes.",
+    });
+    const row = t.db.prepare("SELECT message FROM push_later").get() as { message: string };
+    expect(JSON.parse(row.message).body).toBe("Tonight, 10 min: Dishes.");
   });
 
   it("stays quiet if the chore is done before the hour is up", async () => {

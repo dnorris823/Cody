@@ -1,5 +1,5 @@
-// Why a chore is on tonight's list, in words. The first page shows them, and Cody's chat and
-// briefs read the same ones.
+// Why a chore is on tonight's list, in words. The first page shows them, and Cody's chat,
+// the briefs and the evening nudge use the same ones.
 
 import { addDays } from "./calendarDates.ts";
 import type { TonightWhy } from "./tonight.ts";
@@ -13,6 +13,13 @@ export function dayWord(ymd: string, today: string): string {
   if (ymd === addDays(today, 1)) return "tomorrow";
   const near = ymd > addDays(today, -7) && ymd < addDays(today, 7);
   return near ? format(ymd, { weekday: "long" }) : format(ymd, { month: "short", day: "numeric" });
+}
+
+/** "30 min", "1 h", "1 h 30 min". */
+export function lasts(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
 type NameOf = (id: number | null) => string;

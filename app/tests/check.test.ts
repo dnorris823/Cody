@@ -286,9 +286,9 @@ describe("notifications about something nobody has checked", () => {
     mine("Feed the cat", "chat");
     const first = await nudge();
     expect(first).toMatch(/Feed the cat/);
-    expect(first).not.toMatch(/Mop the hall/);
+    expect(first).not.toMatch(/mop the hall/i);
     await keep([{ kind: "chore", id: mop.id }]);
-    expect(await nudge()).toMatch(/Mop the hall/);
+    expect(await nudge()).toMatch(/mop the hall/i);
   });
 
   it("covers the brief, which is a notification too", () => {

@@ -29,6 +29,16 @@ export interface LaterRequest {
   tag?: string | undefined;
 }
 
+/**
+ * The nudge opens with a line for each event, such as "8:00 Book club". Cody doesn't store
+ * what an event is called, and in an hour it may be over, so those lines go.
+ */
+const withoutEvents = (body: string): string =>
+  body
+    .split("\n")
+    .filter((line) => !/^\d{1,2}:\d{2} /.test(line))
+    .join("\n");
+
 /** Store a re-send of this push for one hour from now, and set a timer for it. */
 export function remindLater(
   db: Db,
@@ -44,7 +54,7 @@ export function remindLater(
     | { archived: number }
     | undefined;
   if (!chore || chore.archived) throw new NotFoundError(`No chore with id ${choreId}`);
-  const message: PushMessage = { title: shown.title, body: shown.body };
+  const message: PushMessage = { title: shown.title, body: withoutEvents(shown.body) };
   if (shown.tag) message.tag = shown.tag;
   db.prepare(
     `INSERT INTO push_later (user_id, chore_id, message, send_at, created_at)

@@ -1,13 +1,15 @@
-// The tired-evening features: the nudge before the couch (issue 31) and the
-// shared tidy timer (issue 33). The minimum evening (issue 32) is the
-// built-in Minimum tag on a chore, and it shapes the nudge.
+// The nudge before the couch (issue 31), which reads out tonight's list, and the shared
+// tidy timer (issue 33).
 
+import { addDays } from "../shared/calendarDates.ts";
+import { minutesFor } from "../shared/load.ts";
 import { staysQuiet } from "../shared/made.ts";
-import { byGoesFirst, goesFirst, isMinimum } from "../shared/tags.ts";
-import { inNudge, upForGrabs } from "../shared/tasks.ts";
-import type { Chore, Timer, User } from "../shared/types.ts";
+import { inNudge, isTask, upForGrabs } from "../shared/tasks.ts";
+import { dayWord, lasts } from "../shared/tonightWords.ts";
+import type { Chore, Timer, TonightChore, User } from "../shared/types.ts";
+import type { Calendar } from "./calendar.ts";
 import type { Config } from "./config.ts";
-import { localDate } from "./dates.ts";
+import { localDate, localMidnight } from "./dates.ts";
 import type { Db } from "./db.ts";
 import {
   aboutChore,
@@ -18,6 +20,7 @@ import {
 } from "./push.ts";
 import { isRunning, latestTimer, listChores, listUsers, resolveSettings } from "./repo.ts";
 import { daily, type Job } from "./scheduler.ts";
+import { tonight } from "./tonight.ts";
 
 function setting(db: Db, userId: number, key: string) {
   return resolveSettings(db, userId).find((s) => s.key === key)?.effective;
@@ -32,10 +35,10 @@ function list(titles: string[]): string {
  * "Start with: open the dishwasher." The first step of the first chore that
  * has one, so the nudge ends on a move small enough to make (issue 87).
  */
-function startWith(chores: Chore[]): string {
+function startWith(chores: readonly Chore[]): string {
   const step = chores.find((c) => c.firstStep)?.firstStep;
   if (!step) return "";
-  return ` Start with: ${midSentence(step).replace(/[.!]+$/, "")}.`;
+  return `Start with: ${midSentence(step).replace(/[.!]+$/, "")}.`;
 }
 
 /** "Open the door" as "open the door". Leaves "TV" and other capitals alone. */
@@ -43,63 +46,130 @@ function midSentence(text: string): string {
   return /^[A-Z][a-z]/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
 }
 
-/** `Nobody has "Book the pet sitter" yet.` Empty when every task has someone. */
-function nobodyHas(free: Chore[]): string {
-  if (free.length === 0) return "";
+/** `Nobody has "Book the pet sitter" yet.` */
+function nobodyHas(free: readonly Chore[]): string {
   const shown = free.slice(0, 3).map((c) => `"${c.title}"`);
   const more = free.length - shown.length;
   return `Nobody has ${list(more > 0 ? [...shown, `${more} more`] : shown)} yet.`;
 }
 
-/**
- * What the nudge says. `due` is the person's own, and `free` is the tasks
- * nobody owns, which go to everyone (issue 198). Null when there's nothing to
- * nudge about. A nudge about one thing gets that thing's buttons.
- */
-export function nudgeMessage(due: Chore[], free: Chore[] = []): PushMessage | null {
-  const [mine, task] = [due[0], free[0]];
-  if (!mine) {
-    if (!task) return null;
-    const message = { title: "Up for grabs", body: nobodyHas(free), url: "/", tag: "nudge" };
-    return free.length === 1 ? aboutTaskToTake(message, task.id) : message;
-  }
-  const message = nudgeText(due, free);
-  return due.length + free.length === 1 ? aboutChore(message, mine.id) : message;
+/** What one person's evening holds, for the nudge. */
+export interface Evening {
+  /** YYYY-MM-DD in the family's timezone. */
+  today: string;
+  /** What is on their list and still to do, in Cody's order. */
+  left: readonly Chore[];
+  /** "8:00 Book club", for each event still to come tonight. */
+  events?: readonly string[];
+  /** Their tasks with a day close by that aren't on tonight's list. */
+  soon?: readonly Chore[];
+  /** What nobody has: tasks with no person, and chores for whoever gets to them. */
+  free?: readonly Chore[];
 }
 
-function nudgeText(due: Chore[], free: Chore[]): PushMessage {
-  const nobody = free.length > 0 ? ` ${nobodyHas(free)}` : "";
-  const minimum = due.filter(isMinimum);
-  // Other tags can go first too. They get named, and only the rest can wait.
-  const next = due.filter((c) => goesFirst(c) && !isMinimum(c));
-  const rest = due.length - minimum.length - next.length;
-  if (minimum.length > 0) {
-    const titles = list(minimum.map((c) => c.title));
-    const then = next.length > 0 ? ` Then ${list(next.map((c) => midSentence(c.title)))}.` : "";
-    return {
-      title: "Tonight's minimum",
-      body:
-        (rest > 0
-          ? `${titles}.${then} The other ${rest} can wait if tonight is hard.`
-          : `${titles}.${then} That's all tonight.`) +
-        nobody +
-        startWith([...minimum, ...next]),
-      url: "/",
-      tag: "nudge",
-    };
+/** How many of each kind the nudge names. A lock screen shows about four lines. */
+const NAMED = { left: 4, events: 3, soon: 2 };
+
+/**
+ * What the nudge says: the events still to come, then tonight's list, then what else is
+ * close. Each is a line of its own, because a phone cuts off the end first. Null when there
+ * is nothing to do, whatever the calendar says. A nudge about one thing gets that thing's
+ * buttons.
+ */
+export function nudgeMessage(evening: Evening): PushMessage | null {
+  const { today, left, events = [], soon = [], free = [] } = evening;
+  const all = [...left, ...soon, ...free];
+  const [only] = all;
+  if (!only) return null;
+  const lines = [...events.slice(0, NAMED.events)];
+  if (left.length > 0) {
+    const names = left
+      .slice(0, NAMED.left)
+      .map((c, n) => (n === 0 ? c.title : midSentence(c.title)));
+    const more = left.length - names.length;
+    const minutes = left.reduce((sum, c) => sum + minutesFor(c), 0);
+    lines.push(
+      `Tonight, ${lasts(minutes)}: ${list(more > 0 ? [...names, `${more} more`] : names)}.`,
+    );
   }
-  const shown = due.slice(0, 3);
-  const titles = shown.map((c) => c.title);
-  const more = due.length - shown.length;
-  return {
-    title: due.length === 1 ? "One thing tonight" : `${due.length} things tonight`,
-    body:
-      (more > 0 ? `${titles.join(", ")} and ${more} more.` : `${list(titles)}.`) +
-      nobody +
-      startWith(shown),
+  if (soon.length > 0) {
+    const day = ({ dueOn }: Chore) =>
+      dueOn === null || dueOn <= today ? "today" : dayWord(dueOn, today);
+    const names = soon.slice(0, NAMED.soon).map((c) => `${c.title}, ${day(c)}`);
+    lines.push(`Due soon: ${names.join("; ")}.`);
+  }
+  if (free.length > 0) lines.push(nobodyHas(free));
+  const step = startWith(left);
+  if (step) lines.push(step);
+  const message: PushMessage = {
+    title: dayName(today),
+    body: lines.join("\n"),
     url: "/",
     tag: "nudge",
   };
+  if (all.length > 1) return message;
+  // "I'll take it" on the phone is only for a task. A chore opens its card instead.
+  if (free.length === 1) {
+    return isTask(only)
+      ? aboutTaskToTake(message, only.id)
+      : { ...message, url: `/#chore-${only.id}` };
+  }
+  return aboutChore(message, only.id);
+}
+
+const dayName = (ymd: string): string =>
+  new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+
+/** What is left of one person's evening. Things Cody made that nobody checked stay quiet. */
+function eveningOf(db: Db, timezone: string, userId: number, now: Date): Evening {
+  const { date: today, chores, list, anyone } = tonight(db, timezone, userId, now);
+  const byId = new Map(chores.map((c) => [c.id, c]));
+  const named = (items: readonly TonightChore[]) =>
+    items.flatMap((t) => {
+      const chore = t.done === null ? byId.get(t.choreId) : undefined;
+      return chore && !staysQuiet(chore) ? [chore] : [];
+    });
+  const left = named(list);
+  const listed = new Set(list.map((t) => t.choreId));
+  const days = taskNudgeDays(db, userId);
+  const ready = listChores(db, timezone, userId, now).filter(
+    (c) => inNudge(c, today, days) && !staysQuiet(c) && !listed.has(c.id),
+  );
+  const either = named(anyone);
+  const eitherIds = new Set(either.map((c) => c.id));
+  return {
+    today,
+    left,
+    soon: ready.filter((c) => isTask(c) && c.dueOn !== null && c.effectiveAssigneeId === userId),
+    free: [...either, ...upForGrabs(ready).filter((c) => !eitherIds.has(c.id))],
+  };
+}
+
+/** How long the nudge waits for Google. The chores matter more than the events. */
+const CALENDAR_WAIT_MS = 8000;
+
+/** "8:00 Book club", for each event that starts later today. None when Google doesn't answer. */
+async function eventsToCome(
+  calendar: Calendar | undefined,
+  timezone: string,
+  now: Date,
+): Promise<string[]> {
+  if (!calendar) return [];
+  const midnight = localMidnight(addDays(localDate(now, timezone), 1), timezone);
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<[]>((done) => {
+    timer = setTimeout(() => done([]), CALENDAR_WAIT_MS);
+  });
+  try {
+    const events = await Promise.race([calendar.eventsBetween(now, midnight), late]);
+    return events
+      .filter((e) => !e.allDay && !e.holiday && Date.parse(e.start) >= now.getTime())
+      .map((e) => `${e.time.replace(/ .*/, "")} ${e.title}`);
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** How many days before its due day a task joins this person's nudge and brief. */
@@ -108,20 +178,23 @@ export function taskNudgeDays(db: Db, userId: number): number {
 }
 
 /** One nudge job per person, at their own nudge time. */
-export function nudgeJobs(db: Db, notifier: Notifier, timezone: string): Job[] {
+export function nudgeJobs(
+  db: Db,
+  notifier: Notifier,
+  timezone: string,
+  calendar?: Calendar,
+): Job[] {
   return listUsers(db).map((user) =>
     daily(
       `nudge:${user.id}`,
       () => String(setting(db, user.id, "nudgeTime") ?? "20:00"),
       async (ctx) => {
         if (setting(db, user.id, "eveningNudge") !== true) return;
-        const today = localDate(ctx.now, timezone);
-        const days = taskNudgeDays(db, user.id);
-        const ready = listChores(db, timezone, user.id, ctx.now).filter(
-          (c) => inNudge(c, today, days) && !staysQuiet(c),
-        );
-        const due = ready.filter((c) => c.effectiveAssigneeId === user.id).sort(byGoesFirst);
-        const message = nudgeMessage(due, upForGrabs(ready));
+        const evening = eveningOf(db, timezone, user.id, ctx.now);
+        // Nothing to do, so Google isn't asked either.
+        if (!nudgeMessage(evening)) return;
+        const events = await eventsToCome(calendar, timezone, ctx.now);
+        const message = nudgeMessage({ ...evening, events });
         if (message) await notifyUser(db, notifier, user.id, message);
       },
     ),
