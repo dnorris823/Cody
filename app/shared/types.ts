@@ -941,6 +941,36 @@ export interface CalendarChores {
   dailyDue: number;
 }
 
+/** One time a chore falls due in the next seven days. */
+export interface WeekRound {
+  /** One of the week's `chores`. */
+  choreId: number;
+  /** Who does this round. Null when nobody has it. */
+  whoId: number | null;
+  /** It fell due before today and still isn't done. Only ever on today, and never flexible. */
+  overdue: boolean;
+}
+
+export interface WeekDay {
+  /** YYYY-MM-DD in the family's timezone. */
+  date: string;
+  rounds: WeekRound[];
+  /**
+   * The asking person's own minutes, daily chores among them. Nobody else's are sent:
+   * Cody never compares two people's loads.
+   */
+  minutes: number;
+}
+
+/** The next seven days, today first (GET /week). Events come from GET /calendar. */
+export interface Week {
+  /** YYYY-MM-DD in the family's timezone. */
+  today: string;
+  /** Every chore and task named on a day, once each. */
+  chores: Chore[];
+  days: WeekDay[];
+}
+
 export type BriefKind = "morning" | "weekly";
 
 /** Whether the scheduler wrote a brief, or a person asked for it. */
