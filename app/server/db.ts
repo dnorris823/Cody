@@ -707,6 +707,40 @@ export const MIGRATIONS: Array<string | Rebuild> = [
     .join("")}
   DROP TABLE temp.made;
   `,
+  // Evenings (step 3 of docs/redesign/PLAN.md). usual_evenings has a person's own time
+  // for each weekday, 0 for Sunday. A weekday with no row has the default.
+  //
+  // evenings has one row for a person's list on one day. picked is 1 once Cody has filled
+  // it, and changed is 1 when they set the time for that evening by hand. evening_chores
+  // is the list. how is 'picked' by Cody or 'added' by the person, and place keeps the
+  // order.
+  //
+  // This only adds, so the version tagged before-redesign still runs on the same data.
+  `
+  CREATE TABLE usual_evenings (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    weekday INTEGER NOT NULL CHECK (weekday BETWEEN 0 AND 6),
+    minutes INTEGER NOT NULL CHECK (minutes BETWEEN 5 AND 180),
+    PRIMARY KEY (user_id, weekday)
+  );
+  CREATE TABLE evenings (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    minutes INTEGER NOT NULL CHECK (minutes BETWEEN 5 AND 180),
+    changed INTEGER NOT NULL DEFAULT 0,
+    picked INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, date)
+  );
+  CREATE TABLE evening_chores (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    chore_id INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+    how TEXT NOT NULL CHECK (how IN ('picked', 'added')),
+    place INTEGER NOT NULL,
+    PRIMARY KEY (user_id, date, chore_id)
+  );
+  CREATE INDEX evening_chores_chore ON evening_chores(chore_id, date);
+  `,
 ];
 
 export function openDb(path: string): Db {

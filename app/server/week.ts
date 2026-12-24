@@ -4,17 +4,16 @@
 // The days come from `projectDue`, the same as the Calendar page's, so the two pages
 // always agree.
 
-import { GUESS_MINUTES, standingCarrier } from "../shared/load.ts";
+import { minutesFor, standingCarrier } from "../shared/load.ts";
 import { isLeftover } from "../shared/plans.ts";
 import type { Area, Chore, Week, WeekRound } from "../shared/types.ts";
 import { isOpen, localDate, projectDue } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { listAreas, listChores } from "./repo.ts";
+import { minutesLeft } from "./tonight.ts";
 
 /** How many days the page shows, today among them. */
 export const WEEK_DAYS = 7;
-
-const minutesOf = (chore: Chore) => chore.estimateMinutes ?? GUESS_MINUTES;
 
 /**
  * Who does one round. A handoff is for the round that is next, so whoever took it does
@@ -27,9 +26,9 @@ function whoDoes(chore: Chore, isNext: boolean, areas: readonly Area[]): number 
 /**
  * What falls on each day, and `meId`'s own minutes. Nobody gets anyone else's minutes.
  *
- * A daily chore is named on today only. It would fill every day, so on later days it only
- * counts toward the minutes. A chore that waits for another is named, and counts from
- * tomorrow on, because it can't be done yet.
+ * Today's minutes are what is left on tonight's list. What can wait isn't in them, because
+ * nobody expects it tonight. A daily chore is named on today only. It would fill every day,
+ * so on later days it only counts toward the minutes.
  */
 export function week(db: Db, timezone: string, meId: number, at = new Date()): Week {
   const today = localDate(at, timezone);
@@ -60,20 +59,19 @@ export function week(db: Db, timezone: string, meId: number, at = new Date()): W
   });
 
   const byId = new Map(chores.map((c) => [c.id, c]));
-  const mine = ({ choreId, whoId }: WeekRound, n: number) => {
+  const mine = ({ choreId, whoId }: WeekRound) => {
     const chore = byId.get(choreId);
-    return whoId === meId && chore && !(n === 0 && chore.waiting) ? minutesOf(chore) : 0;
+    return whoId === meId && chore ? minutesFor(chore) : 0;
   };
   return {
     today,
     chores: chores.filter((c) => seen.has(c.id)),
     days: days.map(({ date, rounds }, n) => {
-      let minutes = rounds.reduce((sum, r) => sum + mine(r, n), 0);
-      if (n > 0) {
-        for (const c of daily) {
-          if (isOpen(c, date) && standingCarrier(c, areas) === meId) minutes += minutesOf(c);
-        }
-      }
+      if (n === 0) return { date, rounds, minutes: minutesLeft(db, timezone, meId, chores, today) };
+      const every = daily.filter((c) => isOpen(c, date) && standingCarrier(c, areas) === meId);
+      const minutes =
+        rounds.reduce((sum, r) => sum + mine(r), 0) +
+        every.reduce((sum, c) => sum + minutesFor(c), 0);
       return { date, rounds, minutes };
     }),
   };

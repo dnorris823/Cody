@@ -12,7 +12,7 @@ now look and work the same until step 9.
 |---|---|---|---|
 | 1 | The plan and the mock | This folder | Done |
 | 2 | The week from the server | `GET /week` gives seven days, with each person's chores and your own minutes. Events stay on `GET /calendar`, because Google can be slow or down and tonight's chores must not wait for it | Done |
-| 3 | Fit tonight to your time | Usual minutes for each weekday, the list for tonight, and the reason for each chore on it | |
+| 3 | Fit tonight to your time | `GET /tonight` gives the list and the reason for each chore on it. Usual minutes for each weekday, and another number for one evening | Done |
 | 4 | Not tonight, slipping, and turns | The three rules below, the Sunday question, and undo | |
 | 5 | Today, the top half | Tonight, "The rest can wait", done chores that stay, and one line each for a handoff and for what Cody made | |
 | 6 | Today, the line and the days ahead | Seven days, the month, and each theme's own line. **Then Dominic tries it on this PC, with invented data** | |
@@ -27,8 +27,8 @@ the real app. Updating the live copy is not part of this plan.
 
 ## The rules
 
-**Tonight.** Cody fills your time with your minimum chores, then what has a date, then what
-someone else waits on, then what has waited longest. There is always at least one. The list
+**Tonight.** Cody fills your time with your minimum chores, then any other tag that goes
+first, then what has a date, then what something else waits on, then what has waited longest. There is always at least one. The list
 is set once an evening, so ticking one off never brings another. Two people who look at the
 same evening see the same chores, in every theme.
 

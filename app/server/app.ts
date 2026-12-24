@@ -42,6 +42,7 @@ import {
   TELL_ROUNDS,
   type TellState,
 } from "../shared/tell.ts";
+import { EVENING_MAX, EVENING_MIN } from "../shared/tonight.ts";
 import {
   type ChatState,
   type ChoreDone,
@@ -150,6 +151,14 @@ import { finishReset, lastReset, ResetError, resetAgenda, resetAssigned } from "
 import { jobStatuses } from "./scheduler.ts";
 import { sessionStarted } from "./sessions.ts";
 import { finishTell, withTellUndo } from "./tell.ts";
+import {
+  addToTonight,
+  setTonightMinutes,
+  setUsualEvenings,
+  TonightError,
+  takeOffTonight,
+  tonight,
+} from "./tonight.ts";
 import { UndoError, undo } from "./undo.ts";
 import { week } from "./week.ts";
 
@@ -417,6 +426,10 @@ const tellFinish = z.object({
     .max(TELL_MAX.notes)
     .default([]),
 });
+const minutesTonight = z.number().int().min(EVENING_MIN).max(EVENING_MAX);
+const eveningMinutes = z.object({ minutes: minutesTonight });
+/** Sunday first. */
+const usualWeek = z.object({ usual: z.array(minutesTonight).length(7) });
 const checkItem = z.object({ kind: z.enum(MADE_KINDS), id: z.number().int().positive() });
 const checkKeep = z.object({ items: z.array(checkItem).min(1).max(500) });
 const breakDown = z.object({
@@ -500,6 +513,7 @@ export function createApp(
     if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
     if (error instanceof PerkError) return c.json({ error: error.message }, 409);
     if (error instanceof HandoffError) return c.json({ error: error.message }, 409);
+    if (error instanceof TonightError) return c.json({ error: error.message }, 409);
     if (error instanceof QuestionnaireError) return c.json({ error: error.message }, 409);
     if (error instanceof AttachmentError || error instanceof DocxError) {
       return c.json({ error: error.message }, 422);
@@ -1033,6 +1047,28 @@ export function createApp(
     return c.json(repo.choresByDay(db, tz, from ?? localDate(new Date(), tz), days, c.var.user.id));
   });
   app.get("/week", (c) => c.json(week(db, tz, c.var.user.id)));
+
+  // Tonight's list. Each change answers with the evening as it is now.
+  const evening = (userId: number) => tonight(db, tz, userId);
+  app.get("/tonight", (c) => c.json(evening(c.var.user.id)));
+  app.put("/tonight/minutes", async (c) => {
+    const { minutes } = eveningMinutes.parse(await c.req.json());
+    setTonightMinutes(db, c.var.actor, tz, c.var.user.id, minutes);
+    return c.json(evening(c.var.user.id));
+  });
+  app.put("/tonight/usual", async (c) => {
+    const { usual } = usualWeek.parse(await c.req.json());
+    setUsualEvenings(db, c.var.actor, tz, c.var.user.id, usual);
+    return c.json(evening(c.var.user.id));
+  });
+  app.put("/tonight/chores/:id", (c) => {
+    addToTonight(db, c.var.actor, tz, c.var.user.id, id.parse(c.req.param("id")));
+    return c.json(evening(c.var.user.id));
+  });
+  app.delete("/tonight/chores/:id", (c) => {
+    takeOffTonight(db, c.var.actor, tz, c.var.user.id, id.parse(c.req.param("id")));
+    return c.json(evening(c.var.user.id));
+  });
 
   app.get("/notes", (c) => c.json(listNotes(db)));
   app.post("/notes", async (c) => {
