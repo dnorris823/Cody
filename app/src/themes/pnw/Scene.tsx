@@ -307,3 +307,28 @@ export function Scene({ theme, wide }: { theme: PnwTheme; wide: boolean }) {
   return <Layers wide={wide} />;
 }
 export const Rest = ({ theme }: { theme: PnwTheme }) => RESTS[theme];
+
+/** The foot of the first page. These pictures keep the inks of midday. */
+export function Foot({ theme }: { theme: PnwTheme }) {
+  switch (theme) {
+    case "rainier":
+      return <Layer still art="r-foot" w={236} l={3} b={0} />;
+    case "orcas-island":
+      return (
+        <>
+          <Layer still art="o-salmon" w={74} l={34} t={20} move="swim s1" />
+          <Layer still art="o-salmon" w={56} l={55} t={47} move="swim s2" />
+          <Layer still art="o-salmon" w={48} l={24} t={60} move="swim s3" />
+          <Layer still art="o-kelp" w={62} r={6} b={-40} move="leafy low" />
+          <Layer still art="o-kelp" w={44} l={3} b={-44} move="leafy low" flip />
+        </>
+      );
+    case "bainbridge":
+      return (
+        <>
+          <Layer still art="b-madrona" w={128} r={0} dr={-6} b={-14} move="leafy" />
+          <Layer still art="gull" w={58} l={18} t={26} />
+        </>
+      );
+  }
+}

@@ -37,6 +37,16 @@ export interface RestProps {
   theme: ThemeId;
 }
 
+export interface DayLineProps extends RestProps {
+  /** Your minutes on each of the seven days, today first. */
+  minutes: readonly number[];
+  /** The size to draw at, in pixels. The picture stretches a little to fit. */
+  width: number;
+  height: number;
+  /** The end on the right that belongs to no day. */
+  tail: number;
+}
+
 /** What an Ambient touch can know about today, from the summary endpoint. */
 export interface DayBrief {
   /** The signed-in person's first name. */
@@ -68,6 +78,17 @@ export interface ThemeTouches {
    * page's own words stay under it. The default is the words alone.
    */
   Rest?: ComponentType<RestProps>;
+  /**
+   * The picture on the first page's line of seven days. A fuller day has more of it, such
+   * as a higher ridge. The default is a bar for each day.
+   */
+  DayLine?: ComponentType<DayLineProps>;
+  /** What stands on the line over the chosen day. It travels when you pick another. */
+  DayMark?: ComponentType<RestProps>;
+  /** How far down the line the mark stands on a day with this many minutes, in pixels. */
+  markDrop?: (minutes: number, theme: ThemeId) => number;
+  /** A picture at the foot of the first page, where the words have ended. */
+  Foot?: ComponentType<RestProps>;
   /**
    * Mounted once for the whole app while the theme is active. Use it for a
    * touch that needs code, such as a tint that follows the time of day. Set CSS

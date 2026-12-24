@@ -12,8 +12,66 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
     --today-top: 100px;
     --today-on-top: var(--pnw-on-sky);
   }
-  & .today-now .rows {
+  & .page.today {
+    --band: var(--pnw-band);
+    --on-band: var(--pnw-on-band);
+    --band-soft: var(--pnw-band-soft);
+    --band-lit: var(--pnw-band-lit);
+  }
+  & :is(.today-now, .today-next) .rows {
     --surface: var(--canvas);
+  }
+  /* The land or the water, and the page under it, carry the same fibers. */
+  & .line-days {
+    --on: var(--band);
+    --h: var(--pnw-hush-deep);
+    background:
+      linear-gradient(transparent, rgb(0 0 0 / 0.16)),
+      linear-gradient(
+        color-mix(in srgb, var(--on) var(--h), transparent),
+        color-mix(in srgb, var(--on) var(--h), transparent)
+      ),
+      var(--pnw-paper) 0 0 / 192px,
+      var(--pnw-ink) 0 0 / 380px 260px,
+      var(--on);
+  }
+  & .line-art {
+    position: relative;
+  }
+  & .today-next {
+    --canvas: var(--pnw-next);
+    --surface: var(--pnw-next-lit);
+    --surface-sunk: var(--pnw-next-line);
+    --text: var(--pnw-on-next);
+    --text-muted: var(--pnw-next-soft);
+    --line: var(--pnw-next-line);
+    --accent: var(--pnw-on-next);
+    --on-accent: var(--pnw-next);
+    --on: var(--canvas);
+    --h: var(--pnw-hush);
+    padding-bottom: 128px;
+    background:
+      linear-gradient(color-mix(in oklab, var(--band) 17%, transparent), transparent 92px),
+      linear-gradient(
+        color-mix(in srgb, var(--on) var(--h), transparent),
+        color-mix(in srgb, var(--on) var(--h), transparent)
+      ),
+      var(--pnw-paper) 0 0 / 192px,
+      var(--pnw-ink) 0 0 / 380px 260px,
+      var(--on);
+  }
+  /* The picture at the foot. Its sky is the page. */
+  & .pnw-foot {
+    position: absolute;
+    inset: auto 0 0;
+    height: 128px;
+    background: none;
+    pointer-events: none;
+    --fade-on: var(--pnw-next);
+  }
+  & .pnw-foot::before,
+  & .pnw-foot::after {
+    display: none;
   }
   /* A band of the sheet that was printed darker, or a scrap laid over it. */
   & :is(.today-ask, .running, .today-toast) {
@@ -28,7 +86,7 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
       var(--on);
   }
   & .today-ask {
-    --on: var(--surface-sunk);
+    --on: color-mix(in srgb, var(--surface-sunk) 80%, var(--canvas));
   }
   & .running {
     --on: var(--accent-soft);
@@ -120,4 +178,51 @@ html[data-theme="bainbridge"] .today-fold .rule {
   height: 2px;
   background: repeating-linear-gradient(90deg, var(--text-muted) 0 16px, transparent 16px 25px);
   opacity: 0.7;
+}
+
+/* What stands on the line over the chosen day. */
+.pnw-mark {
+  position: absolute;
+  left: 50%;
+  display: block;
+}
+.pnw-mark canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+html[data-theme="rainier"] .pnw-mark {
+  top: 0;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  background: var(--pnw-sun);
+  -webkit-mask: url("./art/sun.webp") 0 0 / 100% 100%;
+  mask: url("./art/sun.webp") 0 0 / 100% 100%;
+}
+html[data-theme="orcas-island"] .pnw-mark {
+  top: -3px;
+  width: 30px;
+  margin-left: -15px;
+  animation: pnw-bob 5s ease-in-out infinite alternate;
+}
+html[data-theme="bainbridge"] .pnw-mark {
+  top: 6px;
+  width: 42px;
+  margin-left: -21px;
+}
+html[data-theme="orcas-island"] .line-days small {
+  font-style: italic;
+}
+html[data-theme="bainbridge"] .day {
+  border-bottom: 0;
+  background-image: repeating-linear-gradient(90deg, var(--line) 0 16px, transparent 16px 25px);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 100% 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pnw-mark {
+    animation: none;
+  }
 }

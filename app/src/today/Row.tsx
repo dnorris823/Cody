@@ -18,6 +18,7 @@ export function Row({
   done = false,
   rest = false,
   minutes = true,
+  later = false,
   action,
 }: {
   chore: Chore;
@@ -27,6 +28,8 @@ export function Row({
   /** It is under "The rest can wait". */
   rest?: boolean;
   minutes?: boolean;
+  /** A round after the next one. Nobody can tick it yet. */
+  later?: boolean;
   action?: ReactNode;
 }) {
   const { evening, open, nameOf, busy, run, change } = useToday();
@@ -46,7 +49,7 @@ export function Row({
         type="button"
         className="check"
         onClick={() => void tick()}
-        disabled={busy}
+        disabled={busy || later}
         aria-pressed={done}
         aria-label={done ? `"${chore.title}" isn't done after all` : `Mark "${chore.title}" done`}
       >

@@ -49,6 +49,15 @@ describe("the week ahead", () => {
     expect(w.chores.map((c) => c.title)).toEqual(["Water the plants"]);
   });
 
+  it("goes as far ahead as the month asks for", async () => {
+    f.add("Water the plants", { cadence: "every", everyDays: 30 });
+    const res = await f.t.request(f.t.alex, "/api/week?days=61");
+    const w = (await res.json()) as Week;
+    expect(w.days).toHaveLength(61);
+    expect(Object.keys(rounds(w))).toEqual(["0", "30", "60"]);
+    expect((await f.t.request(f.t.alex, "/api/week?days=900")).status).toBe(400);
+  });
+
   it("agrees with the Calendar page on every day", () => {
     const first = f.add("Pick a paint", { dueOn: "2027-05-05" });
     const second = f.add("Paint the shed", { startsOn: "2027-05-01", dueOn: "2027-05-08" });
