@@ -16,9 +16,8 @@ export interface SettingChoice {
 }
 
 /**
- * Where a setting shows on the Settings page. "admin" settings sit in a
- * closed section at the bottom, for whoever runs Cody. "look" settings have
- * their own card.
+ * The group a setting is in on the Settings page. "admin" settings come last, for whoever
+ * runs Cody. "look" settings have controls of their own.
  */
 export type SettingGroup =
   | "notifications"
@@ -29,14 +28,21 @@ export type SettingGroup =
   | "look"
   | "admin";
 
-/** The Settings page's sections, in order, with their headings. */
-export const SETTING_GROUPS: ReadonlyArray<{ group: SettingGroup; title: string }> = [
-  { group: "notifications", title: "Notifications" },
-  { group: "briefs", title: "Briefs" },
-  { group: "plans", title: "Plans" },
-  { group: "chat", title: "Chat" },
-  { group: "points", title: "Points and perks" },
-];
+/** The Settings page's groups, in order. Each one is a line until someone opens it. */
+export const SETTING_GROUPS: ReadonlyArray<{ group: SettingGroup; title: string; about: string }> =
+  [
+    { group: "look", title: "Theme", about: "Colors, type, and light or dark" },
+    {
+      group: "notifications",
+      title: "Notifications",
+      about: "This device, the evening reminder, and who tells you what",
+    },
+    { group: "briefs", title: "Briefs", about: "The morning and the week, and when they come" },
+    { group: "plans", title: "Plans", about: "How early Cody offers one for an event" },
+    { group: "chat", title: "Chat", about: "How Cody talks" },
+    { group: "points", title: "Points and perks", about: "Off until you turn them on" },
+    { group: "admin", title: "For whoever runs Cody", about: "The model, the costs and the jobs" },
+  ];
 
 export interface SettingDef<T> {
   label: string;
@@ -167,7 +173,7 @@ export const SETTINGS = {
   } satisfies SettingDef<boolean>,
   morningBrief: {
     label: "Morning brief",
-    help: "Today's events and chores in a few lines. On sends it at the time below. Only when I ask puts a button on the Summary page instead.",
+    help: "Today's events and chores in a few lines. On sends it at the time below. Only when I ask puts a button in the chat with Cody instead.",
     group: "briefs",
     default: "scheduled",
     kind: "choice",
@@ -197,7 +203,7 @@ export const SETTINGS = {
   } satisfies SettingDef<string>,
   planOffers: {
     label: "When Cody spots an event",
-    help: "Cody looks for trips, birthdays and the like on the calendar. Offer asks on the Summary page. Draft also writes the list ahead of time, which costs a few cents each.",
+    help: "Cody looks for trips, birthdays and the like on the calendar. Offer asks on the Today page. Draft also writes the list ahead of time, which costs a few cents each.",
     group: "plans",
     default: "offer",
     kind: "choice",

@@ -264,7 +264,7 @@ function openRows(db: Db, userId: number, today: string): Waiting["row"][] {
 }
 
 /**
- * The offers on one person's Summary page, soonest first. It is never a pile:
+ * The offers one person sees, soonest first. It is never a pile:
  * `OFFERS_SHOWN` at most, and one they said no to today still takes its place, so
  * the next one waits until tomorrow.
  */
@@ -441,7 +441,7 @@ export function settleOffer(
   // The event left the calendar while the list was open. The plan stands.
   if (!row) return;
   if (row.planId !== null) {
-    throw new OfferError("Someone already made a plan for this. It's on the Plans tab.");
+    throw new OfferError("Someone already made a plan for this. It's on the House page.");
   }
   db.prepare("UPDATE event_offers SET plan_id = ?, event_on = ?, draft = NULL WHERE id = ?").run(
     plan.id,

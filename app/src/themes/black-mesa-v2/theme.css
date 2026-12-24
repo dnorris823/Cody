@@ -285,8 +285,7 @@
   & .me-layout,
   & .me-main,
   & .me-side,
-  & .notes,
-  & .admin-section {
+  & .notes {
     gap: 34px;
   }
 
@@ -559,7 +558,7 @@
 
   /* ------------------------------------------------------------ the buttons */
 
-  & :is(.primary, .secondary, .pill, .energy-picker, .calendar-chip, .person-picker) {
+  & :is(.primary, .secondary, .pill, .calendar-chip, .person-picker) {
     border: 0;
     background: var(--surface);
     box-shadow: var(--bm-up);
@@ -594,8 +593,7 @@
   & .cody-button.small:hover {
     background: var(--cody);
   }
-  & .pill,
-  & .energy-picker {
+  & .pill {
     min-height: 44px;
     padding: 0 14px;
     font-size: 15px;
@@ -681,25 +679,6 @@
   & .page-head .just-one {
     margin: 0;
   }
-  & .folder-tabs {
-    gap: 22px;
-    padding: 0;
-    margin-bottom: 14px;
-  }
-  & .folder-tabs button {
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    border-bottom: 3px solid transparent;
-    background: none;
-    font-size: 17px;
-  }
-  & .folder-tabs button[aria-selected="true"] {
-    min-height: 44px;
-    margin: 0;
-    border-color: var(--accent);
-    background: none;
-  }
   & .chore-toolbar {
     margin: 0;
     padding-bottom: 14px;
@@ -719,8 +698,7 @@
   /* ------------------------------------------------------------ the plans */
 
   & .plan-progress .bar,
-  & .health-track,
-  & .split-bar {
+  & .health-track {
     height: 12px;
     border-radius: 0;
     box-shadow: var(--bm-down);
@@ -794,40 +772,6 @@
   }
 
   /* ------------------------------------------------------------- the rest */
-
-  & .bm-count {
-    color: var(--text-muted);
-    font-size: 15px;
-  }
-  & .bm-tally {
-    display: grid;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  & .bm-tally li {
-    display: grid;
-    grid-template-columns: 5.2em 1fr auto;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    font-size: 17px;
-    font-weight: 600;
-  }
-  & .bm-tally li > span:nth-child(2) {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-  }
-  & .bm-tally i {
-    width: 11px;
-    height: 18px;
-    box-shadow: var(--bm-plate);
-  }
-  & .bm-tally strong {
-    color: var(--text-muted);
-    font-weight: 600;
-  }
   & .feed li {
     padding: 10px 0;
     font-size: 16px;

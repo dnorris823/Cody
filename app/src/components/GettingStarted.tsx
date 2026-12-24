@@ -1,6 +1,6 @@
 // The first things a new person does on their phone: put Cody on the Home
 // Screen, turn on notifications, and answer Cody's questions. The card sits
-// at the top of the Summary page until every step is done or the person
+// on Today until every step is done or the person
 // hides it. Home Screen and notifications belong to the device, so "hide"
 // is kept per device too.
 

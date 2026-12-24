@@ -888,6 +888,9 @@ body main:where(:has(> .today)) {
   .today-now .slim > .check {
     margin-left: -8px;
   }
+  .today-now .slim.chore {
+    --trail-x: 13px;
+  }
   .today-now .today-ask {
     margin: 6px 0;
     padding-left: 12px;
@@ -1049,4 +1052,15 @@ body main:where(:has(> .today)) {
   :is(.today .event-sheet, .event-sheet.side)::backdrop {
     background: none;
   }
+}
+
+/* A tidy that is running, or that just ended, leads the page. */
+.today-tidy:empty {
+  display: none;
+}
+.today-tidy > .card {
+  margin: 4px var(--today-x) 12px;
+}
+.time-one {
+  margin-top: 10px;
 }

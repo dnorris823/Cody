@@ -152,7 +152,7 @@ export function ChatHead({ chat }: ChatPartProps) {
 
 /** What shows before the first message, or when chat isn't set up. */
 export function ChatIntro({ chat }: ChatPartProps) {
-  const { state, messages, busy } = chat;
+  const { state, messages, busy, setOpen } = chat;
   return (
     <>
       {state && !state.enabled && (
@@ -170,6 +170,14 @@ export function ChatIntro({ chat }: ChatPartProps) {
             History page.
           </p>
           <CodyLegend />
+          <div className="chat-ways">
+            <Link to="/tell" className="pill" onClick={() => setOpen(false)}>
+              Tell Cody everything
+            </Link>
+            <Link to="/reset" className="pill" onClick={() => setOpen(false)}>
+              Plan the week together
+            </Link>
+          </div>
         </div>
       )}
     </>

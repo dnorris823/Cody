@@ -1,11 +1,12 @@
 // The new first page (docs/redesign/README.md). The top half is tonight: the events, the
 // chores that fit your time, and what everyone else has. A line of seven days follows, and
-// what is coming is under it. It isn't in the menu yet.
+// what is coming is under it.
 
 import { useState } from "react";
 import type { Summary, Week } from "../../shared/types.ts";
 import { GettingStarted } from "../components/GettingStarted.tsx";
 import { PlanOffers } from "../components/PlanOffers.tsx";
+import { TimerCard } from "../components/TimerCard.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
@@ -90,6 +91,9 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
           <b>{weekday}</b>, {date}
         </h1>
       </header>
+      <div className="today-tidy">
+        <TimerCard place="top" />
+      </div>
       {wide ? (
         <section className="today-now">
           <div {...dropProps({ kind: "who", userId: me.id })}>

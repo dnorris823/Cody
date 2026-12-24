@@ -1,15 +1,8 @@
-// Which areas the Areas tab shows, and in what order. Invented areas.
+// The order of the areas on the House page. Invented areas.
 
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AreaWithHealth } from "../shared/types.ts";
-import {
-  AREA_VIEW_KEY,
-  type AreaView,
-  DEFAULT_AREA_VIEW,
-  readAreaView,
-  viewAreas,
-  writeAreaView,
-} from "../src/lib/areaList.ts";
+import { AREA_VIEW_KEY, readAreaSort, sortAreas, writeAreaSort } from "../src/lib/areaList.ts";
 
 const ME = 1;
 const SAM = 2;
@@ -31,47 +24,28 @@ const AREAS = [
 ];
 const COUNTS: Record<number, number> = { 1: 4, 2: 1, 3: 0 };
 const count = (id: number) => COUNTS[id] ?? 0;
-const view = (patch: Partial<AreaView>): AreaView => ({ ...DEFAULT_AREA_VIEW, ...patch });
 const names = (areas: AreaWithHealth[]) => areas.map((a) => a.name);
 
-describe("the Areas tab list", () => {
-  it("shows every area A to Z by default", () => {
-    expect(names(viewAreas(AREAS, DEFAULT_AREA_VIEW, ME, count))).toEqual([
-      "Attic",
-      "Garage",
-      "Kitchen",
-    ]);
-  });
-
-  it("filters by owner", () => {
-    expect(names(viewAreas(AREAS, view({ owner: "mine" }), ME, count))).toEqual(["Kitchen"]);
-    expect(names(viewAreas(AREAS, view({ owner: SAM }), ME, count))).toEqual(["Garage"]);
-    expect(names(viewAreas(AREAS, view({ owner: "nobody" }), ME, count))).toEqual(["Attic"]);
+describe("the areas on the House page", () => {
+  it("sorts A to Z", () => {
+    expect(names(sortAreas(AREAS, "name", count))).toEqual(["Attic", "Garage", "Kitchen"]);
   });
 
   it("puts the least fresh area first, and areas with no meter last", () => {
-    expect(names(viewAreas(AREAS, view({ sort: "attention" }), ME, count))).toEqual([
-      "Garage",
-      "Kitchen",
-      "Attic",
-    ]);
+    expect(names(sortAreas(AREAS, "attention", count))).toEqual(["Garage", "Kitchen", "Attic"]);
   });
 
   it("sorts by how many chores an area has", () => {
-    expect(names(viewAreas(AREAS, view({ sort: "chores" }), ME, count))).toEqual([
-      "Kitchen",
-      "Garage",
-      "Attic",
-    ]);
+    expect(names(sortAreas(AREAS, "chores", count))).toEqual(["Kitchen", "Garage", "Attic"]);
   });
 
   it("leaves the input list alone", () => {
-    viewAreas(AREAS, DEFAULT_AREA_VIEW, ME, count);
+    sortAreas(AREAS, "name", count);
     expect(names(AREAS)).toEqual(["Kitchen", "Garage", "Attic"]);
   });
 });
 
-describe("the saved area view", () => {
+describe("the saved order", () => {
   const store = new Map<string, string>();
   beforeEach(() => {
     store.clear();
@@ -83,12 +57,19 @@ describe("the saved area view", () => {
   });
 
   it("comes back after a reload", () => {
-    writeAreaView(view({ owner: "mine", sort: "attention" }));
-    expect(readAreaView()).toEqual(view({ owner: "mine", sort: "attention" }));
+    writeAreaSort("attention");
+    expect(readAreaSort()).toBe("attention");
   });
 
-  it("falls back to the default when the saved value is broken", () => {
-    store.set(AREA_VIEW_KEY, JSON.stringify({ owner: "mine", sort: "size" }));
-    expect(readAreaView()).toEqual(DEFAULT_AREA_VIEW);
+  it("reads what the old Areas tab saved", () => {
+    store.set(AREA_VIEW_KEY, JSON.stringify({ owner: "mine", sort: "chores" }));
+    expect(readAreaSort()).toBe("chores");
+  });
+
+  it("falls back to A to Z when the saved value is broken", () => {
+    store.set(AREA_VIEW_KEY, JSON.stringify({ sort: "size" }));
+    expect(readAreaSort()).toBe("name");
+    store.set(AREA_VIEW_KEY, "not json");
+    expect(readAreaSort()).toBe("name");
   });
 });

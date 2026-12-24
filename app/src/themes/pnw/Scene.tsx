@@ -301,7 +301,7 @@ const RESTS: Record<PnwTheme, ReactNode> = {
 
 const SCENES = { rainier: Rainier, "orcas-island": OrcasIsland, bainbridge: Bainbridge };
 
-/** The scene over the Summary page. */
+/** The scene over the first page. */
 export function Scene({ theme, wide }: { theme: PnwTheme; wide: boolean }) {
   const Layers = SCENES[theme];
   return <Layers wide={wide} />;

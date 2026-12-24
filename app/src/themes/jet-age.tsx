@@ -7,13 +7,6 @@ import { useHost } from "./useHost.ts";
 // and timing lives in jet-age.css. These components only supply markup that
 // CSS can't draw on its own.
 
-// ---------------------------------------------------------------- greeting
-
-/** "Good morning from the flight deck" before noon. Otherwise the app's own. */
-export function jetAgeGreeting(hour: number): string | null {
-  return hour >= 4 && hour < 12 ? "Good morning from the flight deck" : null;
-}
-
 // ---------------------------------------------------------------- the tear
 
 /**

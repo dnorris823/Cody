@@ -1,21 +1,10 @@
-// The Areas tab list: which areas show, and in what order.
-//
-// Like the chores list, the chosen view lives in localStorage on this device,
-// so the tab opens the way the person left it.
+// The order of the areas on the House page. It lives in localStorage on this device,
+// so the page opens the way the person left it.
 
 import { useState } from "react";
 import type { AreaWithHealth } from "../../shared/types.ts";
 
-/** Whose areas: everyone's, mine, one person's by id, or nobody's. */
-export type OwnerFilter = "everyone" | "mine" | "nobody" | number;
 export type AreaSort = "name" | "attention" | "chores";
-
-export interface AreaView {
-  owner: OwnerFilter;
-  sort: AreaSort;
-}
-
-export const DEFAULT_AREA_VIEW: AreaView = { owner: "everyone", sort: "name" };
 
 export const AREA_SORT_LABEL: Record<AreaSort, string> = {
   name: "A to Z",
@@ -23,18 +12,10 @@ export const AREA_SORT_LABEL: Record<AreaSort, string> = {
   chores: "Most chores",
 };
 
-function matchesOwner(area: AreaWithHealth, owner: OwnerFilter, meId: number): boolean {
-  if (owner === "everyone") return true;
-  if (owner === "mine") return area.ownerId === meId;
-  if (owner === "nobody") return area.ownerId === null;
-  return area.ownerId === owner;
-}
-
-/** The areas to show for `view`, in its order. `choreCount` counts each area's chores. */
-export function viewAreas(
+/** The areas in this order. `choreCount` counts each area's chores. */
+export function sortAreas(
   areas: readonly AreaWithHealth[],
-  view: AreaView,
-  meId: number,
+  sort: AreaSort,
   choreCount: (areaId: number) => number,
 ): AreaWithHealth[] {
   const byName = (a: AreaWithHealth, b: AreaWithHealth) =>
@@ -45,50 +26,38 @@ export function viewAreas(
     attention: (a, b) => (a.health ?? 2) - (b.health ?? 2) || byName(a, b),
     chores: (a, b) => choreCount(b.id) - choreCount(a.id) || byName(a, b),
   };
-  return areas.filter((a) => matchesOwner(a, view.owner, meId)).sort(order[view.sort]);
+  return [...areas].sort(order[sort]);
 }
 
 export const AREA_VIEW_KEY = "cody-area-view";
 
-function isAreaView(value: unknown): value is AreaView {
-  if (typeof value !== "object" || value === null) return false;
-  const v = value as Record<string, unknown>;
-  const owner =
-    v.owner === "everyone" ||
-    v.owner === "mine" ||
-    v.owner === "nobody" ||
-    typeof v.owner === "number";
-  return owner && typeof v.sort === "string" && v.sort in AREA_SORT_LABEL;
-}
-
-/** The saved view, or the default if there is none or storage is blocked. */
-export function readAreaView(): AreaView {
+/** The saved order, or A to Z if there is none or storage is blocked. */
+export function readAreaSort(): AreaSort {
   try {
     const raw = localStorage.getItem(AREA_VIEW_KEY);
-    const parsed: unknown = raw === null ? null : JSON.parse(raw);
-    return isAreaView(parsed) ? parsed : DEFAULT_AREA_VIEW;
+    const { sort } = JSON.parse(raw ?? "{}") as { sort?: unknown };
+    return typeof sort === "string" && sort in AREA_SORT_LABEL ? (sort as AreaSort) : "name";
   } catch {
-    return DEFAULT_AREA_VIEW;
+    return "name";
   }
 }
 
-export function writeAreaView(view: AreaView): void {
+export function writeAreaSort(sort: AreaSort): void {
   try {
-    localStorage.setItem(AREA_VIEW_KEY, JSON.stringify(view));
+    localStorage.setItem(AREA_VIEW_KEY, JSON.stringify({ sort }));
   } catch {
-    // Private browsing. The view lasts until the page reloads.
+    // Private browsing. The order lasts until the page reloads.
   }
 }
 
-/** The view for this device, saved on every change. */
-export function useAreaView(): [AreaView, (patch: Partial<AreaView>) => void] {
-  const [view, setView] = useState<AreaView>(readAreaView);
-  function change(patch: Partial<AreaView>) {
-    setView((current) => {
-      const next = { ...current, ...patch };
-      writeAreaView(next);
-      return next;
-    });
-  }
-  return [view, change];
+/** The order on this device, saved on every change. */
+export function useAreaSort(): [AreaSort, (sort: AreaSort) => void] {
+  const [sort, setSort] = useState<AreaSort>(readAreaSort);
+  return [
+    sort,
+    (next) => {
+      setSort(next);
+      writeAreaSort(next);
+    },
+  ];
 }

@@ -424,19 +424,6 @@ main {
   color: var(--text-muted);
   font-size: var(--type-md);
 }
-.step-edit {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 4px 0;
-}
-.step-input {
-  flex: 1 1 180px;
-  min-width: 0;
-}
-.estimate-input {
-  width: 6em;
-}
 .chore-meta {
   display: flex;
   flex-wrap: wrap;
@@ -448,7 +435,7 @@ main {
 .chore-meta .tag {
   margin-left: 0;
 }
-/* A compact row's area, such as on the summary page. Hidden unless a theme
+/* A compact row's area, such as on a theme's first page. Hidden unless a theme
    shows it. See "Shared hooks" in DESIGN.md. */
 .chore-meta .tag.area.quiet {
   display: none;
@@ -676,105 +663,6 @@ main {
   font-weight: 500;
 }
 
-/* The Family page's split (issue 176): one bar in each person's colour. */
-.split-bar {
-  display: flex;
-  height: 14px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-sunk);
-  overflow: hidden;
-}
-.split-bar span {
-  display: block;
-  height: 100%;
-  transition: width var(--duration-medium) var(--ease-standard);
-}
-.split-bar span + span {
-  border-left: 2px solid var(--surface);
-}
-.split-bar .nobody {
-  background: var(--line);
-}
-.split-legend {
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-.split-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content 4ch;
-  align-items: center;
-  gap: 12px;
-}
-.split-row strong {
-  text-align: right;
-}
-.split-note {
-  margin: 14px 0 0;
-}
-.area-load {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  padding: var(--space-row) 0;
-  border-top: 1px solid var(--line);
-}
-.area-load:first-child {
-  border-top: 0;
-}
-.area-load-main {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.area-load-name {
-  font-weight: 600;
-  color: var(--text);
-}
-
-/* Tonight on the Family page (issue 178): each person's plate. */
-.plates {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.plate {
-  display: grid;
-  gap: 6px;
-  padding: var(--space-row) 0;
-  border-top: 1px solid var(--line);
-}
-.plate:first-child {
-  border-top: 0;
-}
-.plate-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
-.plate-chores {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.plate-chores a {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-sunk);
-  color: var(--text);
-  font-size: var(--type-sm);
-  text-decoration: none;
-}
-
 /* A handoff (issue 177): who, the chore, and the buttons to answer it. */
 .handoff {
   display: flex;
@@ -840,55 +728,89 @@ main {
 .settings {
   display: grid;
 }
-.settings-head,
+.settings-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.settings-scope p {
+  margin: 0;
+}
+/* Each group is one line until someone opens it. */
+.setting-group {
+  border-top: 1px solid var(--line);
+}
+.setting-group:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.setting-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  cursor: pointer;
+  list-style: none;
+  line-height: 1.25;
+}
+.setting-group > summary::-webkit-details-marker {
+  display: none;
+}
+.setting-group > summary b {
+  font-weight: 620;
+}
+.setting-group > summary small {
+  display: block;
+  color: var(--text-muted);
+  font-size: calc(var(--type-base) * 0.88);
+}
+.setting-group > summary svg {
+  flex: none;
+  color: var(--text-muted);
+  transition: transform var(--duration-short) var(--ease-standard);
+}
+.setting-group[open] > summary svg {
+  transform: rotate(180deg);
+}
+.setting-group > .card {
+  margin-bottom: 14px;
+}
 .setting {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px 190px;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
   align-items: center;
-}
-.settings-head {
-  font-size: var(--type-sm);
-  color: var(--text-muted);
-  font-weight: 600;
-  padding-bottom: 6px;
-}
-.setting {
   padding: calc(var(--space-row) * 1.2) 0;
   border-top: 1px solid var(--line);
+}
+.setting:first-child {
+  border-top: 0;
 }
 .setting p {
   margin: 2px 0 0;
 }
 .setting-cell {
   display: flex;
+  justify-content: flex-end;
+}
+.setting-differs {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
 }
-/* A setting with no family default sits under "Just me". */
-.setting-cell.personal {
-  grid-column: 3;
-}
-.cell-label {
-  display: none;
+.setting-differs .today-link {
+  font-size: inherit;
 }
 @media (max-width: 640px) {
-  .settings-head {
-    display: none;
-  }
-  .setting {
+  /* A long choice gets a line of its own. */
+  .setting:has(select) {
     grid-template-columns: 1fr;
-    gap: 8px;
   }
-  .setting-cell.personal {
-    grid-column: auto;
-  }
-  .cell-label {
-    display: inline;
-    min-width: 8em;
-    font-size: var(--type-sm);
-    color: var(--text-muted);
+  .setting:has(select) .setting-cell {
+    justify-content: flex-start;
   }
 }
 
@@ -1069,14 +991,6 @@ button:disabled {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
-}
-.energy-picker {
-  min-height: 32px;
-  padding: 0 10px;
-  border-radius: var(--radius-pill);
-  font-size: var(--type-sm);
-  font-weight: 600;
-  color: var(--text-muted);
 }
 .chores-actions {
   display: flex;
@@ -2624,15 +2538,6 @@ textarea {
   color: var(--accent);
 }
 
-/* ---------------------------------------------------------- tidying now */
-
-.feed.tidying li {
-  align-items: center;
-}
-.card .feed.tidying .just-one {
-  margin-top: 0;
-}
-
 /* ------------------------------------------------------------ chores list */
 
 /* Filters and sorting above the one list of chores. */
@@ -2653,10 +2558,6 @@ textarea {
   font-weight: 600;
   color: var(--text-muted);
 }
-/* The filters join the toolbar's own row when they open. */
-.chore-filters {
-  display: contents;
-}
 .chore-toolbar select {
   min-height: 38px;
   color: var(--text);
@@ -2671,60 +2572,6 @@ textarea {
   margin: 8px 0 0;
   font-size: var(--type-input);
 }
-.area-row {
-  display: grid;
-  gap: 6px;
-  padding: var(--space-row) 0;
-  border-top: 1px solid var(--line);
-}
-.rows .area-row:first-child {
-  border-top: 0;
-}
-.area-row-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-/* The Chores, Areas and Plans tabs, shaped like the labels on a file folder. The
-   chosen tab shares the list's colour and border, and joins the list with no
-   line between them. The others sit a little lower and darker, behind. The
-   tabs start in from the corner, so the list keeps its rounded corners. */
-.folder-tabs {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  padding-left: var(--radius-xl);
-}
-.folder-tabs button {
-  position: relative;
-  min-height: 36px;
-  padding: 0 20px;
-  border: 1px solid var(--line);
-  border-bottom: 0;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: var(--surface-sunk);
-  color: var(--text-muted);
-  font-weight: 600;
-}
-.folder-tabs button:hover {
-  color: var(--text);
-}
-.folder-tabs button[aria-selected="true"] {
-  z-index: 1;
-  min-height: 42px;
-  /* Overlaps the list's top border, so the tab and the list read as one piece. */
-  margin-bottom: -1px;
-  background: var(--surface);
-  color: var(--text);
-}
-.area-row-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-}
 /* History filters. The search box gets more room than the menus. */
 .chore-toolbar .history-search {
   flex: 2 1 14rem;
@@ -2738,21 +2585,7 @@ textarea {
 }
 
 /* Settings: the closed section for whoever runs Cody. */
-.admin-section {
-  display: grid;
-  gap: var(--space-page);
-}
-.admin-section > summary {
-  cursor: pointer;
-  padding: 12px 0;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-.admin-section[open] > summary {
-  margin-bottom: 4px;
-}
-
-/* The Summary page's first-run steps. A done step keeps its place, ticked. */
+/* The first page's first-run steps. A done step keeps its place, ticked. */
 .getting-started {
   list-style: none;
   margin: 0;
@@ -2918,9 +2751,6 @@ textarea.plain-text {
 .secondary.danger {
   color: var(--bad);
 }
-.area-row-about {
-  max-width: 60ch;
-}
 .steps-hint {
   display: grid;
   gap: 4px;
@@ -3049,11 +2879,6 @@ textarea.plain-text {
 }
 .look-option > span {
   display: grid;
-}
-.look-family {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
 }
 .look-note {
   flex: 1 1 100%;
@@ -3235,6 +3060,50 @@ textarea.plain-text {
 }
 .chat-empty .cody-legend {
   justify-content: center;
+}
+.chat-ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.chat-ways .pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+/* The briefs are one line over the talk until someone opens them. */
+.chat-briefs {
+  flex: none;
+  max-height: 60dvh;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.chat-briefs > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 16px;
+  cursor: pointer;
+  list-style: none;
+}
+.chat-briefs > summary::-webkit-details-marker {
+  display: none;
+}
+.chat-briefs > summary b {
+  flex: none;
+}
+.chat-briefs > summary span {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-briefs > .card {
+  margin: 0 12px 12px;
 }
 .chat-empty-help {
   margin: 0;

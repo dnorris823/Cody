@@ -41,7 +41,7 @@ export function NotificationsCard() {
   }
 
   return (
-    <Card title="Notifications on this device">
+    <Card title="On this device">
       <p className="muted">{state ? EXPLAIN[state] : "Checking…"}</p>
       <div className="button-row">
         {state === "off" && (

@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { EVERYTHING, type ListWorld, listed } from "../../shared/listView.ts";
 import type { AreaWithHealth, Chore } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
-import { AREA_SORT_LABEL, type AreaSort, useAreaView, viewAreas } from "../lib/areaList.ts";
+import { AREA_SORT_LABEL, type AreaSort, sortAreas, useAreaSort } from "../lib/areaList.ts";
 import { useSession } from "../lib/session.tsx";
 import { Face, Heading } from "../today/parts.tsx";
 import { useToday } from "../today/TodayContext.tsx";
@@ -23,7 +23,7 @@ export function Areas({
 }) {
   const { me } = useSession();
   const { evening } = useToday();
-  const [view, setView] = useAreaView();
+  const [sort, setSort] = useAreaSort();
   const world: ListWorld = {
     today: evening.date,
     meId: me.id,
@@ -35,12 +35,7 @@ export function Areas({
   const inArea = new Map(
     areas.map((a) => [a.id, listed(chores, { ...EVERYTHING, area: a.id }, "", world)]),
   );
-  const shown = viewAreas(
-    areas,
-    { ...view, owner: "everyone" },
-    me.id,
-    (id) => inArea.get(id)?.length ?? 0,
-  );
+  const shown = sortAreas(areas, sort, (id) => inArea.get(id)?.length ?? 0);
   return (
     <>
       <Heading
@@ -49,8 +44,8 @@ export function Areas({
             <select
               className="house-sort"
               aria-label="Order of the areas"
-              value={view.sort}
-              onChange={(e) => setView({ sort: e.target.value as AreaSort })}
+              value={sort}
+              onChange={(e) => setSort(e.target.value as AreaSort)}
             >
               {(Object.keys(AREA_SORT_LABEL) as AreaSort[]).map((key) => (
                 <option key={key} value={key}>

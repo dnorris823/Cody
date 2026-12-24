@@ -1,5 +1,5 @@
 // Tags on chores (issue 199): the chip, the picker on a chore, and the sheet
-// behind the Chores page's Tags button.
+// behind the List's Tags button.
 
 import { type FormEvent, useState } from "react";
 import { TAG_POINTS_MAX } from "../../shared/points.ts";
@@ -209,7 +209,7 @@ function TagForm({ tag, tags, onSaved }: { tag?: Tag; tags: Tag[]; onSaved: (tag
   );
 }
 
-/** The Chores page's Tags sheet: every tag, and the form for one at a time. */
+/** The List's Tags sheet: every tag, and the form for one at a time. */
 export function TagsSheet({ chores, onClose }: { chores: Chore[]; onClose: () => void }) {
   const showPoints = useShowsPoints();
   const { data: tags, error: loadError } = useTags();

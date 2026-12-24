@@ -3,7 +3,7 @@
 // the pieces in ChatParts.tsx, so a theme can't miss a feature.
 
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import type {
   ChatChoice,
   ChatConversation,
@@ -15,6 +15,7 @@ import type {
 } from "../../shared/types.ts";
 import { useUploads } from "../components/ChatFiles.tsx";
 import { pages } from "../pages/registry.tsx";
+import { useLook } from "../themes/LookProvider.tsx";
 import { api, notifyChanged } from "./api.ts";
 import { useOnline } from "./connection.ts";
 import { useDictation } from "./dictation.ts";
@@ -67,6 +68,20 @@ export function useChat() {
   const online = useOnline();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  // A brief's notification leads to /?brief. The chat opens with it, and the address goes
+  // back to plain, so a reload doesn't open the chat again.
+  const [forBrief, setForBrief] = useState(false);
+  const navigate = useNavigate();
+  const { pathname, search } = location;
+  const { parts } = useLook();
+  useEffect(() => {
+    if (!parts || !new URLSearchParams(search).has("brief")) return;
+    // A theme that draws its own first page has the briefs on it.
+    const here = parts.pages?.["/"] === undefined;
+    setForBrief(here);
+    setOpen(here);
+    navigate(pathname, { replace: true });
+  }, [parts, pathname, search, navigate]);
   const [state, setState] = useState<ChatState | null>(null);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<string | null>(null);
@@ -247,6 +262,8 @@ export function useChat() {
     online,
     open,
     setOpen,
+    /** A brief's notification opened the chat, so the brief is open too. */
+    forBrief,
     /** The open chat, the models and whether chat is set up. Null until it loads. */
     state,
     /** False once the server says it has no API key. */

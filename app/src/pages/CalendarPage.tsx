@@ -20,7 +20,7 @@ import { MonthView } from "../components/calendar/MonthView.tsx";
 import { TodayView } from "../components/calendar/TodayView.tsx";
 import { WeekView } from "../components/calendar/WeekView.tsx";
 import { Icon } from "../components/Icon.tsx";
-import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
+import { Card, Empty, ErrorNote, Page, TO_HOUSE } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { allHidden, useCalendarFilter, visibleDays } from "../lib/calendarFilter.ts";
 import { useLoad } from "../lib/useLoad.ts";
@@ -112,6 +112,7 @@ export function CalendarPage() {
   return (
     <Page
       title="Calendar"
+      back={TO_HOUSE}
       intro="Every calendar shared with Cody. Read-only."
       actions={
         <fieldset className="segmented">

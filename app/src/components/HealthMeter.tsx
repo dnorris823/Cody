@@ -38,14 +38,14 @@ export function HealthMeter({
 }
 
 /**
- * A small meter for each area that has repeating chores, for the summary page.
+ * A small meter for each area that has repeating chores, for a theme's first page.
  * The page loads the areas once and shares them with its chore rows.
  */
 export function HouseHealth({ areas }: { areas: AreaWithHealth[] | undefined }) {
   const measured = (areas ?? []).filter((a) => a.health !== null);
   if (measured.length === 0) return null;
   return (
-    <Card title="Around the house" aside={<Link to="/chores">Chores</Link>}>
+    <Card title="Around the house" aside={<Link to="/house">House</Link>}>
       <ul className="house-health">
         {measured.map((area) => (
           <li key={area.id}>

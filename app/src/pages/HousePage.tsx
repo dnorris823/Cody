@@ -103,7 +103,6 @@ function House({ data: { areas, chores, plans } }: { data: HouseData }) {
               )}
             </div>
           </div>
-          <Heading>Tidy together</Heading>
           <div className="house-card">
             <TimerCard place="top" />
             <TimerCard place="below" />

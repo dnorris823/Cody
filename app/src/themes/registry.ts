@@ -1,12 +1,7 @@
 import { DEFAULT_THEME, type Mode, type ThemeId } from "../../shared/themes.ts";
-import {
-  BlackMesaBoot,
-  BlackMesaCascade,
-  BlackMesaCrowbar,
-  blackMesaGreeting,
-} from "./black-mesa.tsx";
+import { BlackMesaBoot, BlackMesaCascade, BlackMesaCrowbar } from "./black-mesa.tsx";
 import { ResonanceCascade } from "./black-mesa-v2.tsx";
-import { JetAgeAmbient, JetAgeCelebration, JetAgeTear, jetAgeGreeting } from "./jet-age.tsx";
+import { JetAgeAmbient, JetAgeCelebration, JetAgeTear } from "./jet-age.tsx";
 import type { ThemeOption } from "./options.ts";
 import type { ThemeParts } from "./parts.ts";
 import { pnwTouches } from "./pnw/pnw.tsx";
@@ -57,14 +52,13 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
   },
 
   // Black Mesa. The facility by day, the same facility at night through the
-  // suit's visor. The crowbar, the cascade, the morning boot and the greeting.
+  // suit's visor. The crowbar, the cascade and the morning boot.
   "black-mesa": {
     themeColor: { light: "#d7d1c1", dark: "#1b2527" },
     touches: {
       Ambient: BlackMesaBoot,
       Celebration: BlackMesaCascade,
       DoneMark: BlackMesaCrowbar,
-      greeting: blackMesaGreeting,
     },
   },
 
@@ -90,15 +84,14 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
 
   // Jet Age. A small airline around 1960: the terminal at noon, a night flight.
   // The status bar matches the roof at the top of every page. The board, the
-  // windows and the pass are CSS; the roof, the lounge clocks, the tear, the
-  // jet and the greeting are code.
+  // windows and the pass are CSS; the roof, the lounge clocks, the tear and
+  // the jet are code.
   "jet-age": {
     themeColor: { light: "#ffffff", dark: "#1b2a43" },
     touches: {
       Ambient: JetAgeAmbient,
       Celebration: JetAgeCelebration,
       DoneMark: JetAgeTear,
-      greeting: jetAgeGreeting,
     },
   },
 

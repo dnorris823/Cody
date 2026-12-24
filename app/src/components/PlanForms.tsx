@@ -1,4 +1,4 @@
-// The forms for a plan and for the tasks in it (issue 201). The Plans tab, a
+// The forms for a plan and for the tasks in it (issue 201). The House, a
 // plan's page and a task's own page all open them in a sheet.
 
 import { type FormEvent, useState } from "react";

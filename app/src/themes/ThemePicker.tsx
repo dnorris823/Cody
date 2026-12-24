@@ -47,23 +47,33 @@ function OptionSwitch({ theme, option }: { theme: ThemeId; option: ThemeOption }
   );
 }
 
-/** Each person's theme and Light, Dark or Auto, with the family default under them. */
-export function LookCard({ settings, save }: { settings: ResolvedSetting[]; save: Save }) {
+/** The theme, and Light, Dark or Auto: yours, or the family's default. */
+export function LookCard({
+  settings,
+  scope,
+  save,
+}: {
+  settings: ResolvedSetting[];
+  scope: "mine" | "family";
+  save: Save;
+}) {
   const find = (key: string) => settings.find((s) => s.key === key);
   const theme = find("theme");
   const appearance = find("appearance");
   if (!theme || !appearance) return null;
 
-  const mine = toLook(theme.effective, appearance.effective);
   const family = toLook(theme.family, appearance.family);
-  const overridden = theme.mine !== null || appearance.mine !== null;
-  const differs = mine.theme !== family.theme || mine.appearance !== family.appearance;
+  const forAll = scope === "family";
+  const shown = forAll ? family : toLook(theme.effective, appearance.effective);
+  const own = theme.mine !== null || appearance.mine !== null;
+  const set = (key: "theme" | "appearance", value: string) =>
+    save(key, scope, !forAll && value === family[key] ? null : value);
   const familyLabel = `${themeLabel(family.theme)}, ${
     APPEARANCES.find((a) => a.value === family.appearance)?.label ?? family.appearance
   }`;
 
   return (
-    <Card title="Theme">
+    <Card>
       <fieldset className="theme-picker">
         <legend className="sr-only">Theme</legend>
         {builtThemes().map(({ id }) => (
@@ -78,8 +88,8 @@ export function LookCard({ settings, save }: { settings: ResolvedSetting[]; save
                 type="radio"
                 name="theme"
                 value={id}
-                checked={mine.theme === id}
-                onChange={() => save("theme", "mine", id)}
+                checked={shown.theme === id}
+                onChange={() => set("theme", id)}
               />
               {themeLabel(id)}
             </span>
@@ -93,8 +103,8 @@ export function LookCard({ settings, save }: { settings: ResolvedSetting[]; save
             <button
               key={a.value}
               type="button"
-              aria-pressed={mine.appearance === a.value}
-              onClick={() => save("appearance", "mine", a.value)}
+              aria-pressed={shown.appearance === a.value}
+              onClick={() => set("appearance", a.value)}
             >
               {a.label}
             </button>
@@ -102,40 +112,27 @@ export function LookCard({ settings, save }: { settings: ResolvedSetting[]; save
         </fieldset>
         <p className="muted small look-note">Auto follows the phone.</p>
       </div>
-      {(builtTheme(mine.theme).options ?? []).map((option) => (
-        <OptionSwitch key={option.key} theme={mine.theme} option={option} />
-      ))}
-      <div className="look-family">
-        <p className="muted small look-note">The family default is {familyLabel}.</p>
-        <div className="button-row">
-          {overridden && (
+      {!forAll &&
+        (builtTheme(shown.theme).options ?? []).map((option) => (
+          <OptionSwitch key={option.key} theme={shown.theme} option={option} />
+        ))}
+      {own && (
+        <p className="setting-differs">
+          {forAll ? "You have your own." : `Only for you. The family has ${familyLabel}.`}
+          {!forAll && (
             <button
               type="button"
-              className="secondary"
+              className="today-link"
               onClick={() => {
                 if (theme.mine !== null) save("theme", "mine", null);
                 if (appearance.mine !== null) save("appearance", "mine", null);
               }}
             >
-              Use the family default
+              Use the family's
             </button>
           )}
-          {differs && (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                if (mine.theme !== family.theme) save("theme", "family", mine.theme);
-                if (mine.appearance !== family.appearance) {
-                  save("appearance", "family", mine.appearance);
-                }
-              }}
-            >
-              Make mine the family default
-            </button>
-          )}
-        </div>
-      </div>
+        </p>
+      )}
     </Card>
   );
 }

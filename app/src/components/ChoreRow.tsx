@@ -39,7 +39,7 @@ export function ChoreRow(props: ChoreRowProps) {
 /**
  * The app's row: done, the title, a few tags, and Start. Everything else lives
  * on the chore's details page, which the title opens. `compact` adds the
- * low-energy tag for short lists like the summary page. It carries the area as
+ * low-energy tag for short lists such as a theme's first page. It carries the area as
  * `.tag.area.quiet`, hidden unless a theme shows it. An `action` gets a line of
  * its own, because it is too wide to share one on a phone. Stop still shows
  * while you are on the chore.

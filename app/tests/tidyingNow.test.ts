@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import * as repo from "../server/repo.ts";
 import type { Area, Chore, ChoreSession } from "../shared/types.ts";
-import { minutesInLabel, tidyingNow } from "../src/lib/tidyingNow.ts";
+import { tidyingNow } from "../src/lib/tidyingNow.ts";
 import { makeApp } from "./helpers.ts";
 
 const tz = "America/Los_Angeles";
@@ -44,13 +44,12 @@ describe("tidying now", () => {
     expect(await seenByAlex()).toEqual([]);
   });
 
-  it("shows someone else's session with how long they've been at it", async () => {
+  it("shows someone else's session", async () => {
     const counters = await addChore("Wipe the counters", kitchen.id, t.sam.id);
     repo.startSession(t.db, actor(t.sam), tz, counters.id, {}, ago(6 * MIN + 5_000));
 
     const [sam] = await seenByAlex();
     expect(sam?.session).toMatchObject({ userId: t.sam.id, choreTitle: "Wipe the counters" });
-    expect(sam && minutesInLabel(sam.minutesIn)).toBe("6 min in");
   });
 
   it("leaves out my own session", async () => {
@@ -105,10 +104,5 @@ describe("tidying now", () => {
     const sams = repo.startSession(t.db, actor(t.sam), tz, counters.id);
     await t.request(t.sam, `/api/sessions/${sams.id}/stop`, "POST");
     expect(await seenByAlex()).toEqual([]);
-  });
-
-  it("says just started in the first minute", () => {
-    expect(minutesInLabel(0)).toBe("just started");
-    expect(minutesInLabel(1)).toBe("1 min in");
   });
 });

@@ -451,7 +451,7 @@ async function scheduledRun(deps: BriefDeps, user: User, kind: BriefKind, now: D
   await notifyUser(db, deps.notifier, user.id, {
     title: PUSH_TITLE[kind],
     body: firstSentence(brief.body),
-    url: "/",
+    url: "/?brief",
     tag: "brief",
   });
 }

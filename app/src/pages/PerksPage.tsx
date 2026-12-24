@@ -30,7 +30,7 @@ import { OwnedPerks } from "../components/OwnedPerks.tsx";
 import { PastPerks } from "../components/PastPerks.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { useTags } from "../components/Tags.tsx";
-import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
+import { Card, Empty, ErrorNote, Page, TO_HOUSE } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
@@ -73,6 +73,7 @@ export function PerksPage() {
   return (
     <Page
       title="Perks"
+      back={TO_HOUSE}
       intro="Spend points on something the family agreed on. The perk is yours until you use it. Cody tells everyone when you do."
       actions={
         <div className="chores-actions">
@@ -324,8 +325,8 @@ function HowPointsWork() {
         <p className="muted small">
           A chore pays once each time it comes round: once a day, once a week from Monday to Sunday,
           once every few days, or once for a task. Leaving your own chore never earns you more. A
-          chore nobody owns pays the rescue to anyone. The Tags button on the Chores page changes
-          what each tag adds. Points already earned stay.
+          chore nobody owns pays the rescue to anyone. To change what each tag adds, tap Change the
+          tags on the List page. Points already earned stay.
         </p>
       </Card>
     </div>

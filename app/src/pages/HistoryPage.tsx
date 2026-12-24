@@ -18,7 +18,7 @@ import { removePlanQuestion } from "../../shared/plans.ts";
 import { removeTellQuestion } from "../../shared/tell.ts";
 import type { HistoryEntry } from "../../shared/types.ts";
 import { HighFiveButton } from "../components/HighFive.tsx";
-import { Card, ChangedBy, Empty, ErrorNote, Page } from "../components/ui.tsx";
+import { Card, ChangedBy, Empty, ErrorNote, Page, TO_HOUSE } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { isFiltered, useHistoryView } from "../lib/historyView.ts";
 import { useSession, useShowsPoints } from "../lib/session.tsx";
@@ -95,6 +95,7 @@ export function HistoryPage() {
   return (
     <Page
       title="History"
+      back={TO_HOUSE}
       intro="Every change, by whom and when. You can undo the latest change to anything."
     >
       <Card>

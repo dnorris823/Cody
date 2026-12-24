@@ -310,7 +310,7 @@ export interface ChorePlan {
   showDays: number;
 }
 
-/** A plan's card on one person's Summary page. */
+/** A plan's card, for the person who sees it. */
 export interface PlanCard {
   plan: Plan;
   /** The event's last day has passed, so the card asks what to do with the tasks left. */
@@ -1072,7 +1072,7 @@ export interface Brief {
   createdAt: string;
 }
 
-/** One kind of brief as the summary page shows it. */
+/** One kind of brief as the chat shows it. */
 export interface BriefSlot {
   /** The person's setting for this kind of brief. */
   mode: "scheduled" | "on-demand" | "off";
