@@ -37,8 +37,8 @@ export interface DayBrief {
   dueTonight: number;
   /** Their minimum-evening chores, and how many are done. */
   minimum: { total: number; done: number };
-  /** Their point balance. */
-  points: number;
+  /** Their point balance. Null when they have points off, so show nothing about them. */
+  points: number | null;
 }
 
 export interface ThemeTouches {

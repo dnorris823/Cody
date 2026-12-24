@@ -34,13 +34,14 @@ import {
   type ShowFilter,
   SORT_LABEL,
   type SortOrder,
+  sortsFor,
   type TagFilter,
   useChoreView,
   viewChores,
   type WhoFilter,
 } from "../lib/choreList.ts";
 import { lowBatteryChores, useLowBattery } from "../lib/lowBattery.ts";
-import { useSession } from "../lib/session.tsx";
+import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { useLook } from "../themes/LookProvider.tsx";
 import type { ChoreListProps } from "../themes/parts.ts";
@@ -72,7 +73,7 @@ export function ChoresPage() {
   const tab: Tab = asked === "areas" || asked === "plans" ? asked : "chores";
   // Set by the push someone else's start sends: /chores?join=<session>.
   const joinId = Number(params.get("join")) || null;
-  const [choreView, setChoreView] = useChoreView();
+  const [choreView, setChoreView] = useChoreView(useShowsPoints());
   const [open, setOpen] = useState<Open>(null);
   const drafting = usePlanDrafting();
   const { data, error } = useLoad(async () => {
@@ -382,6 +383,7 @@ function ChoreFilters({
   tags: Tag[];
 }) {
   const { me, users } = useSession();
+  const showPoints = useShowsPoints();
   return (
     <div id="chore-filters" className="chore-filters">
       <label>
@@ -486,7 +488,7 @@ function ChoreFilters({
           value={view.sort}
           onChange={(e) => setView({ sort: e.target.value as SortOrder })}
         >
-          {(Object.keys(SORT_LABEL) as SortOrder[]).map((key) => (
+          {sortsFor(showPoints).map((key) => (
             <option key={key} value={key}>
               {SORT_LABEL[key]}
             </option>

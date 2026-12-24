@@ -8,11 +8,14 @@ import { TAG_POINTS_MAX } from "../../shared/points.ts";
 import { dueByLabel, isTask } from "../../shared/tasks.ts";
 import type { Chore } from "../../shared/types.ts";
 import { dayLabel, pointsChip, pts, todayHere, windowLine } from "../lib/points.ts";
-import { useSession } from "../lib/session.tsx";
+import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { Sheet } from "./Sheet.tsx";
 
+/** Nothing at all for a person who has points off, so a row needs no check of its own. */
 export function PointsChip({ chore }: { chore: Chore }) {
+  const shows = useShowsPoints();
   const [open, setOpen] = useState(false);
+  if (!shows) return null;
   const chip = pointsChip(chore.points, chore.due, todayHere(), isTask(chore));
   return (
     <>

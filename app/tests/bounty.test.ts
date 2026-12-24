@@ -14,7 +14,7 @@ import { addDays, isDue, localDate } from "../server/dates.ts";
 import * as repo from "../server/repo.ts";
 import { POINTS_CAP } from "../shared/points.ts";
 import type { Chore, ChoreDone, HistoryEntry, Points, PointsLine } from "../shared/types.ts";
-import { makeApp } from "./helpers.ts";
+import { makeApp, showPoints } from "./helpers.ts";
 import { MINIMUM } from "./tagFixture.ts";
 
 const tz = "America/Los_Angeles";
@@ -348,6 +348,7 @@ describe("points for chores", () => {
   let t: ReturnType<typeof makeApp>;
   beforeEach(() => {
     t = makeApp();
+    showPoints(t.db, t.alex, t.sam);
   });
 
   /** A medium-effort chore with no estimate, overdue `daysAgo` days. */

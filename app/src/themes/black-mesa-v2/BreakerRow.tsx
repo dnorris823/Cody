@@ -12,7 +12,7 @@ import { clearNotice } from "../../components/WelcomeBack.tsx";
 import { api, send } from "../../lib/api.ts";
 import { stateClass } from "../../lib/late.ts";
 import { todayHere } from "../../lib/points.ts";
-import { useSession } from "../../lib/session.tsx";
+import { useSession, useShowsPoints } from "../../lib/session.tsx";
 import { useChoreRow } from "../../lib/useChoreRow.ts";
 import type { ChoreRowProps } from "../parts.ts";
 import { clunk } from "./sound.ts";
@@ -51,6 +51,7 @@ function pulse(row: HTMLElement) {
 
 export function BreakerRow({ chore, compact = false, areaName, action }: ChoreRowProps) {
   const { me, userById } = useSession();
+  const showsPoints = useShowsPoints();
   const row = useChoreRow(chore);
   const { busy, error, justDone, mine, others, best } = row;
   const done = justDone || isDoneForNow(chore) || isFinished(chore);
@@ -102,7 +103,7 @@ export function BreakerRow({ chore, compact = false, areaName, action }: ChoreRo
         <span className="chore-meta">
           {lead && <b>{lead} </b>}
           {rest}
-          {!done && (
+          {!done && showsPoints && (
             <>
               {rest && ", "}
               <PointsChip chore={chore} />

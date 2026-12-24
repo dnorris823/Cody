@@ -10,7 +10,7 @@ import { todayHere } from "../../lib/points.ts";
 import { useSession } from "../../lib/session.tsx";
 import { useOpenSessions } from "../../lib/sessions.ts";
 import { useLoad } from "../../lib/useLoad.ts";
-import { pages } from "../../pages/registry.tsx";
+import { usePages } from "../../lib/usePages.ts";
 import { CASCADE_EVENT } from "../black-mesa-v2.tsx";
 import { onChoreDone } from "../justDone.tsx";
 import { useLook } from "../LookProvider.tsx";
@@ -212,6 +212,7 @@ export function Facility({ children }: ShellProps) {
   }, [director, building?.plan?.id, mode, afternoon, soft]);
 
   const whole = pathname === "/";
+  const pages = usePages();
   return (
     <div
       ref={root}

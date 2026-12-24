@@ -14,6 +14,7 @@ import {
   whenLabel,
 } from "../shared/choreDates.ts";
 import { LEARN_FROM, learnedMinutes, minutesLabel } from "../shared/estimate.ts";
+import { POINTS_ENTITIES, withoutPoints } from "../shared/history.ts";
 import { guardWrite } from "../shared/neverStore.ts";
 import {
   daysFrom,
@@ -1924,6 +1925,8 @@ function likeEscape(text: string): string {
  * in it, so a search for one task finds the plan it came with. The changes to
  * one thing show every entry about it, because there the batch's own line would
  * be missing.
+ *
+ * For a reader who has points off, no line says what anything paid.
  */
 export function listHistory(
   db: Db,
@@ -1960,13 +1963,15 @@ export function listHistory(
   }
   const undoable = [...UNDOABLE].map((kind) => `'${kind}'`).join(", ");
   const order = filter.order === "oldest" ? "ASC" : "DESC";
-  const found = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
+  const found = where.join(" AND ");
   const matching =
     filter.thing !== undefined
       ? found
       : found === ""
-        ? "WHERE h.batch_id IS NULL OR h.batch_id = h.id"
-        : `WHERE h.id IN (SELECT COALESCE(h.batch_id, h.id) FROM history h ${found})`;
+        ? "(h.batch_id IS NULL OR h.batch_id = h.id)"
+        : `h.id IN (SELECT COALESCE(h.batch_id, h.id) FROM history h WHERE ${found})`;
+  const plain = viewerId !== null && !showsPoints(db, viewerId);
+  const left = plain ? POINTS_ENTITIES.map((entity) => `'${entity}'`).join(", ") : "";
 
   // A completion's entry holds its completion id. The join finds the
   // completion only while it stands: undo deletes the row.
@@ -2004,7 +2009,7 @@ export function listHistory(
        LEFT JOIN completions k
          ON h.entity = 'chore' AND h.action = 'complete' AND h.after IS NOT NULL
         AND k.id = json_extract(h.after, '$.completionId')
-       ${matching}
+       WHERE ${matching} AND h.entity NOT IN (${left})
        ORDER BY h.id ${order} LIMIT ?`,
     )
     .all(viewerId, ...params, limit) as Row[];
@@ -2013,6 +2018,11 @@ export function listHistory(
      WHERE batch_id = ? AND entity = 'chore' AND action = 'archive' ORDER BY id`,
   );
   return rows.map((row) => {
+    const line = {
+      entity: row.entity as string,
+      action: row.action as string,
+      summary: row.summary as string,
+    };
     const inside = row.batch_id !== null && row.batch_id !== row.id;
     const newest = row.is_newest === 1 && row.batch_stuck !== 1 && !inside;
     const undone = row.undone_by !== null && row.undone_by !== undefined;
@@ -2021,10 +2031,10 @@ export function listHistory(
       at: row.at as string,
       actorId: (row.actor_id as number | null) ?? null,
       via: row.via as Via,
-      entity: row.entity as string,
+      entity: line.entity,
       entityId: (row.entity_id as number | null) ?? null,
-      action: row.action as string,
-      summary: row.summary as string,
+      action: line.action,
+      summary: plain ? withoutPoints(line) : line.summary,
       undone,
       undoable:
         newest &&
@@ -2433,6 +2443,15 @@ export function resolveSettings(db: Db, userId: number): ResolvedSetting[] {
   });
 }
 
+/**
+ * Whether this person wants to see points and perks. The one check on the
+ * server: ask it before anything says a word about either to someone. Points
+ * are earned and kept whatever it returns.
+ */
+export function showsPoints(db: Db, userId: number): boolean {
+  return resolveSettings(db, userId).find((s) => s.key === "showPoints")?.effective === true;
+}
+
 /** Set a family default (`userId` null) or a personal override. `null` clears an override. */
 export function setSetting(
   db: Db,
@@ -2443,6 +2462,9 @@ export function setSetting(
 ): void {
   if (!isSettingKey(key)) throw new NotFoundError(`No setting ${key}`);
   const def = SETTINGS[key];
+  if (target.userId === null && "personal" in def) {
+    throw new TypeError(`${key} is for each person to set, so it has no family default`);
+  }
   if (value !== null && typeof value !== typeof def.default) {
     throw new TypeError(`${key} takes a ${typeof def.default}`);
   }

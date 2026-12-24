@@ -2,7 +2,7 @@
 //
 // To add a page: write a component in this folder, then add one entry here.
 // The router, the desktop sidebar, the phone bottom bar and the More page all
-// read this list, so nothing else needs to change.
+// read this list, through usePages, so nothing else needs to change.
 //
 //   nav: "primary"   sidebar and the phone bottom bar (keep it to four)
 //   nav: "secondary" sidebar and the More page on phones
@@ -34,6 +34,8 @@ export interface PageDef {
   nav: "primary" | "secondary" | "hidden";
   /** For a details page at a path of its own: the page whose tab stays lit. */
   parent?: string;
+  /** Only for people who have points and perks on. Everyone else goes to Summary. */
+  needsPoints?: true;
   component: ComponentType;
 }
 
@@ -92,6 +94,7 @@ export const pages: PageDef[] = [
     description: "Spend points on what the family agreed on",
     icon: "perks",
     nav: "secondary",
+    needsPoints: true,
     component: PerksPage,
   },
   {

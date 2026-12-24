@@ -60,7 +60,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - chores and tasks that wait for others, with later dates when one runs late
 - the Family page's split, and handing one round of a chore to someone
 - tags on chores, with optional points. "Minimum" is the built-in one
-- points and perks
+- points and perks, off for each person until they turn them on
 - a history log of every change, with undo
 - family and per-person settings
 - push notifications for the evening nudge, assignments and handoffs

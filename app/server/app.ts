@@ -42,6 +42,7 @@ import {
   ENERGIES,
   EVERY_DAYS_MAX,
   EVERY_DAYS_MIN,
+  type Me,
   PERK_SPANS,
   PLAN_KINDS,
   type Summary,
@@ -505,7 +506,10 @@ export function createApp(
     await next();
   });
 
-  app.get("/me", (c) => c.json(c.var.user));
+  app.get("/me", (c) => {
+    const body: Me = { ...c.var.user, showsPoints: repo.showsPoints(db, c.var.user.id) };
+    return c.json(body);
+  });
   app.get("/me/done", (c) => c.json(repo.doneTotals(db, c.var.user.id, tz)));
   app.get("/me/high-fives", (c) =>
     c.json({ thisWeek: repo.highFivesThisWeek(db, c.var.user.id, tz) }),
@@ -647,6 +651,7 @@ export function createApp(
     const finished = open?.choreId === choreId ? repo.getSession(db, open.id) : null;
     const done: ChoreDone = {
       ...chore,
+      pointsEarned: repo.showsPoints(db, c.var.user.id) ? chore.pointsEarned : 0,
       newBestMs: finished
         ? newBest(repo.listDoneSessions(db, { userId: c.var.user.id, choreId }), finished)
         : null,
