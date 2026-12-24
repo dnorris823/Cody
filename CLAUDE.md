@@ -65,7 +65,10 @@ The TypeScript app in `app/` is the MVP. It has:
 - family and per-person settings
 - push notifications for the evening nudge, assignments and handoffs
 - the read-only Google Calendar page
-- chat with Cody, and Tell Cody for adding chores in bulk
+- chat with Cody
+- Tell Cody: say everything about the house, and one save sets up areas, chores, tasks,
+  plans and notes, with one undo
+- a page to check what Cody made, by area, and a mark on everything Cody made
 - morning and weekly briefs, per person
 - the Sunday reset: two people talk, Cody asks, and they approve its changes
 
@@ -126,7 +129,7 @@ a chore title would leave the house. In the app:
 The Python versions, `cody.classification.guard_write` and `Memory.audit`, guard
 the old code until it is removed. Never weaken any of these to make a test pass.
 
-**What people say in a Sunday reset is never stored.** It lives in the browser and
+**What people say in a Sunday reset or to Tell Cody is never stored.** It lives in the browser and
 goes to the model with each request. Never write it to the database, the history,
 `agent_runs` or a log, and never log an error's message from that run. The database
 goes into the backups.
@@ -168,6 +171,8 @@ app/
     closePlans.ts    Closing a plan that is over, and the job that does it
     planTemplates.ts Plan templates, and saving a plan back to one
     reset.ts         The Sunday reset: the agenda, saving it, and the nudge
+    tell.ts          Saving what came out of Tell Cody, and its one undo
+    check.ts         What Cody made that nobody has checked: keep it or remove it
     db.ts            SQLite connection and migrations
     dates.ts         When a chore is due, in the family's timezone
   shared/            Types, settings and the never-store guard, used by both sides

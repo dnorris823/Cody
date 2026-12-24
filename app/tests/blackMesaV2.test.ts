@@ -18,7 +18,7 @@ import {
 import { rowWords, statusLine, whenDone } from "../src/themes/black-mesa-v2/words.ts";
 
 const areas = (...names: string[]) =>
-  names.map((name, i) => ({ id: i + 1, name, ownerId: null, description: "" }));
+  names.map((name, i) => ({ id: i + 1, name, ownerId: null, description: "", made: null }));
 /** Each area's room, in the order the areas are named. */
 const given = (...names: string[]) => {
   const rooms = assignRooms(areas(...names));
@@ -66,6 +66,7 @@ function chore(patch: Partial<Chore> = {}): Chore {
     estimateSource: null,
     plan: null,
     handoff: null,
+    made: null,
     ...patch,
   } as Chore;
 }

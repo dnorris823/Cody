@@ -10,7 +10,15 @@
 import { guardWrite } from "../shared/neverStore.ts";
 import type { Note } from "../shared/types.ts";
 import { type Db, transaction } from "./db.ts";
-import { type Actor, NotFoundError, recordChange } from "./repo.ts";
+import {
+  type Actor,
+  MADE_COLUMNS,
+  madeValues,
+  markChecked,
+  NotFoundError,
+  recordChange,
+  toMade,
+} from "./repo.ts";
 
 type Row = Record<string, unknown>;
 
@@ -23,6 +31,7 @@ function toNote(row: Row): Note {
     sensitive: row.sensitive === 1,
     updatedAt: row.updated_at as string,
     updatedBy: (row.updated_by as number | null) ?? null,
+    made: toMade(row),
   };
 }
 
@@ -63,8 +72,9 @@ export function createNote(db: Db, actor: Actor, input: NoteInput): Note {
     const at = new Date().toISOString();
     const result = db
       .prepare(
-        `INSERT INTO notes (title, body, about_user_id, sensitive, created_at, updated_at, updated_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO notes (title, body, about_user_id, sensitive, created_at, updated_at, updated_by,
+           ${MADE_COLUMNS})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.title,
@@ -74,6 +84,7 @@ export function createNote(db: Db, actor: Actor, input: NoteInput): Note {
         at,
         at,
         actor.userId,
+        ...madeValues(actor, at),
       );
     const note = getNote(db, Number(result.lastInsertRowid));
     recordChange(
@@ -91,6 +102,7 @@ export function updateNote(db: Db, actor: Actor, id: number, input: Partial<Note
   guardWrite(input.title, input.body);
   return transaction(db, () => {
     const before = getNote(db, id);
+    markChecked(db, actor, "note", id);
     const next = {
       title: input.title ?? before.title,
       body: input.body ?? before.body,

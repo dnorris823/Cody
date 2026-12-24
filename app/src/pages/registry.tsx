@@ -12,6 +12,7 @@ import type { ComponentType } from "react";
 import type { IconName } from "../components/Icon.tsx";
 import { AreaPage } from "./AreaPage.tsx";
 import { CalendarPage } from "./CalendarPage.tsx";
+import { CheckPage } from "./CheckPage.tsx";
 import { ChorePage } from "./ChorePage.tsx";
 import { ChoresPage } from "./ChoresPage.tsx";
 import { FamilyPage } from "./FamilyPage.tsx";
@@ -25,6 +26,7 @@ import { PlanPage } from "./PlanPage.tsx";
 import { ResetPage } from "./ResetPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 import { SummaryPage } from "./SummaryPage.tsx";
+import { TellPage } from "./TellPage.tsx";
 
 export interface PageDef {
   path: string;
@@ -71,6 +73,22 @@ export const pages: PageDef[] = [
     icon: "family",
     nav: "primary",
     component: FamilyPage,
+  },
+  {
+    path: "/tell",
+    title: "Tell Cody",
+    description: "Say everything on your mind, and Cody sets it up",
+    icon: "mic",
+    nav: "secondary",
+    component: TellPage,
+  },
+  {
+    path: "/check",
+    title: "Check what Cody made",
+    description: "Keep, fix or remove what Cody made for the house",
+    icon: "checklist",
+    nav: "secondary",
+    component: CheckPage,
   },
   {
     path: "/reset",

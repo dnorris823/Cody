@@ -1,9 +1,11 @@
 import { closedLabel } from "../../../shared/choreDates.ts";
 import { estimateLabel } from "../../../shared/estimate.ts";
+import { needsCheck } from "../../../shared/made.ts";
 import { dueByLabel, isDoneForNow, isFinished, isTask } from "../../../shared/tasks.ts";
 import type { Chore } from "../../../shared/types.ts";
 import { waitingLabel } from "../../../shared/waits.ts";
 import { howOftenLabel } from "../../components/HowOften.tsx";
+import { MADE_TAG } from "../../components/Made.tsx";
 
 // The theme says a chore's details as a sentence, where the app shows tags.
 
@@ -98,6 +100,7 @@ export function rowWords(chore: Chore, facts: RowFacts): RowWords {
     chore.energy === "low" ? "low energy" : null,
     ...chore.tags.filter((t) => !t.goesFirst).map((t) => t.name),
     best ? `your best is ${best}` : null,
+    needsCheck(chore) ? MADE_TAG : null,
   ].filter((b): b is string => !!b);
   // Names keep their capital. The first word of the sentence gets one.
   const names = new Set([areaName, who, chore.plan?.title, ...chore.tags.map((t) => t.name)]);

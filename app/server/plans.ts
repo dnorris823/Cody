@@ -20,11 +20,15 @@ import {
   getChore,
   inBatch,
   listChores,
+  MADE_COLUMNS,
+  madeValues,
+  markChecked,
   NotFoundError,
   PlanError,
   recordChange,
   restoreChore,
   saveChoreSteps,
+  toMade,
 } from "./repo.ts";
 
 type Row = Record<string, unknown>;
@@ -55,6 +59,7 @@ function toPlan(row: Row): Plan {
       row.template_title === null
         ? null
         : { id: row.template_id as number, title: row.template_title as string },
+    made: toMade(row),
   };
 }
 
@@ -130,20 +135,23 @@ export function createPlan(
   const endsOn = input.endsOn ?? input.eventOn;
   checkDays(input.eventOn, endsOn);
   return inBatch(db, () => {
+    const at = new Date().toISOString();
     const id = Number(
       db
         .prepare(
           // Someone may have removed the template while the sheet was open.
-          `INSERT INTO plans (title, kind, event_on, ends_on, created_at, template_id)
-           VALUES (?, ?, ?, ?, ?, (SELECT id FROM plan_templates WHERE id = ? AND archived = 0))`,
+          `INSERT INTO plans (title, kind, event_on, ends_on, created_at, template_id, ${MADE_COLUMNS})
+           VALUES (?, ?, ?, ?, ?, (SELECT id FROM plan_templates WHERE id = ? AND archived = 0),
+                   ?, ?, ?, ?, ?)`,
         )
         .run(
           title,
           input.kind,
           input.eventOn,
           endsOn,
-          new Date().toISOString(),
+          at,
           input.templateId ?? null,
+          ...madeValues(actor, at),
         ).lastInsertRowid,
     );
     const wanted = input.tasks ?? [];
@@ -250,6 +258,7 @@ export function updatePlan(
         ? addDays(before.endsOn, daysFrom(before.eventOn, eventOn))
         : (input.endsOn ?? eventOn);
     checkDays(eventOn, endsOn);
+    markChecked(db, actor, "plan", id);
     db.prepare("UPDATE plans SET title = ?, kind = ?, event_on = ?, ends_on = ? WHERE id = ?").run(
       title,
       input.kind ?? before.kind,

@@ -19,6 +19,7 @@ const area = (id: number, name: string, fields: Partial<AreaWithHealth> = {}): A
   name,
   ownerId: ME,
   description: "",
+  made: null,
   health: null,
   ...fields,
 });

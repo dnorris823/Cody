@@ -5,6 +5,7 @@
 // person left it.
 
 import { useState } from "react";
+import { needsCheck } from "../../shared/made.ts";
 import { dueSince } from "../../shared/pickChore.ts";
 import { showsIn } from "../../shared/plans.ts";
 import { byGoesFirst } from "../../shared/tags.ts";
@@ -24,6 +25,8 @@ export type TagFilter = "all" | "none" | number;
 export type PlanFilter = "usual" | "all" | number;
 /** Chores, which repeat, tasks, which are done once, or both. */
 export type KindFilter = "all" | "chores" | "tasks";
+/** Anyone, what Cody made, or only what nobody has checked yet. */
+export type MadeFilter = "all" | "cody" | "unchecked";
 export type ShowFilter = "all" | "due" | "done";
 export type SortOrder = "due" | "name" | "area" | "quickest" | "points";
 
@@ -33,6 +36,7 @@ export interface ChoreView {
   area: AreaFilter;
   tag: TagFilter;
   plan: PlanFilter;
+  made: MadeFilter;
   show: ShowFilter;
   sort: SortOrder;
 }
@@ -43,6 +47,7 @@ export const DEFAULT_VIEW: ChoreView = {
   area: "all",
   tag: "all",
   plan: "usual",
+  made: "all",
   show: "all",
   sort: "due",
 };
@@ -51,6 +56,12 @@ export const KIND_LABEL: Record<KindFilter, string> = {
   all: "All",
   chores: "Chores",
   tasks: "Tasks",
+};
+
+export const MADE_LABEL: Record<MadeFilter, string> = {
+  all: "Anyone",
+  cody: "Cody",
+  unchecked: "Cody, not checked yet",
 };
 
 export const SHOW_LABEL: Record<ShowFilter, string> = {
@@ -114,6 +125,11 @@ function matchesKind(chore: Chore, kind: KindFilter): boolean {
   return kind === "all" || isTask(chore) === (kind === "tasks");
 }
 
+function matchesMade(chore: Chore, made: MadeFilter): boolean {
+  if (made === "all") return true;
+  return made === "cody" ? chore.made !== null : needsCheck(chore);
+}
+
 function matchesShow(chore: Chore, show: ShowFilter): boolean {
   // A finished task never comes back, so only "Done for now" lists it.
   if (show === "all") return !isFinished(chore);
@@ -134,6 +150,7 @@ export function viewChores(
       matchesArea(c, view.area) &&
       matchesTag(c, view.tag) &&
       matchesPlan(c, view.plan) &&
+      matchesMade(c, view.made) &&
       matchesShow(c, view.show),
   );
   const order: Record<SortOrder, (a: Chore, b: Chore) => number> = {
@@ -168,6 +185,8 @@ function isView(value: unknown): value is ChoreView {
     area &&
     tag &&
     plan &&
+    typeof v.made === "string" &&
+    v.made in MADE_LABEL &&
     typeof v.show === "string" &&
     v.show in SHOW_LABEL &&
     typeof v.sort === "string" &&

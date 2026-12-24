@@ -2,19 +2,13 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ResetChange, ResetFields } from "../shared/reset.ts";
-import {
-  backToTalk,
-  clearOldReset,
-  clearReset,
-  hasStarted,
-  newReset,
-  RESET_KEEP_MS,
-  RESET_KEY,
-  readReset,
-  rowsFor,
-  withFields,
-  writeReset,
-} from "../src/lib/resetSession.ts";
+import { resetStore, rowsFor, withFields } from "../src/lib/resetSession.ts";
+import { backToTalk, hasStarted, TALK_KEEP_MS } from "../src/lib/talkSession.ts";
+import { tellStore } from "../src/lib/tellSession.ts";
+
+const RESET_KEY = "cody-reset";
+const { fresh: newReset, read: readReset, write: writeReset, clear: clearReset } = resetStore;
+const clearOldReset = (now?: number) => readReset(0, now);
 
 const store = new Map<string, string>();
 beforeEach(() => {
@@ -53,8 +47,8 @@ describe("a kept reset", () => {
 
   it("goes a day after its last change", () => {
     writeReset({ ...newReset(1), talk: "private" }, 1000);
-    expect(readReset(1, 1000 + RESET_KEEP_MS - 1)?.talk).toBe("private");
-    clearOldReset(1000 + RESET_KEEP_MS);
+    expect(readReset(1, 1000 + TALK_KEEP_MS - 1)?.talk).toBe("private");
+    clearOldReset(1000 + TALK_KEEP_MS);
     expect(store.has(RESET_KEY)).toBe(false);
   });
 

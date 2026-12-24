@@ -11,6 +11,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { type ChatModelId, MODEL_PRICES } from "../shared/chatModels.ts";
+import { staysQuiet } from "../shared/made.ts";
 import { offerSentence } from "../shared/offers.ts";
 import type { BriefMode } from "../shared/settings.ts";
 import { goesFirst, isMinimum } from "../shared/tags.ts";
@@ -202,7 +203,8 @@ export function briefPrompt(
 ) {
   const { user, people, today, days } = facts;
   const name = (id: number | null) => people.find((p) => p.id === id)?.name ?? "nobody";
-  const chores = repo.listChores(db, timezone, user.id, now);
+  // A brief arrives as a notification, so it follows the same rule as the nudge.
+  const chores = repo.listChores(db, timezone, user.id, now).filter((c) => !staysQuiet(c));
   const notes = notesForAgent(db).map((n) =>
     `- ${n.aboutUserId === null ? "Household" : `About ${name(n.aboutUserId)}`}: ${n.title}. ${n.body}`.trim(),
   );

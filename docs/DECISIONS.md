@@ -22,6 +22,47 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-23 Tell Cody is the session that sets up the house
+
+Decision: the long talk that sets up the house and the old Tell Cody box are one thing,
+on its own page. It takes one line or half an hour. It shares its code with the Sunday
+reset. Like the reset, it never stores what people say.
+
+Reason: both turn words into chores, and two of them would drift apart. The house has 13
+areas and 5 chores, so filling it is what makes Cody useful. Nobody answers a question
+for each of 60 things. Cody guesses, says what it guessed, and asks 5 questions at most.
+
+## 2026-12-23 One save first, and checking later
+
+Decision: one tap saves everything Cody found. Each thing starts as "New from Cody" and
+gets checked on a page of its own, by either person, over as many days as they like.
+Until then a chore from Tell Cody works as normal but sends no notification. A chore
+someone asked for in chat does. The save has one undo, which leaves alone what someone
+has checked, changed or done since.
+
+Reason: Dominic asked to say it all and review it later. Seventy guesses that each send a
+notification would teach a family to turn notifications off. One chore asked for by name
+is no guess.
+
+## 2026-12-23 Cody never changes what is there from a long talk
+
+Decision: when someone says something that differs from a chore Cody has, Tell Cody lists
+the difference and changes nothing. It makes no second copy.
+
+Reason: a long talk is full of loose words, and one save covers all of it. A changed
+chore would be hard to spot among 70 new ones.
+
+## 2026-12-23 What Cody made is stored on the row
+
+Decision: chores, areas, plans and notes store that Cody made them, where, for whom, and
+who checked it. What was there before got this from the history once, and counts as
+checked. What people approve in a reset or a plan counts as checked from the start. An
+area can now be removed. The version tagged `before-redesign` runs on the same data, and
+shows a removed area again.
+
+Reason: the history can answer "did Cody make this" only by searching it for each row.
+The mark needs attention only while nobody has looked, so it goes quiet by itself.
+
 ## 2026-12-23 Points and perks are off until a person turns them on
 
 Decision: one setting, "Show points and perks", starts off for everyone and belongs to

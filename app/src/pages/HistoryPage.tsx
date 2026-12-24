@@ -15,6 +15,7 @@ import {
   WHEN_LABEL,
 } from "../../shared/history.ts";
 import { removePlanQuestion } from "../../shared/plans.ts";
+import { removeTellQuestion } from "../../shared/tell.ts";
 import type { HistoryEntry } from "../../shared/types.ts";
 import { HighFiveButton } from "../components/HighFive.tsx";
 import { Card, ChangedBy, Empty, ErrorNote, Page } from "../components/ui.tsx";
@@ -67,6 +68,7 @@ export function HistoryPage() {
   }
 
   async function undo(entry: HistoryEntry) {
+    if (entry.removesTell && !window.confirm(removeTellQuestion(entry.removesTell))) return;
     if (entry.removesPlan && !window.confirm(removePlanQuestion(entry.removesPlan, showPoints)))
       return;
     setBusy(entry.id);

@@ -210,7 +210,7 @@ export function finishReset(
   input: FinishInput,
   now = new Date(),
 ): ResetSaved & { given: Chore[] } {
-  const actor: repo.Actor = { userId: me.id, via: "cody" };
+  const actor: repo.Actor = { userId: me.id, via: "cody", from: "reset" };
   const weekOf = resetWeekOf(localDate(now, timezone));
   return transaction(db, () => {
     const before = db

@@ -13,6 +13,7 @@ import type { ChoreRowProps } from "../themes/parts.ts";
 import { handoffTag } from "./Handoffs.tsx";
 import { FRESHNESS_LABEL, freshnessTag, howOftenLabel } from "./HowOften.tsx";
 import { Icon } from "./Icon.tsx";
+import { MadeTag } from "./Made.tsx";
 import { PointsChip } from "./PointsChip.tsx";
 import { Stopwatch } from "./Stopwatch.tsx";
 import { TagChip } from "./Tags.tsx";
@@ -87,6 +88,7 @@ function StandardChoreRow({ chore, compact = false, areaName, action }: ChoreRow
             <TagChip key={tag.id} tag={tag} />
           ))}
           <PointsChip chore={chore} />
+          <MadeTag item={chore} />
           {mine && (
             <span className="tag minimum" title={`Started ${timeAgo(mine.startedAt)}`}>
               <Stopwatch since={mine.startedAt} />

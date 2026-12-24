@@ -11,11 +11,13 @@ import { PlanOffers } from "../../components/PlanOffers.tsx";
 import { PlanCards } from "../../components/Plans.tsx";
 import { TidyingNow } from "../../components/TidyingNow.tsx";
 import { TimerCard } from "../../components/TimerCard.tsx";
+import { ToCheckCard } from "../../components/ToCheckCard.tsx";
 import { UpForGrabs } from "../../components/UpForGrabs.tsx";
 import { Card, ChangedBy, Empty, ErrorNote, timeAgo } from "../../components/ui.tsx";
 import { api } from "../../lib/api.ts";
-import { hasStarted, readReset } from "../../lib/resetSession.ts";
+import { resetStore } from "../../lib/resetSession.ts";
 import { useSession } from "../../lib/session.tsx";
+import { hasStarted } from "../../lib/talkSession.ts";
 import { useLoad } from "../../lib/useLoad.ts";
 import { JustOneLink } from "../../pages/JustOnePage.tsx";
 import { onChoreDone } from "../justDone.tsx";
@@ -92,11 +94,12 @@ export function SummaryPage() {
         <div className="button-row">
           {data && data.dueForMe.length > 0 && <JustOneLink />}
           <Link to="/reset" className="secondary reset-link">
-            {hasStarted(readReset(me.id)) ? "Back to the reset" : "Plan the week"}
+            {hasStarted(resetStore.read(me.id)) ? "Back to the reset" : "Plan the week"}
           </Link>
         </div>
       </Card>
       <GettingStarted />
+      <ToCheckCard />
       {data && <TidyingNow chores={data.dueForMe} />}
       <UpForGrabs tasks={data?.upForGrabs ?? []} areas={areas ?? []} />
       <div className="bm-plans">

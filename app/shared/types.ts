@@ -1,6 +1,7 @@
 // Shapes the server returns and the frontend reads.
 
 import type { ChoreDates, Closed } from "./choreDates.ts";
+import type { Made } from "./made.ts";
 
 /** How often a chore repeats. `every` repeats every `everyDays` days. */
 export type Cadence = "daily" | "weekly" | "every" | "once";
@@ -57,6 +58,8 @@ export interface Area {
   ownerId: number | null;
   /** What the area covers, in a few words. Empty when nobody wrote one. */
   description: string;
+  /** Set when Cody made it. Null for a person's own. */
+  made: Made | null;
 }
 
 /**
@@ -176,6 +179,8 @@ export interface Chore extends ChoreDates {
    * accepted, `effectiveAssigneeId` is the person who took it.
    */
   handoff: ChoreHandoff | null;
+  /** Set when Cody made it. Null for a person's own. */
+  made: Made | null;
 }
 
 /** From one YYYY-MM-DD day up to another, which isn't part of it. */
@@ -227,6 +232,8 @@ export interface Plan {
    * while that template is removed.
    */
   template: Pick<PlanTemplate, "id" | "title"> | null;
+  /** Set when Cody drafted it. Null for a person's own. */
+  made: Made | null;
 }
 
 /** A list of tasks to start a plan from (issue 203). It has no dates and no people. */
@@ -513,6 +520,11 @@ export interface HistoryEntry {
    * first. Null when it doesn't.
    */
   removesPlan: { tasks: number; done: number } | null;
+  /**
+   * Set on a long talk someone saved, while undo would take some of it back.
+   * `going` counts what nobody has touched, and `staying` what somebody has.
+   */
+  removesTell: { going: number; staying: number } | null;
   /** The tasks that went when this closed a plan, by name. Empty for anything else. */
   dropped: string[];
   /**
@@ -590,6 +602,8 @@ export interface Note {
   sensitive: boolean;
   updatedAt: string;
   updatedBy: number | null;
+  /** Set when Cody wrote it. Null for a person's own. */
+  made: Made | null;
 }
 
 export interface Summary {
@@ -925,48 +939,6 @@ export interface CalendarChores {
   days: ChoreDay[];
   /** Daily chores still to do today. The calendar shows them as one line, not per day. */
   dailyDue: number;
-}
-
-/** One chore Cody found in what a person told it (issue 109). Nothing is saved yet. */
-export interface ChoreProposal extends ChoreDates {
-  title: string;
-  areaId: number | null;
-  /** Null means the area's owner does it. */
-  assigneeId: number | null;
-  cadence: Cadence;
-  /** Days between turns for an `every` chore, from 2 to 30. Null for the others. */
-  everyDays: number | null;
-  /** The day a weekly chore falls on, 0 for Sunday. Null for any day. */
-  weekday: number | null;
-  /** Fine a little late, such as "every 3 days or so". Never for a task. */
-  flexible: boolean;
-  /**
-   * What Cody couldn't match, such as "twice a week" saved as every 3 days.
-   * Null when the schedule says what the person asked. Shown, never saved.
-   */
-  note: string | null;
-  /** An existing chore this looks like. Cody never adds a duplicate. */
-  duplicateOf: { id: number; title: string } | null;
-  /**
-   * The name of an area proposed in the same answer, for a chore that belongs
-   * in an area that doesn't exist yet. Null when `areaId` is set or no area fits.
-   */
-  newArea: string | null;
-}
-
-/** A new area Cody found in what a person told it. Nothing is saved yet. */
-export interface AreaProposal {
-  name: string;
-  /** Null means nobody owns it yet. */
-  ownerId: number | null;
-  /** An existing area with the same name. Cody never adds a duplicate. */
-  duplicateOf: { id: number; name: string } | null;
-}
-
-/** What `POST /chores/tell` returns. */
-export interface TellCodyProposals {
-  areas: AreaProposal[];
-  chores: ChoreProposal[];
 }
 
 export type BriefKind = "morning" | "weekly";
