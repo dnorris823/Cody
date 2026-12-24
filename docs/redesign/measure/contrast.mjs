@@ -1,11 +1,12 @@
 // Checks every theme in light and dark. Text reaches 4.5 to 1 on everything it sits on,
-// Cody's color can be told from the accent, and each person's color from the page.
+// Cody's color can be told from the accent, and each person's color from the page. These are
+// the flat colors. paper.mjs reads the printed page.
 //
 //   node measure/contrast.mjs
 
-import { THEMES } from "../src/themes.js";
+import { skyOf, THEMES } from "../src/themes.js";
 import { CALENDARS, PEOPLE } from "../src/household.js";
-import { blendAll, lightAt, PHASES } from "../../themes/pnw/src/light.ts";
+import { lightAt } from "../../themes/pnw/src/light.ts";
 
 const rgb = (hex) => [1, 3, 5].map((n) => Number.parseInt(hex.slice(n, n + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
 const lum = (hex) => { const [r, g, b] = rgb(hex); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -25,7 +26,7 @@ const fail = (text) => { bad++; console.log(text); };
 for (const [id, theme] of Object.entries(THEMES)) {
   for (const mode of ["light", "dark"]) {
     const c = theme[mode];
-    const sun = id === "haro-strait" ? c.mark : theme.inks.day[id === "rich-passage" ? "leafLit" : "disc"];
+    const sun = theme.sun;
     const on = (names, grounds) => grounds.flatMap((g) => names.map((n) => [`${n} on ${g}`, c[n], c[g], 4.5]));
     const pairs = [
       ...on(["ink", "soft", "accent", "warn"], ["page", "raised", "sunk"]),
@@ -34,7 +35,7 @@ for (const [id, theme] of Object.entries(THEMES)) {
       ...on(["onBand", "bandSoft"], ["band"]), ...on(["onBar", "barSoft"], ["bar"]),
       ["onAccent on accent", c.onAccent, c.accent, 4.5], ["onSign on sign", c.onSign, c.sign, 4.5], ["next on onNext", c.next, c.onNext, 4.5],
       ["ink on a marked word", c.ink, mix(c.page, sun, 0.42), 4.5], ["ink on its button", c.ink, mix(c.raised, sun, 0.24), 4.5],
-      ["Cody's mark on the sun", id === "rich-passage" ? c.onBar : c.onMark, id === "rich-passage" ? c.band : sun, 3],
+      ["Cody's mark on the sun", id === "bainbridge" ? c.onBar : c.onMark, id === "bainbridge" ? c.band : sun, 3],
       ["a check on the page", c.accent, c.page, 3], ["a check below the line", c.onNext, c.next, 3],
       ["a calendar's line", CALENDARS[0].color, c.page, 2],
     ];
@@ -48,8 +49,8 @@ for (const [id, theme] of Object.entries(THEMES)) {
     let worst = 99;
     for (let t = 0; t < 1440; t += 30) {
       const { mix: m } = lightAt(new Date(Date.parse("2027-04-13T00:00:00-07:00") + t * 60_000));
-      const sky = (n) => { const hex = blendAll(PHASES.map((p) => [theme.inks[p][n], m[p]])); return mode === "dark" ? blendAll([[hex, 0.86], [c.page, 0.14]]) : hex; };
-      worst = Math.min(worst, Math.max(contrast("#1d2723", sky("sky")), contrast("#fbf0da", sky("sky"))));
+      const [top] = skyOf(id, mode, m);
+      worst = Math.min(worst, Math.max(contrast("#141e1a", top), contrast("#fbf0da", top)));
     }
     // It is 24 pixels tall, so 3 to 1 is enough.
     if (worst < 3) fail(`${id} ${mode}: the date over the sky drops to ${worst.toFixed(2)}`);

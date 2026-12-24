@@ -1,0 +1,13 @@
+THEME { --radius-sm: 4px; --radius-md: 4px; --radius-lg: 5px; --radius-xl: 5px; --radius-pill: 4px; }
+/* A card is a map sheet, and its title is a routed trail sign. */
+THEME .card-head > h2:first-child, THEME .card > h2:first-child { width: fit-content; color: var(--pnw-on-sign); padding: 5px 13px; position: relative; z-index: 0; }
+THEME .card-head > h2:first-child::before, THEME .card > h2:first-child::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--pnw-paper) 0 0 / 192px, var(--pnw-sign); background-blend-mode: soft-light; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--pnw-sign), inset 0 0 0 3px color-mix(in oklab, var(--pnw-on-sign) 45%, var(--pnw-sign)); filter: url(#pnw-cut); }
+/* The check is a trail blaze, and the trail runs from one to the next. */
+THEME .rows .chore { border-top: 0; }
+THEME .rows .chore + .chore::before { content: ""; position: absolute; left: 21px; top: -50%; height: 100%; border-left: 2px dashed var(--line); }
+THEME .rows .chore.done + .chore::before { border-left: 2px solid var(--accent); }
+THEME .rows { overflow: hidden; }
+THEME .primary:not(.cody-button) { padding-right: 28px; }
+THEME .primary:not(.cody-button)::before { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); }
+THEME .bottombar a.active { position: relative; }
+THEME .bottombar a.active::before { content: ""; position: absolute; top: -5px; width: 11px; height: 11px; background: var(--pnw-sun); box-shadow: 0 0 0 2px var(--pnw-on-bar); transform: rotate(45deg); z-index: 1; }

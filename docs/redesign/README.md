@@ -1,7 +1,8 @@
 # Cody's new first page, and three Pacific Northwest themes
 
-A mock for Dominic to say yes or no to. Nothing in `app/` has changed. The tag
-`before-redesign` marks today's version.
+Dominic said yes to this layout on December 23, 2026. The themes have new names and new
+art, which wait for his look. Nothing in `app/` has changed. The tag `before-redesign`
+marks today's version.
 
 Open [mocks.html](mocks.html) in a browser. It is one file and loads nothing. The arrows
 at the top go through 15 screens, and everything on them works. The button on the right
@@ -20,8 +21,8 @@ in [older/](older/README.md).
 - **Bottom half: what's coming.** One row for each day, with its events. A tap opens the
   day, and each person's chores start their own group.
 
-The themes give the line a meaning. In Wonderland it is a ridge, in Haro Strait the
-waterline, and in Rich Passage a ferry route. A higher ridge, deeper water or a longer
+The themes give the line a meaning. In Rainier it is a ridge, in Orcas Island the
+waterline, and in Bainbridge a ferry route. A higher ridge, deeper water or a longer
 queue of cars is a fuller day.
 
 On a computer each day hangs under its part of the line, with all the names. You can drag
@@ -60,7 +61,7 @@ far you scroll to see all of the answer, in screens. A row has a line or a spot 
 | Whole days ahead on the first screen | 0 | 3 | 4 |
 | Length of the first page | 5.9 screens | 1.8 | 1.7 |
 | Rows on the full list's first screen | 3 | 13 | 13 |
-| Chores and events in rows on a computer | 4 | 49 | 42 |
+| Chores and events in rows on a computer | 4 | 49 | 43 |
 | What do I do now? | 0 taps, 3.1 down | 0 | 0 |
 | What events are on Thursday? | 1 tap, 2.1 down | 0 | 0 |
 | Everything on Thursday, chores too | 1 tap, 2.5 down | 0 | 1 tap |
@@ -88,7 +89,8 @@ wait".
 | Without opening it | Notifications for Android and iPhone, events first |
 | Views | Each person has their own. A dot shows a changed view, and you can save it for yourself or for both |
 | Pausing the house | From House or from the trip. You tick what carries on |
-| No split | No percentages, bars or totals that compare the two of you. "Done this week" is gone |
+| No split | No percentages, bars or totals that compare the two of you. "Done this week" is gone. Your minutes show only to you, on the computer too |
+| Asking for a hand | A chore Sam asks you to take shows once, as the question. It isn't also in Sam's line |
 
 A plan's task joins the evening list on its due day. "Now" means due by tonight.
 
@@ -111,15 +113,17 @@ A plan's task joins the evening list on its due day. "Now" means due by tonight.
 
 ## The themes
 
-Wonderland, Haro Strait and Rich Passage. Their plan is in
+Rainier, Orcas Island and Bainbridge. Their plan is in
 [docs/themes/pnw/PLAN.md](../themes/pnw/PLAN.md), and so are the three theme files for
 today's app. The last screen of the mock shows them on the Summary people use now.
 
-## Questions for Dominic
+## What Dominic decided
 
-1. Is this the layout to build?
-2. Are the names right, and is Wonderland the default?
-3. Is it right that the days ahead show only events until you tap?
+1. This is the layout to build.
+2. The names come from Washington State.
+3. The days ahead show only events until you tap.
+
+Still open: which theme is the default. I'd pick Rainier.
 
 ## Not in the mock
 
@@ -141,7 +145,8 @@ PRETEND_NOW=2027-04-13T17:40:00-07:00 node measure/serve.mjs ../../app house.db 
 node summary/capture.mjs 8941 <playwright-core/index.mjs>   # today's Summary
 node build.mjs                                   # writes mocks.html
 node measure/check-model.mjs 8941                # the mock and the app agree
-node measure/contrast.mjs
+node measure/contrast.mjs                        # the flat colors
+node measure/paper.mjs <playwright-core/index.mjs>          # words on the printed paper
 node measure/measure.mjs 8941 <playwright-core/index.mjs>   # writes measure/results.json
 node sketches/sketches.mjs <playwright-core/index.mjs>
 ```
@@ -152,7 +157,7 @@ It uses the Chrome on your computer. Don't commit `house.db`.
 | File | What it holds |
 |---|---|
 | `src/household.js`, `src/model.js` | The invented household, the app's due rules, and what fits tonight |
-| `src/themes.js` | Every color of the three themes, light, dark and by the hour |
+| `src/themes.js` | Every color of the three themes, light and dark, and the sky by the hour |
 | `src/pages.js`, `src/ui.js`, `src/cody.js`, `src/app.js` | The mock itself |
 | `src/scene.css`, `src/mock.css` | How the scenes move, and everything else |
 | `summary/` | Today's Summary, captured from the real app |

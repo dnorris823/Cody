@@ -1,42 +1,62 @@
-/* The scenes. One element for each thing that moves, and only transform and opacity change.
-   The boxes move, never the <svg> inside them. Chrome moves a box without any work on the
-   page, and an <svg> costs a style pass on every frame. */
-.scene { position: relative; overflow: hidden; background: var(--page); contain: strict; container-type: size; }
+/* The scenes. One box for each thing that moves, and only transform and opacity change.
+   The boxes move, never a picture inside them. Chrome moves a box without any work on the
+   page. The sky is plain CSS, so a scene has its color before its layers have loaded. */
+.scene { position: relative; overflow: hidden; contain: strict; container-type: size; background: linear-gradient(var(--s-sky), var(--s-sky2) 82%); }
 .scene .ly { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene :is(canvas, img) { position: absolute; display: block; height: auto; }
+/* The paper lies still over all of it, so the ink moves and the grain does not. */
+.scene::before { content: ""; position: absolute; inset: 0; z-index: 2; background: var(--paper) 0 0 / 192px, var(--uneven) 0 0 / 420px 300px; opacity: var(--grain, .5); pointer-events: none; }
+/* At the foot the picture runs out into the page, the way a print does. The fibers here
+   line up with the page's own, because both start at the top of the page. */
+.scene::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 43px; z-index: 3; background: linear-gradient(color-mix(in srgb, var(--page) var(--hush, 40%), transparent), color-mix(in srgb, var(--page) var(--hush, 40%), transparent)), var(--paper) 0 var(--from) / 192px, var(--uneven) 0 var(--from) / 380px 260px, var(--page); --from: calc(42px - 100cqh); -webkit-mask: var(--fade) 0 0 / 300px 40px repeat-x, linear-gradient(#000, #000) 0 39px / 100% 9px no-repeat; mask: var(--fade) 0 0 / 300px 40px repeat-x, linear-gradient(#000, #000) 0 39px / 100% 9px no-repeat; pointer-events: none; }
 .scene .disc { container-type: size; }
-.scene .disc i { position: absolute; left: 0; top: 0; height: calc(var(--r) * 100cqh); aspect-ratio: 1; height: calc(var(--r) * 200cqh); border-radius: 50%; background: var(--s-disc); transform: translate(-50%, -50%) translate(calc(var(--dx) * 100cqw), calc((1 - var(--dy)) * 100cqh)); }
-.scene .fly, .scene .pod, .scene .boat, .scene .lamp { container-type: size; }
+.scene .disc i { position: absolute; left: 0; top: 0; height: calc(var(--r) * 200cqh); aspect-ratio: 1; background: var(--s-disc); -webkit-mask: var(--sunshape) 0 0 / 100% 100%; mask: var(--sunshape) 0 0 / 100% 100%; transform: translate(-50%, -50%) translate(calc(var(--dx) * 100cqw), calc((1 - var(--dy)) * 100cqh)); }
+.scene :is(.fly, .pod, .boat, .lamp) { container-type: size; }
 .scene b { position: absolute; left: 0; display: block; }
-.scene b svg { display: block; width: 100%; }
-.scene .fly b { width: 17px; top: 26%; animation: fly 74s linear infinite; }
-.scene .pod b { display: flex; gap: 0; width: 62px; bottom: 15%; overflow: hidden; animation: swim 96s linear infinite; }
-.scene .pod.big b { width: 116px; bottom: 36%; }
-.scene .pod i { flex: 1; margin-right: -14%; }
-.scene .pod i { animation: surface 9s ease-in-out infinite; }
-.scene .pod .o2 { animation-delay: -3s; }
-.scene .pod .o3 { animation-delay: -5.5s; }
-.scene .boat b { height: 40%; bottom: 14%; aspect-ratio: 104 / 40; animation: cross 150s linear infinite; }
+.scene b :is(canvas, img) { position: static; width: 100%; }
+.scene .fly b { width: 30px; top: 24%; animation: fly 74s linear infinite; }
+.scene .pod { --high: calc(var(--size) * .48); }
+.scene .pod b { display: flex; width: calc(var(--size) * 2.3); height: var(--high); bottom: var(--b); overflow: hidden; animation: swim 96s linear infinite; }
+.scene .pod i { flex: none; width: var(--size); animation: surface 9s ease-in-out infinite; }
+.scene .pod .o2 { width: calc(var(--size) * .72); margin-top: calc(var(--size) * .135); margin-left: calc(var(--size) * -.1); animation-delay: -3s; }
+.scene .pod .o3 { width: calc(var(--size) * .52); margin-top: calc(var(--size) * .23); margin-left: calc(var(--size) * -.06); animation-delay: -5.5s; }
+.scene .boat b { width: var(--size); bottom: var(--b); animation: cross 150s linear infinite; }
+.scene .boat .lit { position: absolute; inset: 0; opacity: var(--lit); }
+.scene .boat.rest { left: auto; }
+.scene .boat.rest b { left: 48cqw; animation: rest 6s ease-in-out infinite alternate; }
+.scene .low { position: absolute; left: 0; right: 0; bottom: 0; height: 230px; container-type: size; }
 .scene .drift { animation: drift 80s ease-in-out infinite alternate; }
 .scene .drift.b { animation-duration: 110s; animation-direction: alternate-reverse; }
 .scene .drift.c { animation-duration: 64s; }
 .scene .shimmer { animation: shimmer 7s ease-in-out infinite alternate; }
 .scene .shimmer.b { animation-duration: 9s; animation-delay: -4s; animation-direction: alternate-reverse; }
-.scene .sway { width: 150%; animation: sway 16s ease-in-out infinite alternate; }
+.scene .swim { animation: school 26s ease-in-out infinite alternate; }
+.scene .swim.s2 { animation-duration: 34s; animation-delay: -11s; }
+.scene .swim.s3 { animation-duration: 30s; animation-delay: -21s; }
 .scene .leafy { transform-origin: 100% 100%; animation: leafy 11s ease-in-out infinite alternate; }
+.scene .leafy.low { height: 100%; bottom: auto; transform-origin: 20% 110%; animation-duration: 14s; }
 .scene .twinkle { opacity: var(--night); }
-.scene .lamp i { position: absolute; left: var(--lx); top: var(--ly, 45%); width: 46cqw; height: 34cqh; margin-top: -17cqh; opacity: 0; background: linear-gradient(90deg, var(--s-window), transparent 85%); clip-path: polygon(0 46%, 100% 0, 100% 100%, 0 54%); transform-origin: 0 50%; animation: lamp 8s linear infinite; }
+.scene .twinkle svg { width: 100%; height: 100%; display: block; }
+.scene .rays { container-type: size; }
+.scene .rays i { position: absolute; left: 20%; top: -20%; width: 70%; height: 110%; background: linear-gradient(100deg, transparent 20%, #f4ecd0 26%, transparent 36%, transparent 48%, #f4ecd0 53%, transparent 66%); -webkit-mask: linear-gradient(#000, transparent 74%); mask: linear-gradient(#000, transparent 74%); opacity: calc(.2 - var(--night) * .12); animation: rays 13s ease-in-out infinite alternate; }
+.scene .lamp { left: auto; bottom: auto; width: 0; height: 0; overflow: visible; container-type: normal; }
+.scene .lamp i { position: absolute; right: 0; top: 0; width: 190px; height: 44px; margin-top: -22px; opacity: 0; background: linear-gradient(270deg, #ffe6a0, transparent 88%); clip-path: polygon(100% 46%, 0 0, 0 100%, 100% 54%); transform-origin: 100% 50%; animation: lamp 11s ease-in-out infinite; }
+.scene .lamp::after { content: ""; position: absolute; width: 16px; height: 16px; margin: -8px; background: radial-gradient(circle, #fff0bc 12%, rgb(255 214 120 / .55) 30%, transparent 68%); opacity: var(--lit); }
 /* It keeps to the right, clear of the date. */
-@keyframes fly { from { transform: translate(103cqw, 12px); } 30% { transform: translate(86cqw, -3px); } 66% { transform: translate(66cqw, 7px); } to { transform: translate(52cqw, -44px); } }
-@keyframes swim { from { transform: translateX(-60px); } to { transform: translateX(calc(100cqw + 10px)); } }
-@keyframes surface { 0%, 100% { transform: translateY(1px); } 40% { transform: translateY(2px); } 66%, 78% { transform: translateY(30px); } }
-@keyframes cross { from { transform: translateX(105cqw); } to { transform: translateX(-140px); } }
-@keyframes drift { from { transform: translateX(-9cqw); } to { transform: translateX(7cqw); } }
-@keyframes shimmer { from { transform: translateX(-5px); opacity: .95; } to { transform: translateX(6px); opacity: .4; } }
-@keyframes sway { from { transform: translateX(-45cqw); } to { transform: translateX(-3cqw); } }
-@keyframes leafy { from { transform: rotate(-.8deg); } to { transform: rotate(1.4deg); } }
-@keyframes lamp { 0%, 38% { transform: scaleX(.05); opacity: 0; } 47% { transform: scaleX(.6); opacity: calc(var(--night) * .5); } 52% { transform: scaleX(1); opacity: calc(var(--night) * .75); } 57% { transform: scaleX(.6); opacity: calc(var(--night) * .5); } 66%, 100% { transform: scaleX(.05); opacity: 0; } }
+@keyframes fly { from { transform: translate(103cqw, 14px); } 30% { transform: translate(86cqw, -3px); } 66% { transform: translate(66cqw, 7px); } to { transform: translate(52cqw, -50px); } }
+@keyframes swim { from { transform: translateX(-80px); } to { transform: translateX(calc(100cqw + 10px)); } }
+@keyframes surface { 0%, 100% { transform: translateY(1px); } 40% { transform: translateY(2px); } 66%, 78% { transform: translateY(110%); } }
+@keyframes cross { from { transform: translateX(105cqw); } to { transform: translateX(-180px); } }
+@keyframes rest { from { transform: translateY(-.6px); } to { transform: translateY(1px); } }
+@keyframes drift { from { transform: translateX(-6cqw); } to { transform: translateX(7cqw); } }
+@keyframes school { from { transform: translate(-7cqw, 2px); } to { transform: translate(9cqw, -3px); } }
+@keyframes shimmer { from { transform: translateX(-6px); opacity: .75; } to { transform: translateX(7px); opacity: .1; } }
+@keyframes leafy { from { transform: rotate(-.9deg); } to { transform: rotate(1.300deg); } }
+@keyframes rays { from { transform: translateX(-14px); } to { transform: translateX(18px); } }
+@keyframes lamp { 0%, 38% { transform: scaleX(.05); opacity: 0; } 47% { transform: scaleX(.6); opacity: calc(var(--night) * .4); } 52% { transform: scaleX(1); opacity: calc(var(--night) * .6); } 57% { transform: scaleX(.6); opacity: calc(var(--night) * .4); } 66%, 100% { transform: scaleX(.05); opacity: 0; } }
 /* Stops when it is out of sight, when the page is hidden, and when the device asks. */
 .asleep .scene *, .scene.off * { animation-play-state: paused !important; }
-@media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } .scene .boat b { transform: translateX(26cqw); } .scene .pod b { transform: translateX(22cqw); } .scene .fly b { transform: translate(60cqw, -8px); } }
-.scene::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--page); }
-.phone .scene::after, .phone .scene .edge { display: none; }
+@media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } .scene .boat:not(.rest) b { transform: translateX(22cqw); } .scene .pod b { transform: translateX(22cqw); } .scene .fly b { transform: translate(60cqw, -8px); } }
+.phone .scene::after { display: none; }
+.scene.footart { background: none; }
+.scene.footart::before, .scene.footart::after { display: none; }

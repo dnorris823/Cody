@@ -1,16 +1,18 @@
 // Puts it together: what a tap does, the light, the tour, and drawing the page.
 
 import { badgeFor, sceneFor } from "../../themes/pnw/src/art.js";
-import { blendAll, lightAt, PHASES } from "../../themes/pnw/src/light.ts";
+import { lightAt } from "../../themes/pnw/src/light.ts";
+import { print } from "../../themes/pnw/src/print.js";
 import { TODAY, TOLD } from "./household.js";
 import { ANSWERS, answerSlip, codySheet, lockScreens, summaryOfSunday, tellSheet } from "./cody.js";
 import { areaOf, dayName, dueOf, finish, monthDay, nextDayFor, other, person, picked, pull, push, readLine, refit, shortDay, weekdayOf, whoOf } from "./model.js";
 import { house, list, SHEETS, today, viewOf } from "./pages.js";
 import { change, mine, S, startOver, them, undo } from "./state.js";
-import { THEME_IDS, THEMES } from "./themes.js";
+import { skyOf, THEME_IDS, THEMES } from "./themes.js";
 import { edge, esc, ic, item, morph, rowsShow } from "./ui.js";
 
 const SUMMARY = /*SUMMARY*/null;
+const LAYERS = /*LAYERS*/{};
 const $ = (q, from = document) => from.querySelector(q);
 const root = $("#cody");
 const bare = location.hash.includes("bare");
@@ -27,28 +29,28 @@ export function colors(theme, mode, clock) {
   const base = t[mode];
   const { mix, disc } = lightAt(at(clock));
   const out = { ...Object.fromEntries(Object.entries(base).map(([k, v]) => [`--${k}`, v])) };
-  for (const name of Object.keys(t.inks.day)) {
-    const hex = blendAll(PHASES.map((p) => [t.inks[p][name], mix[p]]));
-    out[`--s-${name}`] = mode === "dark" ? blendAll([[hex, 0.86], [base.page, 0.14]]) : hex;
-  }
-  const sky = luminance(out["--s-sky"]);
-  const [dark, pale] = ["#1d2723", "#fbf0da"];
+  const [top, low, round] = skyOf(theme, mode, mix);
+  const sky = luminance(top);
+  const [dark, pale] = ["#141e1a", "#fbf0da"];
   const ratio = (l) => (Math.max(sky, l) + 0.05) / (Math.min(sky, l) + 0.05);
   return {
     ...out,
     "--onsky": ratio(luminance(dark)) >= ratio(luminance(pale)) ? dark : pale,
-    "--sun": theme === "haro-strait" ? base.mark : t.inks.day[theme === "rich-passage" ? "leafLit" : "disc"],
-    "--fin": mode === "dark" ? "#060d12" : "#16232a",
-    "--finline": mode === "dark" ? "#a9c4cc" : "transparent",
-    "--boat": mode === "dark" ? "#f3e4cc" : "#0f4c52",
+    "--s-sky": top,
+    "--s-sky2": low,
+    "--s-disc": round,
+    "--sun": t.sun,
     "--mark2": "#e9a27c",
     "--night": mix.night.toFixed(3),
+    "--lit": Math.min(1, mix.night + (disc.y < 0.25 ? mix.dusk + mix.dawn * 0.6 : 0)).toFixed(3),
     "--dx": (0.5 + disc.x * 0.42).toFixed(3),
     "--dy": (disc.moon ? 0.5 + disc.y * 0.3 : 0.24 + disc.y * 0.62).toFixed(3),
     "--font": t.font,
     "--base": `${t.base}px`,
   };
 }
+/** Gives every printed layer under `el` the inks for this hour. */
+const inks = (el, clock) => print(el, LAYERS, { theme: S.theme, mode: S.mode, mix: lightAt(at(clock)).mix, paper: THEMES[S.theme][S.mode].page });
 const style = (vars) => Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";");
 
 // ------------------------------------------------------------------- drawing
@@ -80,25 +82,33 @@ function draw() {
   morph(root, `${S.wide && !framed ? topbar() : ""}<div class="scroll" data-key="scroll-${S.page}">${page}</div>${runningStrip()}${S.wide || framed ? "" : bar()}${over}${S.toast ? `<div class="toast" role="status" data-key="toast"><span>${S.toast.text}</span>${S.toast.undo ? `<button data-do="undo">Undo</button>` : ""}</div>` : ""}`);
   chrome();
   const frame = $("iframe[data-old]", root);
-  if (frame && frame.dataset.liveFor !== frame.dataset.old) { frame.dataset.liveFor = frame.dataset.old; frame.srcdoc = summaryDoc(); }
+  if (frame && frame.dataset.liveFor !== frame.dataset.old) { const key = frame.dataset.old; frame.dataset.liveFor = key; summaryDoc().then((doc) => { if (frame.dataset.liveFor === key) frame.srcdoc = doc; }); }
   for (const t of root.querySelectorAll("textarea[data-add]")) { t.style.height = "auto"; t.style.height = `${t.scrollHeight}px`; }
   const talk = $(".sheet.cody .body", root);
   if (talk && S.scrollTalk) { talk.scrollTop = talk.scrollHeight; S.scrollTalk = false; }
+  inks(root, S.page === "locks" ? 7 * 60 : S.clock);
   watchScenes();
   watchLine();
 }
-/** Today's Summary, from the real app, with one theme file over it. */
-function summaryDoc() {
+const CUT = document.querySelector("#cut").parentElement.outerHTML.replace('id="cut"', 'id="pnw-cut"');
+/**
+ * Today's Summary, from the real app, with one theme file over it. The frame gets its scene
+ * as finished pictures, because on some pages nothing outside a frame can reach into it.
+ */
+async function summaryDoc() {
+  const printed = document.createElement("div");
+  printed.innerHTML = sceneFor(S.theme, S.wide);
+  await inks(printed, S.clock);
+  for (const c of printed.querySelectorAll("canvas")) { const im = new Image(); im.alt = ""; im.className = c.className; im.style.cssText = c.style.cssText; im.src = c.toDataURL("image/webp", 0.86); c.replaceWith(im); }
   const w = S.wide ? "wide" : "phone";
   const vars = colors(S.theme, S.mode, S.clock);
   const own = document.querySelector("style").textContent;
   const fonts = own.slice(0, own.indexOf("/* The scenes."));
   const scene = own.slice(own.indexOf("/* The scenes."), own.indexOf("/* The page is two halves"));
-  const [sw, sh] = S.wide ? [1440, 140] : [430, 108];
-  return SUMMARY[w].replace("/*THEME*/", () => `${fonts}${scene}${SUMMARY.themes[S.theme]}`)
+  return SUMMARY[w].replace("/*THEME*/", () => `${fonts}${scene}${SUMMARY.themes[S.theme].replace(/url\("art\/([^"]+)\.webp"\)/g, (_, n) => `var(--${/paper/.test(n) ? "paper" : /ink/.test(n) ? "uneven" : n === "sun" ? "sunshape" : "edge"})`)}`)
     .replace("<html", () => `<html data-theme="${S.theme}" data-mode="${S.mode}" style="${style(vars).replace(/"/g, "'")}"`)
     .replace("<!--BADGE-->", () => badgeFor[S.theme].replace("<svg", '<svg width="28" height="28"'))
-    .replace("<!--SCENE-->", () => `<div class="scene" aria-hidden="true">${sceneFor(S.theme, sw, sh)}</div>`);
+    .replace("<!--SCENE-->", () => `<div class="scene" aria-hidden="true">${printed.innerHTML}</div>${CUT}`);
 }
 
 // ------------------------------------------------------- what stops when unseen

@@ -7,12 +7,6 @@
     "down": 3.1,
     "missing": []
    },
-   "them": {
-    "taps": 1,
-    "first": 0,
-    "down": 0.2,
-    "missing": []
-   },
    "events": {
     "taps": 1,
     "first": 0,
@@ -23,6 +17,12 @@
     "taps": 1,
     "first": 0,
     "down": 2.5,
+    "missing": []
+   },
+   "them": {
+    "taps": 1,
+    "first": 0,
+    "down": 0.2,
     "missing": []
    },
    "waiting": {
@@ -47,6 +47,7 @@
    "eventRows": 1,
    "eventText": 0
   },
+  "long": 5.9,
   "computer": {
    "days": 0,
    "choreRows": 3,
@@ -54,7 +55,6 @@
    "eventRows": 1,
    "eventText": 0
   },
-  "long": 5.9,
   "list": {
    "days": 0,
    "choreRows": 3,
@@ -127,7 +127,7 @@
  },
  "next": {
   "asks": {
-   "them": {
+   "now": {
     "taps": 0,
     "first": 0,
     "down": 0,
@@ -139,7 +139,7 @@
     "down": 0,
     "missing": []
    },
-   "now": {
+   "them": {
     "taps": 0,
     "first": 0,
     "down": 0,
@@ -166,7 +166,7 @@
   },
   "computer": {
    "days": 6,
-   "choreRows": 28,
+   "choreRows": 29,
    "choreText": 0,
    "eventRows": 14,
    "eventText": 0

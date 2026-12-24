@@ -8,7 +8,7 @@ const kept = () => ({ rows: { area: false, minutes: true, who: true, last: false
 export const S = {
   house: newHouse(),
   me: 1,
-  theme: "wonderland",
+  theme: "rainier",
   mode: "light",
   /** Minutes since midnight, for the light in the scene. It is 5:40 in the household. */
   clock: 17 * 60 + 40,

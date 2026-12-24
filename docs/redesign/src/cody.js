@@ -1,6 +1,6 @@
 // Cody: the morning note, the talk, the Sunday questions, and Tell Cody.
 
-import { badgeFor, endFor } from "../../themes/pnw/src/art.js";
+import { badgeFor, sceneFor } from "../../themes/pnw/src/art.js";
 import { BRIEF, TOLD } from "./household.js";
 import { askingSunday, dayName, eventsOn, everyLabel, lasts, minutes, monthDay, onDay, person, picked, planLeft, stateOf, timeOf, whoOf } from "./model.js";
 import { S, them } from "./state.js";
@@ -65,6 +65,6 @@ export function lockScreens() {
   const first = evs.map((e) => `${timeOf(e)} ${e.title}`);
   const text = tonight.join(", ");
   const cap = text.charAt(0).toUpperCase() + text.slice(1);
-  return `<main class="page locks" data-key="locks"><figure><section class="phone android"><div class="scene" data-keep="${S.theme}">${endFor(S.theme, 380, 480)}</div><p class="clock">7:00</p><p class="date">Tue, Apr 13</p><div class="push"><header>${badgeFor[S.theme]}<b>Cody</b><small>now</small>${ic("down")}</header><h2>Tuesday</h2><p>${first.join("<br>")}</p><p><b>Tonight, ${lasts(S.house.times[S.me][2])}:</b> ${cap}</p><div class="pushacts"><span>Open</span><span>Start</span><span>Later</span></div></div></section><figcaption class="cap">Android. An evening reminder about one chore gets Done, Start and Later.</figcaption></figure>
-<figure><section class="phone iphone"><div class="scene" data-keep="${S.theme}">${endFor(S.theme, 380, 480)}</div><p class="date">Tuesday, April 13</p><p class="clock">7:00</p><div class="push">${badgeFor[S.theme]}<div><header><b>Tuesday</b><small>now</small></header><p>${first.join(". ")}. Tonight: ${text}.</p></div></div></section><figcaption class="cap">iPhone. It can't show buttons there, so a tap opens tonight.</figcaption></figure></main>`;
+  return `<main class="page locks" data-key="locks"><figure><section class="phone android"><div class="scene" data-keep="${S.theme}">${sceneFor(S.theme, false, true)}</div><p class="clock">7:00</p><p class="date">Tue, Apr 13</p><div class="push"><header>${badgeFor[S.theme]}<b>Cody</b><small>now</small>${ic("down")}</header><h2>Tuesday</h2><p>${first.join("<br>")}</p><p><b>Tonight, ${lasts(S.house.times[S.me][2])}:</b> ${cap}</p><div class="pushacts"><span>Open</span><span>Start</span><span>Later</span></div></div></section><figcaption class="cap">Android. An evening reminder about one chore gets Done, Start and Later.</figcaption></figure>
+<figure><section class="phone iphone"><div class="scene" data-keep="${S.theme}">${sceneFor(S.theme, false, true)}</div><p class="date">Tuesday, April 13</p><p class="clock">7:00</p><div class="push">${badgeFor[S.theme]}<div><header><b>Tuesday</b><small>now</small></header><p>${first.join(". ")}. Tonight: ${text}.</p></div></div></section><figcaption class="cap">iPhone. It can't show buttons there, so a tap opens tonight.</figcaption></figure></main>`;
 }

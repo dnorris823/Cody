@@ -33,6 +33,6 @@ for (const [name, width, height] of [["phone", 390, 844], ["wide", 1180, 800]]) 
   await ctx.close();
 }
 await b.close();
-for (const id of ["wonderland", "haro-strait", "rich-passage"]) out.themes[id] = readFileSync(new URL(`../../themes/pnw/${id}.css`, import.meta.url), "utf8").replace(/@import .*;\n/, "");
+for (const id of ["rainier", "orcas-island", "bainbridge"]) out.themes[id] = readFileSync(new URL(`../../themes/pnw/${id}.css`, import.meta.url), "utf8").replace(/@import .*;\n/, "");
 writeFileSync(new URL("summary.json", import.meta.url), JSON.stringify(out));
 console.log(Object.entries(out).map(([k, v]) => `${k} ${Math.round(JSON.stringify(v).length / 1024)} KB`).join(", "), /class="shell/.test(out.phone));

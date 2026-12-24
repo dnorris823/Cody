@@ -48,7 +48,7 @@ export const face = (id, small) => {
   return p ? `<i class="face${small ? " s" : ""}" style="background:${p.color}" title="${p.name}">${p.name[0]}</i>` : `<i class="face none${small ? " s" : ""}" title="Nobody yet">?</i>`;
 };
 export const btn = (go, text, cls = "") => `<button class="btn ${cls}" data-do="${go}">${text}</button>`;
-export const edge = () => edgeFor[S.theme]();
+export const edge = () => edgeFor();
 
 const placeOf = (i) => planOf(i.plan)?.title ?? areaOf(S.house, i.area)?.name ?? "";
 const plain = (i) => (dueOf(i) < 0 && !i.flexible ? `Since ${dayName(dueOf(i))}` : "");
@@ -105,7 +105,7 @@ export const heading = (text, right = "", cls = "") => `<div class="head ${cls}"
 
 /** A sheet on a phone, a panel at the side on a computer. */
 export const sheet = (title, body, { cls = "", under = "", foot = "" } = {}) => `<div class="scrim" data-do="close" data-key="scrim"></div>
-<div class="sheet ${cls}" role="dialog" aria-label="${esc(title)}" data-key="sheet-${S.sheet?.kind}">${sheetEdgeFor[S.theme]()}
+<div class="sheet ${cls}" role="dialog" aria-label="${esc(title)}" data-key="sheet-${S.sheet?.kind}">${sheetEdgeFor(S.theme)}
 <header><div><h1>${title}</h1>${under ? `<p>${under}</p>` : ""}</div><button class="icon" data-do="close" aria-label="Close">${ic("close")}</button></header>
 <div class="body">${body}</div>${foot ? `<footer>${foot}</footer>` : ""}</div>`;
 
@@ -113,9 +113,9 @@ export const sheet = (title, body, { cls = "", under = "", foot = "" } = {}) => 
 export function progress(done, all) {
   const t = all ? done / all : 0;
   const art = {
-    wonderland: `<svg viewBox="0 0 200 26" preserveAspectRatio="none"><defs><clipPath id="pg"><rect width="${200 * t}" height="26"/></clipPath></defs><path id="hill" d="M0 25 24 19l16 3 28-10 14 3 26-8 18 5 30-11 20 6 24-5V26H0z" fill="var(--sunk)"/><path d="M0 25 24 19l16 3 28-10 14 3 26-8 18 5 30-11 20 6 24-5V26H0z" fill="var(--accent)" clip-path="url(#pg)"/></svg>`,
-    "haro-strait": `<svg viewBox="0 0 200 14" preserveAspectRatio="none">${Array.from({ length: all }, (_, k) => `<rect x="${(200 / all) * k}" y="${k % 2 ? 7 : 1}" width="${200 / all}" height="6" fill="var(--${k < done ? "mark" : "soft"})" opacity="${k < done ? 1 : 0.4}"/>`).join("")}<path d="M0 1H200V13H0z" fill="none" stroke="var(--soft)" stroke-width="1"/></svg>`,
-    "rich-passage": `<svg viewBox="0 0 200 16" preserveAspectRatio="none"><path d="M4 12H196" stroke="var(--soft)" stroke-width="2" stroke-dasharray="6 5"/><path d="M4 12H${4 + 192 * t}" stroke="var(--sun)" stroke-width="3"/></svg><i class="stop"></i><i class="stop end"></i>`,
+    rainier: `<svg viewBox="0 0 200 26" preserveAspectRatio="none"><defs><clipPath id="pg"><rect width="${200 * t}" height="26"/></clipPath></defs><path id="hill" d="M0 25 24 19l16 3 28-10 14 3 26-8 18 5 30-11 20 6 24-5V26H0z" fill="var(--hair)"/><path d="M0 25 24 19l16 3 28-10 14 3 26-8 18 5 30-11 20 6 24-5V26H0z" fill="var(--accent)" clip-path="url(#pg)"/></svg>`,
+    "orcas-island": `<svg viewBox="0 0 200 14" preserveAspectRatio="none">${Array.from({ length: all }, (_, k) => `<rect x="${(200 / all) * k}" y="${k % 2 ? 7 : 1}" width="${200 / all}" height="6" fill="var(--${k < done ? "mark" : "soft"})" opacity="${k < done ? 1 : 0.4}"/>`).join("")}<path d="M0 1H200V13H0z" fill="none" stroke="var(--soft)" stroke-width="1"/></svg>`,
+    "bainbridge": `<svg viewBox="0 0 200 16" preserveAspectRatio="none"><path d="M4 12H196" stroke="var(--soft)" stroke-width="2" stroke-dasharray="6 5"/><path d="M4 12H${4 + 192 * t}" stroke="var(--sun)" stroke-width="3"/></svg><i class="stop"></i><i class="stop end"></i>`,
   }[S.theme];
   return `<div class="progress" role="img" aria-label="${done} of ${all} done">${art}</div>`;
 }

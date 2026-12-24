@@ -30,14 +30,16 @@ function tonight() {
   const over = finished(S.me);
   const head = heading(over ? "That's tonight" : "Yours tonight", `<button class="time" data-do="time" aria-label="${time} minutes tonight. Change it">${lasts(time)}</button>`);
   if (over && !S.just) {
-    return `${head}<div class="ended" data-key="ended"><div class="scene end" data-keep="${S.theme}">${endFor(S.theme, 430, 236)}</div><p>All ${all.length} done.</p></div>${restPart()}`;
+    return `${head}<div class="ended" data-key="ended"><div class="scene end" data-keep="${S.theme}">${endFor(S.theme)}</div><p>All ${all.length} done.</p></div>${restPart()}`;
   }
   return `${head}<div class="rows" data-key="rows" data-drop="who:${S.me}">${all.map((i) => row(i, { tonight: true })).join("")}</div>${restPart()}`;
 }
 /** The other person's evening: their names, on a line of their own. */
 function theirs() {
   const o = them();
-  const all = picked(S.house, o.id);
+  // What they asked you to take is in the ask above, so it isn't said twice.
+  const asked = S.house.ask?.state === "asked" && S.house.ask.to === S.me ? S.house.ask.chore : null;
+  const all = picked(S.house, o.id).filter((i) => i.id !== asked);
   if (!all.length) return "";
   return `<button class="theirs" data-key="theirs" data-sam data-do="them" aria-label="${o.name}'s evening">${face(o.id)}<span>${finished(o.id) ? `${o.name} is done for tonight.` : names(all)}</span></button>`;
 }
@@ -108,11 +110,8 @@ function welcome() {
   return `<div class="welcome" data-key="welcome"><h2>Start with the house</h2><p>Talk for a few minutes about what needs doing. Cody turns it into chores, and you look them over.</p>${btn("tell", `${ic("mic")} Tell Cody about the house`)}</div>`;
 }
 const week = () => (S.house.noCalendar ? `<div class="welcome" data-key="nocal"><h2>Your week goes here</h2><p>Connect a calendar, and the next six days show up under the line.</p>${btn("calendar", "Connect a calendar", "q")}</div>` : NEXT.map(dayBlock).join(""));
-const foot = (h = 120) => `<div class="foot" data-key="foot" data-keep="${S.theme}${S.wide}">${footFor(S.theme, S.wide ? 1240 : 390, h)}</div>`;
-const scene = () => {
-  const [w, h] = S.wide ? [1440, 140] : [430, 108];
-  return `<div class="top" data-key="top"><div class="scene" data-keep="${S.theme}${S.wide}">${sceneFor(S.theme, w, h)}</div><h1>${dayName(0)}<span>, ${dateOf(0).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })}</span></h1></div>`;
-};
+const foot = () => `<div class="foot" data-key="foot" data-keep="${S.theme}${S.wide}">${footFor(S.theme)}</div>`;
+const scene = () => `<div class="top" data-key="top"><div class="scene" data-keep="${S.theme}${S.wide}">${sceneFor(S.theme, S.wide)}</div><h1>${dayName(0)}<span>, ${dateOf(0).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })}</span></h1></div>`;
 
 function todayPhone() {
   const evs = events(0);
@@ -132,7 +131,7 @@ function todayWide() {
     return `<div class="col${S.day === d ? " on" : ""}" data-day="${d}" data-drop="day:${d}">${d === 0 ? `<div class="evs">${(S.house.noCalendar ? [] : eventsOn(0)).map((e) => eventLine(e)).join("")}</div><p class="hint">Tonight's chores are above.</p>` : `<div class="evs">${events(d).map((e) => eventLine(e)).join("")}</div>${part(S.me)}${part(o.id)}${part(null)}<button class="plus" data-do="add:${d}" aria-label="Add to ${dayName(d)}">${ic("add")}</button>`}</div>`;
   };
   return `<main class="page today" data-key="today">${scene()}<section class="now"><div class="col1">${evs.length ? `<div class="evs tonight">${evs.map((e) => eventLine(e, true)).join("")}</div>` : ""}${tonight()}</div>
-<div class="col2" data-drop="who:${o.id}">${S.house.noCalendar ? "" : `${heading(`${o.name} tonight`, `<span class="time flat">${lasts(S.house.times[o.id][weekdayOf(0)])}</span>`)}<div class="rows">${picked(S.house, o.id).map((i) => row(i, {})).join("")}</div>${askLine()}${codyAsks()}`}${S.house.noCalendar ? welcome() : ""}</div>
+<div class="col2" data-drop="who:${o.id}">${S.house.noCalendar ? "" : `${heading(`${o.name} tonight`)}<div class="rows">${picked(S.house, o.id).filter((i) => !(S.house.ask?.state === "asked" && S.house.ask.to === S.me && S.house.ask.chore === i.id)).map((i) => row(i, { minutes: false })).join("")}</div>${askLine()}${codyAsks()}`}${S.house.noCalendar ? welcome() : ""}</div>
 <div class="col3">${S.house.noCalendar ? "" : `${heading("Plans")}${PLANS.map(planLine).join("")}${grabs()}`}</div></section>
 ${line()}<section class="next">${S.month ? month() : S.house.noCalendar ? week() : `<div class="board">${[0, ...NEXT].map(board).join("")}</div>`}${foot(70)}</section></main>`;
 }
@@ -184,7 +183,7 @@ export function list() {
   return `<main class="page list" data-key="list"><div class="slim-edge" aria-hidden="true">${edge()}</div><div class="find"><label>${ic("search")}<input type="search" placeholder="Find a chore, a person or a day" value="${esc(k.filter.q ?? "")}" data-filter="q" aria-label="Find"></label><button class="icon" data-do="filters" aria-pressed="${Boolean(S.filters)}" aria-label="Filters and rows">${ic("filter")}</button></div>
 ${S.wide ? "" : views}${S.wide ? `<div class="split">${views}<div class="table">` : ""}${S.filters ? pickers + rowsMenu : ""}${changed ? `<div class="save" data-key="save"><span>${all.length ? `${all.length} here` : "Nothing here"}</span><button class="take" data-do="saveview:me">Keep it like this for me</button><button class="take" data-do="saveview:both">For both of us</button><button class="take" data-do="clear">Clear</button></div>` : ""}
 ${k.view === "sunday" && all.length ? `<p class="why">These waited three evenings, so they left tonight's list. Cody asks about each one once, on Sunday.</p>` : ""}
-<div class="rows" data-key="listrows">${groups || `<div class="empty"><div class="scene end" data-keep="${S.theme}l">${endFor(S.theme, 430, 236)}</div><p>Nothing here.</p></div>`}</div>${S.wide ? "</div></div>" : ""}</main>`;
+<div class="rows" data-key="listrows">${groups || `<div class="empty"><div class="scene end" data-keep="${S.theme}l">${endFor(S.theme)}</div><p>Nothing here.</p></div>`}</div>${S.wide ? "</div></div>" : ""}</main>`;
 }
 
 // ------------------------------------------------------------------- the house
@@ -249,7 +248,7 @@ ${rest.length ? `<h3>Can wait</h3><div class="rows">${rest.map((i) => row(i, { u
   },
   them() {
     const o = them();
-    return sheet(`${o.name} tonight`, `<div class="rows">${picked(S.house, o.id).map((i) => row(i, {})).join("")}</div><p class="hint">Picked for ${o.name}'s ${lasts(S.house.times[o.id][weekdayOf(0)])}. Tap one to do it for ${o.name}.</p>`);
+    return sheet(`${o.name} tonight`, `<div class="rows">${picked(S.house, o.id).map((i) => row(i, { minutes: false })).join("")}</div><p class="hint">Tap one to do it for ${o.name}.</p>`);
   },
   plan({ id }) {
     const p = planOf(id);

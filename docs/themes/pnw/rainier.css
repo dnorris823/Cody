@@ -1,0 +1,168 @@
+/* Rainier. The mountain, and the forest under it. The plan is in PLAN.md.
+   make.mjs writes this file. Change the palette in docs/redesign/src/themes.js and the
+   rules in details/, not here. */
+
+@import "@fontsource-variable/signika";
+
+[data-theme="rainier"] {
+  --canvas: #e9dcc2;
+  --surface: #f4ead5;
+  --surface-sunk: #dccdae;
+  --text: #28302a;
+  --text-muted: #4b4936;
+  --line: #cbb994;
+  --accent: #2c5140;
+  --on-accent: #f7eedb;
+  --accent-soft: #cfd3b2;
+  --cody: #8c3a15;
+  --on-cody: #f4ead5;
+  --cody-soft: #e8c9af;
+  --good: #2f6140;
+  --on-good: #f4ead5;
+  --bad: #8a2f0e;
+  --on-bad: #f4ead5;
+  --on-person: #0a0d0e;
+  --calendar-chores: #2f6140;
+  --celebrate-1: #2c5140;
+  --celebrate-2: #bd5527;
+  --celebrate-3: #2f6140;
+  --celebrate-4: #5b3c22;
+  --celebrate-5: #4b4936;
+  --shadow-pressed: 0 0 0 1px #cbb994;
+  --shadow-float: 0 6px 18px rgb(16 32 32 / .22);
+  --shadow-fab: none;
+  --shadow-sheet: 0 -10px 30px rgb(16 32 32 / .2);
+  --shadow-dialog: 0 12px 40px rgb(16 32 32 / .28);
+  --shadow-panel: -8px 0 24px rgb(16 32 32 / .16);
+  --scrim: rgb(16 32 32 / .5);
+  --pnw-sun: #bd5527;
+  --pnw-bar: #22372c;
+  --pnw-on-bar: #f8efdc;
+  --pnw-bar-soft: #b4c0a5;
+  --pnw-sign: #5b3c22;
+  --pnw-on-sign: #f8ead0;
+  --pnw-band: #2b4537;
+  --pnw-on-band: #f6ecd6;
+  --pnw-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' aria-hidden='true'%3E%3Cstyle%3E.sun{display:none}.box{fill:%23f4ead5;stroke:%232c5140;stroke-width:2;stroke-linejoin:round}.tick{fill:none;stroke:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}%3C/style%3E%3Cpath class='sun' d='M25.97 16L26.05 17.59L25.7 19.14L24.81 20.48L24.1 21.85L22.96 22.9L21.93 24L20.74 24.93L19.63 26.14L18.16 26.78L16.58 26.98L15 27.15L13.37 27.34L11.83 26.79L10.28 26.33L8.93 25.45L7.73 24.39L6.48 23.38L5.62 22.03L5.01 20.56L4.45 19.1L4.54 17.5L4.68 16L4.73 14.52L5.05 13.08L5.25 11.55L5.98 10.21L6.63 8.75L7.6 7.46L8.79 6.34L10.28 5.67L11.76 4.98L13.39 4.84L15 5.13L16.59 4.96L18.21 5.08L19.67 5.77L21.07 6.55L22.23 7.65L23.05 9.03L24.15 10.12L24.84 11.51L25.47 12.93L25.86 14.44Z'/%3E%3Cpath class='box' d='M15 3.5L16.72 4.94L17.74 7.02L19.76 8.19L20.76 10.29L22.33 11.87L23.86 13.48L25.5 15L24.18 16.8L22.19 18L21.27 20.18L19.4 21.48L17.85 23.08L16.44 24.8L15 26.5L13.34 25L12.32 22.92L10.34 21.72L9.17 19.77L7.6 18.19L5.9 16.73L4.5 15L6.03 13.38L7.79 11.98L9.27 10.32L10.47 8.4L12.28 7.04L13.27 4.93Z'/%3E%3Cpath class='tick' d='m10.500 15.200 3.200 3.300 6-7'/%3E%3C/svg%3E");
+  --pnw-checked: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' aria-hidden='true'%3E%3Cstyle%3E.sun{display:none}.box{fill:%232c5140;stroke:%232c5140;stroke-width:2;stroke-linejoin:round}.tick{fill:none;stroke:%23f7eedb;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}%3C/style%3E%3Cpath class='sun' d='M25.97 16L26.05 17.59L25.7 19.14L24.81 20.48L24.1 21.85L22.96 22.9L21.93 24L20.74 24.93L19.63 26.14L18.16 26.78L16.58 26.98L15 27.15L13.37 27.34L11.83 26.79L10.28 26.33L8.93 25.45L7.73 24.39L6.48 23.38L5.62 22.03L5.01 20.56L4.45 19.1L4.54 17.5L4.68 16L4.73 14.52L5.05 13.08L5.25 11.55L5.98 10.21L6.63 8.75L7.6 7.46L8.79 6.34L10.28 5.67L11.76 4.98L13.39 4.84L15 5.13L16.59 4.96L18.21 5.08L19.67 5.77L21.07 6.55L22.23 7.65L23.05 9.03L24.15 10.12L24.84 11.51L25.47 12.93L25.86 14.44Z'/%3E%3Cpath class='box' d='M15 3.5L16.72 4.94L17.74 7.02L19.76 8.19L20.76 10.29L22.33 11.87L23.86 13.48L25.5 15L24.18 16.8L22.19 18L21.27 20.18L19.4 21.48L17.85 23.08L16.44 24.8L15 26.5L13.34 25L12.32 22.92L10.34 21.72L9.17 19.77L7.6 18.19L5.9 16.73L4.5 15L6.03 13.38L7.79 11.98L9.27 10.32L10.47 8.4L12.28 7.04L13.27 4.93Z'/%3E%3Cpath class='tick' d='m10.500 15.200 3.200 3.300 6-7'/%3E%3C/svg%3E");
+  --hush: 46%;
+  --hushdeep: 66%;
+  --font-body: "Signika Variable", "Trebuchet MS", sans-serif;
+  --font-display: var(--font-body);
+  --type-base: 15.6px;
+  --density: .86;
+  --pnw-paper: url("art/r-paper.webp");
+  --pnw-ink: url("art/r-ink.webp");
+  --pnw-edge: url("art/r-trees.webp");
+  --pnw-edge-size: 156px 17px;
+  --pnw-sunshape: url("art/sun.webp");
+}
+[data-theme="rainier"][data-mode="dark"] {
+  --canvas: #1f2a25;
+  --surface: #2a3730;
+  --surface-sunk: #18211d;
+  --text: #efe3c9;
+  --text-muted: #b4b59c;
+  --line: #3b4a42;
+  --accent: #b9cc9f;
+  --on-accent: #1a261f;
+  --accent-soft: #38493f;
+  --cody: #f0a070;
+  --on-cody: #1f2a25;
+  --cody-soft: #4a3e2e;
+  --good: #9ccf9d;
+  --on-good: #1f2a25;
+  --bad: #f5a988;
+  --on-bad: #1f2a25;
+  --on-person: #0a0d0e;
+  --calendar-chores: #9ccf9d;
+  --celebrate-1: #b9cc9f;
+  --celebrate-2: #bd5527;
+  --celebrate-3: #9ccf9d;
+  --celebrate-4: #b78a56;
+  --celebrate-5: #b4b59c;
+  --shadow-pressed: 0 0 0 1px #3b4a42;
+  --shadow-float: 0 6px 18px rgb(0 0 0 / .22);
+  --shadow-fab: none;
+  --shadow-sheet: 0 -10px 30px rgb(0 0 0 / .2);
+  --shadow-dialog: 0 12px 40px rgb(0 0 0 / .28);
+  --shadow-panel: -8px 0 24px rgb(0 0 0 / .16);
+  --scrim: rgb(0 0 0 / .5);
+  --pnw-sun: #bd5527;
+  --pnw-bar: #0d1511;
+  --pnw-on-bar: #f8efdc;
+  --pnw-bar-soft: #9dab93;
+  --pnw-sign: #b78a56;
+  --pnw-on-sign: #22150a;
+  --pnw-band: #101914;
+  --pnw-on-band: #f3e7cc;
+  --pnw-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' aria-hidden='true'%3E%3Cstyle%3E.sun{display:none}.box{fill:%232a3730;stroke:%23b9cc9f;stroke-width:2;stroke-linejoin:round}.tick{fill:none;stroke:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}%3C/style%3E%3Cpath class='sun' d='M25.97 16L26.05 17.59L25.7 19.14L24.81 20.48L24.1 21.85L22.96 22.9L21.93 24L20.74 24.93L19.63 26.14L18.16 26.78L16.58 26.98L15 27.15L13.37 27.34L11.83 26.79L10.28 26.33L8.93 25.45L7.73 24.39L6.48 23.38L5.62 22.03L5.01 20.56L4.45 19.1L4.54 17.5L4.68 16L4.73 14.52L5.05 13.08L5.25 11.55L5.98 10.21L6.63 8.75L7.6 7.46L8.79 6.34L10.28 5.67L11.76 4.98L13.39 4.84L15 5.13L16.59 4.96L18.21 5.08L19.67 5.77L21.07 6.55L22.23 7.65L23.05 9.03L24.15 10.12L24.84 11.51L25.47 12.93L25.86 14.44Z'/%3E%3Cpath class='box' d='M15 3.5L16.72 4.94L17.74 7.02L19.76 8.19L20.76 10.29L22.33 11.87L23.86 13.48L25.5 15L24.18 16.8L22.19 18L21.27 20.18L19.4 21.48L17.85 23.08L16.44 24.8L15 26.5L13.34 25L12.32 22.92L10.34 21.72L9.17 19.77L7.6 18.19L5.9 16.73L4.5 15L6.03 13.38L7.79 11.98L9.27 10.32L10.47 8.4L12.28 7.04L13.27 4.93Z'/%3E%3Cpath class='tick' d='m10.500 15.200 3.200 3.300 6-7'/%3E%3C/svg%3E");
+  --pnw-checked: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' aria-hidden='true'%3E%3Cstyle%3E.sun{display:none}.box{fill:%23b9cc9f;stroke:%23b9cc9f;stroke-width:2;stroke-linejoin:round}.tick{fill:none;stroke:%231a261f;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}%3C/style%3E%3Cpath class='sun' d='M25.97 16L26.05 17.59L25.7 19.14L24.81 20.48L24.1 21.85L22.96 22.9L21.93 24L20.74 24.93L19.63 26.14L18.16 26.78L16.58 26.98L15 27.15L13.37 27.34L11.83 26.79L10.28 26.33L8.93 25.45L7.73 24.39L6.48 23.38L5.62 22.03L5.01 20.56L4.45 19.1L4.54 17.5L4.68 16L4.73 14.52L5.05 13.08L5.25 11.55L5.98 10.21L6.63 8.75L7.6 7.46L8.79 6.34L10.28 5.67L11.76 4.98L13.39 4.84L15 5.13L16.59 4.96L18.21 5.08L19.67 5.77L21.07 6.55L22.23 7.65L23.05 9.03L24.15 10.12L24.84 11.51L25.47 12.93L25.86 14.44Z'/%3E%3Cpath class='box' d='M15 3.5L16.72 4.94L17.74 7.02L19.76 8.19L20.76 10.29L22.33 11.87L23.86 13.48L25.5 15L24.18 16.8L22.19 18L21.27 20.18L19.4 21.48L17.85 23.08L16.44 24.8L15 26.5L13.34 25L12.32 22.92L10.34 21.72L9.17 19.77L7.6 18.19L5.9 16.73L4.5 15L6.03 13.38L7.79 11.98L9.27 10.32L10.47 8.4L12.28 7.04L13.27 4.93Z'/%3E%3Cpath class='tick' d='m10.500 15.200 3.200 3.300 6-7'/%3E%3C/svg%3E");
+  --hush: 70%;
+  --hushdeep: 74%;
+}
+
+/* Paper and ink. A surface is its color, ink that took unevenly, then the fibers of the
+   sheet, with the color laid back over them so they stay quiet behind words. The edges of
+   cards, signs and buttons go through #pnw-cut, a filter the scene brings with it. It is
+   only ever on a layer behind the words. */
+[data-theme="rainier"] body, [data-theme="rainier"] .card::before, [data-theme="rainier"] .bottombar, [data-theme="rainier"] .bottombar::before, [data-theme="rainier"] .sidebar, [data-theme="rainier"] .primary:not(.cody-button)::before { --h: var(--hush); background: linear-gradient(color-mix(in srgb, var(--on) var(--h), transparent), color-mix(in srgb, var(--on) var(--h), transparent)), var(--pnw-paper) 0 0 / 192px, var(--pnw-ink) 0 0 / 380px 260px, var(--on); }
+[data-theme="rainier"] body { --on: var(--canvas); }
+[data-theme="rainier"] .card { background: none; border-color: transparent; position: relative; z-index: 0; }
+[data-theme="rainier"] .card::before { content: ""; position: absolute; inset: 0; z-index: -1; --on: var(--surface); border-radius: var(--radius-xl); filter: url(#pnw-cut); }
+[data-theme="rainier"] .bottombar, [data-theme="rainier"] .bottombar::before, [data-theme="rainier"] .sidebar { --on: var(--pnw-bar); --h: var(--hushdeep); }
+[data-theme="rainier"] .primary:not(.cody-button) { background: none; position: relative; z-index: 0; }
+[data-theme="rainier"] .primary:not(.cody-button)::before { content: ""; position: absolute; inset: 0; z-index: -1; --on: var(--pnw-sign); --h: 62%; border-radius: inherit; filter: url(#pnw-cut); }
+
+/* The scene hangs on .shell, the way Jet Age hangs its roof, and scrolls away with the
+   page. Its lowest layer is the page's own color. */
+[data-theme="rainier"] .shell { position: relative; isolation: isolate; }
+[data-theme="rainier"] .shell > .scene { position: absolute; z-index: -2; top: 0; left: 0; right: 0; height: 116px; pointer-events: none; }
+[data-theme="rainier"] main { padding-top: 108px; }
+/* A screen that isn't a whole number of dots tall leaves a hairline under the picture. */
+[data-theme="rainier"] .shell::before { content: ""; position: absolute; left: 0; right: 0; top: 113px; height: 5px; --on: var(--canvas); --h: var(--hush); background: linear-gradient(color-mix(in srgb, var(--on) var(--h), transparent), color-mix(in srgb, var(--on) var(--h), transparent)), var(--pnw-paper) 0 -113px / 192px, var(--pnw-ink) 0 -113px / 380px 260px, var(--on); z-index: -1; pointer-events: none; }
+@media (min-width: 900px) {
+  [data-theme="rainier"] .shell::before { left: 232px; top: 139px; }
+  [data-theme="rainier"] .shell > .scene { left: 232px; height: 142px; }
+  [data-theme="rainier"] main { padding-top: 130px; }
+}
+[data-theme="rainier"] h1 { font-weight: 650; }
+[data-theme="rainier"] h2 { font-weight: 650; }
+
+/* What a chore says about itself is one quiet sentence, not a row of tags. */
+[data-theme="rainier"] .chore-meta { gap: 0 .3em; }
+[data-theme="rainier"] .chore-meta .tag { background: none; border: 0; padding: 0; margin: 0; gap: 0; font-weight: 400; font-size: inherit; color: var(--text-muted); }
+[data-theme="rainier"] .chore-meta > :not(:last-child)::after { content: ","; }
+[data-theme="rainier"] .chore-meta .tag-dot { display: none; }
+[data-theme="rainier"] .chore { padding: 5px 0; }
+/* The checks are the ones in src/art.js. make.mjs gives them their colors. */
+[data-theme="rainier"] .check { border: 0; background: var(--pnw-check) center / 31px 31px no-repeat; position: relative; z-index: 1; }
+[data-theme="rainier"] .chore.done .check { background: var(--pnw-checked) center / 31px 31px no-repeat; }
+[data-theme="rainier"] .check svg { display: none; }
+
+[data-theme="rainier"] .bottombar { backdrop-filter: none; border: 0; }
+[data-theme="rainier"] .bottombar a { color: var(--pnw-bar-soft); }
+[data-theme="rainier"] .bottombar a.active { color: var(--pnw-on-bar); }
+[data-theme="rainier"] .bottombar::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 16px; -webkit-mask: var(--pnw-edge) 0 100% / var(--pnw-edge-size) repeat-x; mask: var(--pnw-edge) 0 100% / var(--pnw-edge-size) repeat-x; pointer-events: none; }
+[data-theme="rainier"] .chat-fab { background: none; color: var(--pnw-bar); isolation: isolate; }
+[data-theme="rainier"] .chat-fab::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--pnw-sun); -webkit-mask: var(--pnw-sunshape) 0 0 / 100% 100%; mask: var(--pnw-sunshape) 0 0 / 100% 100%; }
+[data-theme="rainier"] .sidebar { color: var(--pnw-on-bar); border: 0; }
+[data-theme="rainier"] .sidebar :is(a, .brand, .signed-in, .signed-in *) { color: var(--pnw-bar-soft); }
+[data-theme="rainier"] .sidebar :is(.brand, a.active) { color: var(--pnw-on-bar); }
+[data-theme="rainier"] .sidebar a.active { background: rgb(255 255 255 / .1); }
+[data-theme="rainier"] .sidebar a:hover { background: rgb(255 255 255 / .07); }
+[data-theme="rainier"] .primary:not(.cody-button) { color: var(--pnw-on-sign); }
+
+[data-theme="rainier"] { --radius-sm: 4px; --radius-md: 4px; --radius-lg: 5px; --radius-xl: 5px; --radius-pill: 4px; }
+/* A card is a map sheet, and its title is a routed trail sign. */
+[data-theme="rainier"] .card-head > h2:first-child, [data-theme="rainier"] .card > h2:first-child { width: fit-content; color: var(--pnw-on-sign); padding: 5px 13px; position: relative; z-index: 0; }
+[data-theme="rainier"] .card-head > h2:first-child::before, [data-theme="rainier"] .card > h2:first-child::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--pnw-paper) 0 0 / 192px, var(--pnw-sign); background-blend-mode: soft-light; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--pnw-sign), inset 0 0 0 3px color-mix(in oklab, var(--pnw-on-sign) 45%, var(--pnw-sign)); filter: url(#pnw-cut); }
+/* The check is a trail blaze, and the trail runs from one to the next. */
+[data-theme="rainier"] .rows .chore { border-top: 0; }
+[data-theme="rainier"] .rows .chore + .chore::before { content: ""; position: absolute; left: 21px; top: -50%; height: 100%; border-left: 2px dashed var(--line); }
+[data-theme="rainier"] .rows .chore.done + .chore::before { border-left: 2px solid var(--accent); }
+[data-theme="rainier"] .rows { overflow: hidden; }
+[data-theme="rainier"] .primary:not(.cody-button) { padding-right: 28px; }
+[data-theme="rainier"] .primary:not(.cody-button)::before { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); }
+[data-theme="rainier"] .bottombar a.active { position: relative; }
+[data-theme="rainier"] .bottombar a.active::before { content: ""; position: absolute; top: -5px; width: 11px; height: 11px; background: var(--pnw-sun); box-shadow: 0 0 0 2px var(--pnw-on-bar); transform: rotate(45deg); z-index: 1; }

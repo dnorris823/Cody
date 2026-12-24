@@ -84,8 +84,11 @@ export function blend(a: string, b: string, t: number): string {
   const [x, y] = [toLab(a), toLab(b)];
   return toHex(x.map((v, n) => v + ((y[n] as number) - v) * t) as Oklab);
 }
-export function blendAll(parts: ReadonlyArray<readonly [hex: string, weight: number]>): string {
-  const sum: Oklab = [0, 0, 0];
+/** Between the last sun and the night the colors would pass through gray. They pass through plum. */
+export const PLUM = { rainier: [0.022, -0.052], "orcas-island": [0.024, -0.05], bainbridge: [0.012, -0.014] } as const;
+export const plumAt = (mix: Record<Phase, number>) => 4 * mix.night * (mix.dusk + mix.dawn * 0.5);
+export function blendAll(parts: ReadonlyArray<readonly [hex: string, weight: number]>, a = 0, b = 0): string {
+  const sum: Oklab = [0, a, b];
   for (const [hex, weight] of parts) if (weight) toLab(hex).forEach((v, n) => { sum[n as 0 | 1 | 2] += v * weight; });
   return toHex(sum);
 }
