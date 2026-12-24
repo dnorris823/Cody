@@ -25,6 +25,9 @@ import "./pnw.css";
 const TICK_MS = 5 * 60_000;
 /** The page and its scene load first. The pictures for later wait this long. */
 const LATER_MS = 3000;
+/** When a picture didn't load, the scene tries again after this. Each time it waits twice as long. */
+const RETRY_MS = 2000;
+const RETRY_MAX_MS = 60_000;
 
 /** The light over Puget Sound, now and every five minutes, and at once after a nap. */
 function useLight(): Light {
@@ -76,8 +79,20 @@ function usePrinted(ref: RefObject<HTMLElement | null>, theme: PnwTheme, mode: M
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let gone = false;
     // It fades in whole. Without its layers a scene is a bare strip of sky.
-    print(el, theme, mode, light.mix).then((all) => all && el.classList.add("ready"));
+    const go = (wait: number) =>
+      print(el, theme, mode, light.mix).then((all) => {
+        if (gone) return;
+        if (all) el.classList.add("ready");
+        else timer = setTimeout(() => go(Math.min(wait * 2, RETRY_MAX_MS)), wait);
+      });
+    go(RETRY_MS);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
   });
   useEffect(() => {
     const el = ref.current;
