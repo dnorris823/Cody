@@ -12,6 +12,10 @@ import type { Area, Chore } from "./types.ts";
 /** What a chore with no estimate counts as, in minutes. */
 export const GUESS_MINUTES = 10;
 
+/** What doing it once counts as, in whole minutes. */
+export const minutesFor = (chore: Pick<Chore, "estimateMinutes">): number =>
+  chore.estimateMinutes ?? GUESS_MINUTES;
+
 /** How many times a chore comes up in a week. 0 for a task. */
 export function timesPerWeek(chore: Pick<Chore, "cadence" | "everyDays">): number {
   switch (chore.cadence) {

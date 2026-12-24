@@ -22,6 +22,17 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-23 Tonight's list is picked by rules, once, on the server
+
+Decision: `app/shared/tonight.ts` picks each person's evening from their minutes. The server
+works it out the first time anyone looks that day, and keeps it in `evening_chores`. No
+model is involved. A person's minutes go to that person and nobody else, and the history
+says only that they changed.
+
+Reason: a list that refills when you finish something never ends. Two people have to see the
+same evening, so a browser can't work it out by itself. Rules give the same list every time,
+cost nothing, and can say why each chore is there.
+
 ## 2026-12-23 Three Washington themes, and Rainier is the default
 
 Decision: Rainier, Orcas Island and Bainbridge join the themes, and Rainier is the

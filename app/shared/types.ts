@@ -2,6 +2,7 @@
 
 import type { ChoreDates, Closed } from "./choreDates.ts";
 import type { Made } from "./made.ts";
+import type { TonightWhy } from "./tonight.ts";
 
 /** How often a chore repeats. `every` repeats every `everyDays` days. */
 export type Cadence = "daily" | "weekly" | "every" | "once";
@@ -969,6 +970,32 @@ export interface Week {
   /** Every chore and task named on a day, once each. */
   chores: Chore[];
   days: WeekDay[];
+}
+
+export interface TonightChore {
+  /** One of the evening's `chores`. */
+  choreId: number;
+  why: TonightWhy;
+  /** Who did it today, and when. Null while it is still to do. */
+  done: { byId: number | null; at: string } | null;
+}
+
+/** One person's evening (GET /tonight). */
+export interface Tonight {
+  /** YYYY-MM-DD in the family's timezone. */
+  date: string;
+  /** Your time for tonight. Only you get yours. */
+  minutes: number;
+  /** Your usual time on each evening, Sunday first. */
+  usual: number[];
+  /** What Cody picked, what you added, and what you did today. It keeps its order. */
+  list: TonightChore[];
+  /** Yours and due by tonight, and not on the list: "The rest can wait". */
+  rest: TonightChore[];
+  /** What is on everyone else's list. Never their time, or how long theirs have waited. */
+  others: Array<{ userId: number; list: Array<{ choreId: number; done: boolean }> }>;
+  /** Every chore and task named above, once each. */
+  chores: Chore[];
 }
 
 export type BriefKind = "morning" | "weekly";
