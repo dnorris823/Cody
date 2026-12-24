@@ -21,6 +21,7 @@ import { waitingLabel } from "../../../shared/waits.ts";
 import { choreLink, LastDone } from "../../components/ChoreRow.tsx";
 import { handoffTag } from "../../components/Handoffs.tsx";
 import { FRESHNESS_LABEL, freshnessTag, howOftenLabel } from "../../components/HowOften.tsx";
+import { MadeTag } from "../../components/Made.tsx";
 import { PointsChip } from "../../components/PointsChip.tsx";
 import { Stopwatch } from "../../components/Stopwatch.tsx";
 import { TagChip } from "../../components/Tags.tsx";
@@ -237,6 +238,7 @@ export function BoardRow({ chore, compact = false, areaName, action }: ChoreRowP
               <TagChip key={tag.id} tag={tag} />
             ))}
             <PointsChip chore={chore} />
+            <MadeTag item={chore} />
             {best && <span className="tag">Best: {formatDuration(best.durationMs)}</span>}
             <span className="tag">
               <LastDone chore={chore} />

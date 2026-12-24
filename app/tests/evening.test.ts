@@ -42,6 +42,7 @@ const chore = (title: string, minimum = false): Chore => ({
   typedEstimateMinutes: null,
   plan: null,
   handoff: null,
+  made: null,
   waiting: false,
   waitsFor: [],
   holdsUp: [],

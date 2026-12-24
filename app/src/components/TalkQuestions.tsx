@@ -1,25 +1,28 @@
-// The second step of the Sunday reset: Cody's questions, one at a time and in
-// large type, so both people can read the phone on the table. Any can be skipped.
+// The second step of a long talk with Cody: its questions, one at a time and in large
+// type, so two people can read the phone on the table. Any can be skipped.
 // The last screen lists the answers, because sending them costs money.
 
 import { type FormEvent, useState } from "react";
 import { scanForNeverStore } from "../../shared/neverStore.ts";
-import { RESET_ANSWER_MAX } from "../../shared/reset.ts";
+import { TALK_ANSWER_MAX } from "../../shared/talk.ts";
 import { useDictation } from "../lib/dictation.ts";
-import type { ResetSession } from "../lib/resetSession.ts";
+import type { AskedQuestion, TalkSession } from "../lib/talkSession.ts";
 import { Icon } from "./Icon.tsx";
 import { Card, CodyButton, ErrorNote } from "./ui.tsx";
 
-export function ResetQuestions({
+export function TalkQuestions({
   session,
-  change,
+  setQuestions,
+  doneLabel,
   error,
   onDone,
   onBack,
   onStartOver,
 }: {
-  session: ResetSession;
-  change: (patch: Partial<ResetSession>) => void;
+  session: Pick<TalkSession, "questions" | "from" | "heard">;
+  setQuestions: (questions: AskedQuestion[]) => void;
+  /** The button that sends the answers. */
+  doneLabel: string;
   error: string | null;
   onDone: () => void;
   /** Back to talking. The answers so far stay. */
@@ -33,7 +36,7 @@ export function ResetQuestions({
   const at = open ?? next;
 
   function answer(value: string | null) {
-    change({ questions: questions.map((q, i) => (i === at ? { ...q, answer: value } : q)) });
+    setQuestions(questions.map((q, i) => (i === at ? { ...q, answer: value } : q)));
     setOpen(null);
   }
 
@@ -72,8 +75,8 @@ export function ResetQuestions({
           </ul>
           <ErrorNote error={error} />
           <div className="button-row">
-            <CodyButton label="Show the changes" onClick={onDone}>
-              Show the changes
+            <CodyButton label={doneLabel} onClick={onDone}>
+              {doneLabel}
             </CodyButton>
           </div>
         </Card>
@@ -158,7 +161,7 @@ function OneQuestion({
               setText(e.target.value);
               setSecret(false);
             }}
-            maxLength={RESET_ANSWER_MAX}
+            maxLength={TALK_ANSWER_MAX}
             autoComplete="off"
           />
           {dictation.supported && (

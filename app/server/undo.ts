@@ -5,7 +5,9 @@
 // history like any other change, and can itself be undone. Several writes in one
 // undo are one batch, so they show as one line too.
 
+import type { MadeKind } from "../shared/made.ts";
 import type { Area, Chore, Note, Perk, Plan, PlanTemplate, Tag } from "../shared/types.ts";
+import { uncheck } from "./check.ts";
 import { reopenPlan } from "./closePlans.ts";
 import type { Db } from "./db.ts";
 import { undoAgreedHandoff } from "./handoffs.ts";
@@ -37,6 +39,7 @@ import {
   NotFoundError,
   recordChange,
   removeWait,
+  restoreArea,
   restoreChore,
   restoreTag,
   saveChoreSteps,
@@ -45,6 +48,7 @@ import {
   updateTag,
   type WaitLink,
 } from "./repo.ts";
+import { redoTell, type TellIds, undoTell } from "./tell.ts";
 
 export class UndoError extends Error {
   override name = "UndoError";
@@ -141,8 +145,9 @@ function keptWith(db: Db, historyId: number): Chore[] {
  * already carries its tasks: making a plan is undone by removing it with the
  * tasks it has now, and moving its event by moving it back. Reopening one brings back
  * the tasks that went when it closed. So a task someone
- * did or changed in between doesn't stand in the way. Any other batch is undone
- * entry by entry, the last one first.
+ * did or changed in between doesn't stand in the way. A long talk that someone saved
+ * is undone the same way: it takes back what nobody has touched. Any other batch is
+ * undone entry by entry, the last one first.
  */
 export function undo(db: Db, actor: Actor, timezone: string, historyId: number): void {
   inBatch(db, () => {
@@ -155,7 +160,7 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
       throw new UndoError("That was part of a bigger change. Undo the whole change instead.");
     }
     const entries =
-      row.batch_id === null || row.entity === "plan"
+      row.batch_id === null || row.entity === "plan" || row.entity === "tell"
         ? [row]
         : (db
             .prepare("SELECT * FROM history WHERE batch_id = ? ORDER BY id DESC")
@@ -331,6 +336,21 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
       });
       break;
     }
+    case "area:archive":
+      restoreArea(db, actor, id);
+      break;
+    case "area:check":
+    case "chore:check":
+    case "plan:check":
+    case "note:check":
+      uncheck(db, actor, row.entity as MadeKind, id, row.summary);
+      break;
+    case "tell:finish":
+      undoTell(db, actor, timezone, id, parse<TellIds>(row.after));
+      break;
+    case "tell:undo":
+      redoTell(db, actor, timezone, id, parse<TellIds>(row.after));
+      break;
     case "note:create":
       archiveNote(db, actor, id);
       break;

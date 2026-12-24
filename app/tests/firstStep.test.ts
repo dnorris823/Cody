@@ -50,6 +50,7 @@ const due = (title: string, firstStep: string | null, minimum = false): Chore =>
   typedEstimateMinutes: null,
   plan: null,
   handoff: null,
+  made: null,
   waiting: false,
   waitsFor: [],
   holdsUp: [],

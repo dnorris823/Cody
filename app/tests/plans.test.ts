@@ -572,8 +572,11 @@ describe("the migration", () => {
 
     migrate(db);
 
+    // Later migrations add columns of their own, and none of these came from Cody.
+    const made = { made_from: null, made_by: null, made_guess: null };
+    const added = { plan_id: null, due_offset: null, show_days: null, ...made };
     expect(all("chores")).toEqual(
-      oldChores.map((row) => ({ ...row, plan_id: null, due_offset: null, show_days: null })),
+      oldChores.map((row) => ({ ...row, ...added, checked_at: null, checked_by: null })),
     );
     expect(all("history")).toEqual(oldHistory.map((row) => ({ ...row, batch_id: null })));
     expect(["users", "completions", "points"].map(all)).toEqual(others);

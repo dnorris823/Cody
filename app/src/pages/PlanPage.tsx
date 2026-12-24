@@ -13,6 +13,7 @@ import {
 } from "../../shared/plans.ts";
 import type { Chore, Plan } from "../../shared/types.ts";
 import { ClosePlan } from "../components/ClosePlan.tsx";
+import { MadeNote } from "../components/Made.tsx";
 import { AddPlanTask, PlanForm } from "../components/PlanForms.tsx";
 import { MovedEvent } from "../components/PlanOffers.tsx";
 import { PlanOver, PlanProgress, PlanTaskRow } from "../components/Plans.tsx";
@@ -106,6 +107,7 @@ function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
             </ul>
           )}
         </Card>
+        <MadeNote kind="plan" item={plan} />
         <ErrorNote error={error} />
         {kept && (
           <p className="muted small" role="status">

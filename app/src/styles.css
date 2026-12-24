@@ -2306,13 +2306,80 @@ textarea {
 
 /* ------------------------------------------------------------ tell cody */
 
-.tell-cody-text {
-  font: inherit;
-  min-height: 0;
+.tell-groups summary {
+  padding: calc(var(--space-row) * 0.6) 0;
+  cursor: pointer;
 }
-.proposal {
-  align-items: flex-start;
+.tell-groups details > ul {
+  margin: 0 0 var(--space-row);
+  padding-left: 18px;
 }
+.tell-groups details li {
+  padding: 3px 0;
+}
+.tell-groups details li > .muted {
+  display: block;
+}
+
+/* What Cody made that nobody has checked. */
+.check-last {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 6px 0;
+  background: var(--canvas);
+}
+.check-last:empty {
+  display: none;
+}
+.check-last p {
+  margin: 0;
+}
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: var(--space-row) 0;
+}
+.check-row + .check-row {
+  border-top: 1px solid var(--line);
+}
+.check-what {
+  display: grid;
+  flex: 1 1 220px;
+  min-width: 0;
+  gap: 2px;
+}
+.check-what > span {
+  overflow-wrap: anywhere;
+}
+.check-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.made-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.made-note p {
+  margin: 0;
+}
+
 .proposal-keep {
   margin-top: 12px;
 }

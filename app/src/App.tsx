@@ -8,8 +8,9 @@ import { Surprise } from "./components/Surprise.tsx";
 import { Page } from "./components/ui.tsx";
 import { WelcomeBack } from "./components/WelcomeBack.tsx";
 import { startHealthPoll, useOnline } from "./lib/connection.ts";
-import { clearOldReset } from "./lib/resetSession.ts";
+import { resetStore } from "./lib/resetSession.ts";
 import { SessionProvider, useSession } from "./lib/session.tsx";
+import { tellStore } from "./lib/tellSession.ts";
 import { usePages } from "./lib/usePages.ts";
 import { pages } from "./pages/registry.tsx";
 import { LookProvider, useLook } from "./themes/LookProvider.tsx";
@@ -122,8 +123,11 @@ export function Screen() {
 
 export function App() {
   useEffect(() => startHealthPoll(), []);
-  // A reset nobody finished goes after a day, whichever page Cody opens on.
-  useEffect(() => clearOldReset(), []);
+  // What people said in a talk nobody finished goes after a day, whichever page Cody
+  // opens on. Reading one that is too old deletes it.
+  useEffect(() => {
+    for (const store of [resetStore, tellStore]) store.read(0);
+  }, []);
   return (
     <LookProvider>
       <OfflineBanner />

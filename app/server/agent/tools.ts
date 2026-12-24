@@ -184,7 +184,7 @@ function dayNumber(name: string): number | null {
 
 export function codyTools(ctx: ToolContext) {
   const { db, timezone: tz, notifier, calendar, user } = ctx;
-  const actor: repo.Actor = { userId: user.id, via: "cody" };
+  const actor: repo.Actor = { userId: user.id, via: "cody", from: "chat" };
   const named = (name: string) => ctx.onTool?.(name);
   const notify = (work: Promise<unknown>) => {
     work.catch((error) => console.error("Notification failed:", error));
@@ -602,32 +602,63 @@ const RESET_LOOKUPS = ["list_chores", "list_areas", "read_calendar", "find_event
  * notes tool stays out, because a model could ask it for the sensitive ones.
  */
 export function resetTools(ctx: ToolContext) {
-  const { db } = ctx;
+  return [...codyTools(ctx).filter((t) => RESET_LOOKUPS.includes(t.name)), plansTool(ctx)];
+}
+
+/** What Tell Cody may look at. */
+const TELL_LOOKUPS = ["list_chores", "list_areas", "find_events"];
+
+/**
+ * Read-only tools for Tell Cody (issue 109). It sees the notes, so it never writes
+ * one twice. It can't ask for the sensitive ones: the tool has no such switch.
+ */
+export function tellTools(ctx: ToolContext) {
   return [
-    ...codyTools(ctx).filter((t) => RESET_LOOKUPS.includes(t.name)),
+    ...codyTools(ctx).filter((t) => TELL_LOOKUPS.includes(t.name)),
+    plansTool(ctx),
     tool(
-      "list_plans",
-      "The household's open plans: events with a date and the tasks to do for them. " +
-        "tasks and done count a plan's tasks. The tasks themselves are in list_chores, under plan.",
+      "list_note_titles",
+      "The notes Cody has about the household and its people: id, title and the first words of each. " +
+        "aboutUserId is the person a note is about, or null for the household.",
       {},
       async () => {
-        ctx.onTool?.("list_plans");
+        ctx.onTool?.("list_note_titles");
         return ok(
-          listPlans(db)
-            .filter((p) => p.closedAt === null)
-            .map(({ id, title, kind, eventOn, endsOn, tasks, done }) => ({
-              id,
-              title,
-              kind,
-              eventOn,
-              endsOn,
-              tasks,
-              done,
-            })),
+          notesForAgent(ctx.db).map(({ id, title, body, aboutUserId }) => ({
+            id,
+            title,
+            starts: body.slice(0, 200),
+            aboutUserId,
+          })),
         );
       },
     ),
   ];
+}
+
+function plansTool({ db, onTool }: Pick<ToolContext, "db" | "onTool">) {
+  return tool(
+    "list_plans",
+    "The household's open plans: events with a date and the tasks to do for them. " +
+      "tasks and done count a plan's tasks. The tasks themselves are in list_chores, under plan.",
+    {},
+    async () => {
+      onTool?.("list_plans");
+      return ok(
+        listPlans(db)
+          .filter((p) => p.closedAt === null)
+          .map(({ id, title, kind, eventOn, endsOn, tasks, done }) => ({
+            id,
+            title,
+            kind,
+            eventOn,
+            endsOn,
+            tasks,
+            done,
+          })),
+      );
+    },
+  );
 }
 
 /** Names as the model sees them. The only tools a chat run may use. */

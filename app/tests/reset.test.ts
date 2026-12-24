@@ -17,6 +17,7 @@ import { tick } from "../server/scheduler.ts";
 import { undo } from "../server/undo.ts";
 import { ALWAYS } from "../shared/choreDates.ts";
 import {
+  addLines,
   changedFields,
   fieldsOf,
   type ResetChange,
@@ -453,6 +454,32 @@ describe("what Cody may propose", () => {
     });
     createPlan(t.db, me, TZ, { title: "Grandma visits", kind: "visitors", eventOn: "2027-01-16" });
     expect(await changesFrom({ plans: [plan] })).toEqual([]);
+  });
+});
+
+describe("the words for a change", () => {
+  const fields: ResetFields = {
+    ...ALWAYS,
+    title: "Rake the leaves",
+    areaId: null,
+    assigneeId: null,
+    cadence: "weekly",
+    everyDays: null,
+    weekday: null,
+    flexible: false,
+  };
+  const names = { person: () => undefined, area: () => undefined };
+
+  it("keeps a month's capital inside a line", () => {
+    const season = { ...fields, seasonFrom: "10-01", seasonTo: "11-30" };
+    expect(addLines(season, names)).toEqual([
+      "Nobody yet",
+      "every week",
+      "October 1 to November 30",
+    ]);
+    expect(addLines({ ...fields, startsOn: "2027-01-05" }, names)[2]).toBe("from January 5, 2027");
+    const monthly = { ...fields, cadence: "every" as const, everyDays: 30 };
+    expect(addLines(monthly, names)[1]).toBe("every 30 days");
   });
 });
 

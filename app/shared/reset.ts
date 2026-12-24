@@ -7,6 +7,7 @@
 
 import { addDays, weekday } from "./calendarDates.ts";
 import { type ChoreDates, taskWhenLabel, whenLabel } from "./choreDates.ts";
+import type { QuestionsStep, TalkEvent } from "./talk.ts";
 import { isTask } from "./tasks.ts";
 import type {
   Cadence,
@@ -18,9 +19,6 @@ import type {
 } from "./types.ts";
 import { weekdayName } from "./types.ts";
 
-/** The most talk one reset can hold. About 45 minutes of two people speaking. */
-export const TALK_MAX = 40_000;
-export const RESET_ANSWER_MAX = 500;
 export const SUMMARY_MAX = 4000;
 /** Cody asks once, and once more at most. */
 export const MAX_ROUNDS = 2;
@@ -77,18 +75,6 @@ export interface ResetState {
   defaults: ChatChoice;
 }
 
-export interface ResetQuestion {
-  question: string;
-  /** Answers to tap. Empty when only typing fits. */
-  options: string[];
-}
-
-/** A question with what they said. Null means they skipped it. */
-export interface ResetAnswer {
-  question: string;
-  answer: string | null;
-}
-
 /** What one chore or task is, as far as a reset can change it. */
 export interface ResetFields extends ChoreDates {
   title: string;
@@ -127,15 +113,10 @@ export type ResetChange =
 
 /** What one step of Cody's gives back: more questions, or the changes to look over. */
 export type ResetStep =
-  | { kind: "questions"; heard: string[]; questions: ResetQuestion[] }
+  | QuestionsStep
   | { kind: "changes"; heard: string[]; summary: string; changes: ResetChange[] };
 
-export type ResetEvent =
-  | { type: "tool"; name: string }
-  /** Sent while Cody thinks, so a phone doesn't give up on a quiet connection. */
-  | { type: "waiting" }
-  | { type: "step"; step: ResetStep }
-  | { type: "error"; error: string };
+export type ResetEvent = TalkEvent<ResetStep>;
 
 export interface ResetSaved {
   /** The Monday of the week it planned. */
@@ -216,8 +197,12 @@ export function changeLines(from: ResetFields, to: ResetFields, names: ResetName
   return lines.filter((line) => line.from !== line.to);
 }
 
-/** "Every Saturday" as "every Saturday", for the middle of a line. */
-const inLine = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
+const MONTH_FIRST =
+  /^(January|February|March|April|May|June|July|August|September|October|November|December) \d/;
+
+/** "Every Saturday" as "every Saturday", for the middle of a line. "June 1" keeps its capital. */
+const inLine = (label: string) =>
+  MONTH_FIRST.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1);
 
 /** What a new chore or task is, in a few words for its row. */
 export function addLines(to: ResetFields, names: ResetNames): string[] {

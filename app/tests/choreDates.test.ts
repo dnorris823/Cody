@@ -388,6 +388,7 @@ describe("chores with dates through the app", () => {
       area: "all",
       tag: "all",
       plan: "usual",
+      made: "all",
       sort: "due",
     } as const;
     const list = (show: "all" | "due" | "done") =>

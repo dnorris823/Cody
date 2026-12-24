@@ -3,7 +3,7 @@
 
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
-import { proposePrompt } from "../server/agent/tellCody.ts";
+import { tellPrompt } from "../server/agent/tellCody.ts";
 import { codyTools } from "../server/agent/tools.ts";
 import { type Pointable, pointsInfo } from "../server/bounty.ts";
 import { briefPrompt } from "../server/briefs.ts";
@@ -18,7 +18,6 @@ import { daysOverdue as diceDaysOverdue } from "../shared/choreDice.ts";
 import { pickNext } from "../shared/pickChore.ts";
 import { countChoresAndTasks, dueByLabel, inNudge, isFinished, isTask } from "../shared/tasks.ts";
 import type { CalendarChores, Chore, HistoryEntry } from "../shared/types.ts";
-import { countText } from "../src/components/TellCody.tsx";
 import { DEFAULT_VIEW, readView, VIEW_KEY, viewChores } from "../src/lib/choreList.ts";
 import { isLate, stateClass } from "../src/lib/late.ts";
 import { pointsChip } from "../src/lib/points.ts";
@@ -157,10 +156,6 @@ describe("the words for a task", () => {
     expect(countChoresAndTasks([])).toBe("0 chores");
     expect(countChoresAndTasks([chore, one, one])).toBe("1 chore and 2 tasks");
     expect(countChoresAndTasks([one])).toBe("1 task");
-    expect(countText(1, [chore, chore, one])).toBe("1 area, 2 chores and 1 task");
-    expect(countText(2, [one])).toBe("2 areas and 1 task");
-    expect(countText(1, [])).toBe("1 area");
-    expect(countText(0, [])).toBe("0 chores");
   });
 
   it("keeps only the dates each kind can have", () => {
@@ -538,7 +533,7 @@ describe("tasks through the app", () => {
   });
 
   it("tells Tell Cody which weekday today is, so 'by Friday' has a date", () => {
-    expect(proposePrompt([t.alex], t.alex, "2026-12-12")).toContain(
+    expect(tellPrompt([t.alex], t.alex, "2026-12-12", 0)).toContain(
       "Today is Saturday, 2026-12-12",
     );
   });
@@ -564,6 +559,7 @@ describe("a view saved before the Type filter", () => {
         area: "all",
         tag: "all",
         plan: "usual",
+        made: "all",
         show: "due",
         sort: "name",
       });

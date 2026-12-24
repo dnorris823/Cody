@@ -637,6 +637,76 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   );
   CREATE INDEX weekly_resets_week ON weekly_resets(week_of);
   `,
+  // What Cody made, and who has checked it (issue 109). made_from is where Cody was,
+  // null for a person's own work. made_by is who it worked for, and created_at says
+  // when. made_guess is a JSON list of the fields Cody filled in without being told.
+  // checked_at is null until a person has looked. An area can be removed now, and it
+  // is archived so undo brings it back.
+  //
+  // tell_sessions has one row for each long talk someone saved, so a save sent twice
+  // counts once. What they said is never here.
+  //
+  // This only adds, so the version tagged before-redesign still runs on the same data.
+  // It shows a removed area again, and changes nothing else.
+  //
+  // The last part fills in what is here already, from the history. All of it was
+  // approved on a screen or asked for by name, so it counts as checked.
+  `
+  ${["chores", "areas", "plans", "notes"]
+    .map(
+      (table) => `
+  ALTER TABLE ${table} ADD COLUMN made_from TEXT
+    CHECK (made_from IN ('tell', 'reset', 'chat', 'plan'));
+  ALTER TABLE ${table} ADD COLUMN made_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
+  ALTER TABLE ${table} ADD COLUMN made_guess TEXT;
+  ALTER TABLE ${table} ADD COLUMN checked_at TEXT;
+  ALTER TABLE ${table} ADD COLUMN checked_by INTEGER REFERENCES users(id) ON DELETE SET NULL;`,
+    )
+    .join("")}
+  ALTER TABLE areas ADD COLUMN archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1));
+  CREATE TABLE tell_sessions (
+    id INTEGER PRIMARY KEY,
+    session TEXT NOT NULL UNIQUE,
+    done_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    done_at TEXT NOT NULL,
+    saved TEXT NOT NULL CHECK (json_valid(saved))
+  );
+  CREATE TEMP TABLE made AS
+    SELECT h.entity, h.entity_id, h.actor_id, h.at,
+      CASE
+        WHEN h.entity = 'plan' OR EXISTS (
+          SELECT 1 FROM history p WHERE p.id = h.batch_id AND p.entity = 'plan'
+        ) THEN 'plan'
+        WHEN EXISTS (
+          SELECT 1 FROM history r WHERE r.entity = 'reset' AND r.id > h.id
+            AND r.actor_id IS h.actor_id
+            AND abs(julianday(r.at) - julianday(h.at)) * 86400 < 5
+        ) THEN 'reset'
+        WHEN h.entity = 'note' OR EXISTS (
+          SELECT 1 FROM agent_runs a WHERE a.kind = 'chat' AND a.user_id IS h.actor_id
+            AND julianday(h.at) BETWEEN julianday(a.started_at)
+              AND julianday(a.started_at) + (a.duration_ms + 2000) / 86400000.0
+        ) THEN 'chat'
+        ELSE 'tell'
+      END AS made_from
+    FROM history h
+    WHERE h.via = 'cody' AND h.action = 'create'
+      AND h.entity IN ('chore', 'area', 'plan', 'note');
+  ${[
+    ["chores", "chore"],
+    ["areas", "area"],
+    ["plans", "plan"],
+    ["notes", "note"],
+  ]
+    .map(
+      ([table, entity]) => `
+  UPDATE ${table} SET made_from = m.made_from, made_by = m.actor_id,
+      checked_at = m.at, checked_by = m.actor_id
+    FROM temp.made m WHERE m.entity = '${entity}' AND m.entity_id = ${table}.id;`,
+    )
+    .join("")}
+  DROP TABLE temp.made;
+  `,
 ];
 
 export function openDb(path: string): Db {

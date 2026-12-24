@@ -26,7 +26,7 @@ export interface Config {
   googleClient: { clientId: string; clientSecret: string } | null;
   /** The key Cody's agent uses, from the Cody workspace. Null turns chat off. */
   anthropicApiKey: string | null;
-  /** The model Cody's other runs use: Tell Cody, break down and perks. */
+  /** The model Cody's other runs use: plan drafts, break down and perks. */
   chatModel: string;
   /** The model that writes briefs. One of `CHAT_MODELS`, so its cost can be counted. */
   briefModel: ChatModelId;

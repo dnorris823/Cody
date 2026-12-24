@@ -1,5 +1,7 @@
 import { type FormEvent, useState } from "react";
+import { useSearchParams } from "react-router";
 import type { Note } from "../../shared/types.ts";
+import { MadeNote, MadeTag } from "../components/Made.tsx";
 import { Questionnaire } from "../components/Questionnaire.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
@@ -23,7 +25,11 @@ const BLANK: Draft = { title: "", body: "", aboutUserId: null, sensitive: false 
 export function NotesPage() {
   const { users, userById } = useSession();
   const { data: notes, error } = useLoad(() => api<Note[]>("/notes"));
-  const [selected, setSelected] = useState<number | "new" | null>(null);
+  // A link can open one note: /notes?note=5.
+  const [params] = useSearchParams();
+  const [selected, setSelected] = useState<number | "new" | null>(
+    () => Number(params.get("note")) || null,
+  );
 
   const current = typeof selected === "number" ? notes?.find((n) => n.id === selected) : undefined;
   // A note just saved isn't in the list until it reloads. One deleted
@@ -85,6 +91,7 @@ export function NotesPage() {
                               ` by ${userById(note.updatedBy)?.name ?? "someone"}`}
                           </span>
                         </span>
+                        <MadeTag item={note} />
                         {note.sensitive && <span className="tag minimum">Sensitive</span>}
                       </button>
                     </li>
@@ -303,6 +310,7 @@ function NoteEditor({
           {dirty && note && <span className="muted small">Unsaved changes</span>}
         </div>
       </form>
+      {note && <MadeNote kind="note" item={note} />}
     </Card>
   );
 }

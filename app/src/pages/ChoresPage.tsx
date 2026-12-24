@@ -7,11 +7,11 @@ import { ChoreRow } from "../components/ChoreRow.tsx";
 import { HealthMeter } from "../components/HealthMeter.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { JoinCard } from "../components/JoinCard.tsx";
+import { MadeTag } from "../components/Made.tsx";
 import { NewPlan, usePlanDrafting } from "../components/PlanDraft.tsx";
 import { PlansTab } from "../components/PlansTab.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { TagsSheet } from "../components/Tags.tsx";
-import { TellCody } from "../components/TellCody.tsx";
 import { TemplatesSheet } from "../components/Templates.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
@@ -29,6 +29,8 @@ import {
   DEFAULT_VIEW,
   KIND_LABEL,
   type KindFilter,
+  MADE_LABEL,
+  type MadeFilter,
   type PlanFilter,
   SHOW_LABEL,
   type ShowFilter,
@@ -49,15 +51,7 @@ import { JustOneLink } from "./JustOnePage.tsx";
 
 const TABS = { chores: "Chores", areas: "Areas", plans: "Plans" } as const;
 type Tab = keyof typeof TABS;
-type Open =
-  | "tell"
-  | "add-chore"
-  | "add-task"
-  | "add-area"
-  | "new-plan"
-  | "templates"
-  | "tags"
-  | null;
+type Open = "add-chore" | "add-task" | "add-area" | "new-plan" | "templates" | "tags" | null;
 
 const INTRO: Record<Tab, string> = {
   chores:
@@ -117,6 +111,7 @@ export function ChoresPage() {
       area: areaId,
       tag: "all",
       plan: "all",
+      made: "all",
       show: "all",
     });
     goTo("chores");
@@ -135,9 +130,9 @@ export function ChoresPage() {
         <div className="chores-actions">
           {tab === "chores" && <JustOneLink />}
           {tab !== "plans" && (
-            <button type="button" className="secondary" onClick={() => setOpen("tell")}>
+            <Link to="/tell" className="secondary reset-link">
               Tell Cody
-            </button>
+            </Link>
           )}
           {tab === "chores" ? (
             <>
@@ -210,11 +205,6 @@ export function ChoresPage() {
         </div>
       </div>
 
-      {open === "tell" && (
-        <Sheet title="Tell Cody" onClose={close}>
-          <TellCody areas={areas} />
-        </Sheet>
-      )}
       {open === "add-chore" && (
         <Sheet title="Add a chore" onClose={close}>
           <AddChore areas={areas} onAdded={close} />
@@ -272,7 +262,7 @@ function ChoresTab({
   const lowBattery = useLowBattery();
   const areaName = (id: number | null) => areas.find((a) => a.id === id)?.name;
   const shown = viewChores(lowBatteryChores(chores, lowBattery.on), view, me.id, areaName);
-  // How many of the seven choices differ from the default. The button shows it,
+  // How many of the eight choices differ from the default. The button shows it,
   // so a closed toolbar never hides a filter that is on.
   const changed = [
     view.kind !== DEFAULT_VIEW.kind,
@@ -280,6 +270,7 @@ function ChoresTab({
     view.area !== DEFAULT_VIEW.area,
     view.tag !== DEFAULT_VIEW.tag,
     view.plan !== DEFAULT_VIEW.plan,
+    view.made !== DEFAULT_VIEW.made,
     view.show !== DEFAULT_VIEW.show,
     view.sort !== DEFAULT_VIEW.sort,
   ].filter(Boolean).length;
@@ -290,6 +281,7 @@ function ChoresTab({
     view.area !== DEFAULT_VIEW.area ||
     view.tag !== DEFAULT_VIEW.tag ||
     view.plan !== DEFAULT_VIEW.plan ||
+    view.made !== DEFAULT_VIEW.made ||
     view.show !== DEFAULT_VIEW.show;
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -468,6 +460,20 @@ function ChoreFilters({
         </select>
       </label>
       <label>
+        Made by
+        <select
+          id="chores-made"
+          value={view.made}
+          onChange={(e) => setView({ made: e.target.value as MadeFilter })}
+        >
+          {(Object.keys(MADE_LABEL) as MadeFilter[]).map((key) => (
+            <option key={key} value={key}>
+              {MADE_LABEL[key]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
         Show
         <select
           id="chores-show"
@@ -614,6 +620,7 @@ function AreaRow({
           ) : (
             <span className="muted small">No chores yet</span>
           )}
+          <MadeTag item={area} />
         </div>
         <OwnerPicker area={area} />
       </div>

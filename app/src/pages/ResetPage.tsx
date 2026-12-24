@@ -5,28 +5,21 @@
 // The whole session is in `resetSession.ts`, in this browser. Each step sends what
 // was said to Cody, and the server keeps none of it.
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
-import { type ResetEvent, type ResetSaved, type ResetState, weekName } from "../../shared/reset.ts";
+import { type ResetSaved, type ResetState, type ResetStep, weekName } from "../../shared/reset.ts";
 import { ChatChoiceSheet } from "../components/ChatChoiceSheet.tsx";
+import { ResetAgenda } from "../components/ResetAgenda.tsx";
 import { ResetChanges } from "../components/ResetChanges.tsx";
-import { ResetQuestions } from "../components/ResetQuestions.tsx";
-import { ResetTalk } from "../components/ResetTalk.tsx";
+import { Doing, TalkSteps } from "../components/TalkFrame.tsx";
+import { TalkQuestions } from "../components/TalkQuestions.tsx";
+import { TalkStep } from "../components/TalkStep.tsx";
 import { Card, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
-import { useWakeLock } from "../lib/listening.ts";
-import {
-  backToTalk,
-  clearReset,
-  newReset,
-  type ResetSession,
-  readReset,
-  rowsFor,
-  writeReset,
-} from "../lib/resetSession.ts";
+import { type ResetSession, resetStore, rowsFor } from "../lib/resetSession.ts";
 import { useSession } from "../lib/session.tsx";
-import { stream } from "../lib/stream.ts";
 import { useLoad } from "../lib/useLoad.ts";
+import { useTalk } from "../lib/useTalk.ts";
 
 const STEPS = [
   { step: "talk", label: "Talk" },
@@ -34,101 +27,23 @@ const STEPS = [
   { step: "changes", label: "Changes" },
 ] as const;
 
-/** What Cody is doing, for each tool it uses. */
-const DOING: Record<string, string> = {
-  list_chores: "Looking at the chores…",
-  list_areas: "Looking at the chores…",
-  list_plans: "Looking at the plans…",
-  read_calendar: "Checking the calendar…",
-  find_events: "Checking the calendar…",
-};
+type Changes = Extract<ResetStep, { kind: "changes" }>;
 
 export function ResetPage() {
-  const { me, userById } = useSession();
+  const { userById } = useSession();
   const { data: state, error: loadError } = useLoad(() => api<ResetState>("/reset"));
-  const [session, setSession] = useState<ResetSession>(() => readReset(me.id) ?? newReset(me.id));
   const [saved, setSaved] = useState<ResetSaved | null>(null);
   const [picking, setPicking] = useState(false);
-  const [doing, setDoing] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const run = useRef<AbortController | null>(null);
-  // Cody reads for half a minute. A phone that sleeps would drop the answer.
-  // Two people reading a question together need the screen on too.
-  useWakeLock(doing !== null || session.step === "questions");
-
-  // Leaving the page stops the run, so it stops costing money.
-  useEffect(() => () => run.current?.abort(), []);
-
-  // Keep every change, so a reload comes back to the same place.
-  const change = (patch: Partial<ResetSession>) =>
-    setSession((current) => {
-      const next = { ...current, ...patch };
-      writeReset(next);
-      return next;
-    });
+  const talk = useTalk<ResetSession, Changes>({
+    store: resetStore,
+    path: "/reset/step",
+    usual: state?.defaults ?? null,
+    done: ({ summary, changes }) => ({ step: "changes", summary, rows: rowsFor(changes) }),
+  });
+  const { session, change, choice, error } = talk;
 
   function startOver() {
-    if (!window.confirm("Throw this reset away? What you said is deleted.")) return;
-    run.current?.abort();
-    clearReset();
-    setSession(newReset(me.id));
-    setError(null);
-  }
-
-  const choice = session.choice ?? state?.defaults ?? null;
-
-  /** Send everything so far to Cody, and move on to its questions or its changes. */
-  async function ask(now: ResetSession) {
-    const abort = new AbortController();
-    run.current = abort;
-    setError(null);
-    setDoing("Cody is reading what you said…");
-    const body = {
-      talk: now.talk,
-      answers: now.questions.map(({ question, answer }) => ({ question, answer: answer ?? null })),
-      round: now.round,
-      ...choice,
-    };
-    let answered = false;
-    for await (const event of stream<ResetEvent>("/reset/step", body, abort.signal)) {
-      if (event.type === "tool") setDoing(DOING[event.name] ?? "Cody is thinking…");
-      if (event.type === "waiting") setDoing("Cody is thinking it through…");
-      if (event.type === "error") {
-        answered = true;
-        setError(event.error);
-      }
-      if (event.type === "step") {
-        answered = true;
-        const { step } = event;
-        if (step.kind === "questions") {
-          change({
-            step: "questions",
-            heard: step.heard,
-            from: now.questions.length,
-            questions: [...now.questions, ...step.questions],
-            round: now.round + 1,
-          });
-        } else {
-          change({
-            step: "changes",
-            heard: step.heard,
-            summary: step.summary,
-            rows: rowsFor(step.changes),
-          });
-        }
-        window.scrollTo({ top: 0 });
-      }
-    }
-    if (run.current !== abort) return;
-    run.current = null;
-    setDoing(null);
-    if (!answered && !abort.signal.aborted) setError("Cody stopped before it finished. Try again.");
-  }
-
-  function stop() {
-    run.current?.abort();
-    run.current = null;
-    setDoing(null);
+    if (window.confirm("Throw this reset away? What you said is deleted.")) talk.clear();
   }
 
   if (saved) {
@@ -158,21 +73,11 @@ export function ResetPage() {
 
   const off = state?.enabled === false;
   const doneBy = state?.done ? (userById(state.done.userId)?.name ?? "Someone") : null;
-  const steps = (
-    <ol className="reset-steps" aria-label="Steps">
-      {STEPS.map(({ step, label }) => (
-        <li key={step} aria-current={session.step === step ? "step" : undefined}>
-          {label}
-        </li>
-      ))}
-    </ol>
-  );
-
   return (
     <Page
       title="Sunday reset"
       intro={state ? `Plan the week of ${weekName(state.weekOf)} together.` : undefined}
-      actions={steps}
+      actions={<TalkSteps steps={STEPS} now={session.step} />}
     >
       <ErrorNote error={loadError && !state ? loadError : null} />
       {off && (
@@ -188,47 +93,34 @@ export function ResetPage() {
           {doneBy} finished this week's reset {timeAgo(state.done.at)}. You can do another one.
         </p>
       )}
-      {doing !== null ? (
-        <Card>
-          <div className="reset-doing" role="status">
-            <span className="reset-dots" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
-            <p>{doing}</p>
-          </div>
-          <button type="button" className="ghost" onClick={stop}>
-            Stop
-          </button>
-        </Card>
+      {talk.doing !== null ? (
+        <Doing onStop={talk.stop}>{talk.doing}</Doing>
       ) : session.step === "talk" ? (
-        <ResetTalk
-          session={session}
-          change={change}
-          agenda={state?.agenda}
+        <TalkStep
+          talk={session.talk}
+          setTalk={(said) => change({ talk: said })}
+          hint={{
+            before: "It hears everyone, and doesn't know who is who.",
+            during: "Leave the phone on the table. Tap to pause.",
+          }}
           off={off}
           error={error}
-          setError={setError}
+          setError={talk.setError}
           choice={choice}
           onPick={() => setPicking(true)}
-          onDone={(talk) => {
-            const next = { ...session, talk };
-            change({ talk });
-            void ask(next);
-          }}
+          onDone={(said) => void talk.ask(said)}
           onStartOver={startOver}
-        />
+        >
+          <ResetAgenda agenda={state?.agenda} />
+        </TalkStep>
       ) : session.step === "questions" ? (
-        <ResetQuestions
+        <TalkQuestions
           session={session}
-          change={change}
+          setQuestions={(questions) => change({ questions })}
+          doneLabel="Show the changes"
           error={error}
-          onDone={() => void ask(session)}
-          onBack={() => {
-            setError(null);
-            change(backToTalk(session));
-          }}
+          onDone={() => void talk.ask()}
+          onBack={talk.back}
           onStartOver={startOver}
         />
       ) : (
@@ -236,20 +128,17 @@ export function ResetPage() {
           session={session}
           change={change}
           onSaved={(result) => {
-            clearReset();
+            talk.clear();
             setSaved(result);
             window.scrollTo({ top: 0 });
           }}
-          onBack={() => {
-            setError(null);
-            change(backToTalk(session));
-          }}
+          onBack={talk.back}
           onStartOver={startOver}
         />
       )}
       {picking && state && choice && (
         <ChatChoiceSheet
-          reset
+          steps
           models={state.models}
           value={choice}
           onChange={(picked) => change({ choice: picked })}
