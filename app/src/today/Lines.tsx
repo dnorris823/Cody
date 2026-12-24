@@ -10,9 +10,10 @@ import { useOpenSessions } from "../lib/sessions.ts";
 import { tidyingNow } from "../lib/tidyingNow.ts";
 import { useLoad } from "../lib/useLoad.ts";
 import { OPENED } from "../pages/JustOnePage.tsx";
-import { Face, TodaySheet } from "./parts.tsx";
+import { Face, Heading, TodaySheet } from "./parts.tsx";
 import { Row, rowsOf } from "./Row.tsx";
 import { useToday } from "./TodayContext.tsx";
+import { dropProps } from "./useDrag.ts";
 
 // What sits under tonight's list, one line each: what somebody asks you to take, what
 // everyone else has, and what Cody made. And the strip over the bar for a running chore.
@@ -79,6 +80,32 @@ export function OtherEvenings() {
               ))}
         </span>
       </button>
+    );
+  });
+}
+
+/** Everyone else's evening in rows, for a screen with room for it. */
+export function OtherColumns() {
+  const { asks, evening, nameOf } = useToday();
+  const asked = new Set(asks.map((h) => h.choreId));
+  return evening.others.map(({ userId, list }) => {
+    const rows = rowsOf(
+      evening.chores,
+      list.filter((t) => !asked.has(t.choreId)),
+    );
+    return (
+      <div key={userId} className="other-column" {...dropProps({ kind: "who", userId })}>
+        <Heading>{nameOf(userId)} tonight</Heading>
+        {rows.length === 0 ? (
+          <p className="days-note">Nothing on {nameOf(userId)}'s list.</p>
+        ) : (
+          <ul className="rows">
+            {rows.map(({ item, chore }) => (
+              <Row key={chore.id} chore={chore} done={item.done} minutes={false} />
+            ))}
+          </ul>
+        )}
+      </div>
     );
   });
 }
