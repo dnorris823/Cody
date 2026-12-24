@@ -2,30 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Three layouts for Cody</title>
-<meta name="claude:search" content="Three clickable layouts of a household chores and calendar app, each in three looks drawn after the Cascades and Puget Sound: mountains, ferries, kelp and madrona leaves in flat woodblock colors. Switch layout, look, day and night at the top. All of the people and chores are invented.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cody, tonight and next</title>
+<meta name="claude:search" content="A clickable mock of a household chores and calendar app. Tonight's chores sit over the week ahead, with a line of seven days between them. Three Pacific Northwest themes: Wonderland, Haro Strait and Rich Passage. All of the people and chores are invented.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>/*FONTS*/
 /*CSS*/</style>
 </head>
 <body>
-<header id="chooser">
-  <div class="in">
-    <button data-show="a"><span class="long">Days</span><span class="short">Days</span></button><button data-show="b"><span class="long">Side by side</span><span class="short">Sides</span></button><button data-show="c"><span class="long">One list</span><span class="short">List</span></button><button data-show="compare">Compare</button>
-    <span class="looks" role="group" aria-label="Look"><button data-look-pick="cascade" aria-label="Cascade"><i></i><span class="long">Cascade</span></button><button data-look-pick="sound" aria-label="Sound"><i></i><span class="long">Sound</span></button><button data-look-pick="madrona" aria-label="Madrona"><i></i><span class="long">Madrona</span></button></span>
-    <button data-panel aria-label="More switches" title="More switches"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg></button>
-  </div>
-  <div id="panel" hidden>
-    <fieldset><legend>Screen</legend><button data-switch="wide:0">Phone</button><button data-switch="wide:1">Computer</button></fieldset>
-    <fieldset><legend>Light</legend><button data-switch="light:auto">Auto</button><button data-switch="light:light">Day</button><button data-switch="light:dark">Night</button></fieldset>
-    <fieldset><legend>Signed in</legend><button data-switch="me:1">Alex</button><button data-switch="me:2">Sam</button></fieldset>
-    <fieldset><legend>Text</legend><button data-switch="size:s">Small</button><button data-switch="size:m">Usual</button><button data-switch="size:l">Large</button></fieldset>
-    <fieldset><legend>Points</legend><button data-switch="points:0">Off</button><button data-switch="points:1">On</button></fieldset>
-    <fieldset><legend>New here</legend><button data-switch="isNew:0">No</button><button data-switch="isNew:1">Yes</button></fieldset>
-    <button data-finish>Finish the evening</button><button data-reset>Start over</button>
-  </div>
-</header>
-<div id="stage"></div>
+<header id="chrome"></header>
+<div id="stage"><div id="cody" class="dev"></div></div>
 <script>
 {
 /*JS*/

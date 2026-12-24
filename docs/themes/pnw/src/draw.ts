@@ -193,24 +193,25 @@ export function ferry(x: number, y: number, w: number, fill = "front", light = "
   return `<path fill="${ink(fill)}" d="M${p(0, 7)}L${p(4, 0)}L${p(96, 0)}L${p(100, 7)}Z${box(3, 97, 7, 13, 1)}${box(9, 91, 13, 18, 1.5)}${box(16, 84, 18, 21, 1)}${box(17, 27, 21, 26, 1)}${box(73, 83, 21, 26, 1)}${box(45, 55, 21, 28, 1.4)}M${p(21.6, 26)}L${p(21.6, 32)}L${p(22.4, 32)}L${p(22.4, 26)}ZM${p(77.6, 26)}L${p(77.6, 32)}L${p(78.4, 32)}L${p(78.4, 26)}Z"/><path fill="${ink(light)}" d="${row(8, 92, 8.6, 11.4, 15)}${row(13, 87, 14.4, 16.6, 19)}${row(18.5, 25.5, 22.6, 24.8, 3)}${row(74.5, 81.5, 22.6, 24.8, 3)}"/>`;
 }
 
-/** Bull kelp: one long stipe, a float, and ribbons that stream with the current. */
+/** Kelp in a current: one curved stem, with blades that all stream the same way. */
 export function kelp(x: number, base: number, h: number, seed: number, lean = 1): string {
-  const [fill, dark] = ["kelp", "kelpDark"];
   const r = random(seed);
-  const topX = x + lean * h * (0.16 + r() * 0.12);
-  const topY = base - h;
-  const bend = x + lean * h * 0.02;
-  let out = `<path d="M${n1(x)} ${n1(base)}Q${n1(bend)} ${n1(base - h * 0.5)} ${n1(topX)} ${n1(topY)}" fill="none" stroke="${ink(fill as string)}" stroke-width="${n1(Math.max(1, h * 0.013))}"/>`;
-  const blades = 6;
+  const tip: Point = [x + lean * h * (0.5 + r() * 0.16), base - h];
+  const mid: Point = [x - lean * h * 0.05, base - h * 0.62];
+  const at = (t: number): Point => [(1 - t) ** 2 * x + 2 * t * (1 - t) * mid[0] + t * t * tip[0], (1 - t) ** 2 * base + 2 * t * (1 - t) * mid[1] + t * t * tip[1]];
+  let out = "";
+  const blades = Math.max(9, Math.round(h / 8));
   for (let k = 0; k < blades; k++) {
-    const len = h * (0.34 + r() * 0.3);
-    const drop = (k / (blades - 1) - 0.3) * h * 0.34;
-    const [ex, ey] = [topX + lean * len, topY + drop + h * 0.05];
-    const wide = h * (0.02 + r() * 0.016);
-    const [mx, my] = [topX + lean * len * 0.45, topY + drop * 0.25 - h * 0.05 * (1 - k / blades)];
-    out += `<path d="M${n1(topX)} ${n1(topY)}Q${n1(mx)} ${n1(my - wide)} ${n1(ex)} ${n1(ey)}Q${n1(mx - lean * wide)} ${n1(my + wide * 1.8)} ${n1(topX)} ${n1(topY)}Z" fill="${ink(k % 3 === 1 ? (dark as string) : (fill as string))}"/>`;
+    const t = 0.16 + (0.84 * k) / (blades - 1);
+    const [px, py] = at(t);
+    const len = h * (0.22 + 0.13 * Math.sin(Math.PI * t) + r() * 0.05);
+    const up = k % 2 ? -0.5 - r() * 0.3 : 0.16 + r() * 0.26;
+    const [ex, ey] = [px + lean * len, py + up * len * 0.62];
+    const wide = len * 0.13;
+    const [cx, cy] = [px + lean * len * 0.5, py + up * len * 0.1 - wide * 0.4];
+    out += `<path d="M${n1(px)} ${n1(py)}Q${n1(cx)} ${n1(cy - wide)} ${n1(ex)} ${n1(ey)}Q${n1(cx - lean * wide * 0.4)} ${n1(cy + wide * 1.3)} ${n1(px)} ${n1(py)}Z" fill="${ink(k % 3 === 1 ? "kelpDark" : "kelp")}"/>`;
   }
-  return `${out}<circle cx="${n1(topX)}" cy="${n1(topY)}" r="${n1(h * 0.028)}" fill="${ink(fill as string)}"/>`;
+  return `<path d="M${n1(x)} ${n1(base)}Q${n1(mid[0])} ${n1(mid[1])} ${n1(tip[0])} ${n1(tip[1])}" fill="none" stroke="${ink("kelpDark")}" stroke-width="${n1(Math.max(1.2, h * 0.018))}" stroke-linecap="round"/>${out}`;
 }
 /** A salmon, side on. */
 export function salmon(x: number, y: number, w: number, fill = "front", flip = 1): string {

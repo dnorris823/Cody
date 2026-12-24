@@ -1,0 +1,31 @@
+/* The scene hangs on .shell, the way Jet Age hangs its roof, and scrolls away with the
+   page. Its lowest layer is the page's own color. */
+THEME .shell { position: relative; }
+THEME .shell > .scene { position: absolute; top: 0; left: 0; right: 0; height: 96px; pointer-events: none; }
+THEME main { padding-top: 106px; }
+@media (min-width: 900px) {
+  THEME .shell > .scene { left: 232px; height: 116px; }
+  THEME main { padding-top: 130px; }
+}
+THEME h1 { font-weight: 650; }
+THEME h2 { font-weight: 650; }
+
+/* What a chore says about itself is one quiet sentence, not a row of tags. */
+THEME .chore-meta { gap: 0 .3em; }
+THEME .chore-meta .tag { background: none; border: 0; padding: 0; margin: 0; gap: 0; font-weight: 400; font-size: inherit; color: var(--text-muted); }
+THEME .chore-meta > :not(:last-child)::after { content: ","; }
+THEME .chore-meta .tag-dot { display: none; }
+THEME .chore { padding: 5px 0; }
+THEME .check { border: 0; background: none; position: relative; }
+
+THEME .bottombar { background: var(--pnw-bar); backdrop-filter: none; border: 0; }
+THEME .bottombar a { color: var(--pnw-bar-soft); }
+THEME .bottombar a.active { color: var(--pnw-on-bar); }
+THEME .bottombar::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 12px; background: var(--pnw-bar); -webkit-mask: var(--pnw-edge) 0 100% / auto 12px repeat-x; mask: var(--pnw-edge) 0 100% / auto 12px repeat-x; pointer-events: none; }
+THEME .chat-fab { background: var(--pnw-sun); color: var(--pnw-bar); }
+THEME .sidebar { background: var(--pnw-bar); color: var(--pnw-on-bar); border: 0; }
+THEME .sidebar :is(a, .brand, .signed-in, .signed-in *) { color: var(--pnw-bar-soft); }
+THEME .sidebar :is(.brand, a.active) { color: var(--pnw-on-bar); }
+THEME .sidebar a.active { background: rgb(255 255 255 / .1); }
+THEME .sidebar a:hover { background: rgb(255 255 255 / .07); }
+THEME .primary:not(.cody-button) { background: var(--pnw-sign); color: var(--pnw-on-sign); }

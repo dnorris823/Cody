@@ -1,156 +1,158 @@
-# Three layouts for Cody
+# Cody's new first page, and three Pacific Northwest themes
 
-Mocks for Dominic to choose from. Nothing in `app/` has changed. The tag
+A mock for Dominic to say yes or no to. Nothing in `app/` has changed. The tag
 `before-redesign` marks today's version.
 
-Open [mocks.html](mocks.html) in a browser and tap through all three. It is one
-file and loads nothing. Everyone and everything in it is invented.
+Open [mocks.html](mocks.html) in a browser. It is one file and loads nothing. The arrows
+at the top go through 15 screens, and everything on them works. The button on the right
+has light and dark, the time of day, Sam's view, and phone or computer. Everyone and
+everything in it is invented.
 
-## My pick
+It follows [what other apps can teach Cody](research.md). The three layouts before it are
+in [older/](older/README.md).
 
-Days, with the Week page from Side by side in place of the top of House. From One
-list, take the search box and put it over List.
+## What a person sees first
 
-Days answers the most before you touch anything. It also works for one person, and
-Side by side doesn't. Side by side has the better picture of the split, so that is
-the part worth taking.
+- **Top half: tonight.** The events, then the chores that fit the time you have. Below
+  them, "The rest can wait".
+- **The line.** Seven days with your minutes on each. It stays in reach. On a long evening
+  it docks above the bar, and when you scroll it stays at the top.
+- **Bottom half: what's coming.** One row for each day, with its events. A tap opens the
+  day, and each person's chores start their own group.
 
-## The three
+The themes give the line a meaning. In Wonderland it is a ridge, in Haro Strait the
+waterline, and in Rich Passage a ferry route. A higher ridge, deeper water or a longer
+queue of cars is a fuller day.
 
-<!-- three -->
-- **Days.** You read it by day. One page runs from now to later, and each line already holds its answer. A tap unfolds a line where it is. Good at: Answers the most without a tap. Full-width rows, so long names fit. Works the same for one person, two or four. Weak at: The other person is one line until you unfold it. A busy evening pushes the week down.
-- **Side by side.** You read it by person. Each of you has a side, tonight and on every day after. Events cross both sides, because Cody can't tell whose event is whose. Good at: The clearest view of who has what. The week board on a computer is the best of the three. Weak at: Half a phone is narrow, so long names wrap. For one person, half the page is empty. A third person needs a third side.
-- **One list.** You read it by question. There are no pages. Every view is the same list cut another way, and one box finds, adds and asks Cody. Good at: The fastest list, and one tap to nearly anything. One box does three jobs. Weak at: The first screen shows less than half of what the other two show. There are no fixed places, so you have to know what to ask for.
-<!-- end three -->
+On a computer each day hangs under its part of the line, with all the names. You can drag
+a chore to another day or onto tonight. Both evenings, the plans and the week fit on one
+1280 by 800 screen, except the last line of Friday, the fullest day.
+
+## What I tried
+
+I drew four grey sketches on the same household and measured them before drawing anything
+nice. They are in [sketches/](sketches/sketches.html).
+
+| Sketch | Rows on the first screen | Names in a sentence | Whole days ahead | The same on a busy evening |
+|---|---|---|---|---|
+| Strip on top, days below (closest to Days) | 10 | 8 | 1 | 0 days |
+| **Now over next** | **15** | **3** | **4** | **2 days, and the line still shows** |
+| Two pages, now and next | 11 | 0 | 0 | 0 days |
+| One chore at a time | 9 | 6 | 3 | 3 days |
+
+"Now over next" won. It has the same parts as Days, because reading by day is what the
+best apps do. Three things differ. Tonight is cut to the time you have. The line sits
+between now and next, so a busy evening can't push the week out of reach. The days ahead
+show only events, because Cody brings each chore on its own evening.
 
 ## The numbers
 
-The same household ran in today's app and in the mocks: two adults, a baby, 12
-areas, 35 chores and tasks, 22 more tasks in two plans, and a normal week of events.
-The phone is 390 by 844. "Screens down" is how far you scroll to see all of the
-answer.
+The same household ran in all three: two adults, a baby, 12 areas, 35 chores and tasks,
+22 more in two plans, and a normal week of events. The phone is 390 by 844. "Down" is how
+far you scroll to see all of the answer, in screens. A row has a line or a spot of its own.
 
-<!-- numbers -->
-|  | Today's app | Days | Side by side | One list |
-| --- | --- | --- | --- | --- |
-| Chores, tasks and events named on the first phone screen | 2 | 32 | 35 | 14 |
-| The same on a computer, 1280 by 800 | 4 | 49 | 47 | 48 |
-| Rows on the full list's first screen | 3 | 13 | 13 | 14 |
-| Taps: What do I do now? | 0, then 3.2 screens down | 0 | 0 | 0 |
-| Taps: What is happening Thursday? | 1, then 2.6 screens down | 0 | 0 | 1 |
-| Taps: What is overdue? | No screen says it | 2 | 2 | 1 |
-| Taps: What does the other person have tonight? | 1, then 0.3 screens down | 0 | 0 | 1 |
-| Taps: What is left for the trip? | 3, then 0.6 screens down | 2 | 2 | 1 |
-<!-- end numbers -->
+| | Today's app | The first Days | This mock |
+|---|---|---|---|
+| Chores in rows on the first screen | 1 | 7 | 5 |
+| Chores inside a sentence | 0 | 17 | 2 |
+| Events with their own spot | 1 | 0 | 10 |
+| Events inside a sentence | 0 | 8 | 0 |
+| Whole days ahead on the first screen | 0 | 3 | 4 |
+| Length of the first page | 5.9 screens | 1.8 | 1.7 |
+| Rows on the full list's first screen | 3 | 13 | 13 |
+| Chores and events in rows on a computer | 4 | 49 | 42 |
+| What do I do now? | 0 taps, 3.1 down | 0 | 0 |
+| What events are on Thursday? | 1 tap, 2.1 down | 0 | 0 |
+| Everything on Thursday, chores too | 1 tap, 2.5 down | 0 | 1 tap |
+| What does Sam have tonight? | 1 tap, 0.2 down | 0 | 0 |
+| What is waiting? | No screen says it | 2 taps | 2 taps |
+| What is left for the trip? | 3 taps, 0.7 down | 2 taps | 0.7 down, 1 tap |
 
-On today's Chores page the late ones come first when you sort by due, but no row
-says it is late. In Days and Side by side your own late chores take no taps. The 2
-taps show everyone's.
+**What got worse.** The first Days named 24 chores on its first screen. This names 7. A
+later day's chores take a tap, or one switch that shows them on every day and stays on.
+Everything due by tonight also takes a tap, because two chores are under "The rest can
+wait".
 
-### Checking the first measurements
+## How each idea works
 
-Every page length and control count in the brief came out the same, within a tenth
-of a screen. The control counts leave out the 6 in the bottom bar. One line was
-wrong. The Areas tab, History and the Calendar's chips also remember their view, not
-only the Chores page.
+| Idea | In the mock |
+|---|---|
+| Fit tonight to your time | Tap "30 min". Cody fills it with your minimum list, then what has a date, then what somebody waits on, then what waited longest. It says why for each. There is always at least one. The list is set once, so ticking one off never brings another |
+| The other evenings | Each person sets their own usual minutes for each weekday |
+| Not tonight | On the chore. It comes back the next day, or on its next set weekday |
+| A chore that slips three times | It leaves the nightly list, and Cody asks its owner once on Sunday. List has a view, "Asking on Sunday". Minimum chores and anything with a due date never leave |
+| Turns | "Take turns" and "Whoever gets to it" are beside the two names on a chore. The row says "Your turn" |
+| Waiting | A view with no number. Your own rows say "Since Monday". Sam's say nothing |
+| One Add box | It marks the words it understood, and a tap turns one back into plain words. It stays open for the next one. Several lines go to Cody |
+| The month | The button at the end of the line. The chosen day opens under it |
+| Without opening it | Notifications for Android and iPhone, events first |
+| Views | Each person has their own. A dot shows a changed view, and you can save it for yourself or for both |
+| Pausing the house | From House or from the trip. You tick what carries on |
+| No split | No percentages, bars or totals that compare the two of you. "Done this week" is gone |
 
-With this larger household today's app is longer still. Summary is 5.5 screens once
-Getting started is hidden, and its first screen names one chore. Chores is 8.2
-screens.
+A plan's task joins the evening list on its due day. "Now" means due by tonight.
 
-### Text size
+## Where everything else goes
 
-Small text doesn't help. A row can't go under 44 pixels and stay easy to tap, so
-Small shows the same number of rows as Usual. Large is worth having. The room came
-from one-line rows and from fewer boxes.
+| Today | Here |
+|---|---|
+| Summary | Today |
+| Family's Tonight and the week calendar | Today, in both halves |
+| Chores, and Low battery | List, with a view for low energy |
+| Me | The "Mine" view |
+| Add a chore, Add a task, Tell Cody | One Add button |
+| Chat, briefs, the Sunday reset | Cody, always at the right end of the bar |
+| Checking what Cody made | One line on Today, and the view "New from Cody" |
+| Up for grabs | "Nobody has these yet", under the week |
+| Areas, plans, history, notes, templates, perks, settings | House |
+| Handoffs | A line on Today. "Ask Sam" and "Do it for Sam" are on the chore |
+| A running chore | A strip above the bar |
+| Getting started | The first day's page |
 
-## Four things to decide
+## The themes
 
-<!-- decide -->
-- **How late should show.** Earlier this month you decided that Cody never shows what got missed, and never says how late the other person's chores are. You also asked what is overdue. So your own rows say "since Mon", Sam's rows say nothing, and a Late view shows both. Is that the right line?
-- **Plan tasks in the evening list.** Today a plan's tasks stay on the plan's card. In the mocks, one that is due by tonight joins your list, with the plan's name on it.
-- **Now means due by tonight.** Today's Summary lists a task from the first day it can be done. In the mocks it waits on its due day. Alex's list goes from 11 to 7.
-- **The line about evening the split.** "If Alex took Cat, it would be 52% and 48%" is new. It's in Side by side, on Week. Drop it if it feels like a nudge.
-<!-- end decide -->
+Wonderland, Haro Strait and Rich Passage. Their plan is in
+[docs/themes/pnw/PLAN.md](../themes/pnw/PLAN.md), and so are the three theme files for
+today's app. The last screen of the mock shows them on the Summary people use now.
 
-## What I'd merge or drop
+## Questions for Dominic
 
-<!-- merges -->
-- **Merge the week calendar and the Family page's Tonight into the first screen.** They answer the two questions you ask first, and today each is a tab away.
-- **Merge Add a chore, Add a task and Tell Cody into one Add.** The same thought goes into all three. "Every 14 days" or "by Friday" already says which one it is.
-- **Merge the Cody buttons into one.** New plan, an offer's Yes and a pasted list still open Cody. They open the same sheet, already on that job.
-- **Merge Me into the places it copies.** Its chores are a filter, and its totals are history.
-- **Merge Low battery into a saved view.** It loses one thing. Today it turns itself off at midnight.
-- **Drop the bars under Done this week.** The split shows who carries what. The counts move to the top of History.
-- **Drop "Not done yet", the greeting and the line under each page title.** They take a line each and say what you know.
-<!-- end merges -->
+1. Is this the layout to build?
+2. Are the names right, and is Wonderland the default?
+3. Is it right that the days ahead show only events until you tap?
 
-## Where each thing goes
+## Not in the mock
 
-<!-- homes -->
-| Today | Days | Side by side | One list |
-| --- | --- | --- | --- |
-| Yours tonight | Top of Days | Your side | The Now view |
-| Minimum evening | A line under those chores: "The rest can wait" | The same | The same |
-| Just one, and the dice | "Pick one for me" by the list | The same | The same |
-| Other person's evening | Sam's line, unfolds | Sam's side | The Sam view |
-| Up for grabs | On its due day, and a line under the week | "Either of you", under both sides | A group in Now, and a view |
-| Someone asks for a hand | A line under your list | Marked on their side | A line under your list |
-| Ask for a hand, take it, give it back | Buttons on the chore: "Ask Sam", "Do it for Sam" | The same | The same |
-| Briefs | First thing in Cody's sheet. The notification stays | The same | The same |
-| Calendar, week | The days themselves | The day bands | Next 7 days |
-| Calendar, month and the calendar chips | The Month link on Days | The Month link on Week | The house menu |
-| Overlaps, holidays, no-school days | On the day, as today | The same | The same |
-| Plans | Under the week, and a view each in List | Bands under the week, and a view each in List | A view each |
-| Cody's plan offers | One line after the plans | The same | The same |
-| Closing a plan | The plan's line asks, the day after it ends | The same | The same |
-| Templates | House | Menu | Menu |
-| All chores, filters, sorting | List tab. Filters in reach, views you can save | List tab, the same | Every view, the same filters |
-| Low battery | The "Low energy" view | The same | The same |
-| Add a chore, Add a task, Tell Cody | One Add button. Type a line, and it fills the fields. Paste many lines, and Cody sorts them | The same | The box, or the plus |
-| A chore's page | A sheet on a phone, a side panel on a computer. Steps, waits, tags, changes and Remove are in it | The same | The same |
-| Start, Stop, Join, Tidying now, 15-minute tidy | One strip at the top while something runs. Start is on the chore | The same | The same |
-| Areas, owners, how fresh | House | Week, and the menu | Menu |
-| The split | House | Week, with each day's load | The "Who does what" view |
-| Chat, past chats, files, voice, model, style | Cody's sheet | The same | The same |
-| Sunday reset | Cody's sheet, the Sunday notification, and with the rest of the house | The same | The same |
-| Notes, tags, settings | House | Menu | Menu |
-| History, undo, high fives, Recently | House | Menu | Menu |
-| Getting started, and the sibling's set-up session | One line at the top until it's done | The same | The same |
-| Me | Its chores are the "Mine" view. Profile goes to Settings, points to Perks, totals to History | The same | The same |
-| Points and perks | Off: nothing shows. On: "+2" on each row, a sort by points, and Perks with the rest of the house | The same | The same |
-| "Made with Cody" | Under the chore's name in its sheet | The same | The same |
-| Done notice, surprises, welcome back, offline banner | As today | The same | The same |
-<!-- end homes -->
-
-## What it means for the themes
-
-<!-- themes -->
-- **All ten.** The mocks use only colors the themes already set. The real rows would keep today's class names, so the pen stroke, the stamp and the sprout still land on them.
-- **Black Mesa and Jet Age, the first versions.** They restyle today's cards and rows in about 150 and 100 lines of CSS. Each needs a pass, whichever layout you pick.
-- **Black Mesa v2 and Jet Age v2 with Days.** Least work. Both have a Summary of their own at the same address, so they keep running as they are until each gets the week lines. Their chore rows are full width, and so are these. The tram stays on the month page.
-- **The same two with Side by side.** Their breaker and split-flap rows can't fit half a phone. Both would need a narrow row, or would fall back to the plain one.
-- **The same two with One list.** Most work. Both frames are built around a row of page keys, and this has no pages.
-<!-- end themes -->
+Voice, notes, history, templates, perks and settings are named and not drawn. Cody's
+answers are written in advance. A slip needs an exact rule before it is built. I'd count an
+evening that ends with the chore still on your list, or a "Not tonight", and leave out
+daily chores.
 
 ## Building and measuring
 
-`src/household.js` holds the invented household. `src/model.js` holds the rules for
-what is due, copied from the app and checked against it.
-
 ```sh
-# in app/
-npm install
-npm run build
+# in app/, at the version on main
+npm install && npm run build
 
 # in docs/redesign/
-node build.mjs                                   # writes mocks.html and the tables above
+node ../themes/pnw/make.mjs                      # the three theme files
 node measure/seed.mjs ../../app house.db         # today's app, same household
 PRETEND_NOW=2027-04-13T17:40:00-07:00 node measure/serve.mjs ../../app house.db 8941
-node measure/check-model.mjs 8941                # the mocks and the app agree
-node measure/measure.mjs 8941 <path to playwright-core>
+node summary/capture.mjs 8941 <playwright-core/index.mjs>   # today's Summary
+node build.mjs                                   # writes mocks.html
+node measure/check-model.mjs 8941                # the mock and the app agree
+node measure/contrast.mjs
+node measure/measure.mjs 8941 <playwright-core/index.mjs>   # writes measure/results.json
+node sketches/sketches.mjs <playwright-core/index.mjs>
 ```
 
-Playwright isn't a dependency of this repo, so install `playwright-core` somewhere
-else and pass its path. It uses the Chrome on your computer. Don't commit
-`house.db`.
+Playwright isn't a dependency of this repo, so install `playwright-core` somewhere else.
+It uses the Chrome on your computer. Don't commit `house.db`.
+
+| File | What it holds |
+|---|---|
+| `src/household.js`, `src/model.js` | The invented household, the app's due rules, and what fits tonight |
+| `src/themes.js` | Every color of the three themes, light, dark and by the hour |
+| `src/pages.js`, `src/ui.js`, `src/cody.js`, `src/app.js` | The mock itself |
+| `src/scene.css`, `src/mock.css` | How the scenes move, and everything else |
+| `summary/` | Today's Summary, captured from the real app |

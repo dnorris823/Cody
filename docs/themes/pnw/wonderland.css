@@ -1,0 +1,139 @@
+/* Wonderland. The trail around Mount Rainier. The plan is in PLAN.md.
+   make.mjs writes this file. Change the palette in docs/redesign/src/themes.js and the
+   rules in details/, not here. */
+
+@import "@fontsource-variable/signika";
+
+[data-theme="wonderland"] {
+  --canvas: #e9dcc2;
+  --surface: #f4ead5;
+  --surface-sunk: #dccdae;
+  --text: #28302a;
+  --text-muted: #5a5743;
+  --line: #cbb994;
+  --accent: #2c5140;
+  --on-accent: #f7eedb;
+  --accent-soft: #cfd3b2;
+  --cody: #8c3a15;
+  --on-cody: #f4ead5;
+  --cody-soft: #e8c9af;
+  --good: #2f6140;
+  --on-good: #f4ead5;
+  --bad: #8a2f0e;
+  --on-bad: #f4ead5;
+  --on-person: #0a0d0e;
+  --calendar-chores: #2f6140;
+  --celebrate-1: #2c5140;
+  --celebrate-2: #bd5527;
+  --celebrate-3: #2f6140;
+  --celebrate-4: #5b3c22;
+  --celebrate-5: #5a5743;
+  --shadow-pressed: 0 0 0 1px #cbb994;
+  --shadow-float: 0 6px 18px rgb(16 32 32 / .22);
+  --shadow-fab: none;
+  --shadow-sheet: 0 -10px 30px rgb(16 32 32 / .2);
+  --shadow-dialog: 0 12px 40px rgb(16 32 32 / .28);
+  --shadow-panel: -8px 0 24px rgb(16 32 32 / .16);
+  --scrim: rgb(16 32 32 / .5);
+  --pnw-sun: #bd5527;
+  --pnw-bar: #22372c;
+  --pnw-on-bar: #f8efdc;
+  --pnw-bar-soft: #b4c0a5;
+  --pnw-sign: #5b3c22;
+  --pnw-on-sign: #f8ead0;
+  --pnw-band: #2b4537;
+  --pnw-on-band: #f6ecd6;
+  --font-body: "Signika Variable", "Trebuchet MS", sans-serif;
+  --font-display: var(--font-body);
+  --type-base: 15.6px;
+  --density: .86;
+}
+[data-theme="wonderland"][data-mode="dark"] {
+  --canvas: #1f2a25;
+  --surface: #2a3730;
+  --surface-sunk: #18211d;
+  --text: #efe3c9;
+  --text-muted: #b4b59c;
+  --line: #3b4a42;
+  --accent: #b9cc9f;
+  --on-accent: #1a261f;
+  --accent-soft: #38493f;
+  --cody: #f0a070;
+  --on-cody: #1f2a25;
+  --cody-soft: #4a3e2e;
+  --good: #9ccf9d;
+  --on-good: #1f2a25;
+  --bad: #f5a988;
+  --on-bad: #1f2a25;
+  --on-person: #0a0d0e;
+  --calendar-chores: #9ccf9d;
+  --celebrate-1: #b9cc9f;
+  --celebrate-2: #bd5527;
+  --celebrate-3: #9ccf9d;
+  --celebrate-4: #b78a56;
+  --celebrate-5: #b4b59c;
+  --shadow-pressed: 0 0 0 1px #3b4a42;
+  --shadow-float: 0 6px 18px rgb(0 0 0 / .22);
+  --shadow-fab: none;
+  --shadow-sheet: 0 -10px 30px rgb(0 0 0 / .2);
+  --shadow-dialog: 0 12px 40px rgb(0 0 0 / .28);
+  --shadow-panel: -8px 0 24px rgb(0 0 0 / .16);
+  --scrim: rgb(0 0 0 / .5);
+  --pnw-sun: #bd5527;
+  --pnw-bar: #0d1511;
+  --pnw-on-bar: #f8efdc;
+  --pnw-bar-soft: #9dab93;
+  --pnw-sign: #b78a56;
+  --pnw-on-sign: #22150a;
+  --pnw-band: #101914;
+  --pnw-on-band: #f3e7cc;
+}
+
+/* The scene hangs on .shell, the way Jet Age hangs its roof, and scrolls away with the
+   page. Its lowest layer is the page's own color. */
+[data-theme="wonderland"] .shell { position: relative; }
+[data-theme="wonderland"] .shell > .scene { position: absolute; top: 0; left: 0; right: 0; height: 96px; pointer-events: none; }
+[data-theme="wonderland"] main { padding-top: 106px; }
+@media (min-width: 900px) {
+  [data-theme="wonderland"] .shell > .scene { left: 232px; height: 116px; }
+  [data-theme="wonderland"] main { padding-top: 130px; }
+}
+[data-theme="wonderland"] h1 { font-weight: 650; }
+[data-theme="wonderland"] h2 { font-weight: 650; }
+
+/* What a chore says about itself is one quiet sentence, not a row of tags. */
+[data-theme="wonderland"] .chore-meta { gap: 0 .3em; }
+[data-theme="wonderland"] .chore-meta .tag { background: none; border: 0; padding: 0; margin: 0; gap: 0; font-weight: 400; font-size: inherit; color: var(--text-muted); }
+[data-theme="wonderland"] .chore-meta > :not(:last-child)::after { content: ","; }
+[data-theme="wonderland"] .chore-meta .tag-dot { display: none; }
+[data-theme="wonderland"] .chore { padding: 5px 0; }
+[data-theme="wonderland"] .check { border: 0; background: none; position: relative; }
+
+[data-theme="wonderland"] .bottombar { background: var(--pnw-bar); backdrop-filter: none; border: 0; }
+[data-theme="wonderland"] .bottombar a { color: var(--pnw-bar-soft); }
+[data-theme="wonderland"] .bottombar a.active { color: var(--pnw-on-bar); }
+[data-theme="wonderland"] .bottombar::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 12px; background: var(--pnw-bar); -webkit-mask: var(--pnw-edge) 0 100% / auto 12px repeat-x; mask: var(--pnw-edge) 0 100% / auto 12px repeat-x; pointer-events: none; }
+[data-theme="wonderland"] .chat-fab { background: var(--pnw-sun); color: var(--pnw-bar); }
+[data-theme="wonderland"] .sidebar { background: var(--pnw-bar); color: var(--pnw-on-bar); border: 0; }
+[data-theme="wonderland"] .sidebar :is(a, .brand, .signed-in, .signed-in *) { color: var(--pnw-bar-soft); }
+[data-theme="wonderland"] .sidebar :is(.brand, a.active) { color: var(--pnw-on-bar); }
+[data-theme="wonderland"] .sidebar a.active { background: rgb(255 255 255 / .1); }
+[data-theme="wonderland"] .sidebar a:hover { background: rgb(255 255 255 / .07); }
+[data-theme="wonderland"] .primary:not(.cody-button) { background: var(--pnw-sign); color: var(--pnw-on-sign); }
+
+[data-theme="wonderland"] { --radius-sm: 4px; --radius-md: 4px; --radius-lg: 5px; --radius-xl: 5px; --radius-pill: 4px; --pnw-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 12'%3E%3Cpath d='M0 12 3.500 3 7 12 9 7 11 12 15 1 19 12 22 5 25 12H29L33 2 37 12 39 8 41 12 45 4 49 12H52L55 6 58 12 62 0 66 12 69 6 72 12z'/%3E%3C/svg%3E"); }
+/* A card is a map sheet, and its title is a routed trail sign. */
+[data-theme="wonderland"] .card { border-color: var(--line); }
+[data-theme="wonderland"] .card-head > h2:first-child, [data-theme="wonderland"] .card > h2:first-child { width: fit-content; background: var(--pnw-sign); color: var(--pnw-on-sign); padding: 5px 13px; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--pnw-sign), inset 0 0 0 3px color-mix(in oklab, var(--pnw-on-sign) 45%, var(--pnw-sign)); }
+/* The check is a trail blaze, and the trail runs from one to the next. */
+[data-theme="wonderland"] .check::before { content: ""; position: absolute; width: 20px; height: 20px; border: 2px solid var(--accent); border-radius: 3px; background: var(--surface); transform: rotate(45deg); z-index: 1; }
+[data-theme="wonderland"] .check svg { z-index: 2; }
+[data-theme="wonderland"] .chore.done .check::before { background: var(--accent); }
+[data-theme="wonderland"] .chore.done .check svg { stroke: var(--on-accent); }
+[data-theme="wonderland"] .rows .chore { border-top: 0; }
+[data-theme="wonderland"] .rows .chore + .chore::before { content: ""; position: absolute; left: 21px; top: -50%; height: 100%; border-left: 2px dashed var(--line); }
+[data-theme="wonderland"] .rows .chore.done + .chore::before { border-left: 2px solid var(--accent); }
+[data-theme="wonderland"] .rows { overflow: hidden; }
+[data-theme="wonderland"] .primary:not(.cody-button) { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); padding-right: 28px; }
+[data-theme="wonderland"] .bottombar a.active { position: relative; }
+[data-theme="wonderland"] .bottombar a.active::before { content: ""; position: absolute; top: -5px; width: 11px; height: 11px; background: var(--pnw-sun); box-shadow: 0 0 0 2px var(--pnw-on-bar); transform: rotate(45deg); z-index: 1; }

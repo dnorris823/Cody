@@ -1,0 +1,348 @@
+{
+ "today": {
+  "home": {
+   "chores": 1,
+   "events": 1
+  },
+  "desk": {
+   "chores": 3,
+   "events": 1
+  },
+  "list": {
+   "chores": 3,
+   "events": 0
+  },
+  "now": {
+   "taps": 0,
+   "screens": 3.2,
+   "missing": []
+  },
+  "thursday": {
+   "taps": 1,
+   "screens": 2.6,
+   "missing": []
+  },
+  "late": {
+   "taps": 1,
+   "screens": 0,
+   "missing": [
+    "Fix the cabinet door",
+    "Dust the shelves",
+    "Book the train",
+    "Mop the kitchen floor"
+   ]
+  },
+  "them": {
+   "taps": 1,
+   "screens": 0.3,
+   "missing": []
+  },
+  "trip": {
+   "taps": 3,
+   "screens": 0.6,
+   "missing": []
+  }
+ },
+ "a": {
+  "home": {
+   "chores": 24,
+   "events": 8
+  },
+  "list": {
+   "chores": 13,
+   "events": 0
+  },
+  "now": {
+   "taps": 0,
+   "screens": 0,
+   "missing": []
+  },
+  "thursday": {
+   "taps": 0,
+   "screens": 0,
+   "missing": []
+  },
+  "late": {
+   "taps": 2,
+   "screens": 0,
+   "missing": []
+  },
+  "them": {
+   "taps": 0,
+   "screens": 0,
+   "missing": []
+  },
+  "trip": {
+   "taps": 2,
+   "screens": 0,
+   "missing": []
+  },
+  "desk": {
+   "chores": 36,
+   "events": 13
+  }
+ },
+ "b": {
+  "home": {
+   "chores": 27,
+   "events": 8
+  },
+  "list": {
+   "chores": 13,
+   "events": 0
+  },
+  "now": {
+   "taps": 0,
+   "screens": 0,
+   "missing": []
+  },
+  "thursday": {
+   "taps": 0,
+   "screens": 0,
+   "missing": []
+  },
+  "late": {
+   "taps": 2,
+   "screens": 0,
+   "missing": []
+  },
+  "them": {
+   "taps": 0,
+   "screens": 0,
+   "missing": []
+  },
+  "trip": {
+   "taps": 2,
+   "screens": 0,
+   "missing": []
+  },
+  "desk": {
+   "chores": 35,
+   "events": 12
+  }
+ },
+ "c": {
+  "home": {
+   "chores": 10,
+   "events": 4
+  },
+  "list": {
+   "chores": 14,
+   "events": 0
+  },
+  "now": {
+   "taps": 0,
+   "screens": 0,
+   "missing": []
+  },
+  "thursday": {
+   "taps": 1,
+   "screens": 0,
+   "missing": []
+  },
+  "late": {
+   "taps": 1,
+   "screens": 0,
+   "missing": []
+  },
+  "them": {
+   "taps": 1,
+   "screens": 0,
+   "missing": []
+  },
+  "trip": {
+   "taps": 1,
+   "screens": 0,
+   "missing": []
+  },
+  "desk": {
+   "chores": 36,
+   "events": 12
+  }
+ },
+ "sizes": {
+  "a": [
+   {
+    "home": {
+     "chores": 24,
+     "events": 8
+    },
+    "list": {
+     "chores": 13,
+     "events": 0
+    }
+   },
+   {
+    "home": {
+     "chores": 24,
+     "events": 8
+    },
+    "list": {
+     "chores": 13,
+     "events": 0
+    },
+    "now": {
+     "taps": 0,
+     "screens": 0,
+     "missing": []
+    },
+    "thursday": {
+     "taps": 0,
+     "screens": 0,
+     "missing": []
+    },
+    "late": {
+     "taps": 2,
+     "screens": 0,
+     "missing": []
+    },
+    "them": {
+     "taps": 0,
+     "screens": 0,
+     "missing": []
+    },
+    "trip": {
+     "taps": 2,
+     "screens": 0,
+     "missing": []
+    },
+    "desk": {
+     "chores": 36,
+     "events": 13
+    }
+   },
+   {
+    "home": {
+     "chores": 20,
+     "events": 6
+    },
+    "list": {
+     "chores": 12,
+     "events": 0
+    }
+   }
+  ],
+  "b": [
+   {
+    "home": {
+     "chores": 28,
+     "events": 8
+    },
+    "list": {
+     "chores": 13,
+     "events": 0
+    }
+   },
+   {
+    "home": {
+     "chores": 27,
+     "events": 8
+    },
+    "list": {
+     "chores": 13,
+     "events": 0
+    },
+    "now": {
+     "taps": 0,
+     "screens": 0,
+     "missing": []
+    },
+    "thursday": {
+     "taps": 0,
+     "screens": 0,
+     "missing": []
+    },
+    "late": {
+     "taps": 2,
+     "screens": 0,
+     "missing": []
+    },
+    "them": {
+     "taps": 0,
+     "screens": 0,
+     "missing": []
+    },
+    "trip": {
+     "taps": 2,
+     "screens": 0,
+     "missing": []
+    },
+    "desk": {
+     "chores": 35,
+     "events": 12
+    }
+   },
+   {
+    "home": {
+     "chores": 23,
+     "events": 6
+    },
+    "list": {
+     "chores": 12,
+     "events": 0
+    }
+   }
+  ],
+  "c": [
+   {
+    "home": {
+     "chores": 10,
+     "events": 4
+    },
+    "list": {
+     "chores": 14,
+     "events": 0
+    }
+   },
+   {
+    "home": {
+     "chores": 10,
+     "events": 4
+    },
+    "list": {
+     "chores": 14,
+     "events": 0
+    },
+    "now": {
+     "taps": 0,
+     "screens": 0,
+     "missing": []
+    },
+    "thursday": {
+     "taps": 1,
+     "screens": 0,
+     "missing": []
+    },
+    "late": {
+     "taps": 1,
+     "screens": 0,
+     "missing": []
+    },
+    "them": {
+     "taps": 1,
+     "screens": 0,
+     "missing": []
+    },
+    "trip": {
+     "taps": 1,
+     "screens": 0,
+     "missing": []
+    },
+    "desk": {
+     "chores": 36,
+     "events": 12
+    }
+   },
+   {
+    "home": {
+     "chores": 8,
+     "events": 4
+    },
+    "list": {
+     "chores": 13,
+     "events": 0
+    }
+   }
+  ]
+ }
+}

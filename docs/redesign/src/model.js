@@ -1,8 +1,8 @@
-// What the mocks know about the household: when each thing is due, whose it is,
-// how the week splits. It follows the app's own rules, and measure/ checks it
-// against the real app. Days are counted from today, so 0 is today.
+// What the mock knows about the household: when each thing is due, whose it is, and
+// what fits tonight. The due rules are the app's own, and measure/ checks them against
+// the real app. What fits tonight is new. Days are counted from today, so 0 is today.
 
-import { AREAS, ASK, CALENDARS, CHORES, EVENTS, OFFER, PEOPLE, PLANS, TAGS, TASKS, TODAY } from "./household.js";
+import { AREAS, ASK, CALENDARS, CHORES, EVENTS, OFFER, PEOPLE, PLANS, TAGS, TASKS, TIMES, TODAY } from "./household.js";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -26,7 +26,22 @@ export function newHouse() {
       p.tasks.map((t) => ({ ...t, kind: "task", every: "once", plan: p.id, area: null, energy: "medium", tags: [], steps: [], due: p.on + t.due, from: p.on + t.due - (t.show ?? 7) })),
     ),
   ];
-  return { items, areas: AREAS.map((a) => ({ ...a })), ask: { ...ASK, state: "asked" }, offer: { ...OFFER }, nextId: 100 };
+  return {
+    items,
+    areas: AREAS.map((a) => ({ ...a })),
+    ask: { ...ASK, state: "asked" },
+    offer: { ...OFFER },
+    times: Object.fromEntries(Object.entries(TIMES).map(([who, days]) => [who, [...days]])),
+    tonight: {},
+    nextId: 100,
+  };
+}
+/** A house on its first day: two people, one area, one chore, no calendar yet. */
+export function emptyHouse() {
+  const house = newHouse();
+  house.items = house.items.filter((i) => i.id === 1);
+  house.areas = house.areas.filter((a) => a.id === 1);
+  return { ...house, ask: null, offer: null, noCalendar: true };
 }
 
 export const person = (id) => PEOPLE.find((p) => p.id === id) ?? null;
@@ -40,11 +55,13 @@ export const areaOf = (house, id) => house.areas.find((a) => a.id === id) ?? nul
 /** Whose it is this time: whoever took it, else the person set, else the area's owner. */
 export function whoOf(house, item) {
   if (house.ask?.state === "taken" && house.ask.chore === item.id) return house.ask.to;
+  if (item.either) return null; // Whoever gets to it.
   return item.who ?? areaOf(house, item.area)?.owner ?? null;
 }
 
 /** The day it is due next, counted from today. Below 0 has waited since then. */
 export function dueOf(item) {
+  if (item.moved !== undefined) return item.moved; // Someone moved this round to another day.
   if (item.kind === "task") return item.due ?? item.from ?? item.added ?? 0;
   if (item.ago === null || item.ago === undefined) {
     if (item.weekday === undefined) return 0;
@@ -78,6 +95,52 @@ export function stateOf(house, item) {
 }
 export const isLate = (item) => !finished(item) && dueOf(item) < 0 && !item.flexible;
 
+// ---------------------------------------------------------------- what fits tonight
+
+/** A chore that slipped three times is off the nightly list, and Cody asks about it on Sunday. */
+export const askingSunday = (item) => (item.slips ?? 0) >= 3 && !item.tags.includes("min") && item.due === undefined && !finished(item);
+
+/** Why Cody would pick it, best reason first. The number is its place in the order. */
+export function reasonFor(house, item) {
+  if (item.tags.includes("min")) return [0, "On your minimum list"];
+  if (item.kind === "task" && item.due !== undefined) return [1, item.due < 0 ? `Was due ${dayName(item.due)}` : "Due today"];
+  const next = holdsUp(house, item).find((i) => dueOf(i) <= 0 && !finished(i));
+  if (next) return [2, `"${next.title}" waits on it`];
+  const due = dueOf(item);
+  return [3, due < 0 ? `Waiting since ${dayName(due)}` : "Its day is today"];
+}
+const inOrder = (house) => (a, b) => reasonFor(house, a)[0] - reasonFor(house, b)[0] || dueOf(a) - dueOf(b) || Number(Boolean(a.flexible)) - Number(Boolean(b.flexible)) || a.title.localeCompare(b.title);
+
+/**
+ * Tonight's list for one person: Minimum chores, then what has a date, then what
+ * somebody else waits on, then what has waited longest, until their time is full.
+ * It is worked out once and kept, so ticking one off never pulls another one in.
+ */
+export function tonightFor(house, who) {
+  if (house.tonight[who]) return house.tonight[who];
+  const time = house.times[who][weekdayOf(0)];
+  const could = nowFor(house, who).filter((i) => !askingSunday(i)).sort(inOrder(house));
+  const ids = [];
+  let used = 0;
+  for (const i of could) {
+    if (i.tags.includes("min") || used + (i.min ?? 10) <= time || !ids.length) {
+      ids.push(i.id);
+      used += i.min ?? 10;
+    }
+  }
+  house.tonight[who] = { ids, pulled: [], pushed: [] };
+  return house.tonight[who];
+}
+/** What is on tonight's list, done or not. */
+export const picked = (house, who) => tonightFor(house, who).ids.map((id) => find(house, id)).filter(Boolean);
+/** Due by tonight, and not on the list. */
+export const canWait = (house, who) => {
+  const { ids } = tonightFor(house, who);
+  return nowFor(house, who).filter((i) => !ids.includes(i.id) && !askingSunday(i)).sort(inOrder(house));
+};
+/** Works tonight out again, for when the time changes. */
+export const refit = (house, who) => { delete house.tonight[who]; };
+
 const first = (item) => (item.tags.includes("min") ? 0 : 1);
 export const byDue = (a, b) => first(a) - first(b) || dueOf(a) - dueOf(b) || a.title.localeCompare(b.title);
 
@@ -92,6 +155,27 @@ export const upForGrabs = (house) =>
     .filter((i) => i.kind === "task" && whoOf(house, i) === null && ["now", "ready"].includes(stateOf(house, i)))
     .sort((a, b) => dueOf(a) - dueOf(b));
 export const doneToday = (house, who) => house.items.filter((i) => i.doneNow === who || (i.kind === "chore" && i.ago === 0 && !i.doneNow && whoOf(house, i) === who));
+/** Takes a chore off tonight, or puts one on. */
+export function push(house, who, id) {
+  const t = tonightFor(house, who);
+  t.ids = t.ids.filter((n) => n !== id);
+  t.pushed.push(id);
+}
+export function pull(house, who, id) {
+  const t = tonightFor(house, who);
+  if (!t.ids.includes(id)) t.ids.push(id);
+  t.pulled.push(id);
+}
+/** The next day a chore comes back by itself after "Not tonight". */
+export function nextDayFor(item) {
+  if (item.kind === "chore" && item.every === "weekly" && item.weekday !== undefined) return 7;
+  return 1;
+}
+export function finish(house, item, who) {
+  item.doneNow = who;
+  if (item.kind === "task") item.done = who;
+  else { item.agoBefore = item.ago; item.ago = 0; item.moved = undefined; if (item.turns) item.who = other(whoOf(house, item)).id; }
+}
 /** Everything that falls on one later day. Daily chores only ever show on today. */
 export const onDay = (house, day) =>
   house.items
@@ -125,36 +209,11 @@ export function lasts(min) {
   const rest = min % 60;
   return rest ? `${Math.floor(min / 60)} h ${rest} min` : `${min / 60} h`;
 }
-const timesAWeek = (i) => (i.kind === "task" ? 0 : i.every === "daily" ? 7 : i.every === "weekly" ? 1 : 7 / i.every);
-/** Each person's share of the week's repeating chores, as the Family page counts it. */
-export function split(house) {
-  const by = new Map(PEOPLE.map((p) => [p.id, 0]));
-  let nobody = 0;
-  for (const i of house.items) {
-    const who = i.who ?? areaOf(house, i.area)?.owner ?? null;
-    const time = timesAWeek(i) * (i.min ?? 10);
-    if (by.has(who)) by.set(who, by.get(who) + time);
-    else nobody += time;
-  }
-  const total = [...by.values()].reduce((a, b) => a + b, nobody) || 1;
-  const parts = PEOPLE.map((p) => ({ id: p.id, minutes: by.get(p.id), percent: Math.round((by.get(p.id) / total) * 100) }));
-  if (!nobody) parts[1].percent = 100 - parts[0].percent;
-  return parts;
-}
-export const areaMinutes = (house, id) => house.items.filter((i) => i.area === id).reduce((s, i) => s + timesAWeek(i) * (i.min ?? 10), 0);
-export const roundWeek = (min) => lasts(min >= 60 ? Math.round(min / 5) * 5 : Math.round(min));
-/** Each person's minutes on each of seven days, from today. Later days count what comes back every day. */
-export function weekLoads(house) {
-  return Array.from({ length: 7 }, (_, n) => ({
-    n,
-    by: new Map(PEOPLE.map((p) => [
-      p.id,
-      n === 0
-        ? minutes(nowFor(house, p.id))
-        : minutes(house.items.filter((i) => !finished(i) && whoOf(house, i) === p.id && (i.every === "daily" || dueOf(i) === n))),
-    ])),
-  }));
-}
+/** One person's minutes on each of seven days, from today. Later days count what comes back every day. */
+export const weekOf = (house, who) =>
+  Array.from({ length: 7 }, (_, n) =>
+    minutes(n === 0 ? picked(house, who).filter((i) => !i.doneNow) : house.items.filter((i) => !finished(i) && whoOf(house, i) === who && (i.every === "daily" || dueOf(i) === n))),
+  );
 /** How fresh an area is, from 0 to 1. */
 export function healthOf(house, id) {
   const own = house.items.filter((i) => i.area === id && i.kind === "chore");
@@ -191,6 +250,7 @@ export function pick(house, view, me) {
     if (view.when === "done" ? !(state === "done" || (i.kind === "chore" && i.ago === 0)) : state === "done") return false;
     if (view.when === "now" && !(due <= 0)) return false;
     if (view.when === "late" && !isLate(i)) return false;
+    if (view.when === "late" && askingSunday(i)) return false;
     if (view.when === "week" && due > 6) return false;
     if (view.when === "thu" && due !== 2) return false;
     if (who === "none" ? whoOf(house, i) !== null : who && who !== "all" && whoOf(house, i) !== Number(who)) return false;
@@ -235,18 +295,23 @@ export function groupOf(house, view, i) {
 
 /**
  * Reads a typed line the way the add box does. Plain rules on the phone: it
- * doesn't ask Cody, so it is free and works at once.
+ * doesn't ask Cody, so it is free and works at once. `marks` says which words it
+ * understood, and `not` holds the ones somebody turned back into plain words.
  */
-export function readLine(text, house) {
-  let rest = ` ${text} `;
-  const out = { every: "once" };
-  const take = (re, use) => {
+export function readLine(text, house, not = []) {
+  let rest = text;
+  const out = { every: "once", marks: [] };
+  const take = (re, use, says) => {
     const m = rest.match(re);
-    if (!m) return false;
+    if (!m || not.includes(m[0].trim().toLowerCase())) return false;
     use(m);
-    rest = rest.replace(m[0], " ");
+    const lead = m[0].length - m[0].trimStart().length;
+    out.marks.push({ at: m.index + lead, len: m[0].trim().length, word: m[0].trim().toLowerCase(), says: says() });
+    rest = rest.slice(0, m.index) + " ".repeat(m[0].length) + rest.slice(m.index + m[0].length);
     return true;
   };
+  const repeat = () => everyLabel({ kind: "chore", ...out });
+  const byDay = () => (out.due === 0 ? "Tonight" : out.due < 7 ? `By ${dayName(out.due)}` : `By ${monthDay(out.due)}`);
   const dayFrom = (word) => {
     const w = word.toLowerCase();
     if (w === "today" || w === "tonight") return 0;
@@ -256,28 +321,28 @@ export function readLine(text, house) {
   };
   const names = "sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:rs|rsday)?|fri(?:day)?|sat(?:urday)?";
   const repeats =
-    take(/\bevery\s+(\d+)\s+days?\b/i, (m) => (out.every = Math.min(30, Math.max(2, Number(m[1]))))) ||
+    take(/\bevery\s+(\d+)\s+days?\b/i, (m) => (out.every = Math.min(30, Math.max(2, Number(m[1])))), repeat) ||
     take(new RegExp(`\\bevery\\s+(${names})\\b`, "i"), (m) => {
       out.every = "weekly";
       out.weekday = DAYS.findIndex((d) => d.toLowerCase().startsWith(m[1].toLowerCase().slice(0, 3)));
-    }) ||
-    take(/\b(every day|daily)\b/i, () => (out.every = "daily")) ||
-    take(/\b(every week|weekly)\b/i, () => (out.every = "weekly")) ||
-    take(/\b(every month|monthly)\b/i, () => (out.every = 30));
+    }, repeat) ||
+    take(/\b(every day|daily)\b/i, () => (out.every = "daily"), repeat) ||
+    take(/\b(every week|weekly)\b/i, () => (out.every = "weekly"), repeat) ||
+    take(/\b(every month|monthly)\b/i, () => (out.every = 30), repeat);
   if (!repeats) {
-    take(new RegExp(`\\b(?:by |on |due )?(today|tonight|tomorrow|${names})\\b`, "i"), (m) => (out.due = dayFrom(m[1]))) ||
+    take(new RegExp(`\\b(?:by |on |due )?(today|tonight|tomorrow|${names})\\b`, "i"), (m) => (out.due = dayFrom(m[1])), byDay) ||
       take(/\b(?:by |on |due )?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2})\b/i, (m) => {
         const month = MONTHS.findIndex((x) => x.toLowerCase() === m[1].toLowerCase());
         const day = Math.round((Date.UTC(2027, month, Number(m[2]), 12) - dateOf(0)) / 864e5);
         out.due = day;
-      });
+      }, byDay);
   }
-  take(/\b(\d{1,3})\s*(?:min|mins|minutes)\b/i, (m) => (out.min = Number(m[1])));
+  take(/\b(\d{1,3})\s*(?:min|mins|minutes)\b/i, (m) => (out.min = Number(m[1])), () => `${out.min} min`);
   take(new RegExp(`\\bfor (${PEOPLE.map((p) => p.name).join("|")})\\b|\\b(${PEOPLE.map((p) => p.name).join("|")})\\s*$`, "i"), (m) => {
     out.who = PEOPLE.find((p) => p.name.toLowerCase() === (m[1] ?? m[2]).toLowerCase()).id;
-  });
+  }, () => `For ${person(out.who).name}`);
   const area = house.areas.find((a) => new RegExp(`\\b${a.name.replace(/s$/, "")}s?\\b`, "i").test(rest));
-  if (area) out.area = area.id;
+  if (area) out.area = area.id; // The word stays in the name.
   const title = rest.replace(/\s+/g, " ").trim();
   out.title = title.charAt(0).toUpperCase() + title.slice(1);
   return out;

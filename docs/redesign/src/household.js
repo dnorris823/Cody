@@ -1,8 +1,10 @@
-// One invented household. The mocks draw it, and measure/seed.mjs puts the same
+// One invented household. The mock draws it, and measure/seed.mjs puts the same
 // one into today's app, so the two can be compared. Nobody here is real.
 //
-// `made` marks what Cody made that nobody has checked yet. `ago` is how many days ago a chore was last done. Plan tasks count their due
-// day from the event, as they do in the app.
+// `ago` is how many days ago a chore was last done. Plan tasks count their due day
+// from the event, as they do in the app. Four fields are new ideas that today's app
+// doesn't have, and seed.mjs leaves them out: `turns`, `either`, `slips`, and TIMES.
+// `made` marks what Cody made that nobody has checked yet.
 
 export const TODAY = "2027-04-13"; // a Tuesday
 export const NOW = "2027-04-13T17:40:00-07:00";
@@ -53,10 +55,10 @@ export const CHORES = [
   { id: 13, title: "Clean the shower", area: 5, every: 14, ago: 10, min: 25, energy: "high", tags: ["yuck"] },
   { id: 14, title: "Pick up the toys", area: 6, every: "daily", ago: 1, min: 10, energy: "low", tags: [] },
   { id: 15, title: "Vacuum the living room", area: 6, who: ALEX, every: 3, ago: 2, min: 20, energy: "medium", tags: [], flexible: true },
-  { id: 16, title: "Dust the shelves", made: true, area: 6, every: 14, ago: 16, min: 15, energy: "medium", tags: [] },
+  { id: 16, title: "Dust the shelves", made: true, slips: 3, area: 6, every: 14, ago: 16, min: 15, energy: "medium", tags: [] },
   { id: 17, title: "Mow the lawn", area: 7, every: "weekly", ago: 3, min: 45, energy: "high", tags: ["out"], season: ["04-01", "10-31"] },
-  { id: 18, title: "Water the plants", area: 7, every: 3, ago: 0, min: 5, energy: "low", tags: ["out"], flexible: true },
-  { id: 19, title: "Take out the trash", area: 8, every: "weekly", weekday: 2, ago: 7, min: 5, energy: "low", tags: ["min"] },
+  { id: 18, title: "Water the plants", either: true, area: 7, every: 3, ago: 0, min: 5, energy: "low", tags: ["out"], flexible: true },
+  { id: 19, title: "Take out the trash", area: 8, every: "weekly", weekday: 2, ago: 7, min: 5, energy: "low", tags: ["min"], turns: true },
   { id: 20, title: "Put out the recycling", area: 8, every: "weekly", weekday: 3, ago: 6, min: 5, energy: "low", tags: [] },
   { id: 21, title: "Check the tire pressure", made: true, area: 9, every: 30, ago: 20, min: 10, energy: "medium", tags: ["out"] },
   { id: 22, title: "Feed the cat", area: 10, every: "daily", ago: 0, min: 5, energy: "low", tags: ["min"] },
@@ -70,7 +72,7 @@ export const CHORES = [
 // Tasks, done once. `due` and `from` count days from today.
 export const TASKS = [
   { id: 28, title: "Return the library books", area: null, who: ALEX, due: 2, min: 10, energy: "low", tags: [] },
-  { id: 29, title: "Fix the cabinet door", area: 1, added: -6, min: 20, energy: "medium", tags: [], first: "Find the small screwdriver" },
+  { id: 29, title: "Fix the cabinet door", slips: 3, area: 1, added: -6, min: 20, energy: "medium", tags: [], first: "Find the small screwdriver" },
   { id: 30, title: "Book the pet sitter", area: null, due: 3, min: 10, energy: "low", tags: [] },
   { id: 31, title: "Book Juno's one-year checkup", area: null, who: SAM, due: 1, min: 5, energy: "low", tags: [] },
   { id: 32, title: "Renew the car registration", area: 9, due: 7, min: 10, energy: "medium", tags: [] },
@@ -127,6 +129,12 @@ export const CALENDARS = [
   { id: "daycare", name: "Daycare", color: "#4f8a3c" },
   { id: "noschool", name: "No school", color: "#8a8f98" },
 ];
+
+// The minutes each person has for the house, Sunday first. They set it themselves.
+export const TIMES = {
+  [ALEX]: [60, 30, 30, 30, 20, 20, 90],
+  [SAM]: [45, 25, 25, 25, 25, 15, 60],
+};
 
 // Events. `day` counts from today. Two of them overlap on Thursday.
 export const EVENTS = [

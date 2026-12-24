@@ -1,29 +1,51 @@
-// What is true on the page now. Every device shows the same household, so a
-// chore ticked off in one direction is done in all three.
+// What is true on the page now, and the few ways it changes.
 
-import { dueOf, newHouse, whoOf } from "./model.js";
+import { emptyHouse, newHouse, other, person } from "./model.js";
+
+/** What each person's rows show and where they left the list. Each of them has their own. */
+const kept = () => ({ rows: { area: false, minutes: true, who: true, last: false }, wideRows: { area: true, minutes: true, who: true, last: true }, view: "all", filter: {}, chores: false });
 
 export const S = {
   house: newHouse(),
   me: 1,
-  points: false,
-  isNew: false,
-  size: "m",
-  look: "cascade",
-  light: "auto",
-  dark: false,
-  views: [],
-  /** Done a moment ago. They stay in place, struck through, until they fold away. */
-  just: new Set(),
-  justWho: new Map(),
-  justOrder: new Map(),
-  asked: new Set(),
+  theme: "wonderland",
+  mode: "light",
+  /** Minutes since midnight, for the light in the scene. It is 5:40 in the household. */
+  clock: 17 * 60 + 40,
+  wide: false,
+  page: "today",
+  /** The day the line points at, and whether the month is open. */
+  day: 0,
+  month: false,
+  monthOf: 0,
+  open: new Set(),
+  rest: false,
+  sheet: null,
+  chat: [],
   running: null,
   toast: null,
   before: null,
-  who: (i) => whoOf(S.house, i),
-  /** Where a chore sits in a list of what to do now: the minimum first, then the longest waiting. */
-  order: (i) =>
-    S.justOrder.get(i.id) ??
-    (i.tags.includes("min") ? 0 : 1e6) + (dueOf(i) + 400) * 1e3 + i.title.charCodeAt(0) * 4 + i.title.charCodeAt(1) / 64,
+  just: null,
+  kept: { 1: kept(), 2: kept() },
+  shared: null,
 };
+export const mine = () => S.kept[S.me];
+export const them = () => other(S.me);
+export const meNow = () => person(S.me);
+
+/** Changes the household, and keeps what it was so one tap can put it back. */
+export function change(text, act, { undo = true } = {}) {
+  const before = structuredClone(S.house);
+  act(S.house);
+  S.before = undo ? before : null;
+  S.toast = text ? { text, undo } : null;
+}
+export function undo() {
+  if (S.before) S.house = S.before;
+  S.before = null;
+  S.toast = null;
+  S.just = null;
+}
+export function startOver(isNew = false) {
+  Object.assign(S, { house: isNew ? emptyHouse() : newHouse(), me: 1, page: "today", day: 0, month: false, monthOf: 0, open: new Set(), rest: false, sheet: null, chat: [], running: null, toast: null, before: null, just: null, kept: { 1: kept(), 2: kept() }, shared: null });
+}

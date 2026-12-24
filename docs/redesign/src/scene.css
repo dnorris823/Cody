@@ -1,0 +1,42 @@
+/* The scenes. One element for each thing that moves, and only transform and opacity change.
+   The boxes move, never the <svg> inside them. Chrome moves a box without any work on the
+   page, and an <svg> costs a style pass on every frame. */
+.scene { position: relative; overflow: hidden; background: var(--page); contain: strict; container-type: size; }
+.scene .ly { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene .disc { container-type: size; }
+.scene .disc i { position: absolute; left: 0; top: 0; height: calc(var(--r) * 100cqh); aspect-ratio: 1; height: calc(var(--r) * 200cqh); border-radius: 50%; background: var(--s-disc); transform: translate(-50%, -50%) translate(calc(var(--dx) * 100cqw), calc((1 - var(--dy)) * 100cqh)); }
+.scene .fly, .scene .pod, .scene .boat, .scene .lamp { container-type: size; }
+.scene b { position: absolute; left: 0; display: block; }
+.scene b svg { display: block; width: 100%; }
+.scene .fly b { width: 17px; top: 26%; animation: fly 74s linear infinite; }
+.scene .pod b { display: flex; gap: 0; width: 62px; bottom: 15%; overflow: hidden; animation: swim 96s linear infinite; }
+.scene .pod.big b { width: 116px; bottom: 36%; }
+.scene .pod i { flex: 1; margin-right: -14%; }
+.scene .pod i { animation: surface 9s ease-in-out infinite; }
+.scene .pod .o2 { animation-delay: -3s; }
+.scene .pod .o3 { animation-delay: -5.5s; }
+.scene .boat b { height: 40%; bottom: 14%; aspect-ratio: 104 / 40; animation: cross 150s linear infinite; }
+.scene .drift { animation: drift 80s ease-in-out infinite alternate; }
+.scene .drift.b { animation-duration: 110s; animation-direction: alternate-reverse; }
+.scene .drift.c { animation-duration: 64s; }
+.scene .shimmer { animation: shimmer 7s ease-in-out infinite alternate; }
+.scene .shimmer.b { animation-duration: 9s; animation-delay: -4s; animation-direction: alternate-reverse; }
+.scene .sway { width: 150%; animation: sway 16s ease-in-out infinite alternate; }
+.scene .leafy { transform-origin: 100% 100%; animation: leafy 11s ease-in-out infinite alternate; }
+.scene .twinkle { opacity: var(--night); }
+.scene .lamp i { position: absolute; left: var(--lx); top: var(--ly, 45%); width: 46cqw; height: 34cqh; margin-top: -17cqh; opacity: 0; background: linear-gradient(90deg, var(--s-window), transparent 85%); clip-path: polygon(0 46%, 100% 0, 100% 100%, 0 54%); transform-origin: 0 50%; animation: lamp 8s linear infinite; }
+/* It keeps to the right, clear of the date. */
+@keyframes fly { from { transform: translate(103cqw, 12px); } 30% { transform: translate(86cqw, -3px); } 66% { transform: translate(66cqw, 7px); } to { transform: translate(52cqw, -44px); } }
+@keyframes swim { from { transform: translateX(-60px); } to { transform: translateX(calc(100cqw + 10px)); } }
+@keyframes surface { 0%, 100% { transform: translateY(1px); } 40% { transform: translateY(2px); } 66%, 78% { transform: translateY(30px); } }
+@keyframes cross { from { transform: translateX(105cqw); } to { transform: translateX(-140px); } }
+@keyframes drift { from { transform: translateX(-9cqw); } to { transform: translateX(7cqw); } }
+@keyframes shimmer { from { transform: translateX(-5px); opacity: .95; } to { transform: translateX(6px); opacity: .4; } }
+@keyframes sway { from { transform: translateX(-45cqw); } to { transform: translateX(-3cqw); } }
+@keyframes leafy { from { transform: rotate(-.8deg); } to { transform: rotate(1.4deg); } }
+@keyframes lamp { 0%, 38% { transform: scaleX(.05); opacity: 0; } 47% { transform: scaleX(.6); opacity: calc(var(--night) * .5); } 52% { transform: scaleX(1); opacity: calc(var(--night) * .75); } 57% { transform: scaleX(.6); opacity: calc(var(--night) * .5); } 66%, 100% { transform: scaleX(.05); opacity: 0; } }
+/* Stops when it is out of sight, when the page is hidden, and when the device asks. */
+.asleep .scene *, .scene.off * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } .scene .boat b { transform: translateX(26cqw); } .scene .pod b { transform: translateX(22cqw); } .scene .fly b { transform: translate(60cqw, -8px); } }
+.scene::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--page); }
+.phone .scene::after, .phone .scene .edge { display: none; }
