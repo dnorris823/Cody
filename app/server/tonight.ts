@@ -18,8 +18,8 @@ import {
   USUAL_EVENINGS,
   whyTonight,
 } from "../shared/tonight.ts";
-import type { Chore, Tonight, TonightChore } from "../shared/types.ts";
-import { dayOfWeek, localDate } from "./dates.ts";
+import type { Chore, SlipAsk, Tonight, TonightChore } from "../shared/types.ts";
+import { backAfter, dayOfWeek, localDate } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 import {
   type Actor,
@@ -29,7 +29,9 @@ import {
   listUsers,
   NotFoundError,
   recordChange,
+  withUndo,
 } from "./repo.ts";
+import { slipAsks } from "./slips.ts";
 
 /** A change to tonight's list that doesn't fit, such as adding someone else's chore. */
 export class TonightError extends Error {
@@ -39,7 +41,7 @@ export class TonightError extends Error {
 type Row = Record<string, unknown>;
 interface Kept {
   choreId: number;
-  how: "picked" | "added";
+  how: "picked" | "added" | "put_off";
 }
 
 // ---------------------------------------------------------------- a person's time
@@ -76,10 +78,12 @@ function doneOn(chore: Chore, today: string, timezone: string): TonightChore["do
     : null;
 }
 
+/** What is on their list. A chore they put off isn't, though its row stays as a slip. */
 function keptFor(db: Db, userId: number, today: string): Kept[] {
   const rows = db
     .prepare(
-      "SELECT chore_id, how FROM evening_chores WHERE user_id = ? AND date = ? ORDER BY place",
+      `SELECT chore_id, how FROM evening_chores
+       WHERE user_id = ? AND date = ? AND how <> 'put_off' ORDER BY place`,
     )
     .all(userId, today) as Row[];
   return rows.map((r) => ({ choreId: r.chore_id as number, how: r.how as Kept["how"] }));
@@ -103,11 +107,27 @@ interface Evening {
   kept: Kept[];
 }
 
+/** Every chore on one day, and the ones that slipped too often to be picked. */
+interface House {
+  today: string;
+  all: readonly Chore[];
+  slipped: ReadonlySet<number>;
+  asks: readonly SlipAsk[];
+}
+
+function houseOn(db: Db, timezone: string, viewerId: number, at: Date): House {
+  const all = chores(db, timezone, viewerId, at);
+  const asks = slipAsks(db, timezone, all, at);
+  const slipped = new Set(asks.filter((a) => a.why === "slipped").map((a) => a.choreId));
+  return { today: localDate(at, timezone), all, asks, slipped };
+}
+
 /**
  * This person's evening, picked now if nobody has asked for it yet. With nothing due
  * there is nothing to keep, so a chore that turns up later still gets its chance.
  */
-function eveningFor(db: Db, userId: number, all: readonly Chore[], today: string): Evening {
+function eveningFor(db: Db, userId: number, house: House): Evening {
+  const { today, all } = house;
   const usual = usualEvenings(db, userId)[dayOfWeek(today)] as number;
   const row = db
     .prepare("SELECT minutes, picked FROM evenings WHERE user_id = ? AND date = ?")
@@ -115,7 +135,7 @@ function eveningFor(db: Db, userId: number, all: readonly Chore[], today: string
   const minutes = row?.minutes ?? usual;
   const kept = keptFor(db, userId, today);
   if (row?.picked) return { minutes, kept };
-  const picked = fitEvening(mineTonight(all, userId, today, kept), minutes, today, used(all, kept));
+  const picked = fitEvening(mineTonight(house, userId, kept), minutes, today, used(all, kept));
   if (picked.length === 0) return { minutes, kept };
   transaction(db, () => {
     db.prepare(
@@ -133,16 +153,19 @@ function eveningFor(db: Db, userId: number, all: readonly Chore[], today: string
   return { minutes, kept: keptFor(db, userId, today) };
 }
 
-/** Theirs and due by tonight, and not on the list already. */
+/** Theirs and due by tonight, and not on the list already or waiting for Sunday. */
 function mineTonight(
-  all: readonly Chore[],
-  userId: number,
-  today: string,
+  { all, today, slipped }: House,
+  userId: number | null,
   kept: readonly Kept[],
 ): Chore[] {
   const on = new Set(kept.map((k) => k.choreId));
   return all.filter(
-    (c) => c.effectiveAssigneeId === userId && isForTonight(c, today) && !on.has(c.id),
+    (c) =>
+      c.effectiveAssigneeId === userId &&
+      isForTonight(c, today) &&
+      !on.has(c.id) &&
+      !slipped.has(c.id),
   );
 }
 
@@ -160,10 +183,10 @@ function listFor(
   db: Db,
   timezone: string,
   userId: number,
-  all: readonly Chore[],
-  today: string,
+  house: House,
 ): { minutes: number; list: TonightChore[]; rest: TonightChore[] } {
-  const { minutes, kept } = eveningFor(db, userId, all, today);
+  const { all, today } = house;
+  const { minutes, kept } = eveningFor(db, userId, house);
   const byId = new Map(all.map((c) => [c.id, c]));
   const list: TonightChore[] = [];
   for (const { choreId, how } of kept) {
@@ -172,7 +195,10 @@ function listFor(
     const done = doneOn(chore, today, timezone);
     // What Cody picked goes when its day moves. What they added stays, due or not.
     const open = how === "added" ? !isFinished(chore) : chore.due;
-    const still = chore.effectiveAssigneeId === userId && !chore.waiting && open;
+    // One that is nobody's is on the list of whoever put it there.
+    const who = chore.effectiveAssigneeId;
+    const theirs = who === userId || (how === "added" && who === null);
+    const still = theirs && !chore.waiting && open;
     if (!done && !still) continue;
     const why = how === "added" ? { kind: "added" as const } : whyTonight(chore, today);
     list.push({ choreId, why, done });
@@ -180,7 +206,7 @@ function listFor(
   // One they took over for this round is theirs tonight. They just said so.
   const on = new Set(list.map((t) => t.choreId));
   const rest: TonightChore[] = [];
-  for (const chore of mineTonight(all, userId, today, kept).sort(byTonight(today))) {
+  for (const chore of mineTonight(house, userId, kept).sort(byTonight(today))) {
     if (chore.handoff?.state === "accepted" && chore.handoff.toId === userId) {
       const why = { kind: "took" as const, fromId: chore.handoff.fromId };
       list.push({ choreId: chore.id, why, done: null });
@@ -200,40 +226,43 @@ function listFor(
 
 /** The evening as `meId` sees it: their own in full, and the names on everyone else's. */
 export function tonight(db: Db, timezone: string, meId: number, at = new Date()): Tonight {
-  const date = localDate(at, timezone);
-  const all = chores(db, timezone, meId, at);
-  const { minutes, list, rest } = listFor(db, timezone, meId, all, date);
+  const house = houseOn(db, timezone, meId, at);
+  const { today: date, all } = house;
+  const { minutes, list, rest } = listFor(db, timezone, meId, house);
   const others = listUsers(db)
     .filter((u) => u.id !== meId)
     .map((u) => ({
       userId: u.id,
-      list: listFor(db, timezone, u.id, all, date).list.map(({ choreId, done }) => ({
+      list: listFor(db, timezone, u.id, house).list.map(({ choreId, done }) => ({
         choreId,
         done: done !== null,
       })),
     }));
-  const named = new Set([...list, ...rest, ...others.flatMap((o) => o.list)].map((t) => t.choreId));
+  const taken = [...list, ...others.flatMap((o) => o.list)].map(({ choreId }) => ({ choreId }));
+  const anyone = mineTonight(house, null, [])
+    .filter((c) => !taken.some((t) => t.choreId === c.id))
+    .sort(byTonight(date))
+    .map((c): TonightChore => ({ choreId: c.id, why: whyTonight(c, date), done: null }));
+  const asking = house.asks.filter((a) => a.whoId === meId || a.whoId === null);
+  const named = new Set([...taken, ...rest, ...anyone, ...asking].map((t) => t.choreId));
   return {
     date,
     minutes,
     usual: usualEvenings(db, meId),
     list,
     rest,
+    anyone,
+    asking,
     others,
     chores: all.filter((c) => named.has(c.id)),
   };
 }
 
 /** The minutes left on a person's list tonight. */
-export function minutesLeft(
-  db: Db,
-  timezone: string,
-  userId: number,
-  all: readonly Chore[],
-  today: string,
-): number {
-  const byId = new Map(all.map((c) => [c.id, c]));
-  return listFor(db, timezone, userId, all, today)
+export function minutesLeft(db: Db, timezone: string, userId: number, at: Date): number {
+  const house = houseOn(db, timezone, userId, at);
+  const byId = new Map(house.all.map((c) => [c.id, c]));
+  return listFor(db, timezone, userId, house)
     .list.filter((t) => t.done === null)
     .reduce((sum, t) => sum + minutesFor(byId.get(t.choreId) as Chore), 0);
 }
@@ -321,7 +350,7 @@ export function setUsualEvenings(
   });
 }
 
-/** Puts one of their own chores on tonight's list, whenever it is due. */
+/** Puts a chore on their list tonight, whenever it is due: their own, or one nobody has. */
 export function addToTonight(
   db: Db,
   actor: Actor,
@@ -331,14 +360,14 @@ export function addToTonight(
   at = new Date(),
 ): void {
   const chore = getChore(db, choreId, timezone, userId, at);
-  if (chore.effectiveAssigneeId !== userId) {
+  if (chore.effectiveAssigneeId !== userId && chore.effectiveAssigneeId !== null) {
     throw new TonightError(`"${chore.title}" isn't yours, so it can't go on your list.`);
   }
   if (chore.waiting) throw new TonightError(`"${chore.title}" is waiting for something else.`);
   if (isFinished(chore)) throw new TonightError(`"${chore.title}" is done.`);
   const today = localDate(at, timezone);
   // Picks the list first, so what is added comes on top of it.
-  eveningFor(db, userId, chores(db, timezone, userId, at), today);
+  eveningFor(db, userId, houseOn(db, timezone, userId, at));
   if (keptFor(db, userId, today).some((k) => k.choreId === choreId)) return;
   transaction(db, () => {
     append(db, userId, today, [choreId], "added");
@@ -375,4 +404,121 @@ export function takeOffTonight(
       summary: `${getUser(db, userId)?.name ?? "Someone"} took "${chore.title}" off tonight's list`,
     });
   });
+}
+
+/** Where one round of a chore is: the day it was moved to, and its place on a list. */
+export interface RoundPlace {
+  movedTo: string | null;
+  movedAt: string | null;
+  /** Its row on one person's list. `how` is null when it had none. */
+  evening: { userId: number; date: string; how: Kept["how"] | null; place: number } | null;
+}
+
+/** Where a round is now, looking at the same list as `like` does. */
+function placeOf(db: Db, choreId: number, like: RoundPlace["evening"]): RoundPlace {
+  const { moved_to, moved_at } = db
+    .prepare("SELECT moved_to, moved_at FROM chores WHERE id = ?")
+    .get(choreId) as { moved_to: string | null; moved_at: string | null };
+  const row =
+    like &&
+    (db
+      .prepare(
+        "SELECT how, place FROM evening_chores WHERE user_id = ? AND date = ? AND chore_id = ?",
+      )
+      .get(like.userId, like.date, choreId) as { how: Kept["how"]; place: number } | undefined);
+  const evening = like && { ...like, how: row?.how ?? null, place: row?.place ?? like.place };
+  return { movedTo: moved_to, movedAt: moved_at, evening };
+}
+
+/** Puts a round somewhere, as one line in the history that undo can take back. */
+function placeRound(db: Db, actor: Actor, choreId: number, to: RoundPlace, summary: string): void {
+  transaction(db, () => {
+    const before = placeOf(db, choreId, to.evening);
+    db.prepare("UPDATE chores SET moved_to = ?, moved_at = ? WHERE id = ?").run(
+      to.movedTo,
+      to.movedAt,
+      choreId,
+    );
+    if (to.evening) {
+      const { userId, date, how, place } = to.evening;
+      if (how === null) {
+        db.prepare(
+          "DELETE FROM evening_chores WHERE user_id = ? AND date = ? AND chore_id = ?",
+        ).run(userId, date, choreId);
+      } else {
+        db.prepare(
+          `INSERT INTO evening_chores (user_id, date, chore_id, how, place) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT (user_id, date, chore_id) DO UPDATE SET how = excluded.how`,
+        ).run(userId, date, choreId, how, place);
+      }
+    }
+    recordChange(
+      db,
+      actor,
+      { entity: "chore", entityId: choreId, action: "move", summary },
+      before,
+      to,
+    );
+  });
+}
+
+/** Puts a round back where it was before someone moved it. Only undo calls this. */
+export function putRoundBack(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  choreId: number,
+  to: RoundPlace,
+): void {
+  const { title } = getChore(db, choreId, timezone, actor.userId);
+  placeRound(db, actor, choreId, to, `Put "${title}" back where it was`);
+}
+
+const longDay = (ymd: string) =>
+  new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+
+/**
+ * "Not tonight" for a chore on their list. A chore that is due comes back tomorrow, or on
+ * its next set weekday, and the evening counts as a slip. One they put on the list before
+ * its day goes back to its day, and one that is nobody's goes back to everybody.
+ */
+export function notTonight(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  userId: number,
+  choreId: number,
+  at = new Date(),
+): { undoId: number | null; backOn: string | null } {
+  const house = houseOn(db, timezone, userId, at);
+  const { today } = house;
+  const chore = getChore(db, choreId, timezone, userId, at);
+  const on = listFor(db, timezone, userId, house).list.find((t) => t.choreId === choreId);
+  if (!on) throw new TonightError(`"${chore.title}" isn't on your list tonight.`);
+  if (on.done) throw new TonightError(`"${chore.title}" is done.`);
+  if (!isForTonight(chore, today) || chore.effectiveAssigneeId === null) {
+    takeOffTonight(db, actor, timezone, userId, choreId, at);
+    return { undoId: null, backOn: chore.points.dueOn };
+  }
+  const backOn = backAfter(chore, today);
+  const { undoId } = withUndo(db, () =>
+    placeRound(
+      db,
+      actor,
+      choreId,
+      {
+        movedTo: backOn,
+        movedAt: at.toISOString(),
+        // The end of the list, for one they took over, which has no place of its own.
+        evening: { userId, date: today, how: "put_off", place: 1000 },
+      },
+      `${getUser(db, userId)?.name ?? "Someone"} moved "${chore.title}" to ${longDay(backOn)}`,
+    ),
+  );
+  return { undoId, backOn };
 }

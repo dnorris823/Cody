@@ -32,12 +32,15 @@ export function timesPerWeek(chore: Pick<Chore, "cadence" | "everyDays">): numbe
 
 /**
  * Who carries a chore from week to week: its pinned assignee, else its area's
- * owner. A one-round handoff doesn't change this, so the split stays steady.
+ * owner. A one-round handoff doesn't change this, so the split stays steady. A chore that
+ * takes turns is with whoever is next, and one for whoever gets to it is with nobody.
  */
 export function standingCarrier(
-  chore: Pick<Chore, "assigneeId" | "areaId">,
+  chore: Pick<Chore, "assigneeId" | "areaId"> & Partial<Pick<Chore, "whoDoes" | "turnOrder">>,
   areas: readonly Pick<Area, "id" | "ownerId">[],
 ): number | null {
+  if (chore.whoDoes === "either") return null;
+  if (chore.whoDoes === "turns") return chore.turnOrder?.[0] ?? null;
   if (chore.assigneeId !== null) return chore.assigneeId;
   return areas.find((a) => a.id === chore.areaId)?.ownerId ?? null;
 }

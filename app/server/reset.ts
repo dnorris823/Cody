@@ -19,7 +19,7 @@ import {
   resetWeekOf,
   weekName,
 } from "../shared/reset.ts";
-import { isFinished, isLate } from "../shared/tasks.ts";
+import { isFinished, isLate, isTask } from "../shared/tasks.ts";
 import type { Chore, PlanKind, User } from "../shared/types.ts";
 import type { Calendar } from "./calendar.ts";
 import { addDays, localDate, localMidnight } from "./dates.ts";
@@ -31,6 +31,7 @@ import { type Notifier, notifyUser } from "./push.ts";
 import * as repo from "./repo.ts";
 import { lastWeeklySlot } from "./schedule.ts";
 import { type Job, weekly } from "./scheduler.ts";
+import { answeredOn, lessOften, slipAsks } from "./slips.ts";
 
 const SUNDAY = 0;
 /** A nudge this late is noise. The scheduler catches up, so skip it. */
@@ -71,11 +72,21 @@ export async function resetAgenda(
   const today = localDate(now, timezone);
   const lastWeek = addDays(resetWeekOf(today), -7);
   const { from, days } = resetDays(today);
+  const chores = repo.listChores(db, timezone, me.id, now);
+  const slips = slipAsks(db, timezone, chores, now);
+  const asks = chores.flatMap((c) => {
+    const ask = slips.find((a) => a.choreId === c.id);
+    if (!ask) return [];
+    return [{ ...ask, title: c.title, task: isTask(c), lessOften: lessOften(c) }];
+  });
+  const settled = answeredOn(db, today);
   return {
     wins: winsSince(db, localMidnight(lastWeek, timezone)),
-    waiting: repo
-      .listChores(db, timezone, me.id, now)
-      .filter((c) => isLate(c, today))
+    asks,
+    waiting: chores
+      .filter(
+        (c) => isLate(c, today) && !settled.has(c.id) && !asks.some((a) => a.choreId === c.id),
+      )
       .map(({ id, title, effectiveAssigneeId }) => ({ id, title, effectiveAssigneeId })),
     calendar: await calendar.range(from, days, now),
   };

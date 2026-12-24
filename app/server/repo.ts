@@ -68,6 +68,7 @@ import {
   type WaitEnd,
   type WaitsFor,
   type WeekDone,
+  type WhoDoes,
   weekdayName,
 } from "../shared/types.ts";
 import { circleLabel, findCircle, type Move, movesBehind } from "../shared/waits.ts";
@@ -83,6 +84,7 @@ import {
   isOpen,
   localDate,
   localMidnight,
+  nextDueOn,
   projectDue,
   weekStart,
 } from "./dates.ts";
@@ -225,6 +227,17 @@ export function inBatch<T>(db: Db, run: () => T): T {
 }
 
 /** Append a history entry. Call inside the same transaction as the change. */
+/** Run a change, and say which history line undoes it. Null when it changed nothing. */
+export function withUndo(db: Db, run: () => void): { undoId: number | null } {
+  const last = () =>
+    (db.prepare("SELECT COALESCE(MAX(id), 0) AS id FROM history").get() as { id: number }).id;
+  return inBatch(db, () => {
+    const before = last();
+    run();
+    return { undoId: last() > before ? before + 1 : null };
+  });
+}
+
 export function recordChange(
   db: Db,
   actor: Actor,
@@ -592,6 +605,48 @@ function learnedEstimates(db: Db, choreId?: number): Map<number, number> {
   return estimates;
 }
 
+/**
+ * Everyone in order for each chore that takes turns, and whose turn it is comes first.
+ * The turn goes to whoever did it longest ago, so doing someone's turn for them never
+ * costs you yours. Until somebody has done it, its usual person goes first.
+ */
+function turnOrders(db: Db, choreId?: number): Map<number, number[]> {
+  const one = choreId === undefined ? "" : "AND c.id = ?";
+  const rows = db
+    .prepare(
+      `SELECT c.id AS chore_id, u.id AS user_id,
+              (SELECT MAX(k.done_at) FROM completions k
+               WHERE k.chore_id = c.id AND k.user_id = u.id AND k.done_at > c.turns_at) AS last_at
+       FROM chores c CROSS JOIN users u
+       LEFT JOIN areas a ON a.id = c.area_id AND a.archived = 0
+       WHERE c.who_does = 'turns' AND c.archived = 0 ${one}
+       ORDER BY c.id, last_at IS NOT NULL, last_at,
+                u.id IS NOT COALESCE(c.assignee_id, a.owner_id), u.id`,
+    )
+    .all(...(choreId === undefined ? [] : [choreId])) as Row[];
+  const orders = new Map<number, number[]>();
+  for (const row of rows) {
+    const id = row.chore_id as number;
+    orders.set(id, [...(orders.get(id) ?? []), row.user_id as number]);
+  }
+  return orders;
+}
+
+/** Who has this round when nobody took it over. */
+function usualPerson(row: Row, turnOrder: readonly number[]): number | null {
+  if (row.who_does === "either") return null;
+  if (row.who_does === "turns") return turnOrder[0] ?? null;
+  return (row.assignee_id as number | null) ?? (row.area_owner_id as number | null) ?? null;
+}
+
+/** The day someone moved this round to. Null once the chore was done after that. */
+function movedDay(row: Row): string | null {
+  const at = (row.moved_at as string | null) ?? null;
+  const lastDoneAt = (row.last_done_at as string | null) ?? null;
+  if (at === null || (lastDoneAt !== null && lastDoneAt >= at)) return null;
+  return row.moved_to as string;
+}
+
 /** A chore from its row. Its waits are still empty: `withWaits` adds them. */
 function toChore(
   row: Row,
@@ -602,6 +657,7 @@ function toChore(
   steps: StepRow[],
   tags: Tag[],
   waited: readonly DaySpan[],
+  turnOrder: number[],
 ): Chore {
   const assigneeId = (row.assignee_id as number | null) ?? null;
   const cadence = row.cadence as Cadence;
@@ -616,10 +672,13 @@ function toChore(
     seasonTo: (row.season_to as string | null) ?? null,
     dueOn: (row.due_on as string | null) ?? null,
   };
-  const dated = {
+  /** By its own rules, as if nobody had moved this round. */
+  const ruled = {
     ...{ cadence, everyDays, weekday, lastDoneAt, createdAt, ...dates },
     ...(waited.length > 0 ? { waited: [...waited] } : {}),
   };
+  const movedTo = movedDay(row);
+  const dated = { ...ruled, movedTo };
   const typed = (row.estimate_minutes as number | null) ?? null;
   const handoff: ChoreHandoff | null =
     row.handoff_id === null || row.handoff_id === undefined
@@ -646,8 +705,7 @@ function toChore(
     dueNow(dated, at, timezone) && !isLeftover({ ...dated, plan }, localDate(at, timezone));
   // Whoever accepted a handoff carries the chore until it is done.
   const coveredBy = handoff?.state === "accepted" ? handoff.toId : null;
-  const effectiveAssigneeId =
-    coveredBy ?? assigneeId ?? (row.area_owner_id as number | null) ?? null;
+  const effectiveAssigneeId = coveredBy ?? usualPerson(row, turnOrder);
   const energy = row.energy as Energy;
   // The learned number replaces a typed guess once there is enough data.
   const estimateMinutes = learned ?? typed;
@@ -668,6 +726,8 @@ function toChore(
     areaId: (row.live_area_id as number | null) ?? null,
     assigneeId,
     effectiveAssigneeId,
+    whoDoes: row.who_does as WhoDoes,
+    turnOrder,
     cadence,
     everyDays,
     weekday,
@@ -683,12 +743,14 @@ function toChore(
     lastDoneBy: (row.last_done_by as number | null) ?? null,
     due,
     waiting: false,
-    ...(dated.waited ? { waited: dated.waited } : {}),
+    ...(ruled.waited ? { waited: ruled.waited } : {}),
+    movedTo,
+    movedFrom: movedTo === null ? null : nextDueOn(ruled, timezone, at),
     waitsFor: [],
     holdsUp: [],
     // Someone can finish a task before its first day. Then it waits for nothing.
     closed: isFinished(dated) ? null : closedNow(dates, at, timezone),
-    freshness: freshnessOf(dated, at, timezone),
+    freshness: freshnessOf(ruled, at, timezone),
     createdAt,
     points: pointsInfo(
       {
@@ -723,6 +785,7 @@ export function listChores(
   const tags = choreTags(db);
   const learned = learnedEstimates(db);
   const waited = waitedSpans(db, timezone, at);
+  const turns = turnOrders(db);
   const chores = (
     db.prepare(`${CHORE_WITH_PAID} WHERE w.archived = 0 ORDER BY w.title`).all() as Row[]
   ).map((row) =>
@@ -735,6 +798,7 @@ export function listChores(
       steps.get(row.id as number) ?? [],
       tags.get(row.id as number) ?? [],
       waited.get(row.id as number) ?? [],
+      turns.get(row.id as number) ?? [],
     ),
   );
   const links = waitRows(db);
@@ -790,6 +854,7 @@ export function getChore(
     stepRows(db, id).get(id) ?? [],
     choreTags(db, id).get(id) ?? [],
     waited.get(id) ?? [],
+    turnOrders(db, id).get(id) ?? [],
   );
   const links = waitRows(db, id);
   if (links.length === 0) return chore;
@@ -799,6 +864,7 @@ export function getChore(
       `${CHORE_WITH_PAID} WHERE w.archived = 0 AND w.id IN (${others.map(() => "?").join(", ")})`,
     )
     .all(...others) as Row[];
+  const turns = turnOrders(db);
   return withWaits(
     chore,
     links,
@@ -806,7 +872,8 @@ export function getChore(
       rows.map((r) => {
         const otherId = r.id as number;
         const spans = waited.get(otherId) ?? [];
-        return [otherId, toChore(r, at, timezone, viewerId, null, [], [], spans)] as const;
+        const order = turns.get(otherId) ?? [];
+        return [otherId, toChore(r, at, timezone, viewerId, null, [], [], spans, order)] as const;
       }),
     ),
   );
@@ -976,6 +1043,11 @@ export interface ChoreInput extends Partial<ChoreDates> {
   title: string;
   areaId: number | null;
   assigneeId: number | null;
+  /**
+   * Who each round belongs to. The owner's unless set, and always for a task. Giving the
+   * chore to another person ends turns, unless this says otherwise.
+   */
+  whoDoes?: WhoDoes;
   cadence: Cadence;
   /** Required for an `every` chore, from 2 to 30. Ignored for the others. */
   everyDays?: number | null;
@@ -1167,6 +1239,7 @@ function cleanStep(step: string | null | undefined): string | null {
 export function createChore(db: Db, actor: Actor, timezone: string, input: ChoreInput): Chore {
   guardWrite(input.title, input.firstStep);
   const repeat = repeatFields(input.cadence, input.everyDays, input.weekday, input.flexible);
+  const whoDoes = input.cadence === "once" ? "owner" : (input.whoDoes ?? "owner");
   return transaction(db, () => {
     const plan = planFields(db, input.cadence, input);
     const dates = dateFields(input.cadence, { ...input, ...plan });
@@ -1175,7 +1248,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
       db
         .prepare(
           "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, weekday, flexible, energy, first_step, estimate_minutes, starts_on, ends_on, season_from, season_to, due_on, plan_id, due_offset, show_days, created_at, " +
-            `${MADE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `who_does, turns_at, ${MADE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           input.title,
@@ -1197,6 +1270,8 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           plan.dueOffset,
           plan.showDays,
           at,
+          whoDoes,
+          whoDoes === "turns" ? at : null,
           ...madeValues(actor, at, input.guessed),
         ),
     );
@@ -1232,6 +1307,27 @@ export interface UpdateOptions {
   lateDays?: Readonly<Record<number, number>> | "keep";
   /** The history line, in place of the usual one. */
   summary?: string;
+  /** Going back to turns: whose turn it was still counts. Left out, turns start again. */
+  keepTurns?: boolean;
+}
+
+/** What decides the day a round falls on. A change to one of them ends a move. */
+const SCHEDULE = [
+  "cadence",
+  "everyDays",
+  "weekday",
+  "startsOn",
+  "endsOn",
+  "seasonFrom",
+  "seasonTo",
+  "dueOn",
+] as const satisfies ReadonlyArray<keyof Chore>;
+
+/** Who the chore's rounds belong to after a change. */
+function whoDoesAfter(before: Chore, cadence: Cadence, input: Partial<ChoreInput>): WhoDoes {
+  if (cadence === "once") return "owner";
+  const given = input.assigneeId !== undefined && input.assigneeId !== before.assigneeId;
+  return input.whoDoes ?? (given ? "owner" : before.whoDoes);
 }
 
 export function updateChore(
@@ -1296,6 +1392,16 @@ export function updateChore(
       plan.showDays,
       id,
     );
+    const whoDoes = whoDoesAfter(before, cadence, input);
+    if (whoDoes !== before.whoDoes) {
+      db.prepare("UPDATE chores SET who_does = ? WHERE id = ?").run(whoDoes, id);
+      if (whoDoes === "turns" && !options.keepTurns) {
+        db.prepare("UPDATE chores SET turns_at = ? WHERE id = ?").run(now(), id);
+      }
+    }
+    if (SCHEDULE.some((field) => next[field] !== before[field])) {
+      db.prepare("UPDATE chores SET moved_to = NULL, moved_at = NULL WHERE id = ?").run(id);
+    }
     if (input.tagIds) setChoreTags(db, id, input.tagIds);
     // Set by hand, unlike a move that some other change brought about.
     if (options.lateDays === undefined) markChecked(db, actor, "chore", id);
@@ -1309,7 +1415,13 @@ export function updateChore(
     const after = getChore(db, id, timezone, actor.userId);
     const tagged = tagChange(before, after);
     let summary = `Changed "${after.title}"`;
-    if (before.effectiveAssigneeId !== after.effectiveAssigneeId) {
+    if (before.whoDoes !== after.whoDoes) {
+      summary = {
+        owner: `"${after.title}" is ${userName(db, after.effectiveAssigneeId)}'s now`,
+        turns: `"${after.title}" takes turns now`,
+        either: `"${after.title}" goes to whoever gets to it now`,
+      }[after.whoDoes];
+    } else if (before.effectiveAssigneeId !== after.effectiveAssigneeId) {
       summary = `"${after.title}" moved to ${userName(db, after.effectiveAssigneeId)}`;
     } else if (howOften(before) !== howOften(after)) {
       summary = isTask(after)
@@ -2225,6 +2337,8 @@ const UNDOABLE = new Set([
   "chore:steps",
   "chore:wait",
   "chore:unwait",
+  "chore:move",
+  "chore:answer",
   "plan:create",
   "plan:update",
   "plan:archive",
@@ -2259,7 +2373,7 @@ const UNDOABLE = new Set([
 function hasDetail(row: Row): boolean {
   // These name what to take back in `after`.
   if ((row.action as string) === "check") return true;
-  return ["complete", "buy", "wait", "hide", "agree", "finish", "undo"].includes(
+  return ["complete", "buy", "wait", "hide", "agree", "finish", "undo", "answer"].includes(
     row.action as string,
   )
     ? row.after !== null

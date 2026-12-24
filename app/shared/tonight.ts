@@ -12,6 +12,11 @@ export const EVENING_MAX = 180;
 /** A person's usual evenings until they set their own, Sunday first. */
 export const USUAL_EVENINGS: readonly number[] = [60, 30, 30, 30, 30, 30, 60];
 
+/** After this many slips in a row a chore leaves the nightly list, and Cody asks about it. */
+export const SLIPS_MAX = 3;
+/** Cody also asks about a chore that was due for this many days and never picked. */
+export const NEVER_PICKED_DAYS = 14;
+
 /** Why a chore is on tonight's list, or where it stands in the line for it. */
 export type TonightWhy =
   /** It has the built-in Minimum tag. */
@@ -42,7 +47,16 @@ type Candidate = Pick<
   | "holdsUp"
   | "points"
   | "estimateMinutes"
+  | "movedFrom"
 >;
+
+/** The day it began to wait. Putting a chore off doesn't cost it its place in the line. */
+function waitsSince(chore: Pick<Chore, "points" | "movedFrom">): string | null {
+  const { dueOn } = chore.points;
+  return chore.movedFrom !== null && dueOn !== null && chore.movedFrom < dueOn
+    ? chore.movedFrom
+    : dueOn;
+}
 
 /**
  * Whether it should be done by the end of `today`. A task can be ready weeks before its
@@ -64,8 +78,8 @@ export function whyTonight(chore: Candidate, today: string): TonightWhy {
   if (isTask(chore) && chore.dueOn !== null) return { kind: "date", dueOn: chore.dueOn };
   const held = chore.holdsUp.find((h) => h.holding && h.dueOn !== null && h.dueOn <= today);
   if (held) return { kind: "holds", title: held.title };
-  const { dueOn } = chore.points;
-  return dueOn !== null && dueOn < today ? { kind: "since", dueOn } : { kind: "today" };
+  const since = waitsSince(chore);
+  return since !== null && since < today ? { kind: "since", dueOn: since } : { kind: "today" };
 }
 
 const PLACE: Record<TonightWhy["kind"], number> = {
@@ -81,7 +95,7 @@ const PLACE: Record<TonightWhy["kind"], number> = {
 
 /** Minimum first, then what has a date, what holds something up, and what waited longest. */
 export function byTonight(today: string): (a: Candidate, b: Candidate) => number {
-  const due = (c: Candidate) => c.points.dueOn ?? today;
+  const due = (c: Candidate) => waitsSince(c) ?? today;
   return (a, b) =>
     PLACE[whyTonight(a, today).kind] - PLACE[whyTonight(b, today).kind] ||
     due(a).localeCompare(due(b)) ||

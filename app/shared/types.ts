@@ -95,14 +95,27 @@ export interface AreaWithHealth extends Area {
  * them apart by the cadence. Its dates come from `ChoreDates`. They are all null
  * for a chore that always runs, and for a task with no dates.
  */
+/**
+ * Who a chore's rounds belong to: its owner every time, everyone in turn, or whoever gets
+ * to it first. A task is always its owner's.
+ */
+export const WHO_DOES = ["owner", "turns", "either"] as const;
+export type WhoDoes = (typeof WHO_DOES)[number];
+
 export interface Chore extends ChoreDates {
   id: number;
   title: string;
   areaId: number | null;
   /** Set only when the chore is pinned to someone other than its area's owner. */
   assigneeId: number | null;
-  /** Who does it: the pinned assignee, else the area's owner. */
+  /**
+   * Who does this round. Whoever took it over, else the person whose turn it is, else the
+   * pinned assignee or the area's owner. Null when nobody has it, or whoever gets to it does.
+   */
   effectiveAssigneeId: number | null;
+  whoDoes: WhoDoes;
+  /** With `turns`, everyone in order, and whose turn it is comes first. Empty otherwise. */
+  turnOrder: number[];
   cadence: Cadence;
   /** Days between turns, from 2 to 30, for an `every` chore. Null for the others. */
   everyDays: number | null;
@@ -144,6 +157,13 @@ export interface Chore extends ChoreDates {
    * again. Those days never count as late. Left out when there are none.
    */
   waited?: DaySpan[];
+  /**
+   * The day someone moved this round to, as YYYY-MM-DD, and the day it had before. "Not
+   * tonight" moves it too. Both null once the round is done. `points.dueOn` is the day
+   * that counts.
+   */
+  movedTo: string | null;
+  movedFrom: string | null;
   /** What has to finish before this can start. What is left comes first. */
   waitsFor: WaitsFor[];
   /** What can't start until this is done. */
@@ -992,11 +1012,49 @@ export interface Tonight {
   list: TonightChore[];
   /** Yours and due by tonight, and not on the list: "The rest can wait". */
   rest: TonightChore[];
+  /**
+   * Due by tonight and nobody's: a chore for whoever gets to it, or one nobody owns. It
+   * leaves once somebody puts it on their list.
+   */
+  anyone: TonightChore[];
+  /** Yours that Cody asks about on Sunday. The ones that slipped are on no list. */
+  asking: SlipAsk[];
   /** What is on everyone else's list. Never their time, or how long theirs have waited. */
   others: Array<{ userId: number; list: Array<{ choreId: number; done: boolean }> }>;
   /** Every chore and task named above, once each. */
   chores: Chore[];
 }
+
+/** What "Not tonight" did (POST /tonight/chores/:id/later). */
+export interface PutOff {
+  /** The day it comes back, as YYYY-MM-DD. */
+  backOn: string | null;
+  /** The history line that undoes it. Null when it only went back to its own day. */
+  undoId: number | null;
+  evening: Tonight;
+}
+
+/** A chore or task Cody asks its owner about on Sunday, because it keeps waiting. */
+export interface SlipAsk {
+  choreId: number;
+  /** Who answers. Null for one that is nobody's, which anyone can answer. */
+  whoId: number | null;
+  /**
+   * It was on three lists in a row and nobody did it, or it has been due for two weeks and
+   * was never on one.
+   */
+  why: "slipped" | "never";
+  /** The day it fell due, as YYYY-MM-DD. */
+  since: string;
+}
+
+/**
+ * What happens to a chore that keeps waiting. `keep` puts it back on the evenings, `less`
+ * makes a chore come round half as often, `date` gives a task a day it is due by, `ask`
+ * asks someone else to do it this time, and `drop` removes it.
+ */
+export const SLIP_ANSWERS = ["keep", "less", "date", "ask", "drop"] as const;
+export type SlipAnswer = (typeof SLIP_ANSWERS)[number];
 
 export type BriefKind = "morning" | "weekly";
 

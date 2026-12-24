@@ -44,6 +44,10 @@ const chore = (title: string, minimum = false): Chore => ({
   handoff: null,
   made: null,
   waiting: false,
+  whoDoes: "owner",
+  turnOrder: [],
+  movedTo: null,
+  movedFrom: null,
   waitsFor: [],
   holdsUp: [],
 });
