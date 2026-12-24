@@ -6,19 +6,16 @@ import {
   blackMesaGreeting,
 } from "./black-mesa.tsx";
 import { ResonanceCascade } from "./black-mesa-v2.tsx";
-import { GardenCelebration } from "./garden.tsx";
 import { JetAgeAmbient, JetAgeCelebration, JetAgeTear, jetAgeGreeting } from "./jet-age.tsx";
-import { NordicWindow } from "./nordic.tsx";
 import type { ThemeOption } from "./options.ts";
 import type { ThemeParts } from "./parts.ts";
-import { PastelBubbles } from "./pastel.tsx";
 import { pnwTouches } from "./pnw/pnw.tsx";
 import type { ThemeTouches } from "./touches.ts";
 
 // Every theme, one entry each. A theme that isn't built yet is null, and the
 // picker hides it. Its pull request replaces its own null with an entry, adds
 // src/themes/<id>.css, and adds its fonts. Keep the blank line and comment
-// between entries: they let six theme pull requests merge without a conflict.
+// between entries: they let two theme pull requests merge without a conflict.
 // See "Add a theme" in app/DESIGN.md.
 
 export interface ThemeEntry {
@@ -57,44 +54,6 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
   bainbridge: {
     themeColor: { light: "#f1ebdf", dark: "#0f3439" },
     touches: pnwTouches,
-  },
-
-  // Warm paper. A composition notebook with a ballpoint pen. The family default.
-  // Its touches are CSS only: grain, the marble cover, the ribbon, the done stroke.
-  "warm-paper": {
-    themeColor: { light: "#f5f6f2", dark: "#1e1a16" },
-  },
-
-  // Ink. A family bulletin from a letterpress. The Done stamp is pure CSS on
-  // the row's done and just-done classes, so Ink needs no touches.
-  ink: {
-    themeColor: { light: "#e6e4dc", dark: "#2c2d2f" },
-  },
-
-  // Garden. A picture book printed in three inks, after Arnold Lobel.
-  garden: {
-    themeColor: { light: "#eaead7", dark: "#1d1a14" },
-    touches: { Celebration: GardenCelebration },
-  },
-
-  // Nordic. A fjord town in winter.
-  // The window sets the status bar to the top of the sky as the day goes on.
-  // These are the afternoon sky's, for the moment before it runs.
-  nordic: {
-    themeColor: { light: "#bcd4e8", dark: "#1a2d42" },
-    touches: { Ambient: NordicWindow },
-  },
-
-  // Sunny. A playground and a box of crayons.
-  // Its touches are CSS alone: stickers, and squash and stretch on the check.
-  sunny: {
-    themeColor: { light: "#e6f2fc", dark: "#121d38" },
-  },
-
-  // Pastel. A stationery shop.
-  pastel: {
-    themeColor: { light: "#fbf6e4", dark: "#24211e" },
-    touches: { Celebration: PastelBubbles },
   },
 
   // Black Mesa. The facility by day, the same facility at night through the

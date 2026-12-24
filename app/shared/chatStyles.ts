@@ -36,7 +36,7 @@ export const CHAT_STYLES = [
   {
     value: "theme",
     label: "Match my theme",
-    help: "Talks like your theme looks. Jet Age is the flight deck, Ink is the bulletin.",
+    help: "Talks like your theme looks. Rainier is the ranger, Jet Age is the flight deck.",
   },
 ] as const;
 

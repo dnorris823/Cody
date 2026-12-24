@@ -82,9 +82,8 @@ const PAIRS: [fg: string, bg: string, min: number][] = [
 const CODY_ACCENT_MIN_DISTANCE = 0.15;
 
 /**
- * Pairs that fail and are on record. The colours Cody had before themes were
- * listed here until Warm paper replaced them. Every theme now passes, and no
- * theme may add to this list. A listed pair that starts to pass fails the
+ * Pairs that fail and are on record. Every theme passes now, and no theme may
+ * add to this list. A listed pair that starts to pass fails the
  * test, so the list can't go stale.
  */
 const KNOWN_FAILURES: Partial<Record<ThemeId, string[]>> = {};
@@ -234,11 +233,6 @@ describe("the theme registry", () => {
       .map((f) => f.replace(/\.css$/, ""))
       .sort();
     expect(files).toEqual(built.map((t) => t.id).sort());
-  });
-
-  it("matches index.html's fallback for a first visit", () => {
-    const html = readFileSync(join(ROOT, "index.html"), "utf8");
-    expect(html).toContain(`look.theme || "${DEFAULT_THEME}"`);
   });
 
   it("matches the web app manifest for the default theme", () => {

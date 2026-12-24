@@ -308,14 +308,18 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
 }
 
 /* ------------------------------------------------------------- the scenes
-   One box for each thing that moves, and only transform and opacity change. The sky is
-   plain CSS, so a scene has its color before its layers have loaded. */
+   One box for each thing that moves, and only transform and opacity change. */
 .pnw-scene {
   position: relative;
   overflow: hidden;
   contain: strict;
   container-type: size;
   background: linear-gradient(var(--pnw-sky, var(--canvas)), var(--pnw-sky2, var(--canvas)) 82%);
+  opacity: 0;
+  transition: opacity var(--duration-medium) var(--ease-out);
+}
+.pnw-scene.ready {
+  opacity: 1;
 }
 .pnw-layer {
   position: absolute;

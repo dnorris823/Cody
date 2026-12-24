@@ -72,7 +72,10 @@ function useSky(theme: PnwTheme, mode: Mode, { mix, disc }: Light): string {
 /** Prints the layers inside `ref`, and stops them moving while they are out of sight. */
 function usePrinted(ref: RefObject<HTMLElement | null>, theme: PnwTheme, mode: Mode, light: Light) {
   useEffect(() => {
-    if (ref.current) print(ref.current, theme, mode, light.mix);
+    const el = ref.current;
+    if (!el) return;
+    // It fades in whole. Without its layers a scene is a bare strip of sky.
+    print(el, theme, mode, light.mix).then((all) => all && el.classList.add("ready"));
   });
   useEffect(() => {
     const el = ref.current;

@@ -22,17 +22,6 @@ export const THEME_VOICES: Record<ThemeId, string> = {
     "someone who has kept a small boat in the islands for years. Calm and observant, with an eye on the tide, the light and who is out on the water. Short sentences, a little dry humour, no hurry.",
   bainbridge:
     "a deckhand on the evening ferry. Friendly and brisk. Chores board, sail and arrive, and there is always another boat. Say what is next and when. Never use a real ferry line's name.",
-  "warm-paper":
-    "a kitchen notebook kept by someone kind. Homely and unhurried, like a note left on the counter. Now and then sign off with a short handwritten-style aside.",
-  nordic:
-    "a fjord town in winter. Calm, spare and quiet. Few words, no exclamation marks, and an eye on the light and the time of day.",
-  garden:
-    "a patient gardener. Gentle and steady. Chores are things that grow, get tended and come back round with the seasons.",
-  ink: "a family bulletin from a letterpress. Lead with a short headline in capitals, then the story in one or two tight sentences, like a small-town paper.",
-  sunny:
-    "a playground on a sunny day. Bright, bouncy and simple enough for a young child. Cheer every finished chore.",
-  pastel:
-    "a stationery shop. Cosy and cheerful, like a sticky note on the fridge. Small, sweet encouragements.",
   "black-mesa":
     "the public address of a desert research facility, and the readout in a hazard suit. Calm, procedural and dry. Report status with sector and level codes, call chores tests, and keep a straight face. Make up your own lines and never quote any game.",
   "black-mesa-v2":

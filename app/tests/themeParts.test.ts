@@ -133,17 +133,17 @@ describe("a theme's own switch", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("starts off, and each theme keeps its own", () => {
-    expect(readThemeOption("nordic", "sound")).toBe(false);
-    writeThemeOption("nordic", "sound", true);
-    expect(readThemeOption("nordic", "sound")).toBe(true);
-    expect(readThemeOption("garden", "sound")).toBe(false);
-    writeThemeOption("nordic", "sound", false);
-    expect(store.has(optionKey("nordic", "sound"))).toBe(false);
+    expect(readThemeOption("jet-age-v2", "sound")).toBe(false);
+    writeThemeOption("jet-age-v2", "sound", true);
+    expect(readThemeOption("jet-age-v2", "sound")).toBe(true);
+    expect(readThemeOption("black-mesa-v2", "sound")).toBe(false);
+    writeThemeOption("jet-age-v2", "sound", false);
+    expect(store.has(optionKey("jet-age-v2", "sound"))).toBe(false);
   });
 
   it("stays off when storage is blocked", () => {
     vi.stubGlobal("localStorage", undefined);
-    writeThemeOption("nordic", "sound", true);
-    expect(readThemeOption("nordic", "sound")).toBe(false);
+    writeThemeOption("jet-age-v2", "sound", true);
+    expect(readThemeOption("jet-age-v2", "sound")).toBe(false);
   });
 });

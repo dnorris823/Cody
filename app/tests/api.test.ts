@@ -180,7 +180,7 @@ describe("settings", () => {
     expect(mine.find((s) => s.key === "appearance")).toMatchObject({ effective: "dark" });
     expect(mine.find((s) => s.key === "theme")).toMatchObject({
       mine: null,
-      effective: "warm-paper",
+      effective: "rainier",
     });
   });
 

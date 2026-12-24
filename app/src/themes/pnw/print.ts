@@ -173,8 +173,16 @@ const STILL: Record<Mode, Mix> = {
  * Prints every `<canvas data-art="name">` inside `root`. A canvas that already has these
  * inks is left alone. `data-still` layers don't follow the clock: they sit on the page, far
  * from the sky. `data-plain` ones keep their own colors.
+ *
+ * True once every layer is printed. False when Cody couldn't be reached for one.
  */
-export function print(root: ParentNode, theme: PnwTheme, mode: Mode, mix: Mix): void {
+export async function print(
+  root: ParentNode,
+  theme: PnwTheme,
+  mode: Mode,
+  mix: Mix,
+): Promise<boolean> {
+  const going: Promise<boolean>[] = [];
   const now = { ...mix };
   for (const p of PHASES) now[p] = Math.round(mix[p] * 24) / 24;
   for (const c of root.querySelectorAll<HTMLCanvasElement>("canvas[data-art]")) {
@@ -182,9 +190,9 @@ export function print(root: ParentNode, theme: PnwTheme, mode: Mode, mix: Mix): 
     const key = `${theme} ${mode} ${PHASES.map((p) => inks[p].toFixed(2)).join()}`;
     if (c.dataset.inks === key) continue;
     c.dataset.inks = key;
-    load(c.dataset.art ?? "").then(
+    const one = load(c.dataset.art ?? "").then(
       (image) => {
-        if (c.dataset.inks !== key) return;
+        if (c.dataset.inks !== key) return true;
         const [a = 0, b = 1] = (c.dataset.cut ?? "0,1").split(",").map(Number);
         const w = Math.round(image.naturalWidth * (b - a));
         if (c.width !== w || c.height !== image.naturalHeight) {
@@ -192,19 +200,23 @@ export function print(root: ParentNode, theme: PnwTheme, mode: Mode, mix: Mix): 
           c.height = image.naturalHeight;
         }
         const g = c.getContext("2d", { willReadFrequently: true });
-        if (!g) return;
+        if (!g) return false;
         g.clearRect(0, 0, c.width, c.height);
         g.drawImage(image, -Math.round(image.naturalWidth * a), 0);
-        if ("plain" in c.dataset) return;
+        if ("plain" in c.dataset) return true;
         if (last?.key !== key) last = { key, table: table(theme, mode, inks) };
         const pixels = g.getImageData(0, 0, c.width, c.height);
         recolor(pixels.data, last.table);
         g.putImageData(pixels, 0, 0);
+        return true;
       },
       () => {
-        // Not reachable. The sky still shows, and the next change of light tries again.
+        // Not reachable. The next change of light tries again.
         delete c.dataset.inks;
+        return false;
       },
     );
+    going.push(one);
   }
+  return (await Promise.all(going)).every(Boolean);
 }
