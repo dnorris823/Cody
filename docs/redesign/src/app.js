@@ -7,6 +7,9 @@ import { sidesView } from "./b-sides.js";
 import { listViews, oneList } from "./c-list.js";
 import { sheet, toast, VIEWS } from "./parts.js";
 import { compare } from "./compare.js";
+import { badge, barEdge, edges, waitLine } from "./art.js";
+import { LOOKS } from "./looks.js";
+import { TOLD } from "./household.js";
 import { S } from "./state.js";
 
 const DRAW = { a: days, b: sidesView, c: oneList };
@@ -17,7 +20,29 @@ const P = { show: "a", wide: false, panel: false };
 
 const stage = document.getElementById("stage");
 const root = document.documentElement;
-const dark = () => (S.look === "auto" ? (root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) : S.look === "dark");
+const dark = () => (S.light === "auto" ? (root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) : S.light === "dark");
+const mode = () => (dark() ? "dark" : "light");
+/** One look's colors and edges as CSS variables. */
+export const varsOf = (look, m) => {
+  const l = LOOKS[look];
+  const { bands, ...c } = l[m];
+  return [
+    ...Object.entries(c).map(([k, v]) => `--${k}:${v}`),
+    ...bands.map((v, n) => `--band${n + 1}:${v}`),
+    `--water:${bands[1]}`, `--deep:${bands[4]}`, `--font:${l.font}`, `--look-base:${l.base}px`,
+  ].join(";");
+};
+const edgeVars = (look) => [...edges(look).map((v, n) => `--edge${n + 1}:${v}`), `--wait-line:${waitLine(look)}`, `--bar-edge:${barEdge(look)}`].join(";");
+let worn = "";
+/** Puts the look on the whole page. Only when it changed, because the edges are long. */
+function wear() {
+  const key = `${S.look}-${mode()}`;
+  if (key === worn) return;
+  worn = key;
+  root.style.cssText = `${varsOf(S.look, mode())};${edgeVars(S.look)}`;
+  root.dataset.mode = mode();
+  root.dataset.look = S.look;
+}
 
 function drawDevice(d) {
   const el = document.getElementById(`dev-${d.key}`);
@@ -26,8 +51,7 @@ function drawDevice(d) {
   const on = document.activeElement;
   const typing = el.contains(on) && on.id && "selectionStart" in on ? [on.id, on.selectionStart] : null;
   el.dataset.size = S.size;
-  el.dataset.mode = dark() ? "dark" : "light";
-  el.innerHTML = `<div class="cover"></div>${DRAW[d.dir](d)}${sheet(d)}${toast()}`;
+  el.innerHTML = `${DRAW[d.dir](d)}${sheet(d)}${toast()}`;
   for (const x of el.querySelectorAll("[data-scroll]")) {
     const was = scrolls.get(x.dataset.scroll);
     if (was) [x.scrollTop, x.scrollLeft] = was;
@@ -37,19 +61,27 @@ function drawDevice(d) {
     input?.focus({ preventScroll: true });
     input?.setSelectionRange?.(typing[1], typing[1]);
   }
+  // The marker crosses to the page you picked.
+  const mark = el.querySelector(".marker");
+  if (mark) requestAnimationFrame(() => requestAnimationFrame(() => { mark.style.left = `${(Number(mark.dataset.to) + 0.5) * 20}%`; }));
   tick();
 }
 export function draw() {
-  root.dataset.mode = dark() ? "dark" : "light";
+  S.dark = dark();
+  wear();
+  for (const b of document.querySelectorAll("[data-look-pick]")) {
+    b.setAttribute("aria-pressed", String(b.dataset.lookPick === S.look));
+    if (!b.firstElementChild?.firstElementChild) b.querySelector("i").innerHTML = badge(b.dataset.lookPick);
+  }
   for (const b of document.querySelectorAll("[data-show]")) b.setAttribute("aria-pressed", String(b.dataset.show === P.show));
   for (const b of document.querySelectorAll("[data-switch]")) {
     const [k, v] = b.dataset.switch.split(":");
-    const now = { wide: P.wide ? "1" : "0", me: String(S.me), points: S.points ? "1" : "0", size: S.size, look: S.look, isNew: S.isNew ? "1" : "0" }[k];
+    const now = { wide: P.wide ? "1" : "0", me: String(S.me), points: S.points ? "1" : "0", size: S.size, light: S.light, isNew: S.isNew ? "1" : "0" }[k];
     b.setAttribute("aria-pressed", String(now === v));
   }
   document.getElementById("panel").hidden = !P.panel;
   const key = P.show === "compare" ? "compare" : `${P.show}-${P.wide ? "wide" : "phone"}`;
-  if (stage.dataset.key !== key) {
+  if (stage.dataset.key !== key || key === "compare") {
     stage.dataset.key = key;
     stage.innerHTML = key === "compare" ? compare() : `<div class="frame ${P.wide ? "wide" : "phone"}"><div class="dev ${P.wide ? "is-wide" : "is-phone"}" id="dev-${key}" data-theme-warm></div></div>`;
     fit();
@@ -87,6 +119,31 @@ const DO = {
   one: (d) => { d.oneAt = 0; openSheet(d, "one"); },
   "one-next": (d) => { d.oneAt = (d.oneAt ?? 0) + 1; },
   "one-roll": (d) => { d.oneAt = Math.floor(Math.random() * Math.max(1, nowFor(S.house, S.me).length)); },
+  tell: (d) => { d.tell ??= { step: "talk", text: "", on: false }; if (d.tell.step === "saved") d.tell = { step: "talk", text: "", on: false }; openSheet(d, "tell"); },
+  "tell-lines": (d) => { d.tell = { step: "talk", text: d.add, on: false }; openSheet(d, "tell"); },
+  "tell-mic": (d) => { d.tell.on = !d.tell.on; if (d.tell.on && !d.tell.text) d.tell.text = TOLD.said; },
+  "tell-done": (d) => { d.tell.step = "found"; d.tell.on = false; },
+  "tell-back": (d) => { d.tell.step = "talk"; },
+  "tell-more": (d) => { d.tell = { step: "talk", text: "", on: false }; },
+  "tell-save": (d) => {
+    keep();
+    const garage = { id: 13, name: TOLD.area, owner: 1, about: "" };
+    if (!S.house.areas.some((a) => a.name === TOLD.area)) S.house.areas.push(garage);
+    for (const { place, guess, due, every, ...c } of TOLD.chores) {
+      const area = S.house.areas.find((a) => a.name === place).id;
+      S.house.items.push({ ...c, id: S.house.nextId++, area, every, kind: every === "once" ? "task" : "chore", ago: every === "once" ? undefined : every - 4 - (S.house.nextId % 5), due, from: 3, tags: [], steps: [], made: true, guess: guess.replace("Guessed: ", "guessed ") });
+    }
+    d.tell.step = "saved";
+    say("Saved 6 things.", true);
+  },
+  check: (d) => { if (d.sheet === "tell" || d.sheet?.startsWith("cody")) d.sheet = null; openSheet(d, "check"); },
+  keep: (d, ids) => {
+    keep();
+    const list = ids.split("-").map((id) => find(S.house, Number(id)));
+    for (const i of list) Object.assign(i, { made: false, checked: S.me });
+    say(list.length === 1 ? `Kept "${list[0].title}".` : `Kept all ${list.length}.`, true);
+  },
+  "clear-find": (d) => { d.find = ""; },
   add: (d) => { Object.assign(d, { add: "", addSet: {}, addMore: false }); openSheet(d, "add"); focusOn(`add-${d.key}`); },
   "add-more": (d) => { d.addMore = true; },
   "add-tag": (d, id) => { const t = d.addSet.tags ?? []; d.addSet.tags = t.includes(id) ? t.filter((x) => x !== id) : [...t, id]; },
@@ -108,9 +165,9 @@ const DO = {
   owner: (d, id) => { const a = areaOf(S.house, Number(id)); keep(); a.owner = other(a.owner).id; say(`${a.name} is ${person(a.owner).name}'s now.`, true); },
   tag: (d, rest) => { const [id, t] = rest.split(":"); const i = find(S.house, Number(id)); i.tags = i.tags.includes(t) ? i.tags.filter((x) => x !== t) : [...i.tags, t]; },
   step: (d, rest) => { const [id, n] = rest.split(":"); const s = find(S.house, Number(id)).steps[Number(n)]; s.done = !s.done; },
-  remove: (d, id) => { const i = find(S.house, Number(id)); keep(); S.house.items = S.house.items.filter((x) => x !== i); Object.assign(d, { sheet: null, trail: [] }); say(`Removed "${i.title}".`, true); },
+  remove: (d, id) => { const i = find(S.house, Number(id)); keep(); S.house.items = S.house.items.filter((x) => x !== i); if (d.sheet !== "check") d.sheet = d.trail.pop() ?? null; say(`Removed "${i.title}".`, true); },
   undo: () => { if (S.before) { S.house = S.before; S.before = null; S.toast = null; S.just.clear(); S.justWho.clear(); S.justOrder.clear(); } },
-  view: (d, id) => { d.view = id; d.f = { ...[...VIEWS, ...S.views].find((v) => v.id === id).v }; top(d, "list"); },
+  view: (d, id) => { d.view = id; d.find = ""; d.f = { ...[...VIEWS, ...S.views].find((v) => v.id === id).v }; top(d, "list"); },
   cview: (d, id) => { const v = listViews().find((x) => x.id === id); Object.assign(d, { cview: id, f: { ...(v.v ?? {}) }, q: "", sheet: null, trail: [] }); },
   "save-view": (d) => {
     const id = `own${S.views.length + 1}`;
@@ -200,6 +257,18 @@ document.addEventListener("click", (e) => {
     scrollTo(0, 0);
     return;
   }
+  const pick = e.target.closest("[data-look-pick]");
+  if (pick) {
+    const same = S.look === pick.dataset.lookPick;
+    S.look = pick.dataset.lookPick;
+    if (same) S.light = dark() ? "light" : "dark";
+    const { name, modes } = LOOKS[S.look];
+    S.toast = { text: `${name}, ${modes[mode()].toLowerCase()}. Tap it again for ${modes[dark() ? "light" : "dark"].toLowerCase()}.` };
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { S.toast = null; draw(); }, 2600);
+    draw();
+    return;
+  }
   const flip = e.target.closest("[data-switch]");
   if (flip) {
     const [k, v] = flip.dataset.switch.split(":");
@@ -211,7 +280,15 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (e.target.closest("[data-panel]")) { P.panel = !P.panel; draw(); fit(); return; }
-  if (e.target.closest("[data-reset]")) { S.house = newHouse(); S.asked.clear(); S.running = null; S.views = []; say("Back to the start."); draw(); return; }
+  if (e.target.closest("[data-reset]")) { S.house = newHouse(); S.asked.clear(); S.running = null; S.views = []; S.just.clear(); say("Back to the start."); draw(); return; }
+  if (e.target.closest("[data-finish]")) {
+    for (const i of nowFor(S.house, S.me)) Object.assign(i, i.kind === "task" ? { done: S.me } : { ago: 0 });
+    if (S.house.ask) S.house.ask = null;
+    P.panel = false;
+    say("Everything of yours is done. Start over brings it back.");
+    draw(); fit();
+    return;
+  }
   const el = e.target.closest("[data-do]");
   const d = el && deviceOf(el);
   if (!d) return;
@@ -226,7 +303,8 @@ document.addEventListener("change", (e) => {
 document.addEventListener("input", (e) => {
   const d = deviceOf(e.target);
   if (!d || !e.target.dataset.type) return;
-  d[e.target.dataset.type] = e.target.value;
+  if (e.target.dataset.type === "tellText") d.tell.text = e.target.value;
+  else d[e.target.dataset.type] = e.target.value;
   draw();
 });
 document.addEventListener("keydown", (e) => {

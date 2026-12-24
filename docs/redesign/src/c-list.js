@@ -5,7 +5,9 @@
 import { EVENTS, PLANS } from "./household.js";
 import { dayName, dueLabel, dueOf, eventsOn, eventsTonight, isLate, lasts, minutes, monthDay, nowFor, onDay, other, pick, readLine, shortDay, stateOf, upForGrabs, waitingToday } from "./model.js";
 import { dayLine } from "./a-days.js";
-import { askLine, esc, eventRow, filterChips, grouped, icon, newLine, offerLine, pickerChip, planLine, row, runningLine, SORTS, same, splitBar, splitRows, table, withMinimum } from "./parts.js";
+import { askLine, checkLine, esc, eventRow, filterChips, grouped, icon, newLine, offerLine, pickerChip, planLine, row, runningLine, SORTS, same, splitRows, table, withMinimum } from "./parts.js";
+import { scene } from "./art.js";
+import { splitLine } from "./week.js";
 import { S } from "./state.js";
 
 export const listViews = () => {
@@ -21,13 +23,14 @@ export const listViews = () => {
     { id: "nobody", name: "Nobody's yet", v: { who: "none" } },
     { id: "quick", name: "Under 10 min", v: { max: 9, sort: "quick" } },
     { id: "low", name: "Low energy", v: { energy: "low" } },
+    { id: "made", name: "From Cody", v: { made: "unchecked" } },
     ...S.views,
   ].map((v) => ({ ...v, n: v.n ?? pick(S.house, v.v, S.me).filter((i) => v.v.when !== "now" || stateOf(S.house, i) !== "waiting").length }));
 };
 const group = (title, note = "") => `<li class="group"><b>${esc(title)}</b><span>${note}</span></li>`;
 
 function dayGroup(n) {
-  return `${group(n === 1 ? `Tomorrow, ${shortDay(n)}` : `${dayName(n)}, ${monthDay(n)}`)}<li class="hold" data-item="day" data-day="${n}"></li>${eventsOn(n).map(eventRow).join("")}${onDay(S.house, n).map((i) => row(i, { who: true })).join("")}`;
+  return `<li class="depth" data-depth="${Math.min(7, n)}" data-item="day" data-day="${n}"><ul class="rows">${group(n === 1 ? `Tomorrow, ${shortDay(n)}` : `${dayName(n)}, ${monthDay(n)}`)}${eventsOn(n).map(eventRow).join("")}${onDay(S.house, n).map((i) => row(i, { who: true })).join("")}</ul></li>`;
 }
 function nowView() {
   const just = S.house.items.filter((i) => S.just.has(i.id) && S.justWho.get(i.id) === S.me);
@@ -41,7 +44,7 @@ function nowView() {
     ${ask ? `<li>${ask}</li>` : ""}
     ${[1, 2, 3, 4, 5, 6].map(dayGroup).join("")}
     ${grabs.length ? `${group("Nobody has yet")}${grabs.map((i) => row(i, { take: true, due: true })).join("")}` : ""}
-    </ul>${PLANS.map(planLine).join("")}${offerLine()}`;
+    </ul>${PLANS.map(planLine).join("")}${offerLine()}${checkLine()}`;
 }
 const weekView = () => `<ul class="rows">${[1, 2, 3, 4, 5, 6, 7].map(dayGroup).join("")}</ul>`;
 
@@ -63,7 +66,7 @@ function body(d, views) {
   if (v.id === "now") return nowView();
   if (v.id === "week") return weekView();
   const rows = pick(S.house, d.f, S.me);
-  return `${v.id === "split" ? `<div class="pad-x">${splitBar({ labels: true })}</div>` : ""}<div class="chips" data-scroll="chips">${pickerChip(d, "sort", SORTS(), "due")}${filterChips(d)}</div><ul class="rows">${grouped(d.f, rows)}</ul>${rows.length ? "" : `<p class="none">Nothing here.</p>`}`;
+  return `${v.id === "split" ? `<div class="pad-x">${splitLine()}</div>` : ""}<div class="chips" data-scroll="chips">${pickerChip(d, "sort", SORTS(), "due")}${filterChips(d)}</div><ul class="rows">${grouped(d.f, rows)}</ul>${rows.length ? "" : `<p class="none">Nothing here.</p>`}`;
 }
 const changed = (d, views) => {
   const v = views.find((x) => x.id === d.cview);
@@ -80,9 +83,9 @@ function wide(d) {
     main = `${runningLine()}<div class="head"><h2>Now, both of you</h2><span>${lasts(minutes(nowFor(S.house, S.me)))} for you, ${lasts(minutes(nowFor(S.house, them.id)))} for ${them.name}</span></div>${askLine()}${table(d, { sort: d.f.sort ?? "who" }, pick(S.house, { when: "now", sort: d.f.sort ?? "who" }, S.me))}<div class="head"><h2>Nobody has yet</h2></div><ul class="rows">${upForGrabs(S.house).map((i) => row(i, { take: true, due: true })).join("")}</ul>`;
   else if (v.id === "week") main = `<div class="head"><h2>Next 7 days</h2></div>${weekView()}`;
   else main = `<div class="head"><h2>${esc(v.name)}</h2>${changed(d, views) ? `<button class="link" data-do="save-view">Save this view</button>` : ""}</div>${v.id === "split" ? splitRows() : ""}<div class="chips">${filterChips(d)}</div>${table(d)}`;
-  return `<div class="c-wide"><aside><h1>Tue, April 13</h1>${views.map((x) => `<button class="${x.id === v.id && !d.q ? "on" : ""}" data-do="cview:${x.id}"><span>${esc(x.name)}</span><small>${x.n}</small></button>`).join("")}<button data-do="menu"><span>The house</span></button></aside>
+  return `<div class="c-wide"><aside><h1>Tue, April 13</h1>${views.map((x) => `<button class="${x.id === v.id && !d.q ? "on" : ""}" data-do="cview:${x.id}"><span>${esc(x.name)}</span><small>${x.n}</small></button>`).join("")}<button data-do="menu"><span>The house</span></button><span class="art aside-art">${scene(S.look)}</span></aside>
     <main><div class="scroll pad" data-scroll="cw">${main}</div>${box(d)}</main>
-    <aside class="right" data-scroll="cr"><div class="head"><h2>Next 7 days</h2></div>${eventsTonight().length ? `<ul class="rows">${eventsTonight().map(eventRow).join("")}</ul>` : ""}${[1, 2, 3, 4, 5, 6, 7].map((n) => dayLine(d, n, { chars: 200 })).join("")}<div class="head"><h2>Plans</h2></div>${PLANS.map(planLine).join("")}${offerLine()}</aside></div>`;
+    <aside class="right" data-scroll="cr"><div class="head"><h2>Next 7 days</h2></div>${eventsTonight().length ? `<ul class="rows">${eventsTonight().map(eventRow).join("")}</ul>` : ""}${[1, 2, 3, 4, 5, 6, 7].map((n) => dayLine(d, n, { chars: 200 })).join("")}<div class="head"><h2>Plans</h2></div>${PLANS.map(planLine).join("")}${offerLine()}${checkLine()}</aside></div>`;
 }
 
 export function oneList(d) {

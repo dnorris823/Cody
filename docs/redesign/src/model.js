@@ -143,19 +143,17 @@ export function split(house) {
 }
 export const areaMinutes = (house, id) => house.items.filter((i) => i.area === id).reduce((s, i) => s + timesAWeek(i) * (i.min ?? 10), 0);
 export const roundWeek = (min) => lasts(min >= 60 ? Math.round(min / 5) * 5 : Math.round(min));
-/** The one area that would bring the split closest to even if it changed hands. */
-export function evenOut(house) {
-  const now = split(house);
-  const gap = Math.abs(now[0].percent - now[1].percent);
-  let best = null;
-  for (const area of house.areas) {
-    const to = PEOPLE.find((p) => p.id !== area.owner);
-    const moved = { ...house, areas: house.areas.map((a) => (a.id === area.id ? { ...a, owner: to.id } : a)) };
-    const after = split(moved);
-    const left = Math.abs(after[0].percent - after[1].percent);
-    if (left < gap - 3 && (!best || left < best.left)) best = { area, to, after, left };
-  }
-  return best;
+/** Each person's minutes on each of seven days, from today. Later days count what comes back every day. */
+export function weekLoads(house) {
+  return Array.from({ length: 7 }, (_, n) => ({
+    n,
+    by: new Map(PEOPLE.map((p) => [
+      p.id,
+      n === 0
+        ? minutes(nowFor(house, p.id))
+        : minutes(house.items.filter((i) => !finished(i) && whoOf(house, i) === p.id && (i.every === "daily" || dueOf(i) === n))),
+    ])),
+  }));
 }
 /** How fresh an area is, from 0 to 1. */
 export function healthOf(house, id) {
@@ -202,6 +200,7 @@ export function pick(house, view, me) {
     if (view.kind && view.kind !== "all" && i.kind !== view.kind) return false;
     if (view.energy && view.energy !== "all" && i.energy !== view.energy) return false;
     if (view.max && (i.min ?? 99) > view.max) return false;
+    if (view.made === "unchecked" && !i.made) return false;
     if (words) {
       const text = [i.title, areaOf(house, i.area)?.name, person(whoOf(house, i))?.name, planOf(i.plan)?.title, due > 0 && due < 7 ? dayName(due) : due <= 0 ? "today now" : "", everyLabel(i)].join(" ").toLowerCase();
       if (!words.split(/\s+/).every((w) => text.includes(w))) return false;

@@ -9,7 +9,9 @@ export const S = {
   points: false,
   isNew: false,
   size: "m",
-  look: "auto",
+  look: "cascade",
+  light: "auto",
+  dark: false,
   views: [],
   /** Done a moment ago. They stay in place, struck through, until they fold away. */
   just: new Set(),

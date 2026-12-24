@@ -7,7 +7,9 @@ import {
   holdsUp, isLate, lastLabel, lasts, minutes, monthDay, nowFor, onDay, other, person, pick, planLeft, planOf, planTasks,
   pointsOf, readLine, roundWeek, shortDay, sinceLabel, spanOf, split, stateOf, tagOf, timeOf, upForGrabs, waitingFor, whoOf,
 } from "./model.js";
-import { AREAS, BRIEF, EVENTS, PEOPLE, PLANS, TAGS } from "./household.js";
+import { AREAS, BRIEF, EVENTS, PEOPLE, PLANS, TAGS, TOLD } from "./household.js";
+import { marker, strip } from "./art.js";
+import { reflection, splitLine } from "./week.js";
 import { S } from "./state.js";
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -27,6 +29,7 @@ const PATHS = {
   mic: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6",
   attach: "M20 11.5 12 19.5a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17.5a2 2 0 0 1-3-3l7.5-7.5",
   send: "M12 19V5M6 11l6-6 6 6",
+  find: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20",
   clock: "M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4",
   dice: "M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8.5 8.5h.01M12 12h.01M15.5 15.5h.01",
   spark: "M12 3c.7 4.6 3.4 7.3 8 8-4.6.7-7.3 3.4-8 8-.7-4.6-3.4-7.3-8-8 4.6-.7 7.3-3.4 8-8z",
@@ -57,6 +60,7 @@ export function factOf(i, { day = false, place = false, due = false, short = fal
   else if (due && dueOf(i) !== 0) out.push(dueLabel(dueOf(i)));
   if (place) out.push(esc(planOf(i.plan)?.title ?? areaOf(S.house, i.area)?.name ?? ""));
   else if (i.plan && !day) out.push(esc(planOf(i.plan).title));
+  if (i.made && !wait) out.push(`<span class="made">new from Cody</span>`);
   // Half a phone is narrow, so the minutes give way to the other two.
   if (i.min && !wait && !brief && !(short && out.length > 1)) out.push(`${i.min} min`);
   return out.filter(Boolean).join(", ");
@@ -112,7 +116,7 @@ export function runningLine() {
 /** For someone new. It is one line and not a card, so their chores still come first. */
 export const newLine = () =>
   S.isNew
-    ? `<div class="line offer"><span class="line-main"><b>Finish setting up:</b> notifications, and Cody's questions.</span><button class="small-button" data-do="soon:Setting up">Go</button><button class="small-button quiet" data-do="not-new">Hide</button></div>`
+    ? `<div class="line offer"><span class="line-main"><b>New here?</b> Tell Cody about the house, and it writes the chores.</span><button class="small-button cody" data-do="tell">${icon("spark", 14)}Tell Cody</button><button class="small-button quiet" data-do="not-new">Hide</button></div>`
     : "";
 /** Rows, with a line under the minimum. Everything below it can wait. */
 export function withMinimum(items, draw) {
@@ -142,6 +146,7 @@ export const VIEWS = [
   { id: "quick", name: "Under 10 min", v: { max: 9, sort: "quick" } },
   { id: "low", name: "Low energy", v: { energy: "low" } },
   { id: "nobody", name: "Nobody's yet", v: { who: "none" } },
+  { id: "made", name: "From Cody", v: { made: "unchecked" } },
 ];
 const option = (value, label, now) => `<option value="${value}" ${String(value) === String(now) ? "selected" : ""}>${esc(label)}</option>`;
 export function pickerChip(d, key, options, off) {
@@ -163,6 +168,7 @@ export function filterChips(d) {
     pickerChip(d, "plan", [["all", "Any plan"], ["none", "Not in a plan"], ...PLANS.map((p) => [p.id, p.title])], "all"),
     pickerChip(d, "tag", [["all", "Any tag"], ...TAGS.map((t) => [t.id, t.name])], "all"),
     pickerChip(d, "energy", [["all", "Any energy"], ["low", "Low energy"], ["medium", "Medium energy"], ["high", "High energy"]], "all"),
+    pickerChip(d, "made", [["all", "Made by anyone"], ["unchecked", "New from Cody"]], "all"),
     pickerChip(d, "kind", [["all", "Chores and tasks"], ["chore", "Chores"], ["task", "Tasks"]], "all"),
   ].join("");
 }
@@ -181,8 +187,10 @@ export function grouped(view, rows, o = {}) {
   return out.join("");
 }
 /** The full list on a phone: saved views, then filters, then rows. */
+export const searchBox = (d) =>
+  `<div class="search">${icon("find", 20)}<input id="find-${d.key}" data-type="find" value="${esc(d.find ?? "")}" placeholder="Find a chore, a person or a day" aria-label="Find">${d.find ? `<button class="icon" data-do="clear-find" aria-label="Clear">${icon("close", 18)}</button>` : ""}</div>`;
 export function listPhone(d) {
-  const rows = pick(S.house, d.f, S.me);
+  const rows = pick(S.house, d.find?.trim() ? { ...d.f, q: d.find } : d.f, S.me);
   const views = [...VIEWS, ...S.views];
   const active = views.find((v) => v.id === d.view);
   const changed = active && !same(active.v, d.f);
@@ -214,8 +222,8 @@ export function table(d, view = d.f, rows = pick(S.house, view, S.me)) {
 export const listWide = (d) => {
   const views = [...VIEWS, ...S.views];
   const active = views.find((v) => v.id === d.view);
-  return `<div class="toolbar"><div class="tabs">${views.map((v) => `<button class="${d.view === v.id ? "on" : ""}" data-do="view:${v.id}">${esc(v.name)} <small>${pick(S.house, v.v, S.me).length}</small></button>`).join("")}${active && !same(active.v, d.f) ? `<button class="save" data-do="save-view">${icon("plus", 16)}Save this view</button>` : ""}</div>
-    <div class="chips">${filterChips(d)}</div></div>${table(d)}`;
+  return `<div class="toolbar">${searchBox(d)}<div class="tabs">${views.map((v) => `<button class="${d.view === v.id ? "on" : ""}" data-do="view:${v.id}">${esc(v.name)} <small>${pick(S.house, v.v, S.me).length}</small></button>`).join("")}${active && !same(active.v, d.f) ? `<button class="save" data-do="save-view">${icon("plus", 16)}Save this view</button>` : ""}</div>
+    <div class="chips">${filterChips(d)}</div></div>${table(d, d.f, pick(S.house, d.find?.trim() ? { ...d.f, q: d.find } : d.f, S.me))}`;
 };
 
 // ------------------------------------------------------------ the split
@@ -264,7 +272,7 @@ export function choreSheet(i) {
   const them = other(S.me);
   const run = S.running?.id === i.id;
   const state = stateOf(S.house, i);
-  const sub = [i.plan ? planOf(i.plan).title : null, state === "waiting" ? `waits for "${waitingFor(S.house, i).title}"` : isLate(i) ? `${sinceLabel(dueOf(i))}` : `due ${dueLabel(dueOf(i))}`, lastLabel(i) ? `last done ${lastLabel(i)}` : null, i.made ? "made with Cody" : null].filter(Boolean);
+  const sub = [i.plan ? planOf(i.plan).title : null, state === "waiting" ? `waits for "${waitingFor(S.house, i).title}"` : isLate(i) ? `${sinceLabel(dueOf(i))}` : `due ${dueLabel(dueOf(i))}`, lastLabel(i) ? `last done ${lastLabel(i)}` : null].filter(Boolean);
   return {
     title: i.title,
     sub: sub.join(", ").replace(/^./, (c) => c.toUpperCase()),
@@ -279,6 +287,7 @@ export function choreSheet(i) {
       ${field("Energy", select(`i.${i.id}.energy`, ENERGY, i.energy))}
     </div>
     <div class="tags">${TAGS.map((t) => `<button class="chip ${i.tags.includes(t.id) ? "on" : ""}" data-do="tag:${i.id}:${t.id}"><span><i class="dot" style="--c:${t.color}"></i>${esc(t.name)}</span></button>`).join("")}</div>
+    ${i.made ? `<p class="made-note">Made with Cody on April 3, when Alex told Cody about the house. Nobody has checked it yet. <button class="link" data-do="keep:${i.id}">Keep it as it is</button></p>` : i.checked ? `<p class="made-note">Made with Cody on April 3, when Alex told Cody about the house. ${person(i.checked).name} checked it.</p>` : ""}
     ${wait.length ? `<p class="links"><b>Waits for</b> ${wait.map((w) => `<button class="link" data-do="chore:${w.id}">${esc(w.title)}</button>`).join(", ")}</p>` : ""}
     ${held.length ? `<p class="links"><b>Holds up</b> ${held.map((w) => `<button class="link" data-do="chore:${w.id}">${esc(w.title)}</button>`).join(", ")}</p>` : ""}
     ${i.steps.length ? `<div class="steps"><b>Steps</b>${i.steps.map((s, n) => `<button class="${s.done ? "on" : ""}" data-do="step:${i.id}:${n}"><i>${s.done ? icon("check", 14) : ""}</i>${esc(s.text)}</button>`).join("")}</div>` : ""}
@@ -295,8 +304,8 @@ export function addSheet(d) {
       title: "Add",
       sub: "",
       body: `<textarea id="add-${d.key}" data-type="add" rows="4" aria-label="What needs doing">${esc(text)}</textarea>
-        <p class="note plain">That's ${lines.length} lines. Cody can sort them into chores, tasks and areas. You look them over before anything is saved.</p>
-        <div class="buttons"><button class="primary cody" data-do="cody:sort">${icon("spark", 16)}Sort it out</button></div>`,
+        <p class="note plain">That's ${lines.length} lines. Cody can sort them into chores, tasks and areas.</p>
+        <div class="buttons"><button class="primary cody" data-do="tell-lines">${icon("spark", 16)}Sort it out</button></div>`,
     };
   }
   const read = { ...readLine(text, S.house), ...(d.addSet ?? {}) };
@@ -326,7 +335,6 @@ export function codySheet(d) {
   const asks = [
     about ? [`steps`, `Break "${about.title}" into steps`] : null,
     ["tonight", "What's left for us tonight?"],
-    ["sort", "Sort a list into chores and tasks"],
     ["plan", "Plan a trip, a birthday or a visit"],
     ["reset", "Plan the week together, out loud"],
     ["brief", "Write me a brief for tomorrow"],
@@ -337,7 +345,6 @@ export function codySheet(d) {
       const l = nowFor(S.house, p.id);
       return `${p.name} has ${l.length} left, about ${lasts(minutes(l))}: ${l.map((i) => i.title.charAt(0).toLowerCase() + i.title.slice(1)).join(", ")}.`;
     }).join(" "),
-    sort: "Paste or say your list. I show you what I understood, and you confirm it before anything is saved. This is Tell Cody, moved here.",
     plan: "Tell me what's coming up. I write the list, and you look it over before it's saved. This is New plan, moved here.",
     reset: "Put the phone between you and talk. This opens the Sunday reset, which stays as it is today.",
     brief: "Tomorrow starts with the car service at 8:30, and baby group is at 10. Recycling goes out, and it's grocery day.",
@@ -349,7 +356,7 @@ export function codySheet(d) {
     sub: "",
     tools: `<button class="icon" data-do="soon:Past chats" aria-label="Past chats">${icon("clock", 20)}</button>`,
     body: `${d.said ? `<p class="bubble me">${esc(asks.find(([k]) => k === d.said)?.[1] ?? "")}</p><p class="bubble">${esc(answer)}</p>` : `<p class="note plain">${esc(BRIEF)} <small>Cody's brief, 7:00 this morning.</small></p>`}
-      <div class="asks">${asks.filter(([k]) => k !== d.said).map(([k, l]) => `<button data-do="say:${k}">${esc(l)}${icon("forward", 16)}</button>`).join("")}</div>
+      <div class="asks"><button data-do="tell"><span>Tell Cody about the house<small>Say it all. Cody writes the chores.</small></span>${icon("mic", 18)}</button>${toCheck().length ? `<button data-do="check"><span>Check what Cody made<small>${count(toCheck().length, "thing")} nobody has looked at</small></span>${icon("forward", 16)}</button>` : ""}${asks.filter(([k]) => k !== d.said).map(([k, l]) => `<button data-do="say:${k}">${esc(l)}${icon("forward", 16)}</button>`).join("")}</div>
       <div class="composer"><button class="icon" data-do="soon:Files and photos" aria-label="Attach">${icon("attach", 20)}</button><input placeholder="Ask Cody" aria-label="Ask Cody"><button class="icon" data-do="soon:Voice typing" aria-label="Talk">${icon("mic", 20)}</button><button class="icon go" data-do="say:tonight" aria-label="Send">${icon("spark", 18)}</button></div>`,
   };
 }
@@ -407,8 +414,57 @@ export function oneSheet(d) {
   };
 }
 
+// ------------------------------------------------------------ Tell Cody, and checking it
+
+export const toCheck = () => S.house.items.filter((i) => i.made && !i.done);
+/** One line, and only while there is something to check. */
+export const checkLine = () => {
+  const n = toCheck().length;
+  return n ? `<button class="line check-line" data-do="check" data-item="check"><span class="line-main"><b>Cody made ${count(n, "thing")}</b> nobody has checked. A few at a time is fine.</span>${icon("forward", 16)}</button>` : "";
+};
+export function tellSheet(d) {
+  const t = d.tell ?? { step: "talk", text: "" };
+  const steps = `<ol class="talk-steps">${[["talk", "Talk"], ["found", "Save"], ["saved", "Check"]].map(([k, l]) => `<li class="${t.step === k ? "on" : ""}">${l}</li>`).join("")}</ol>`;
+  if (t.step === "talk")
+    return {
+      title: "Tell Cody",
+      sub: "Say everything on your mind about running the house.",
+      body: `${steps}<div class="talk"><button class="mic ${t.on ? "on" : ""}" data-do="tell-mic" aria-label="${t.on ? "Pause" : "Start listening"}">${icon("mic", 30)}</button><p><b>${t.on ? "Listening" : "Tap to start"}</b><small>Order and half sentences don't matter.</small></p></div>
+        <textarea id="tell-${d.key}" data-type="tellText" rows="6" placeholder="Your words show up here. Fix them, or type instead." aria-label="What you said">${esc(t.text)}</textarea>
+        <div class="buttons"><button class="primary cody" data-do="tell-done" ${t.text.trim() ? "" : "disabled"}>${icon("spark", 16)}Done talking</button></div>
+        <p class="note plain">If you're stuck, walk through the house: each room, outside, the car, the cat, and what is coming up. What you say stays on this phone until you save.</p>`,
+    };
+  if (t.step === "found") {
+    const by = Map.groupBy(TOLD.chores, (c) => c.place);
+    return {
+      title: "Cody found 6 things",
+      sub: "Save it all now. Fix or remove each one later.",
+      body: `${steps}<ul class="found">${[...by].map(([place, list]) => `<li><b>${place}</b>${place === TOLD.area ? " <small>new area</small>" : ""}${list.map((c) => `<p>${c.title}<small>${[everyLabel({ kind: c.every === "once" ? "task" : "chore", every: c.every }), `${c.min} min`, c.guess].filter(Boolean).join(", ")}</small></p>`).join("")}</li>`).join("")}<li><b>Notes</b><p>${TOLD.note}</p></li></ul>
+        <div class="buttons"><button class="primary" data-do="tell-save">Save all 6</button><button class="link" data-do="tell-back">Back</button></div>`,
+    };
+  }
+  return {
+    title: "Saved 6 things",
+    sub: "",
+    body: `${steps}<p class="note plain">Cody guessed some of it. Look it over when you have a minute. Until then none of it sends a notification.</p><div class="buttons"><button class="primary" data-do="check">Check what Cody made</button><button class="secondary" data-do="tell-more">Tell Cody more</button></div>`,
+  };
+}
+export function checkSheet() {
+  const by = Map.groupBy(toCheck(), (i) => areaOf(S.house, i.area)?.name ?? "No area");
+  const n = toCheck().length;
+  return {
+    title: "Check what Cody made",
+    sub: n ? `${count(n, "thing")} left. Every tap saves, so stop whenever you like.` : "",
+    body: n
+      ? [...by].map(([place, list]) => `<section class="checks"><div class="head"><h2>${esc(place)}</h2>${list.length > 1 ? `<button class="link" data-do="keep:${list.map((i) => i.id).join("-")}">Keep all ${list.length}</button>` : ""}</div>${list.map((i) => `<div class="check-row"><button class="line-main" data-do="chore:${i.id}">${esc(i.title)}<small>${[everyLabel(i), i.min ? `${i.min} min` : "", person(whoOf(S.house, i))?.name ?? "nobody yet", i.guess].filter(Boolean).map(esc).join(", ")}</small></button><button class="small-button" data-do="keep:${i.id}">Keep</button><button class="small-button quiet" data-do="chore:${i.id}">Edit</button><button class="small-button quiet" data-do="remove:${i.id}">Remove</button></div>`).join("")}</section>`).join("")
+      : `<p class="note plain">Nothing to check. Tell Cody more about the house whenever you like.</p><div class="buttons"><button class="secondary" data-do="tell">Tell Cody</button></div>`,
+  };
+}
+
 /** Where everything without a tab of its own lives. */
 export const HOMES = [
+  ["Tell Cody", "Say it all, and Cody writes the chores", "tell"],
+  ["Check what Cody made", "Keep, fix or remove it", "check"],
   ["Notes", "What Cody knows about us"],
   ["History", "Every change, with undo and high fives"],
   ["Sunday reset", "Plan the week together. Cody's button opens it too"],
@@ -418,23 +474,30 @@ export const HOMES = [
   ["Settings", "Notifications, briefs, theme, text size, my profile"],
 ];
 export const homes = (more = []) =>
-  `<ul class="homes">${[...more, ...HOMES.slice(0, 5), ...(S.points ? [["Perks", "Spend points. You have 372"]] : []), ...HOMES.slice(5)].map(([n, w]) => `<li><button data-do="soon:${n}"><b>${n}</b><small>${w}</small></button></li>`).join("")}</ul>`;
+  `<ul class="homes">${[...more, ...HOMES.slice(0, 7), ...(S.points ? [["Perks", "Spend points. You have 372"]] : []), ...HOMES.slice(7)].map(([n, w, to]) => `<li><button data-do="${to ?? `soon:${n}`}"><b>${n}</b><small>${w}</small></button></li>`).join("")}</ul>`;
 export const menuSheet = () => ({
   title: person(S.me).name,
   sub: "Signed in",
-  body: `<h3>This week's split</h3>${splitBar()}${splitRows()}<h3>Areas</h3>${areaRows()}<h3>Everything else</h3>${homes([["Month", "The calendar by month, and which calendars show"]])}`,
+  body: `<h3>This week's split</h3>${splitLine()}<h3>Areas</h3>${areaRows()}<h3>Everything else</h3>${homes([["Month", "The calendar by month, and which calendars show"]])}`,
 });
 
 export function sheet(d) {
   if (!d.sheet) return "";
   const [kind, id] = d.sheet.split(":");
-  const at = { chore: () => choreSheet(find(S.house, Number(id))), add: () => addSheet(d), cody: () => codySheet(d), plan: () => planSheet(Number(id)), event: () => eventSheet(id), day: () => daySheet(Number(id)), area: () => areaSheet(Number(id)), one: () => oneSheet(d), grabs: grabsSheet, menu: menuSheet }[kind]();
+  const at = { chore: () => choreSheet(find(S.house, Number(id))), add: () => addSheet(d), cody: () => codySheet(d), plan: () => planSheet(Number(id)), event: () => eventSheet(id), day: () => daySheet(Number(id)), area: () => areaSheet(Number(id)), one: () => oneSheet(d), grabs: grabsSheet, tell: () => tellSheet(d), check: checkSheet, menu: menuSheet }[kind]();
   return `${d.wide ? "" : `<div class="scrim" data-do="close"></div>`}<section class="sheet ${kind}" role="dialog" aria-label="${esc(at.title)}"><header><div><h2>${esc(at.title)}</h2>${at.sub ? `<p>${esc(at.sub)}</p>` : ""}</div>${at.tools ?? ""}${d.trail?.length ? `<button class="link" data-do="back">Back</button>` : ""}<button class="icon" data-do="close" aria-label="Close">${icon("close", 20)}</button></header><div class="sheet-body" data-scroll="sheet">${at.body}</div></section>`;
 }
 export const toast = () => (S.toast ? `<div class="toast" role="status"><span>${esc(S.toast.text)}</span>${S.toast.undo ? `<button data-do="undo">Undo</button>` : ""}</div>` : "");
 
+/** The date over a strip of landscape. The sky is plain behind the words, and it costs no row. */
+export const topStrip = (title, right = "") => `<header class="top art-top"><span class="art">${strip(S.look, 390, S.dark)}</span><h1>${title}</h1>${right}</header>`;
+/** "The week" on the House page and on Side by side's Week. */
+export const weekBlock = () => `${splitLine()}${reflection()}<p class="note small-note">${person(S.me).name}'s time stands above the water, and ${other(S.me).name}'s lies below. An even week mirrors itself.</p>`;
 export function bar(d, tabs) {
-  return `<nav class="bar" aria-label="Main">${tabs
+  const at = Math.max(0, tabs.findIndex(([page]) => page === d.page));
+  const from = d.barAt ?? at;
+  d.barAt = at;
+  return `<nav class="bar" aria-label="Main"><span class="marker" data-to="${at}" style="left:${(from + 0.5) * 20}%">${marker(S.look)}</span>${tabs
     .map(([page, name, label]) =>
       page === "add"
         ? `<button class="bar-add" data-do="add">${icon("plus", 24)}<span>Add</span></button>`

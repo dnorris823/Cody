@@ -2,13 +2,13 @@
 //
 //   node build.mjs
 //
-// The fonts come from app/node_modules, so run `npm install` in app/ first.
+// The fonts are in fonts/, with their licences.
 
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 
 const here = new URL("./", import.meta.url);
 const read = (path) => readFileSync(new URL(path, here), "utf8");
-const FILES = ["household", "model", "state", "parts", "a-days", "b-sides", "c-list", "words", "compare", "app"];
+const FILES = ["household", "looks", "model", "art", "state", "week", "parts", "a-days", "b-sides", "c-list", "words", "compare", "app"];
 
 // Each file is a module. In one script they share a scope, so the imports and
 // the word "export" go, and names that repeat are kept inside their own file.
@@ -21,12 +21,14 @@ const js = FILES.map((name) => {
   return `// ---- ${name}.js\nconst { ${out.join(", ")} } = (() => {\n${body}\nreturn { ${out.join(", ")} };\n})();`;
 }).join("\n\n");
 
-const font = (path) => readFileSync(new URL(`../../app/node_modules/${path}`, here)).toString("base64");
-const face = (family, weight, path) =>
-  `@font-face{font-family:"${family}";font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${font(path)}) format("woff2")}`;
+const font = (path) => readFileSync(new URL(`fonts/${path}`, here)).toString("base64");
+const face = (family, weight, path, style = "normal") =>
+  `@font-face{font-family:"${family}";font-weight:${weight};font-style:${style};font-display:swap;src:url(data:font/woff2;base64,${font(path)}) format("woff2")}`;
 const fonts = [
-  face("Newsreader Variable", "200 800", "@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2"),
-  face("Kalam", 400, "@fontsource/kalam/files/kalam-latin-400-normal.woff2"),
+  face("Signika Variable", "300 700", "signika.woff2"),
+  face("Piazzolla Variable", "100 900", "piazzolla.woff2"),
+  face("Piazzolla Variable", "100 900", "piazzolla-italic.woff2", "italic"),
+  ...[400, 500, 600, 700].map((w) => face("Barlow Semi Condensed", w, `barlow-${w}.woff2`)),
 ].join("\n");
 
 const results = existsSync(new URL("measure/results.json", here)) ? read("measure/results.json") : "null";

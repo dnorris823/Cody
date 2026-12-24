@@ -1,7 +1,7 @@
 // One invented household. The mocks draw it, and measure/seed.mjs puts the same
 // one into today's app, so the two can be compared. Nobody here is real.
 //
-// `ago` is how many days ago a chore was last done. Plan tasks count their due
+// `made` marks what Cody made that nobody has checked yet. `ago` is how many days ago a chore was last done. Plan tasks count their due
 // day from the event, as they do in the app.
 
 export const TODAY = "2027-04-13"; // a Tuesday
@@ -40,7 +40,7 @@ export const TAGS = [
 export const CHORES = [
   { id: 1, title: "Run the dishwasher", area: 1, every: "daily", ago: 1, min: 5, energy: "low", tags: ["min"], first: "Open the dishwasher" },
   { id: 2, title: "Wipe the counters", area: 1, every: "daily", ago: 1, min: 5, energy: "low", tags: [] },
-  { id: 3, title: "Clean out the fridge", area: 1, every: 30, ago: 12, min: 25, energy: "medium", tags: ["yuck"], steps: ["Take everything out", "Wipe the shelves", "Put back what's still good"] },
+  { id: 3, title: "Clean out the fridge", made: true, area: 1, every: 30, ago: 12, min: 25, energy: "medium", tags: ["yuck"], steps: ["Take everything out", "Wipe the shelves", "Put back what's still good"] },
   { id: 4, title: "Mop the kitchen floor", area: 1, every: "weekly", ago: 8, min: 20, energy: "medium", tags: [], first: "Move the chairs", steps: ["Move the chairs", "Sweep", "Mop", "Put the chairs back"] },
   { id: 5, title: "Wash the bottles", area: 2, every: "daily", ago: 1, min: 10, energy: "low", tags: ["min"] },
   { id: 6, title: "Restock the diapers", area: 2, every: "weekly", weekday: 4, ago: 5, min: 5, energy: "low", tags: [] },
@@ -49,19 +49,19 @@ export const CHORES = [
   { id: 9, title: "Run the washer", area: 3, who: ALEX, every: 2, ago: 2, min: 5, energy: "low", tags: [] },
   { id: 10, title: "Fold and put away", area: 3, every: 2, ago: 2, min: 20, energy: "low", tags: [], waits: [9] },
   { id: 11, title: "Change our sheets", area: 4, every: "weekly", weekday: 6, ago: 3, min: 15, energy: "medium", tags: [] },
-  { id: 12, title: "Scrub the toilets", area: 5, every: "weekly", weekday: 5, ago: 4, min: 10, energy: "medium", tags: ["yuck"] },
+  { id: 12, title: "Scrub the toilets", made: true, area: 5, every: "weekly", weekday: 5, ago: 4, min: 10, energy: "medium", tags: ["yuck"] },
   { id: 13, title: "Clean the shower", area: 5, every: 14, ago: 10, min: 25, energy: "high", tags: ["yuck"] },
   { id: 14, title: "Pick up the toys", area: 6, every: "daily", ago: 1, min: 10, energy: "low", tags: [] },
   { id: 15, title: "Vacuum the living room", area: 6, who: ALEX, every: 3, ago: 2, min: 20, energy: "medium", tags: [], flexible: true },
-  { id: 16, title: "Dust the shelves", area: 6, every: 14, ago: 16, min: 15, energy: "medium", tags: [] },
+  { id: 16, title: "Dust the shelves", made: true, area: 6, every: 14, ago: 16, min: 15, energy: "medium", tags: [] },
   { id: 17, title: "Mow the lawn", area: 7, every: "weekly", ago: 3, min: 45, energy: "high", tags: ["out"], season: ["04-01", "10-31"] },
   { id: 18, title: "Water the plants", area: 7, every: 3, ago: 0, min: 5, energy: "low", tags: ["out"], flexible: true },
   { id: 19, title: "Take out the trash", area: 8, every: "weekly", weekday: 2, ago: 7, min: 5, energy: "low", tags: ["min"] },
   { id: 20, title: "Put out the recycling", area: 8, every: "weekly", weekday: 3, ago: 6, min: 5, energy: "low", tags: [] },
-  { id: 21, title: "Check the tire pressure", area: 9, every: 30, ago: 20, min: 10, energy: "medium", tags: ["out"] },
+  { id: 21, title: "Check the tire pressure", made: true, area: 9, every: 30, ago: 20, min: 10, energy: "medium", tags: ["out"] },
   { id: 22, title: "Feed the cat", area: 10, every: "daily", ago: 0, min: 5, energy: "low", tags: ["min"] },
   { id: 23, title: "Scoop the litter", area: 10, every: 2, ago: 2, min: 5, energy: "low", tags: ["yuck"] },
-  { id: 24, title: "Brush the cat", area: 10, every: "weekly", ago: 4, min: 5, energy: "low", tags: [], flexible: true },
+  { id: 24, title: "Brush the cat", made: true, area: 10, every: "weekly", ago: 4, min: 5, energy: "low", tags: [], flexible: true },
   { id: 25, title: "Pay the daycare invoice", area: 11, every: "weekly", weekday: 5, ago: 4, min: 5, energy: "low", tags: [] },
   { id: 26, title: "Order the groceries", area: 12, every: "weekly", weekday: 3, ago: 6, min: 15, energy: "medium", tags: [] },
   { id: 27, title: "Plan the week's meals", area: 12, every: "weekly", weekday: 0, ago: 2, min: 15, energy: "medium", tags: [] },
@@ -152,6 +152,19 @@ export const EVENTS = [
 // Cody spotted the lake weekend. Sam asked Alex for a hand with the litter.
 export const OFFER = { event: "e17", kind: "trip" };
 export const ASK = { chore: 23, from: SAM, to: ALEX };
+
+// What Cody finds when someone uses Tell Cody in the mock.
+export const TOLD = {
+  said: "ok so the garage is a mess, somebody should sweep it every couple weeks. the bikes need to go up on the wall before summer. the kettle needs descaling I guess once a month, and the stroller cover hasn't been washed since fall. furnace filter is 16 by 25 if I ever forget",
+  area: "Garage",
+  chores: [
+    { title: "Sweep the garage", every: 14, min: 15, energy: "medium", place: "Garage", guess: "Guessed: Alex does it" },
+    { title: "Hang the bikes on the wall", every: "once", due: 45, min: 60, energy: "high", place: "Garage", guess: "Guessed: by the end of May" },
+    { title: "Descale the kettle", every: 30, min: 10, energy: "low", place: "Kitchen", guess: "" },
+    { title: "Wash the stroller cover", every: 30, min: 15, energy: "medium", place: "Nursery", guess: "Guessed: every month" },
+  ],
+  note: "Furnace filter: 16 by 25",
+};
 
 export const BRIEF =
   "Swim class is at 6:30 tonight, and book club is at 8. Trash goes out before bed. " +
