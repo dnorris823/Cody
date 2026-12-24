@@ -168,7 +168,7 @@ import {
   tonight,
 } from "./tonight.ts";
 import { notDone, UndoError, undo } from "./undo.ts";
-import { week } from "./week.ts";
+import { AHEAD_DAYS, WEEK_DAYS, week } from "./week.ts";
 
 /** A phone gives up on a connection that stays quiet for about a minute. */
 const WAITING_MS = 15_000;
@@ -1086,7 +1086,13 @@ export function createApp(
     const { from, days } = choreRange.parse(c.req.query());
     return c.json(repo.choresByDay(db, tz, from ?? localDate(new Date(), tz), days, c.var.user.id));
   });
-  app.get("/week", (c) => c.json(week(db, tz, c.var.user.id)));
+  const weekQuery = z.object({
+    days: z.coerce.number().int().min(1).max(AHEAD_DAYS).default(WEEK_DAYS),
+  });
+  app.get("/week", (c) => {
+    const { days } = weekQuery.parse(c.req.query());
+    return c.json(week(db, tz, c.var.user.id, new Date(), days));
+  });
 
   // Tonight's list. Each change answers with the evening as it is now.
   const evening = (userId: number) => tonight(db, tz, userId);

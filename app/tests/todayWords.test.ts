@@ -2,9 +2,10 @@
 // Wednesday.
 
 import { describe, expect, it } from "vitest";
-import type { CalendarEvent, Chore } from "../shared/types.ts";
+import type { CalendarEvent, Chore, Week } from "../shared/types.ts";
 import { inkOn } from "../src/themes/pnw/light.ts";
-import { startOf, stillToCome } from "../src/today/Events.tsx";
+import { byPerson, roundsByDay } from "../src/today/DaysAhead.tsx";
+import { clashes, startOf, stillToCome } from "../src/today/Events.tsx";
 import { dayWord, lasts, noteFor, stepMinutes, whyWords } from "../src/today/words.ts";
 
 const today = "2027-05-05";
@@ -95,6 +96,39 @@ describe("tonight's events", () => {
   it("shows the start on its own, and nothing for a whole day", () => {
     expect(startOf({ allDay: false, time: "6:30 PM to 7:15 PM" })).toBe("6:30");
     expect(startOf({ allDay: true, time: "All day" })).toBe("");
+  });
+});
+
+describe("the days ahead", () => {
+  const round = (choreId: number, whoId: number | null) => ({ choreId, whoId, overdue: false });
+  const week = {
+    today,
+    chores: [{ id: 1, title: "Mop" } as Chore, { id: 2, title: "Dust" } as Chore],
+    days: [
+      { date: today, minutes: 0, rounds: [round(1, 1)] },
+      { date: "2027-05-06", minutes: 0, rounds: [round(2, null), round(1, 2), round(9, 1)] },
+    ],
+  } satisfies Week;
+
+  it("lets only the next round of a chore be ticked, and skips one that is gone", () => {
+    const [, tomorrow] = [...roundsByDay(week).values()];
+    expect(tomorrow?.map((r) => [r.chore.title, r.next])).toEqual([
+      ["Dust", true],
+      ["Mop", false],
+    ]);
+  });
+
+  it("puts yours first, then the others, then nobody's", () => {
+    const rounds = [...(roundsByDay(week).get("2027-05-06") ?? [])];
+    expect(byPerson(rounds, 2, [1, 2]).map((g) => g.whoId)).toEqual([2, null]);
+    expect(byPerson(rounds, 1, [1, 2]).map((g) => g.whoId)).toEqual([2, null]);
+  });
+
+  it("marks the later of two events at the same time", () => {
+    const at = (key: string, start: string, overlapsWith: string[]) =>
+      ({ key, start, overlapsWith }) as CalendarEvent;
+    const day = [at("dentist", "15:40", ["chat"]), at("chat", "16:00", ["dentist"])];
+    expect(day.map((e) => clashes(e, day))).toEqual([false, true]);
   });
 });
 

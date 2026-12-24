@@ -12,9 +12,10 @@ import type { Mode } from "../../../shared/themes.ts";
 import { setStatusBar, useWide } from "../look.ts";
 import type { AmbientProps, DoneMarkProps, RestProps, ThemeTouches } from "../touches.ts";
 import { useHost } from "../useHost.ts";
+import { DayLine, dayMarkDrop } from "./DayLine.tsx";
 import { inkOn, type Light, lightAt, type PnwTheme, skyOf } from "./light.ts";
 import { loadAll, print } from "./print.ts";
-import { Art, Rest, Scene } from "./Scene.tsx";
+import { Art, Foot, Rest, Scene } from "./Scene.tsx";
 import "./pnw.css";
 import "./today.css";
 
@@ -185,9 +186,39 @@ function PnwDone({ mode, theme: id, reducedMotion }: DoneMarkProps) {
   );
 }
 
+function PnwFoot({ mode, theme: id }: RestProps) {
+  const theme = id as PnwTheme;
+  const ref = useRef<HTMLDivElement>(null);
+  usePrinted(ref, theme, mode, useLight());
+  return (
+    <div ref={ref} className="pnw-scene pnw-foot" aria-hidden="true">
+      <Foot theme={theme} />
+    </div>
+  );
+}
+
+/** The sun over the ridge, an orca on the water, or the ferry on its route. */
+function PnwDayMark({ mode, theme: id }: RestProps) {
+  const theme = id as PnwTheme;
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (ref.current) print(ref.current, theme, mode, lightAt(new Date()).mix);
+  }, [theme, mode]);
+  return (
+    <i ref={ref} className="pnw-mark">
+      {theme === "orcas-island" && <Art name="o-orca" still />}
+      {theme === "bainbridge" && <Art name="b-ferry" still />}
+    </i>
+  );
+}
+
 /** One set for all three. `theme` says which one is on. */
 export const pnwTouches: ThemeTouches = {
   Ambient: PnwAmbient,
   DoneMark: PnwDone,
   Rest: PnwRest,
+  DayLine,
+  DayMark: PnwDayMark,
+  markDrop: dayMarkDrop,
+  Foot: PnwFoot,
 };

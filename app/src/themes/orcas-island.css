@@ -45,6 +45,13 @@
   --pnw-on-sign: #1d2a30;
   --pnw-band: #2b5468;
   --pnw-on-band: #f7f0d8;
+  --pnw-band-soft: #c3d5da;
+  --pnw-band-lit: #6f95a4;
+  --pnw-next: #1d3f51;
+  --pnw-on-next: #f1ead2;
+  --pnw-next-soft: #b3c8cc;
+  --pnw-next-line: #35596a;
+  --pnw-next-lit: #2a5063;
   --font-body: "Piazzolla Variable", Georgia, serif;
   --font-display: var(--font-body);
   --type-base: 15.4px;
@@ -106,6 +113,13 @@
   --pnw-on-sign: #1f1805;
   --pnw-band: #142836;
   --pnw-on-band: #f3ebd0;
+  --pnw-band-soft: #a3b8bf;
+  --pnw-band-lit: #34566a;
+  --pnw-next: #11232f;
+  --pnw-on-next: #e9e3ca;
+  --pnw-next-soft: #9fb3ba;
+  --pnw-next-line: #27414f;
+  --pnw-next-lit: #1b3341;
   --pnw-hush: 70%;
   --pnw-hush-deep: 74%;
 }

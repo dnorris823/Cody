@@ -14,6 +14,8 @@ import { minutesLeft } from "./tonight.ts";
 
 /** How many days the page shows, today among them. */
 export const WEEK_DAYS = 7;
+/** The furthest the month can look ahead. */
+export const AHEAD_DAYS = 200;
 
 /**
  * Who does each round of a chore, one call for each round in order. A handoff is for the
@@ -39,7 +41,13 @@ function inTurn(chore: Chore, areas: readonly Area[]): () => number | null {
  * nobody expects it tonight. A daily chore is named on today only. It would fill every day,
  * so on later days it only counts toward the minutes.
  */
-export function week(db: Db, timezone: string, meId: number, at = new Date()): Week {
+export function week(
+  db: Db,
+  timezone: string,
+  meId: number,
+  at = new Date(),
+  length = WEEK_DAYS,
+): Week {
   const today = localDate(at, timezone);
   const areas = listAreas(db);
   // What is left of a plan that is over is on no day. The plan's card asks about it.
@@ -51,7 +59,7 @@ export function week(db: Db, timezone: string, meId: number, at = new Date()): W
   const seen = new Set<number>();
   const minutesOf = (list: readonly Chore[]) => list.reduce((sum, c) => sum + minutesFor(c), 0);
 
-  const days = projectDue(chores, today, WEEK_DAYS, at, timezone).map(({ date, due }, n) => {
+  const days = projectDue(chores, today, length, at, timezone).map(({ date, due }, n) => {
     const rounds: WeekRound[] = due.map(({ item, overdue }) => {
       seen.add(item.id);
       return {

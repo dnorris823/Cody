@@ -3,6 +3,7 @@
 
 main:has(> .today) {
   padding-inline: 0;
+  padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
 }
 /* A theme with a picture over every page makes room for it, and that rule wins. */
 body main:where(:has(> .today)) {
@@ -29,7 +30,8 @@ body main:where(:has(> .today)) {
   padding: calc(12px + env(safe-area-inset-top, 0px)) var(--today-x) 4px;
 }
 .today-top h1 {
-  font-size: calc(var(--type-base) * 1.5);
+  /* 24px at least, so it reads on the sky at dusk too. */
+  font-size: max(24px, calc(var(--type-base) * 1.5));
   font-weight: 400;
   color: var(--today-on-top, var(--text));
 }
@@ -44,6 +46,7 @@ body main:where(:has(> .today)) {
 }
 
 .today-events {
+  min-height: 44px;
   display: flex;
   flex-wrap: wrap;
   gap: 0 14px;
@@ -54,11 +57,23 @@ body main:where(:has(> .today)) {
   padding: 0;
   text-align: left;
 }
-.today-events b {
-  margin-right: 0.3em;
+.event-name b {
+  margin-right: 0.1em;
   border-bottom: 2px solid;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+}
+.event-name small {
+  display: block;
+  color: var(--text-muted);
+}
+/* Somebody can't be at both. It is a fact, not an alarm. */
+.clash {
+  margin-left: 0.35em;
+  border-bottom: 1.5px dashed currentColor;
+  font-size: 0.88em;
+  font-style: normal;
+  font-weight: 600;
 }
 
 .today-head {
@@ -257,6 +272,344 @@ body main:where(:has(> .today)) {
 .today-theirs .word.done {
   color: var(--text-muted);
   text-decoration: line-through;
+}
+
+/* ------------------------------------------- the line of seven days
+   --band is the land or the water, and --next is the page under it. A theme sets both. */
+.page.today {
+  --band: var(--surface);
+  --on-band: var(--text);
+  --band-soft: var(--text-muted);
+  --band-lit: color-mix(in srgb, var(--accent) 45%, var(--surface));
+  --next: var(--canvas);
+}
+.days-line {
+  position: sticky;
+  top: 0;
+  bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
+  z-index: 8;
+  margin-top: 4px;
+  color: var(--on-band);
+}
+.line-art {
+  height: 34px;
+}
+/* At the top of the screen the rows go under it, and not behind the picture. */
+.days-line.at-top .line-art {
+  background: var(--canvas);
+}
+.line-art svg {
+  display: block;
+  width: 100%;
+  height: 34px;
+  overflow: visible;
+}
+.line-days {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) 46px;
+  align-items: center;
+  margin-top: -1px;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--band);
+}
+.line-days button {
+  min-height: 46px;
+  padding: 1px 0 5px;
+  line-height: 1.22;
+  text-align: center;
+}
+.line-days b {
+  display: block;
+  font-size: calc(var(--type-base) * 0.87);
+  font-weight: 640;
+  white-space: nowrap;
+}
+.line-days b span {
+  font-weight: 400;
+}
+.line-days small {
+  color: var(--band-soft);
+  font-size: calc(var(--type-base) * 0.78);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.line-days button[aria-pressed="true"] small {
+  color: var(--on-band);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.line-days .line-month {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+}
+.line-days .line-month[aria-pressed="true"] {
+  background: var(--band-lit);
+}
+.line-days button:focus-visible {
+  outline-color: var(--on-band);
+  outline-offset: -3px;
+}
+.day-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc((100% - 46px) / 7);
+  height: 34px;
+  pointer-events: none;
+  transition: transform 0.7s cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+.line-peg {
+  display: block;
+  height: 1px;
+  margin-bottom: -1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-mark {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------- what is coming */
+.today-next {
+  /* Every part under the line reads these, the rows included. */
+  --canvas: var(--next);
+  position: relative;
+  min-height: 60vh;
+  padding-bottom: 24px;
+  background: var(--canvas);
+  color: var(--text);
+}
+.today-next .rows {
+  padding: 0 var(--today-x) 0 0;
+}
+.today-next .pill:not(.on) {
+  color: var(--text);
+}
+.today-next > .card {
+  margin: 12px var(--today-x);
+}
+.days-note {
+  margin: 0;
+  padding: 10px var(--today-x);
+  color: var(--text-muted);
+}
+.day-inside .days-note {
+  padding: 4px var(--today-x) 10px 52px;
+}
+.day {
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 82px;
+}
+.day.open {
+  background-color: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+.day-head,
+.plan-line {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  text-align: left;
+}
+.day-head {
+  grid-template-columns: 52px minmax(0, 1fr);
+  padding: 3px 14px 3px 0;
+}
+.day-name {
+  line-height: 1.1;
+  text-align: center;
+}
+.day-name b {
+  display: block;
+  font-size: calc(var(--type-base) * 0.94);
+  font-weight: 660;
+}
+.day-name small {
+  color: var(--text-muted);
+  font-size: calc(var(--type-base) * 0.84);
+}
+.day-events {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 13px;
+  line-height: 1.4;
+}
+.day-long {
+  font-weight: 650;
+}
+.day-inside {
+  padding-bottom: 8px;
+}
+.day-full {
+  display: grid;
+  padding: 0 14px 4px 52px;
+}
+.day-full button {
+  min-height: 44px;
+  padding: 2px 0;
+  text-align: left;
+  line-height: 1.3;
+}
+.whose {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+.whose > .face {
+  margin-top: 12px;
+  justify-self: center;
+}
+.whose .slim.chore {
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+}
+.whose .slim > .check {
+  margin-left: -8px;
+}
+.slim > .check:disabled {
+  opacity: 0.45;
+}
+.who-lines {
+  display: grid;
+  gap: 4px;
+  margin-top: -2px;
+  padding: 0 14px 8px 52px;
+  line-height: 1.32;
+}
+.who-lines > div {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+}
+.who-lines .face {
+  width: 19px;
+  height: 19px;
+  margin-top: 2px;
+  font-size: var(--type-2xs);
+}
+.today-link.days-switch {
+  padding: 0 var(--today-x);
+}
+.plan-line {
+  grid-template-columns: 52px minmax(0, 1fr) 96px;
+  gap: 0;
+  min-height: 52px;
+  padding-right: var(--today-x);
+  border-top: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  line-height: 1.24;
+}
+.plan-line > span:nth-child(2) > * {
+  display: block;
+}
+.plan-line b {
+  font-weight: 620;
+}
+.plan-line small {
+  color: var(--text-muted);
+}
+.plan-bar {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--line);
+}
+.plan-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: 0 50%;
+}
+.nobody-has {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.nobody-has h3 {
+  padding: 0 var(--today-x);
+}
+.today-next .nobody-has .rows {
+  padding-left: calc(var(--today-x) - 7px);
+}
+.today-next .today-line {
+  border-top: 1px solid var(--line);
+}
+
+.ahead-month {
+  padding: 4px 6px 8px;
+}
+.ahead-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.ahead-title h2 {
+  min-width: 130px;
+  text-align: center;
+}
+.ahead-title button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.ahead-week,
+.ahead-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+.ahead-week {
+  color: var(--text-muted);
+  font-size: calc(var(--type-base) * 0.8);
+}
+.ahead-days button {
+  position: relative;
+  min-height: 46px;
+  padding: 0 0 6px;
+  border-radius: var(--radius-md);
+}
+.ahead-days b {
+  font-weight: 560;
+}
+.ahead-days :is(.outside, .past) {
+  color: var(--text-muted);
+}
+.ahead-days :is(.outside, .past) b {
+  font-weight: 400;
+}
+.ahead-days .today-cell b {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.ahead-days .planned {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 0;
+}
+.ahead-days button[aria-pressed="true"] {
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ahead-days .dots {
+  position: absolute;
+  inset: auto 0 7px;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+.ahead-days .dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-round);
+}
+.ahead-chosen {
+  padding: 12px var(--today-x) 2px;
+}
+.today-next .ahead-chosen + .day-inside .day-full {
+  padding-left: var(--today-x);
 }
 
 /* The strip for a running chore, and what the page just did, sit over the bar. */
