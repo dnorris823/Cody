@@ -22,6 +22,48 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-24 Today, List and House replace Summary, Chores, Family and More
+
+Decision: the bar holds Today, List and House, next to Add and Cody. `movedAddress` in
+`app/src/pages/registry.tsx` sends each old address to its new place, and it stays for good.
+Briefs moved to the top of Cody's chat. Black Mesa v2 and Jet Age v2 keep the first pages
+they draw, and show the list every other theme shows. A theme can't draw the List any more,
+so the `ChoreList` part is gone.
+
+Reason: Dominic approved the layout on December 23. The first page was almost six phone
+screens long, and tonight's chores started on the third. Phones hold saved icons and old
+notifications, so an address that stops working would look like Cody is down. Two people have
+to see the same evening, whatever theme each of them uses.
+
+## 2026-12-24 Nothing in Cody compares two people
+
+Decision: "Done this week", "The split" and "Tonight" on the Family page are gone, in every
+theme. No page shows a percentage, a bar or a total for each person. Cody's chat and briefs
+have no tool that counts by person, and their prompts say not to compare. The Sunday reset
+names a few things that got done and doesn't say who did them. Your minutes for an evening go
+to you alone. History still says who made each change, because undo needs it.
+
+Reason: Dominic asked for it. The count on a shared page read as a score, and a person who
+did less that week had it in front of them every evening.
+
+## 2026-12-24 A saved view is on the server, and an unsaved change is on the device
+
+Decision: a view of the List that somebody saves goes in `list_views`, for them or for
+everyone. The view that is open, and a filter nobody saved, stay in `localStorage`. The
+built-in views can't be renamed or removed. A changed built-in view is saved as a new one.
+
+Reason: a saved view should be on every phone its owner uses. An unsaved filter on one phone
+must not change what another phone shows.
+
+## 2026-12-24 Settings has one switch for whose choice you change
+
+Decision: Settings shows one control for each setting, in groups that open. A switch at the
+top picks "For me" or "For the family". Under "For me", a line shows when your choice differs
+from the family's, with a button to go back.
+
+Reason: the page was almost seven phone screens. Each setting had two columns, and
+"Override" had to be ticked before the second one did anything.
+
 ## 2026-12-23 Slips and turns are worked out, not counted
 
 Decision: no column holds a number of slips or whose turn it is. `app/server/slips.ts`
@@ -579,7 +621,10 @@ Reason: every tap of Start buzzed every other phone. A notice should ask the
 person for something or tell them about their own work. The three that start
 off do neither.
 
-## 2026-12-09 The Summary page leads with the person's own evening
+## 2026-12-09 The Summary page leads with the person's own evening. Superseded
+
+> **Superseded on 2026-12-24** by "Today, List and House replace Summary, Chores, Family
+> and More", above. The first page still leads with the person's own evening.
 
 Decision: the Summary page opens with a Getting started card until the person
 has added Cody to the Home Screen, turned on notifications and answered
@@ -609,7 +654,10 @@ microphone key already uses, so it adds no new place for family words to go.
 A paid transcription API, or a model on the server, would add a cost or a
 second copy of the audio.
 
-## 2026-12-08 The Family page's Tonight card uses chores only
+## 2026-12-08 The Family page's Tonight card uses chores only. Superseded
+
+> **Superseded on 2026-12-24** by "Nothing in Cody compares two people", above. Today
+> still never says how late somebody else's chore is.
 
 Decision: the Tonight card shows each person's due chores, their estimated
 time and how many chores they finished today. Calendar events stay out of it.
@@ -634,7 +682,9 @@ the chore is done, not at midnight, so a chore someone took never drops back
 on the asker unannounced. Asking first keeps Cody from handing work to
 someone who never agreed to it.
 
-## 2026-12-08 The Family page shows how the work splits, not who lives here
+## 2026-12-08 The Family page shows how the work splits, not who lives here. Superseded
+
+> **Superseded on 2026-12-24** by "Nothing in Cody compares two people", above.
 
 Decision: the Family page shows each person's share of the weekly chore time
 and the owner of each area. It dropped the card per person, the "Due now"

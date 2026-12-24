@@ -159,6 +159,9 @@
 .list-empty p {
   margin: 0;
 }
+.list-empty .primary {
+  justify-self: center;
+}
 
 @media (min-width: 900px) {
   .list-find {

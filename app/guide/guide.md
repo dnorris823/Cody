@@ -73,18 +73,19 @@ you open it from the Home Screen icon, not from a Safari tab.
 
 ### 7. Finish the Getting started card
 
-The Summary page opens with a card called Getting started. It ticks off each
-step as you do it.
+Cody opens on Today. A card called Getting started ticks off each step as you do it.
 
-![The Getting started card on the Summary page](images/summary-getting-started.webp)
+![The Getting started card on Today](images/getting-started.webp)
 
+- **Tell Cody about the house.** Only when there is nothing in Cody yet. Say what needs
+  doing, or add a chore yourself. See [Tell Cody](#tell-cody).
 - **Add Cody to your Home Screen.** This ticks itself once you open Cody from
   the icon.
 - **Turn on notifications.** Tap Turn on, then tap Allow when iPhone asks.
 - **Answer Cody's questions.** About two minutes. See
   [Cody's questions](#codys-questions).
 
-The card goes away once all three are done. Tap Hide to put it away sooner.
+The card goes away once every step is done. Tap Hide to put it away sooner.
 
 ### On Android
 
@@ -94,23 +95,25 @@ from the new icon.
 
 ## Finding your way around
 
-On a phone, a bar along the bottom holds the four main pages:
+On a phone, a bar along the bottom is on every page. On a computer it runs along the top.
 
-| Tab      | What it's for                                          |
-| -------- | ------------------------------------------------------ |
-| Summary  | Your chores tonight, and what the family did this week |
-| Chores   | Every chore, task and area of the house, and our plans |
-| Calendar | The family calendars Cody can see                      |
-| Family   | Who has what tonight, and handing chores to each other |
-| More     | Everything else, such as Tell Cody, Notes and Settings |
+| Button | What it's for                                                  |
+| ------ | -------------------------------------------------------------- |
+| Today  | Tonight's chores, and the days ahead                           |
+| List   | Every chore and task, with views and filters                   |
+| Add    | Anything new, in one line                                      |
+| House  | Who looks after what, our plans, and a link to everything else |
 
-More holds [Tell Cody](#tell-cody), [Check what Cody made](#check-what-cody-made),
-[Sunday reset](#sunday-reset), Notes, History, Me and Settings. It also has Perks, once
-you turn on [points and perks](#points-and-perks). On a computer, all the pages sit in a
-column on the left.
+The round button at the end opens a chat with Cody. See [Ask Cody](#ask-cody).
 
-The round button in the bottom corner opens a chat with Cody. It is on every
-page. See [Ask Cody](#ask-cody).
+House links to [Tell Cody](#tell-cody), the [Sunday reset](#sunday-reset),
+[Check what Cody made](#check-what-cody-made), [Calendar](#calendar), [Notes](#notes),
+[History](#history-and-undo), [You](#you) and [Settings](#settings). It also has Perks,
+once you turn on [points and perks](#points-and-perks). Each of those pages has a link
+back to House at the top.
+
+Cody used to have pages called Summary, Chores, Family and More. A saved link or an old
+notification for one of them still opens the right place.
 
 ### The spark
 
@@ -118,8 +121,8 @@ Some buttons show a small four-pointed spark. A spark means the button asks
 Cody, the AI, to do some work. Each tap costs a few cents. Buttons without the
 spark are free. The spark shows on the chat's Send button, on Done talking in
 [Tell Cody](#tell-cody) and the [Sunday reset](#sunday-reset), on Ask Cody when you
-break a chore into steps, on Make a plan when Cody spots an event, and on Suggest
-when you ask Cody for perks.
+break a chore into steps, on Yes when Cody spots an event, and on Suggest when you ask
+Cody for perks.
 
 ### When Cody can't be reached
 
@@ -127,269 +130,173 @@ If your phone can't reach Cody, a bar says "Cody isn't reachable. Changes won't
 save until it's back." Check that Tailscale is connected. If it is, Cody itself
 may be down, so tell whoever runs it.
 
-## Summary
+## Today
 
-The Summary page is the first page you see. It greets you and shows your
-evening.
+Today is the first page you see. The top half is tonight. A line of seven days follows,
+and what is coming is under it.
 
-![Your chores tonight on the Summary page](images/summary-tonight.webp)
+![Tonight's chores on Today](images/today.webp)
 
-From the top:
+### Your evening
 
-- **Plan the week.** Opens the [Sunday reset](#sunday-reset). It's there every day.
-- **Getting started.** Only until you finish setting up.
-- **From Cody.** Only when Cody made things that nobody has checked. See
-  [Check what Cody made](#check-what-cody-made).
-- **Can you take these?** Only when someone asked you to take a chore for them.
-  See [Ask for a hand](#ask-for-a-hand).
-- **Today** and **This week.** Your briefs from Cody. See [Briefs](#your-briefs).
-- **Tidying now.** Only when someone else is doing a chore right now. Tap Join
-  to do one alongside them.
-- **Yours tonight.** Your chores that are due, and your [tasks](#tasks) that
-  are ready to do. The tag at the top, such as
-  "Minimum 1 of 2", counts your
-  [minimum evening](#the-minimum-evening) chores. When the list is empty, it
-  says "Nothing on your list. Enjoy the couch."
-- **Just one.** Under your list. It shows one chore at a time, so you don't
-  have to choose. See [Just one](#just-one).
-- **Up for grabs.** Only when a task has nobody to do it. Tap "I'll take it" to
-  make it yours. See [Up for grabs](#up-for-grabs).
-- **Coming up.** Only when Cody spotted something on the calendar that could use
-  a plan. See [When Cody spots an event](#when-cody-spots-an-event).
-- **A card for each plan.** What is ready to do for a trip, a birthday or
-  something else that is coming up. Once it is over, the card asks what to do with
-  the tasks that are left. See [Plans](#plans).
-- **Done this week.** How many chores each person did since Monday.
-- **15-minute tidy.** Start a shared timer. See
-  [The 15-minute tidy](#the-15-minute-tidy).
-- **Around the house.** How fresh each area is. See [Areas](#areas).
-- **Recently.** The last few changes anyone made. "All history" opens the
-  [History](#history-and-undo) page.
+- **The events** come first. Tap one to see where it is and its notes.
+- **Yours tonight** holds the chores that fit the time you have. Tap the box when one is
+  done. The row stays where it is, and a second tap takes it back.
+- **The rest can wait** opens the chores that are due and didn't fit. Tap Tonight beside
+  one to add it to your list.
+- **Whoever gets to it** shows a chore that is on nobody's list. Tap "I'll take it".
+- **The others** have one line each, with what they have on tonight. Tap it to see their
+  whole evening. Tap a chore there to do it for them.
+- **An ask** shows when someone wants you to take a chore. See
+  [Ask for a hand](#ask-for-a-hand).
+
+Cody sets the list once an evening. Ticking one off never brings another. Two of us who
+look at the same evening see the same chores. When yours is done, it says "That's
+tonight".
+
+Now and then a small surprise appears when you finish a chore: confetti, a joke or a
+cheer. If your first chore comes after 3 or more days with none, Cody says "Welcome
+back". It never mentions the gap.
+
+### Your time tonight
+
+Cody fills the time you have, and no more. Tap the time at the top of your list, such as
+"30 min".
+
+![Your time tonight, and why these chores](images/today-time.webp)
+
+- **The minus and plus** change tonight only. The list changes with them.
+- **What fits, and why** says why each chore is on your list.
+- **Show me just one at a time** opens [Just one](#just-one).
+- **Your usual week** sets your minutes for each evening. It starts at 30, with 60 on
+  Saturday and Sunday.
+
+Cody picks in this order:
+
+1. Your [minimum evening](#the-minimum-evening), whatever the time.
+2. Chores with any other tag that [goes first](#tags).
+3. What has a date.
+4. What something else [waits for](#when-one-thing-waits-for-another).
+5. What has waited longest.
+
+There is always at least one chore. Only you see your minutes, and only you set them.
+
+### A chore's card
+
+Tap a chore's name anywhere to open its card.
+
+![A chore's card](images/chore-card.webp)
+
+- **Done, Start and Not tonight.** Start runs a stopwatch. See
+  [Start, and doing chores together](#start-and-doing-chores-together).
+- **Ask Sam.** Asks Sam to take it this once. See [Ask for a hand](#ask-for-a-hand).
+- **Who does it.** One of us, Take turns, or Whoever gets to it. See
+  [Who does a chore](#who-does-a-chore).
+- **Move this one to.** Puts this round on another day. The next rounds stay as they are.
+- **Takes.** How long it takes, until Cody learns the real time.
+- **Everything about it.** Opens [the chore's own page](#a-chores-own-page).
+
+When someone else did the chore today, the card has a High five button. See
+[High fives](#high-fives).
+
+A strip with Undo shows after most changes. [History](#history-and-undo) has them all.
+
+### Not tonight
+
+Tap Not tonight on a chore's card. The chore leaves your list and comes back the next
+day, or on its next set weekday. Nothing takes its place tonight.
+
+A chore that Cody picked three evenings in a row, and that didn't get done, leaves your
+nightly list. Cody asks about it once, on Sunday. You find the question in the
+[Sunday reset](#sunday-reset), and on the List under Asking on Sunday. The answers are:
+
+- **Keep it.** It goes back on your evenings.
+- **Do it less often.** It comes round half as often.
+- **Give it a day.** For a task. Pick the day it is due.
+- **Ask someone else.** The same as [asking for a hand](#ask-for-a-hand).
+- **Drop it.** It goes away. Undo is in [History](#history-and-undo).
+
+Some evenings don't count. A chore under "The rest can wait" never counts, because Cody
+left it out. A chore you put on the list yourself doesn't count either, and neither does
+one that was handed to someone or was waiting for another one.
+
+Daily chores, minimum chores and anything with a due date never leave the list this way.
+
+A chore that has been due for two weeks and never fit an evening gets a question on
+Sunday too. It stays under "The rest can wait".
+
+### The days ahead
+
+The line shows seven days, with your minutes on each. A higher ridge is a fuller day.
+
+![The days ahead on Today](images/today-week.webp)
+
+- **Tap a day** on the line, or its row, to see who does what that day. Until then a day
+  shows only its events.
+- **Show everyone's chores too** opens every day at once. It stays on, on this device.
+- **The button at the end of the line** opens the month. Pick any day in it.
+- **"Same time"** marks two events that overlap.
+- **To move a chore**, tap its name and pick a day under "Move this one to".
+- **Plans** has a line for each plan that is coming up. See [Plans](#plans).
+- **Nobody has these yet** lists tasks without a person. See
+  [When nobody has a task](#when-nobody-has-a-task).
+- **"Shall Cody list what to do before it?"** shows when Cody spotted an event. See
+  [When Cody spots an event](#when-cody-spots-an-event).
+
+On a computer each day hangs under its part of the line, with all the names. Drag a chore
+to another day, onto tonight, or onto somebody's evening. Dropping it on somebody's
+evening asks them. The plus under a day adds something to that day.
 
 ### Your briefs
 
 Cody writes you a short message about your day and another about your week.
 
-- **Morning brief.** Today's events, your chores that are due, and your tasks
-  that are due soon. It comes at 7:00 a.m.
+- **Morning brief.** Today's events, tonight's list, and your tasks that are due soon. It
+  comes at 7:00 a.m.
 - **Weekly brief.** The next 7 days, what got done and what is waiting. It comes
   on Sunday at 6:00 p.m.
 
 When Cody starts to offer a [plan](#when-cody-spots-an-event), your next morning
 brief ends with one sentence about it.
 
-Each one shows on the Summary page and sends a notification with its first
-sentence. If the computer Cody runs on was off and the morning brief is more
-than 3 hours late, Cody skips it.
+Your briefs are at the top of the chat with Cody. Each one also sends a notification with
+its first sentence, and a tap on that opens the brief. If the computer Cody runs on was
+off and the morning brief is more than 3 hours late, Cody skips it.
 
 You choose how each brief works in Settings, under Briefs. "Only when I ask"
-puts a "Write it now" button on the Summary page instead. You can ask for up to
-5 a day. "Off" hides the card.
+puts a "Write it now" button in the chat instead. You can ask for up to
+5 a day. "Off" leaves the brief out.
 
-## Chores
+## Add anything
 
-The Chores page has three tabs, Chores, Areas and [Plans](#plans).
+Tap Add in the bar, or type in the box at the top on a computer. One line is enough, such
+as "Buy wipes by Friday for Sam".
 
-![The Chores page](images/chores.webp)
+![The Add box, with the words it understood](images/add.webp)
 
-### Chores and tasks
+Cody marks the words it understood: the day, the person, how often, and the minutes. They
+are buttons under the line too. Tap one to put its words back in the name. This runs on your
+phone, so it is free and works at once.
 
-Cody uses two words for the things to do:
+| Say                             | And you get                        |
+| ------------------------------- | ---------------------------------- |
+| Buy wipes by Friday for Sam     | A task for Sam, due Friday         |
+| Mop the floor every Saturday    | A chore on Saturdays               |
+| Change the filter every 30 days | A chore that comes every 30 days   |
+| Wash the car 20 min             | A task that takes about 20 minutes |
 
-- **A chore** repeats, such as "Wipe the counters" every day.
-- **A task** is done once, such as "Book the pet sitter". Once someone does it,
-  it's finished.
+A line with "every" in it makes a [chore](#chores-and-tasks), and any other line makes a
+task. Under the line you can change the day, how often, the person, the minutes and the
+area. The box stays open for the next one, and each line it added has Undo.
 
-Both sit in the same list. Both can have an area, a person, steps, tags and
-points. In this guide, what it says about a chore is true of a task too, unless
-it says otherwise. See [Tasks](#tasks).
-
-### A chore in the list
-
-Each row shows:
-
-- **The box on the left.** Tap it to mark the chore done.
-- **The name.** Tap it to open the chore's own page.
-- **Start with.** The chore's first step, if it has one.
-- **Small labels.** The area, who does it, how often, how long it takes, its
-  [tags](#tags), and what it pays if you turned on
-  [points](#points-and-perks). A chore that isn't running now shows when it starts, such as "Starts April 1", or "Ended". A task says "Task" and the day it's due,
-  such as "Due Friday". One that can't start yet says what it
-  waits for, such as "Waiting for Run the washer". See
-  [When one thing waits for another](#when-one-thing-waits-for-another). "New from Cody"
-  shows until someone [checks it](#check-what-cody-made).
-- **Start.** Tap it when you begin. See
-  [Start, and doing chores together](#start-and-doing-chores-together).
-- **When it was last done**, and by whom.
-
-Once someone does a chore, its box shows a filled tick and its name turns lighter,
-until it is due again. A task keeps an empty box until someone does it. So does a
-chore that waits for another, or that isn't running now.
-
-### Mark a chore done
-
-Tap the box. The box fills with a tick. Now and then a small surprise appears too:
-confetti, a joke or a cheer. If you turned on [points](#points-and-perks), a notice
-shows what you earned.
-
-Done by mistake? Open [History](#history-and-undo) and tap Undo on that line.
-
-If your first chore comes after 3 or more days with none, Cody says "Welcome
-back". It never mentions the gap.
-
-### Filter and sort
-
-Tap Filter and sort to choose:
-
-- **Type.** All, Chores or Tasks.
-- **Who.** Everyone, Mine, one person, or Nobody.
-- **Area.** One area, or chores with no area.
-- **Tag.** One [tag](#tags), or chores with no tag.
-- **Plan.** The list leaves out a [plan's](#plans) tasks unless you ask. Pick one
-  plan, or "With every plan" to see everything together.
-- **Made by.** Anyone, Cody, or "Cody, not checked yet".
-- **Show.** All, Due now, or Done for now. A chore that isn't running now, or
-  that waits for another, shows only under All. A finished task shows only under Done for now.
-- **Sort.** Due first, Quickest first, By area, or A to Z. Most points is there too, if
-  you turned on [points](#points-and-perks).
-
-The button shows a number when a filter is on, so you can tell the list is
-narrowed. Your choices stay on this phone.
-
-### Low battery
-
-Tap Low battery on a tired evening. The list then shows only low-energy chores.
-It turns itself off at midnight.
-
-### Add a chore
-
-Tap Add a chore and fill in:
-
-- **What.** The chore's name, such as "Wipe the counters".
-- **First step**, optional. A move small enough to start on a hard day, such as
-  "Open the dishwasher".
-- **Area.** Which part of the house it belongs to.
-- **How often.** See the table below. For something you do once, use
-  [Add a task](#tasks) instead.
-- **Who.** Leave it on "Area owner" to give it to whoever owns the area. Pick a
-  person to pin it to them.
-- **When.** Always, between two dates, or part of the year. See
-  [When a chore runs](#when-a-chore-runs).
-- **Energy.** Low, medium or high.
-- **Tags**, optional. Tap any that fit. New tag makes one on the spot. See
-  [Tags](#tags).
-- **Flexible.** Fine a little late. See below.
-
-### Tasks
-
-A task is something to do once. Tap Add a task and fill in what, who and the
-rest, the same as for a chore. Two dates are only for tasks. Both are optional.
-
-![The Add a task form](images/add-task.webp)
-
-- **Show from.** The day the task first shows up for you. Before that it stays
-  off your Summary page, the evening nudge and Just one. The Chores list still
-  has it, with the tag "Shows from May 1".
-- **Due by.** The last day it's on time. The task is late only after this day.
-
-So you can write down everything for a trip months early, and each task shows
-up when it's time.
-
-| Dates you set  | When it shows          | When it's late               |
-| -------------- | ---------------------- | ---------------------------- |
-| Both           | From its Show from day | After its Due by day         |
-| Only Due by    | Right away             | After its Due by day         |
-| Only Show from | From that day          | The day after it first shows |
-| Neither        | Right away             | The day after you add it     |
-
-Once a task shows, it stays on the Summary page until someone does it. The
-evening nudge names it from 3 days before it's due. Change that number in
-[Settings](#notifications) under "Days of warning for a task". A task with no
-Due by day is in the nudge as soon as it shows. The Calendar page shows a task
-on the day it's due.
-
-A finished task leaves the list. To find it again, tap Filter and sort and set
-Show to Done for now. To get it back, undo it on the
-[History](#history-and-undo) page.
-
-A task can turn into a chore, and a chore into a task. Change How often on its
-own page.
-
-### Up for grabs
-
-A task can belong to nobody. That happens when you pick no person for it and it
-has no area, or its area has no owner. Cody shows it to everyone, so it doesn't
-get missed.
-
-![The Up for grabs card on the Summary page](images/up-for-grabs.webp)
-
-Once the task is ready to do, it shows on everyone's Summary page under Up for
-grabs. Tap "I'll take it" and it moves to your own list. It leaves everyone
-else's page.
-
-- **If two of you tap it**, the first one gets it. The other sees who has it, such
-  as "Sam already has "Book the pet sitter"."
-- **If you change your mind**, undo it on the [History](#history-and-undo) page.
-  The task is up for grabs again.
-- **If you just want it done**, tap its box. You don't have to take it first, and
-  the points are yours.
-
-The evening nudge goes to everyone and says nobody has the task yet. It starts 3
-days before the task is due, the same as for your own [tasks](#tasks). On
-Android, a nudge about only that task has an "I'll take it" button.
-
-This is for tasks only. A chore that repeats and has no owner doesn't show
-under Up for grabs. A task in a [plan](#plans) shows on that plan's card instead,
-with the same button.
-
-### How often a chore repeats
-
-| Choice                                 | When it is due again                  |
-| -------------------------------------- | ------------------------------------- |
-| Daily                                  | The day after it was last done        |
-| Every 2 to 6 days                      | That many days after it was last done |
-| Weekly                                 | 7 days after it was last done         |
-| Every Monday, Every Tuesday, and so on | On that day each week                 |
-| Every 8 to 29 days                     | That many days after it was last done |
-| Monthly                                | 30 days after it was last done        |
-
-A chore on a set day, such as "Every Tuesday", stays due until someone does it.
-If you do it early, on Monday, it is still due again next Tuesday. A new chore
-on a set day waits for its first day.
-
-### When a chore runs
-
-A chore can stop for part of the year, like mowing the lawn. Set When
-as you add the chore, or tap it on the chore's own page.
-
-| Choice           | What you set                                                                                                           |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Always           | Nothing. The chore repeats all year. Every chore starts this way                                                       |
-| Between dates    | A first day, a last day, or both, such as June 1 to June 30, 2027. Leave one blank for no limit. It does not come back |
-| Part of the year | A first day and a last day, such as April 1 to October 31. It comes back every year                                    |
-
-Both days count. Part of the year can cross the new year, such as November 15
-to March 1.
-
-Outside its days, the chore is never due and never late. It stays in the Chores
-list with a tag, "Starts April 1" or "Ended". It leaves the evening nudge, the
-Calendar page, the area's fresh bar and the split on the Family page.
-
-When its days start again, the chore is due on the first one. A chore on a set
-day waits for that day, such as the first Tuesday in April. The time it was
-stopped never counts as waiting, so nobody earns rescue points for it.
-
-### Flexible chores
-
-Some chores don't need doing on the dot, like watering plants. Make them
-flexible. A flexible chore shows Fresh, Soon or Due, and never shows as late.
-Its tag reads "or so", as in "Every 3 days or so".
+For a long list, tap "Talk or paste a list". Several lines at once can also go to Cody.
+Tap "Let Cody sort them" to open [Tell Cody](#tell-cody) with them.
 
 ### Tell Cody
 
 Say everything on your mind about the house, in any order, for as long as you like.
 Cody turns it into areas, chores, tasks, [plans](#plans) and [notes](#notes). One line
-works too. Tap Tell Cody on the Chores or Areas tab, or find it under More.
+works too. Open it from House, or tap "Talk or paste a list" in the Add box.
 
 ![Telling Cody about the house](images/tell-cody.webp)
 
@@ -424,7 +331,7 @@ card number, Cody shows you the words and won't read any of it until you take th
 ### Check what Cody made
 
 Cody guesses. This page lists what it made that nobody has looked at, by area. Open it
-from the From Cody card on the Summary page, or under More.
+from the line on Today that says how many things Cody made, or from House.
 
 ![Checking what Cody made](images/check.webp)
 
@@ -448,12 +355,171 @@ you approved in a reset or a plan counts as checked, because you saw each one be
 you saved it.
 
 On its own page, a line says when Cody made it, where, and who checked it. That line
-stays. To see all of them, pick Cody next to "Made by" in
-[Filter and sort](#filter-and-sort).
+stays. To see all of them, open the filters on the [List](#filters) and pick
+Cody next to "Made by".
+
+## The List
+
+The List has every chore and task in rows. Tap a name to open
+[its card](#a-chores-card). Tap the box when it's done.
+
+![The List](images/list.webp)
+
+### Chores and tasks
+
+Cody uses two words for the things to do:
+
+- **A chore** repeats, such as "Wipe the counters" every day.
+- **A task** is done once, such as "Book the pet sitter". Once someone does it,
+  it's finished.
+
+Both can have an area, a person, steps, tags and points. In this guide, what it says about
+a chore is true of a task too, unless it says otherwise. See [Tasks](#tasks).
+
+### Views
+
+A view is a tab over the list. These come with Cody:
+
+- **Everything.** All of it, by day.
+- **Mine**, and one for each of the others.
+- **Waiting.** What is due and not done yet, for you and for the others.
+- **Low energy.** Small jobs, the quickest first. It is for a tired evening.
+- **Nobody has it.** See [When nobody has a task](#when-nobody-has-a-task).
+- **One for each plan** that is coming up.
+- **Asking on Sunday.** Only when Cody has [something to ask](#not-tonight).
+- **New from Cody.** Only when Cody made something that nobody has
+  [checked](#check-what-cody-made).
+
+Search finds a chore, a person or a day, such as "Friday". The view you left open is there
+when you come back.
+
+### Filters
+
+The button beside the search box opens them.
+
+- **Who, When, Area, Tag, Energy, Plan, Kind and Made by** narrow the list. "When" can show
+  what is done.
+- **Sort.** By day, by area, by person, quickest first, A to Z, or done longest ago. Most
+  points is there too, if you turned on [points](#points-and-perks).
+- **Rows show.** Pick what a row says: the area, the minutes, the person, when it was last
+  done, and its points.
+- **Change the tags.** See [Tags](#tags).
+
+A dot on a view says you changed it. You can save the change, clear it, or tap Save as a
+view and give it a name. A saved view is for you alone or for all of us.
+
+### Tasks
+
+A task is something to do once. Two dates are only for tasks. Both are optional. The
+[Add box](#add-anything) sets the day it is due. You find both on the task's own page.
+
+- **Show from.** The day the task first shows up for you. Before that it stays
+  off Today, the evening nudge and Just one. The List still has it.
+- **Due by.** The last day it's on time. The task is late only after this day.
+
+So you can write down everything for a trip months early, and each task shows
+up when it's time.
+
+| Dates you set  | When it shows          | When it's late               |
+| -------------- | ---------------------- | ---------------------------- |
+| Both           | From its Show from day | After its Due by day         |
+| Only Due by    | Right away             | After its Due by day         |
+| Only Show from | From that day          | The day after it first shows |
+| Neither        | Right away             | The day after you add it     |
+
+A task with a Due by day joins your evening on that day. Until then it is on its own day
+further down. One with no Due by day can fill an evening as soon as it shows. The evening
+nudge names a task from 3 days before it's due. Change that number in
+[Settings](#notifications) under "Days of warning for a task".
+
+A finished task leaves the List. To find it again, open the filters and set When to Done.
+To get it back, undo it on the [History](#history-and-undo) page.
+
+A task can turn into a chore, and a chore into a task. Change How often on its
+own page.
+
+### Who does a chore
+
+Every chore has one of these. Change it on the chore's card.
+
+- **One person.** A new chore goes to whoever looks after its area.
+- **Take turns.** The next turn goes to whoever did the chore longest ago. So doing it for
+  someone never costs you your turn. Whoever has the chore when turns begin goes first.
+  The row says "Your turn".
+- **Whoever gets to it.** The chore shows on everyone's evening and on nobody's list. It is
+  yours once you tap "I'll take it".
+
+### When nobody has a task
+
+A task can belong to nobody. That happens when you pick no person for it and it
+has no area, or its area has no owner. Cody shows it to everyone, so it doesn't
+get missed.
+
+Once the task is ready to do, it shows on everyone's Today under "Nobody has these yet".
+Tap "I'll take it" and it moves to your own list.
+
+- **If two of you tap it**, the first one gets it. The other sees who has it, such
+  as "Sam already has "Book the pet sitter"."
+- **If you change your mind**, undo it on the [History](#history-and-undo) page.
+  Then nobody has the task again.
+- **If you just want it done**, tap its box. You don't have to take it first, and
+  the points are yours.
+
+The evening nudge goes to everyone and says nobody has the task yet. It starts 3
+days before the task is due, the same as for your own [tasks](#tasks). On
+Android, a nudge about only that task has an "I'll take it" button.
+
+A chore that repeats and has no owner shows on every evening it is due, under "Whoever
+gets to it".
+A task in a [plan](#plans) that nobody has is on the plan's page, with the same button. It
+is on everyone's evening once it is due.
+
+### How often a chore repeats
+
+| Choice                                 | When it is due again                  |
+| -------------------------------------- | ------------------------------------- |
+| Daily                                  | The day after it was last done        |
+| Every 2 to 6 days                      | That many days after it was last done |
+| Weekly                                 | 7 days after it was last done         |
+| Every Monday, Every Tuesday, and so on | On that day each week                 |
+| Every 8 to 29 days                     | That many days after it was last done |
+| Monthly                                | 30 days after it was last done        |
+
+A chore on a set day, such as "Every Tuesday", stays due until someone does it.
+If you do it early, on Monday, it is still due again next Tuesday. A new chore
+on a set day waits for its first day.
+
+### When a chore runs
+
+A chore can stop for part of the year, like mowing the lawn. Set When
+as you add the chore, or tap it on the chore's own page.
+
+| Choice           | What you set                                                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Always           | Nothing. The chore repeats all year. Every chore starts this way                                                       |
+| Between dates    | A first day, a last day, or both, such as June 1 to June 30, 2027. Leave one blank for no limit. It does not come back |
+| Part of the year | A first day and a last day, such as April 1 to October 31. It comes back every year                                    |
+
+Both days count. Part of the year can cross the new year, such as November 15
+to March 1.
+
+Outside its days, the chore is never due and never late. It stays on the List, which
+says "Starts April 1" or "Ended". It leaves Today, the evening nudge and the Calendar
+page.
+
+When its days start again, the chore is due on the first one. A chore on a set
+day waits for that day, such as the first Tuesday in April. The time it was
+stopped never counts as waiting, so nobody earns rescue points for it.
+
+### Flexible chores
+
+Some chores don't need doing on the dot, like watering plants. Make them
+flexible. A flexible chore shows Fresh, Soon or Due, and never shows as late.
+Its page says "or so", as in "Every 3 days or so".
 
 ### A chore's own page
 
-Tap a chore's name to open its page.
+Tap "Everything about it" on a chore's card to open its page.
 
 ![A chore's details](images/chore-details.webp)
 
@@ -474,12 +540,12 @@ The details are:
 | ----------- | ------------------------------------------------------------------------------------- |
 | Name        | What the chore is called                                                              |
 | First step  | Shows as "Start with" on the chore and in the evening nudge                           |
-| Who does it | A person, or "The area's owner"                                                       |
+| Who does it | A person, the area's owner, turns, or [whoever gets to it](#who-does-a-chore)         |
 | Area        | Which part of the house                                                               |
 | How often   | See [How often a chore repeats](#how-often-a-chore-repeats). Flexible sits next to it |
 | When        | See [When a chore runs](#when-a-chore-runs). For a task, see [Tasks](#tasks)          |
 | Plan        | Only on a task. Put it in a [plan](#plans), move it to another, or take it out        |
-| Energy      | Low, medium or high. Low battery shows only the low ones                              |
+| Energy      | Low, medium or high. The Low energy view shows only the low ones                      |
 | Tags        | Tap a tag to put it on or take it off. New tag makes one. See [Tags](#tags)           |
 | How long    | Your guess in minutes, until Cody learns the real time                                |
 
@@ -516,10 +582,9 @@ Every chore's and task's own page has two lists:
 Each line says who has it, and whether it's done or when it's due. Tap a name to
 open its page.
 
-While something waits, it stays off your Summary page, the evening nudge, your
-morning brief, Just one, Up for grabs, and Tonight on the Family page. The Chores
-list still shows it, with the tag "Waiting for" and the name. Once the last thing it waits for is done, it
-comes back on its own dates. You can still mark it done early if you did it
+While something waits, it stays off Today, the evening nudge, your morning brief and
+Just one. The List still shows it, and says what it waits for. Once the last thing it
+waits for is done, it comes back on its own dates. You can still mark it done early if you did it
 anyway.
 
 The days a repeating chore spent waiting don't count as late. So "Fold the laundry"
@@ -558,10 +623,9 @@ question and nothing changes.
 ### Tags
 
 A tag is a label you put on chores, such as "Outside" or "Before guests come". A
-chore can have several tags, or none. Each tag shows on the chore with its own
-color.
+chore can have several tags, or none. A chore's card and its page show them.
 
-Tap Tags on the Chores page to see every tag.
+On the List, open the filters and tap Change the tags to see every tag.
 
 ![The Tags sheet](images/tags.webp)
 
@@ -572,7 +636,7 @@ Tap Tags on the Chores page to see every tag.
 
 A tag can also have two rules. Both are optional:
 
-- **Goes first.** Its chores come first in your lists and in the evening nudge,
+- **Goes first.** Its chores come first on your evening and in the evening nudge,
   and count double when you roll the dice.
 - **Extra points.** Shows only if you turned on [points](#points-and-perks). Each chore
   with the tag pays 1, 2 or 3 points more. All the tags on one chore add at most 3
@@ -584,35 +648,37 @@ new one.
 
 ### The minimum evening
 
-Put the Minimum tag on the chores that matter most on a hard day. The Summary
-page then counts them, as in "Minimum 1 of 2". Once they're done it says
-"Minimum done. The rest can wait." The evening nudge leads with them too.
+Put the Minimum tag on the chores that matter most on a hard day. They come first on your
+evening, whatever time you have, and they never leave it. Their reason reads "On your
+minimum list". The evening nudge leads with them too.
 
 Minimum comes with Cody. It goes first, and adds 1 point for anyone who uses
 [points](#points-and-perks). You can change its color, but not rename or delete it.
 
+## House
+
+House shows who looks after what, our plans, and a link to everything else.
+
+![The House page](images/house.webp)
+
 ### Areas
 
-An area is a part of the house, such as the kitchen or the bathroom. Each area
-has an owner. Its chores go to the owner, unless a chore is pinned to someone
-else.
+An area is a part of the house, such as the kitchen or the bathroom. Whoever looks after
+it gets its chores, unless a chore says otherwise. Each area has one line:
 
-On the Areas tab, each area shows:
+- **The face** is who looks after it. Tap it to change that.
+- **The name** opens the area's page. Under it is what comes next there.
+- **The word at the end** says how fresh the area is: Fresh, Good or Soon. It comes from
+  the area's repeating chores. It is about the room, not about a person.
 
-- its owner, which you can change right there
-- how many chores and tasks it has. Tap the count to see them on the Chores tab
-- a bar showing how fresh it is
+The menu above the lines changes their order. Pick A to Z, Needs attention first, or Most
+chores. Tap Add an area to make a new one.
 
-The fresh bar comes from the area's repeating chores. It fades from green to
-grey as chores fall behind. It never turns red. A low bar describes the room,
-not a person.
+On an area's page you can rename it, say what it covers, change who looks after it, see
+its chores and tasks, and add one straight into it.
 
-Tap an area's name to open its page. There you can rename it, say what it
-covers, change its owner, see its chores and tasks, and add one straight into
-it.
-
-Tap Add an area to make a new one. Give it a name, a few words on what it
-covers, and an owner.
+Cody never adds up who does more. There are no percentages, bars or totals that compare
+us.
 
 ## Plans
 
@@ -624,7 +690,7 @@ in it is a [task](#tasks), and the plan counts them down for you.
 
 Cody can write the list for you. Nothing is saved until you have looked it over.
 
-1. On the Chores page, tap the Plans tab, then New plan.
+1. On House, tap New plan.
 2. Say what's coming up, such as "We're going to the coast from June 12 to 19."
    Add anything that changes the list, such as who is coming or what is already
    booked.
@@ -650,15 +716,13 @@ the day, and add the tasks yourself.
 ### When Cody spots an event
 
 Early each morning, Cody looks at the calendar for trips, birthdays, holidays,
-visitors and school events. When one gets close, it shows under Coming up on the
-Summary page.
+visitors and school events. When one gets close, Today asks about it in one
+line, such as "Weekend at the lake is in 6 weeks. Shall Cody list what to do before it?"
 
-![An offer on the Summary page](images/plan-offer.webp)
-
-- **Make a plan.** Cody writes a list for you to look over, as above. Nothing is
+- **Yes.** Cody writes a list for you to look over, as above. Nothing is
   saved until you tap Save the plan. If you close the list, the offer is still
   there.
-- **Not this one.** The offer goes away for you. Someone else can still make the
+- **No.** The offer goes away for you. Someone else can still make the
   plan. If you tapped it by mistake, Undo on the [History](#history-and-undo) page
   brings it back.
 
@@ -666,7 +730,7 @@ You see two at most, the soonest first. After you say no to one, the next waits
 until tomorrow. Cody leaves out an event that already has a plan.
 
 Once one of us makes the plan, the offer is settled for everyone, and the plan's
-card takes its place. If you remove that plan later, Cody doesn't offer it again.
+line takes its place. If you remove that plan later, Cody doesn't offer it again.
 A birthday comes back the next year.
 
 Cody looks at each new event once. If you rename an event later, Cody doesn't look
@@ -694,7 +758,7 @@ guesses a day. When the event is close, a task whose day has passed is due today
 instead.
 
 Closing the list doesn't lose it. Tap New plan again to go on, as long as you stay
-on the Chores page. Start over throws the list away. If you don't want a plan
+on House. Start over throws the list away. If you don't want a plan
 after all, one Undo on the [History](#history-and-undo) page removes it with every
 task.
 
@@ -715,7 +779,7 @@ school. They are plain, so make them ours.
   what the plan would change in it, such as a new task or an earlier day. Untick
   what was only for this time, then tap Update. Or tap Save as a new template to
   leave the old one alone.
-- **Change or remove one.** On the Plans tab, tap Templates, then Edit. You can
+- **Change or remove one.** On House, tap Templates, then Edit. You can
   change its name and its tasks, or remove it. Plans already made from it stay as
   they are.
 
@@ -756,26 +820,19 @@ plan never moves by itself.
 
 ### Where a plan's tasks show
 
-![A plan's card on the Summary page](images/plan-card.webp)
+Each plan has one line on Today and on House. It says how many tasks are done, and how many
+you could do now. Tap it to open the plan.
 
-Each plan has its own card on the Summary page. It names up to 3 tasks that are
-ready and are yours or nobody's. Tap the box when one is done, or "I'll take it"
-to make it yours. Tap the plan's name to see the rest.
-
-The card goes away while there is nothing to do and the event is more than a week
-off. It comes back by itself. A plan made from Cody's offer also shows its card on
-the day someone makes it and the day after.
-
-A plan's tasks stay out of Yours tonight, Just one and the Chores list, so a trip
-doesn't bury tonight's chores. They still show in the evening nudge, on the
-Family page and on the Calendar page, and they pay points like any other task.
+A task in a plan joins your evening on the day it is due. Before that it is on its own day
+further down Today. The List shows a plan's tasks with the rest, and has a view for each
+plan. They pay points like any other task.
 
 ### When a plan is over
 
-The day after the event's last day, the plan's card changes. It says "The trip is
-over. 3 tasks are left." Everyone sees it, whoever has the tasks.
+The day after the event's last day, the plan's line on Today turns into a card. It says
+"The trip is over. 3 tasks are left." Everyone sees it, whoever has the tasks.
 
-![A plan that is over, on the Summary page](images/plan-over.webp)
+![A plan that is over, on Today](images/plan-over.webp)
 
 Those tasks stop showing as late, and they leave the evening nudge and every list of
 what is ready. A task due after the event, such as "Unpack", stays until its own day
@@ -795,7 +852,7 @@ it and Drop it only count once you tap Close the plan at the bottom.
   change in it first. The list still has every task, also the ones you drop.
 
 The first one of us to close the plan settles it, and the card goes away for everyone.
-Find closed plans on the Plans tab. Set Show to Closed.
+To find a closed plan, tap Closed plans on House.
 
 A plan closes by itself when nothing is left to do. It also closes after 7 days with
 no answer, and drops what is left. It never drops a task before its own due day.
@@ -812,7 +869,7 @@ go too. Undo on the
 ## Sunday reset
 
 Sit down together once a week, talk about the days ahead, and let Cody write it
-up. Tap "Plan the week" on the Summary page, or tap the notification that comes on
+up. Open it from House, or tap the notification that comes on
 Sunday at 6:00 p.m. It works on any day. From Thursday on, it plans the coming
 week. Before that, it plans the week you're in.
 
@@ -870,11 +927,16 @@ changes, and never saves it. If it holds something that looks like a password or
 card number, Cody shows you the words and won't read any of it until you take them
 out.
 
+### Chores that keep waiting
+
+The page also lists the chores that [left your evenings](#not-tonight), with a button for
+each answer. Each of us answers for our own. You can do that without the rest of the
+reset.
+
 ## Just one
 
 Just one shows a single chore from your list, full screen. You don't have to
-choose. Open it from the Just one button on the Summary page or the Chores
-page.
+choose. Tap your time on Today, then "Show me just one at a time".
 
 ![Just one](images/just-one.webp)
 
@@ -885,17 +947,17 @@ page.
   more often, and chores with a "goes first" [tag](#tags) count double. You get one roll and one reroll
   per chore.
 
-With Low battery on, Just one only picks low-energy chores.
+Tap "Only easy ones" for just the low-energy chores. It turns itself off at midnight.
 
 ## Start, and doing chores together
 
-Tap Start when you begin a chore. A stopwatch runs on it. When you mark it
-done, Cody records how long it took. If it beat your best time, it says so.
-Tap Stop to stop without finishing.
+Tap Start on a chore's card when you begin. A strip above the bar shows the time, with
+Done and Stop. When you mark it done, Cody records how long it took. If it beat your best
+time, it says so. Stop ends it without finishing.
 
 Starting a chore also lets the others join you:
 
-- Their Summary page shows you under Tidying now, with a Join button.
+- The same strip shows them who is on what, with a Join button.
 - Join lets them pick one of their own chores and start it next to yours.
 - Each person who finishes a chore in a joined session earns 1 extra
   [point](#points-and-perks).
@@ -906,48 +968,27 @@ someone starts a chore" in Settings. It starts off.
 ## The 15-minute tidy
 
 The 15-minute tidy is a shared timer for the whole family. One person taps
-Start 15 minutes on the Summary page. Everyone sees the clock count down. When
+Start 15 minutes on House. The clock then shows at the top of everyone's Today. When
 it ends, you're all off duty for the night. Tap Stop early to end it sooner.
 
-## Family
+## Ask for a hand
 
-The Family page shows the whole household side by side. It never ranks people.
+Need someone to take one of your chores this time? Open its card and tap Ask Sam. On a
+computer you can also drag the chore onto Sam's evening.
 
-![The Family page](images/family.webp)
-
-- **Handoffs.** Every open handoff that involves you. See
-  [Ask for a hand](#ask-for-a-hand).
-- **Tonight.** Each person's chores and tasks left tonight, roughly how long
-  they'll take, and how many they've done today.
-- **Up for grabs.** Tasks that nobody has yet and that are ready to do. They
-  count on nobody's list. Tap "I'll take it" to make one yours. A task in a
-  [plan](#plans) carries the plan's name. See [Up for grabs](#up-for-grabs).
-- **The split.** How the week's repeating chore time divides between people, as
-  one coloured bar. Tasks don't count here, because they don't come back. A chore
-  with no time yet counts as 10 minutes. Time a chore with Start once and the
-  split gets sharper.
-- **Areas.** Every area, how much weekly time it takes, and its owner. Change an
-  owner here to rebalance the split.
-
-### Ask for a hand
-
-Need someone to take one of your chores this time? Ask.
-
-1. On the Family page, tap Ask for a hand.
-2. Pick the chore and the person.
-3. Tap Ask.
-
-They get a notification, and the ask shows on their Summary and Family pages.
-They tap Take it or Not this time.
+Sam gets a notification, and Sam's Today asks with one line. Sam taps Take it or No.
 
 - **If they take it**, the chore is theirs until someone marks it done. Then it
   comes back to you for next time.
 - **If they say no**, it stays yours. Cody tells you either way.
-- **Before they answer**, you can tap Cancel.
-- **After they take it**, they can tap Give it back.
+- **Before they answer**, you can tap "Take back the ask" on the card.
+- **After they take it**, they can tap Give it back on the card.
 
-A handoff covers one round only. To give a chore away for good, change Who does
-it on the chore's page.
+You can also offer. Open a chore from somebody else's evening and tap "Do it for Sam". Sam
+gets a message, and Sam's turn or their area stays as it was.
+
+All of this covers one round only. To give a chore away for good, change
+[who does it](#who-does-a-chore) on its card.
 
 ## Calendar
 
@@ -991,6 +1032,9 @@ Tap the round button on any page to chat with Cody.
   the last 10 minutes may not turn up yet.
 - Add a chore, or a task with the day it shows from and the day it's due by.
 - Mark a chore or a task done.
+- Read tonight's list and say why each chore is on it.
+- Change your time tonight, put a chore on your list, or take one off with Not tonight.
+- Move one round of a chore to another day.
 - Give a chore or a task to someone, or back to the area's owner.
 - Read, add and change notes.
 - Suggest steps for a big chore. They show in the chat for you to edit and
@@ -1004,6 +1048,9 @@ Tap the round button on any page to chat with Cody.
 Some things to try:
 
 - "What's left for me tonight?"
+- "I only have 15 minutes tonight."
+- "Not the windows tonight."
+- "Move the laundry to Saturday."
 - "What is folding the laundry waiting for?"
 - "When is the dentist?"
 - "When is the beach trip, and what else is on that week?"
@@ -1230,18 +1277,18 @@ handoff has Cancel and Give it back. A running timer has Stop.
 
 ### High fives
 
-When someone else finishes a chore, a High five button shows next to it on the
-Summary and History pages. Tap it to say thanks. They get a notification, and
-the Me page counts the high fives you got this week.
+When someone else finishes a chore, its card and the History page have a High five button.
+Tap it to say thanks. They get a notification, and your [You](#you) page counts the high
+fives you got this week.
 
-## Me
+## You
 
-The Me page is about you:
+This page is about you. Open it from House.
 
-- **Profile.** Your name, the login you sign in with, and the areas you own.
+- **Profile.** Your name, the login you sign in with, and the areas you look after.
 - **My totals.** Chores done this month and in all, and high fives this week.
   These only go up. Cody never shows a streak or a missed count.
-- **All my chores and tasks.** Every chore and unfinished task that is yours.
+- **Your chores and tasks** opens your view of the [List](#the-list).
 
 With [points and perks](#points-and-perks) on, it also shows:
 
@@ -1250,14 +1297,18 @@ With [points and perks](#points-and-perks) on, it also shows:
 
 ## Settings
 
-Most settings have two columns. The family default applies to everyone. Tick
-Override under "Just me" to set your own value instead.
+Settings has a few groups. Tap one to open it. The switch at the top says whose choice you
+change:
+
+- **For me** changes it for you alone. When yours differs from the family's, a line says so
+  and offers to go back to the family's choice.
+- **For the family** changes it for everyone who hasn't picked their own.
 
 ![The Settings page](images/settings.webp)
 
 ### Notifications on this device
 
-At the top. It says whether notifications are on for the phone in your hand,
+At the top of the Notifications group. It says whether notifications are on for the phone in your hand,
 with buttons to turn them on, turn them off, or send a test. Each phone is set
 separately.
 
@@ -1293,16 +1344,19 @@ each has a light and a dark version.
   graphics. Jet Age v2 has one, for sounds. They start off, and each one is for this
   phone only.
 
-Your choice is yours alone. The card also offers to use the family default, or
-to make your choice the family default.
+Pick under "For me" for yourself, or under "For the family" for everyone who hasn't
+picked their own.
 
 ### Rainier, Orcas Island and Bainbridge
 
 Three themes from Washington, printed on paper. Rainier is the one you start with.
 
-- **The picture on your Summary page follows the sun** over Puget Sound. It goes from
+- **The picture on Today follows the sun** over Puget Sound. It goes from
   morning to night with the real sky, whichever of Light or Dark you use.
 - **Finish a chore** and something crosses it: the trail, an orca or the ferry.
+- **The line of days** is a ridge in Rainier, the waterline in Orcas Island, and a queue of
+  cars for the ferry in Bainbridge. A higher ridge, deeper water or more cars is a fuller
+  day.
 - **Finish your whole list** and you get a picture in its place.
 
 If you had a theme that is gone, you see Rainier now. Your other settings are as they were.
@@ -1320,7 +1374,6 @@ still works the same way.
 - **Each chore has a switch.** Flip it when you're done, and the lights come on in
   that room. Flip it back, or tap Undo, to undo it.
 - **The clock** beside a chore starts it, so the others can join in.
-- **On Chores**, the picture goes from room to room as you scroll.
 - **On Calendar**, a tram stops at the day you're looking at. Tap a day to go there.
 - **A plan** is a rocket, with the days left before it goes.
 
@@ -1338,9 +1391,11 @@ This theme changes the layout too. The house is a globe on an airline's desk in 
 - **The round light** beside a chore marks it done. Press it again to undo.
 - **Tap a chore** on the board for its details and Start.
 - **The seat-belt sign** is lit until tonight's minimum is done.
+- **Your board** has the same chores as Today in every other theme.
 - **The lamp switch** changes light and dark for you.
 - **The amber key** with the spark opens the chat with Cody.
-- **On Family**, tap a person to see only their week on the globe.
+- **The crew** is a page with everyone's evening. Tap a person to see only their week on the
+  globe. The button is under your board.
 
 ### Briefs
 
@@ -1362,7 +1417,7 @@ how early.
 | Offer school events this early | The same, for things like a science fair or concert | 3            |
 
 - **Wait until I ask.** Cody offers you nothing. You can still make a plan.
-- **Offer a plan.** Cody asks first, and writes the list when you tap Make a plan.
+- **Offer a plan.** Cody asks first, and writes the list when you tap Yes.
 - **Draft a plan.** Cody writes the list ahead of time, so it is ready when you
   look. Each list costs about 2 cents. Cody writes one for each event, however many
   of us chose this, and two a day at most.
@@ -1382,7 +1437,7 @@ costs money.
 
 ### For whoever runs Cody
 
-A closed section at the bottom. It holds the default chat model and thinking
+The last group. It holds the default chat model and thinking
 level, what Cody has cost this month, and whether the background jobs ran,
 such as last night's backup. Everyone can see it. Most people never need it.
 
@@ -1397,7 +1452,7 @@ Cody sends a notification when:
   the first step of a chore, so you know where to start. Nothing comes if nothing
   is due.
 - **It's evening and a task has nobody.** The same nudge tells everyone, such as
-  "Nobody has "Book the pet sitter" yet." See [Up for grabs](#up-for-grabs).
+  "Nobody has "Book the pet sitter" yet." See [When nobody has a task](#when-nobody-has-a-task).
 - **It's Sunday at 6:00 p.m.** and nobody has done the week's
   [Sunday reset](#sunday-reset).
 - **A Sunday reset gave you something new.** One notification for all of it.

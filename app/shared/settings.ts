@@ -35,7 +35,7 @@ export const SETTING_GROUPS: ReadonlyArray<{ group: SettingGroup; title: string;
     {
       group: "notifications",
       title: "Notifications",
-      about: "This device, the evening reminder, and who tells you what",
+      about: "The evening reminder, and what else to tell you",
     },
     { group: "briefs", title: "Briefs", about: "The morning and the week, and when they come" },
     { group: "plans", title: "Plans", about: "How early Cody offers one for an event" },

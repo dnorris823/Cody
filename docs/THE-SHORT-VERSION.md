@@ -28,11 +28,14 @@ forward the mail we want it to see. It never signs in to your account or mine.
 
 ## What works today
 
-Updated 13 December 2026. The rest of this page is the plan. This part is what
+Updated 24 December 2026. The rest of this page is the plan. This part is what
 you can use now.
 
+- **Tonight, cut to the time you have.** Tell Cody how many minutes you have for the
+  house, and it shows the chores that fit and says why. The rest can wait. Below that
+  are the next seven days, with the calendar.
 - **Chores, by room.** Each area of the house has an owner, and its chores go
-  to that person. A chore can repeat every day, every few days, every week, on
+  to that person. A chore can also take turns, or go to whoever gets to it. A chore can repeat every day, every few days, every week, on
   one day each week such as trash on Tuesday, or once a month.
 - **Tasks, done once.** Something like "Return the library books" has a day it
   is due by, and can stay out of sight until it's time. A task nobody has shows
@@ -47,8 +50,8 @@ you can use now.
   from a template, and a good plan can become one for next time. When a trip or
   a birthday on the calendar gets close, Cody offers to make the plan. The day
   after it's over, Cody asks once what to do with the jobs that are left.
-- **The Family page.** What is left on each plate tonight, and how the week's
-  chore time splits between us.
+- **No keeping score.** Cody never adds up who does more. A chore that keeps not
+  happening gets one question on Sunday: keep it, do it less often, or drop it.
 - **Ask for a hand.** Ask the other person to take one chore this time. They
   say yes or no, and it comes back to you after.
 - **The calendar.** Every calendar shared with Cody, on one page. Cody only

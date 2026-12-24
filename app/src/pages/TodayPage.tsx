@@ -23,7 +23,7 @@ import { AskLines, MadeLine, OtherColumns, OtherEvenings } from "../today/Lines.
 import { Month } from "../today/Month.tsx";
 import { Heading } from "../today/parts.tsx";
 import { useToday } from "../today/TodayContext.tsx";
-import { TonightList } from "../today/TonightList.tsx";
+import { RestColumn, TonightList } from "../today/TonightList.tsx";
 import { dropProps, useDrag } from "../today/useDrag.ts";
 import { dayParts } from "../today/words.ts";
 
@@ -39,7 +39,8 @@ export function TodayPage() {
 }
 
 function Front({ week, summary }: { week: Week | undefined; summary: Summary | undefined }) {
-  const { me } = useSession();
+  const { me, users } = useSession();
+  const alone = users.length === 1;
   const value = useToday();
   const today = value.evening.date;
   const calendar = useCalendarDays(today, 7);
@@ -98,10 +99,10 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
         <section className="today-now">
           <div {...dropProps({ kind: "who", userId: me.id })}>
             <TonightEvents calendar={calendar} date={today} />
-            <TonightList />
+            <TonightList restApart={alone} />
           </div>
           <div>
-            <OtherColumns />
+            {alone ? <RestColumn /> : <OtherColumns />}
             <AskLines />
             <PlanOffers lines />
             <MadeLine />

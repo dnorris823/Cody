@@ -17,8 +17,8 @@ explains why themes exist. Those six have retired since.
   theme with one strong idea may bring its own layout, through the parts in
   "A theme with its own layout".
 - Nothing floats over the page on a phone. The chat button has its own column
-  at the right end of the bottom bar. It floats only on a desktop, and the
-  page's bottom padding lets the last row scroll clear of it.
+  at the right end of the bottom bar. On a computer it is at the end of the top bar. The
+  line of days on Today docks over the bar, and the page leaves room for it.
 - A person's own colour, and a Google calendar's colour, are data. They come
   from the database and stay as they are.
 
@@ -156,7 +156,7 @@ without a conflict, apart from `package.json` (see Fonts).
    type check fails until the theme has one.
 5. Run `npm test`. `tests/themes.test.ts` finds the new theme on its own and
    checks it in light and dark.
-6. Screenshot Summary, Chores, a chore sheet, Perks and Settings at 390x844,
+6. Screenshot Today, List, House, a chore's card and Settings at 390x844,
    light and dark. Compare against the plan and references, fix, and stop
    after three rounds.
 
@@ -201,12 +201,21 @@ default is today's behaviour.
 | Touch         | When                                                                                                                                                                                                                                                                             | Default                                        |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | `Celebration` | A chore's surprise is a celebration. Gets `mode` and `durationMs`.                                                                                                                                                                                                               | Confetti in `--celebrate-1` to `--celebrate-5` |
-| `DoneMark`    | Mounted in the chore row, and on the chore's page, for 1.6 seconds after it's marked done. Gets `theme`, `mode`, `reducedMotion` and `durationMs`. On Summary the row leaves when the list loads again, which can be sooner.                                                     | Nothing. The check fills.                      |
-| `Rest`        | A list with nothing left on it: Summary's "Yours tonight", "Just one" and "Check what Cody made". A picture over the page's own words. Gets `theme` and `mode`.                                                                                                                  | The words alone                                |
+| `DoneMark`    | Mounted in the chore row, and on the chore's page, for 1.6 seconds after it's marked done. Gets `theme`, `mode`, `reducedMotion` and `durationMs`. On Today the row stays where it is, ticked.                                                                                   | Nothing. The check fills.                      |
+| `Rest`        | A list with nothing left on it: "Yours tonight", "Just one" and "Check what Cody made".    A picture over the page's own words. Gets `theme` and `mode`.                                                                                                                         | The words alone                                |
 | `Ambient`     | Mounted once while the theme is active. Gets `theme`, `mode`, `reducedMotion` and `loadDay`. For a touch like Rainier's light by the hour. Set CSS variables on `document.documentElement` and remove them on unmount. It may also render an overlay, as Black Mesa's boot does. | Nothing                                        |
 
 `theme` is there for a touch that several themes share, as Rainier, Orcas Island and
 Bainbridge do.
+
+Four more belong to Today's line of days:
+
+| Touch      | What it draws                                                                                               | Default            |
+| ---------- | ----------------------------------------------------------------------------------------------------------- | ------------------ |
+| `DayLine`  | The picture over the seven days, from your minutes on each. `width`, `height` and `tail` are its size in px | A bar for each day |
+| `DayMark`  | What stands on the chosen day, such as Rainier's sun or the ferry                                           | Nothing            |
+| `markDrop` | How far down the mark sits on a day with that many minutes, in px                                           | 0                  |
+| `Foot`     | The end of the page, under the last line                                                                    | Nothing            |
 
 For the same 1.6 seconds the row carries the class `just-done`, so a done
 animation can be pure CSS. `.chore` is `position: relative`, so a mark can sit
@@ -234,15 +243,18 @@ screen. Until they arrive the page shows the theme's `--canvas` and nothing
 else. If they fail to load, the app's own layout shows in the theme's colours.
 The types are in `src/themes/parts.ts`.
 
-| Part        | What it replaces                                                                                                                                 |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Shell`     | The sidebar, the bottom bar and the frame around the page. It stays mounted while pages change, so a picture in it can move from page to page.   |
-| `pages`     | Whole pages, by their path in `pages/registry.tsx`. A page the theme leaves out keeps the app's own.                                             |
-| `ChoreRow`  | One chore, in every list that shows one. `useChoreRow` in `src/lib/useChoreRow.ts` holds what the buttons do, so the two rows can't drift apart. |
-| `ChoreList` | The list on the Chores tab, under its filters. It gets the chores already filtered and in order.                                                 |
-| `Chat`      | The chat with Cody, closed and open. It gets `useChat()`, which holds everything the chat knows and does.                                        |
+| Part       | What it replaces                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Shell`    | The bar and the frame around the page. It stays mounted while pages change, so a picture in it can move from page to page.                       |
+| `pages`    | Whole pages, by their path in `pages/registry.tsx`, and pages only the theme has. A page the theme leaves out keeps the app's own.               |
+| `ChoreRow` | One chore, in every list that shows one. `useChoreRow` in `src/lib/useChoreRow.ts` holds what the buttons do, so the two rows can't drift apart. |
+| `Chat`     | The chat with Cody, closed and open. It gets `useChat()`, which holds everything the chat knows and does.                                        |
 
 Rules for a theme that uses them:
+
+- A first page of its own shows the same list as Today, from `useToday()`. Wrap it in
+  `Evening`, and put the app's own parts in `.today-own`. Never pick chores in a theme.
+- Nothing compares two people, on any page: no percentages, bars or totals.
 
 - Every feature still works. A page of its own is built from the app's own
   components wherever it can be, so a new feature on that page shows up in it.
@@ -283,14 +295,13 @@ Some small helpers go with it:
 Small, optional handles that components give every theme. A theme that ignores
 one looks and behaves exactly as it would without it.
 
-| Hook              | Where                                                            | What it gives                                                                                                                                                                                                                                           |
-| ----------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `greeting` touch  | `touches.greeting` in the registry entry                         | A function from the hour, 0 to 23, to the Summary page's greeting, such as "Good morning". Return `null` to keep the app's own for that hour. The page adds ", Name".                                                                                   |
-| `loadDay`         | A prop on every `Ambient` touch                                  | A function that loads the signed-in person's day: first name, chores due now, the minimum evening done and total, and their points, or null when they have points off. Nothing loads until a theme calls it. Call it again when it needs fresh numbers. |
-| `--timer-left`    | `.timer-clock`, while a tidy runs                                | The share of the tidy still to run, from `1` down to `0`. Draw a bar with it, such as `width: calc(var(--timer-left) * 100%)`. Unset when no tidy runs, so give it a fallback: `var(--timer-left, 1)`.                                                  |
-| `late`            | A class on a chore row and on a chore's own page                 | The chore has waited since before today: due, not flexible, and it fell due on an earlier day. Flexible chores are never late. The app shows nothing for it, so a theme decides whether to mark it, and how gently.                                     |
-| `later`           | A class on a chore row and on a chore's own page                 | Neither ready nor done: out of season, before its first day, waiting for another, left over from a plan that is over, or never done and not due yet. It carries neither `due` nor `done`, so it looks like a plain row with an empty check.             |
-| `.tag.area.quiet` | The area tag on a compact chore row, such as on the summary page | The row's area name, hidden by default. Show it with `display: inline-block` when the theme wants the room on short lists, as Jet Age does for its gates.                                                                                               |
+| Hook              | Where                                                        | What it gives                                                                                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loadDay`         | A prop on every `Ambient` touch                              | A function that loads the signed-in person's day: first name, chores due now, the minimum evening done and total, and their points, or null when they have points off. Nothing loads until a theme calls it. Call it again when it needs fresh numbers. |
+| `--timer-left`    | `.timer-clock`, while a tidy runs                            | The share of the tidy still to run, from `1` down to `0`. Draw a bar with it, such as `width: calc(var(--timer-left) * 100%)`. Unset when no tidy runs, so give it a fallback: `var(--timer-left, 1)`.                                                  |
+| `late`            | A class on a chore row and on a chore's own page             | The chore has waited since before today: due, not flexible, and it fell due on an earlier day. Flexible chores are never late. The app shows nothing for it, so a theme decides whether to mark it, and how gently.                                     |
+| `later`           | A class on a chore row and on a chore's own page             | Neither ready nor done: out of season, before its first day, waiting for another, left over from a plan that is over, or never done and not due yet. It carries neither `due` nor `done`, so it looks like a plain row with an empty check.             |
+| `.tag.area.quiet` | The area tag on a compact chore row, such as in the calendar | The row's area name, hidden by default. Show it with `display: inline-block` when the theme wants the room on short lists, as Jet Age does for its gates.                                                                                               |
 
 ## Contrast
 
@@ -327,7 +338,7 @@ loop do.
    makes each one work.
 4. Build the theme as token values only. Components do not change per theme,
    except to hook in a special touch.
-5. Screenshot the Summary, Chores, a chore sheet, Perks and Settings at
+5. Screenshot Today, List, House, a chore's card and Settings at
    390x844, in light and dark. Compare against the plan and the references.
    List the differences and fix them. Stop after three rounds.
 6. A person in the family approves the screenshots before merge.
@@ -379,7 +390,8 @@ blocks. Your list is the trail.
   trail blaze, and a dashed trail joins them. The bottom bar is a row of firs.
 - Motion: clouds drift over the mountain. A finished chore draws the trail under it, and
   the sun comes up behind its blaze.
-- Special touch: the mountain over Summary, in the light of the hour.
+- Special touch: the mountain over Today, in the light of the hour. The line of days is a
+  ridge, and the sun stands on the chosen day.
 
 ### Orcas Island
 
@@ -390,7 +402,8 @@ The San Juan Islands, as a chart shows them.
 - Shape: a card is land with depth lines around it. Every check is a sand dollar. The main
   button is a gold float.
 - Motion: orcas surface in the scene. One leaps along a finished chore.
-- Special touch: the golden Sound over Summary, in the light of the hour.
+- Special touch: the golden Sound over Today, in the light of the hour. The line of days is
+  the waterline, and the days ahead are under it.
 
 ### Bainbridge
 
@@ -401,8 +414,8 @@ The evening ferry across the Sound. No real ferry line's name, logo or livery.
 - Shape: a card is painted steel, and a dotted route runs from its title. Every check is a
   life ring. The main button is a plate with two bolts.
 - Motion: the ferry crosses the scene. It crosses a finished chore too, with its wake.
-- Special touch: the Olympics over Summary, in the light of the hour, and the ferry's
-  windows lit at night.
+- Special touch: the Olympics over Today, in the light of the hour, and the ferry's
+  windows lit at night. The line of days is a route, with cars waiting on a full day.
 
 Rainier, Orcas Island and Bainbridge are built, and they share one folder,
 `src/themes/pnw/`. Three things to know before changing them:
@@ -483,10 +496,8 @@ where Black Mesa is a lab.
   sleeve: navy with gold braid by day, the gold itself at night.
 - Type: Jost, after Futura, for everything. Sofia Sans Extra Condensed for the
   departures board only. No monospace.
-- Shape: Summary's "Yours tonight" is a split-flap board. Every check is a
-  cabin window. A chore's page is a boarding pass with a stub. The other
-  pages are places a traveller handled: baggage tags for areas, a seat map
-  for the family, a suitcase of labels on Me, a punched reservation card for
+- Shape: a list is a split-flap board. Every check is a cabin window. A chore's page is a boarding pass with a stub. The other
+  pages are places a traveller handled: a suitcase of labels on You, a punched reservation card for
   Settings, airmail for notes, a timetable and a wall calendar, a logbook for
   History, a runway for Just one, and a members' lounge bar for Perks,
   under world clocks set to the real time.
@@ -498,7 +509,7 @@ where Black Mesa is a lab.
   motion.
 - Special touch: a jet crosses on a contrail arc and a luggage label slaps
   onto a case. A seat-belt sign marks a chore that has waited since before
-  today, and the morning greeting comes from the flight deck.
+  today.
 
 Built. The plan, the mock, twelve rounds of critique and the places are in
 `docs/themes/jet-age.md`. It added the `late` class and `.tag.area.quiet` to
@@ -532,5 +543,5 @@ nothing else of the airline's is used.
   flat on a phone with no WebGL2.
 
 Built. The plan, the mock and the critique are in `docs/themes/jet-age-globe.md`.
-It brings its own `Shell`, `ChoreRow`, `ChoreList`, `Chat`, Summary and Family, and
-was the first to use `Chat`.
+It brings its own `Shell`, `ChoreRow`, `Chat`, first page and crew page, and was the
+first to use `Chat`.

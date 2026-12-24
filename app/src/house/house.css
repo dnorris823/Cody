@@ -12,6 +12,7 @@
   width: auto;
   min-height: 44px;
   padding: 0 6px;
+  field-sizing: content;
   border: 0;
   background: none;
   color: var(--text-muted);

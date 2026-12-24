@@ -4,9 +4,9 @@ import { EVENING_MAX, EVENING_MIN } from "../../shared/tonight.ts";
 import { Icon } from "../components/Icon.tsx";
 import { OPENED } from "../pages/JustOnePage.tsx";
 import { Stepper, TodaySheet } from "./parts.tsx";
-import { Row, rowsOf } from "./Row.tsx";
+import { rowsOf } from "./Row.tsx";
 import { useToday } from "./TodayContext.tsx";
-import { AddTonight } from "./TonightList.tsx";
+import { RestRows } from "./TonightList.tsx";
 import { useSettled } from "./useSettled.ts";
 import { dayParts, lasts, stepMinutes, whyWords } from "./words.ts";
 
@@ -59,17 +59,7 @@ export function TimeSheet({ onClose }: { onClose: () => void }) {
       {rest.length > 0 && (
         <section>
           <h3>Can wait</h3>
-          <ul className="rows quiet">
-            {rowsOf(chores, rest).map(({ item, chore }) => (
-              <Row
-                key={chore.id}
-                chore={chore}
-                why={item.why}
-                rest
-                action={<AddTonight id={chore.id} />}
-              />
-            ))}
-          </ul>
+          <RestRows />
         </section>
       )}
       {slipped.length > 0 && (

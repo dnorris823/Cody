@@ -762,7 +762,8 @@ main {
 }
 .setting-group > summary small {
   display: block;
-  color: var(--text-muted);
+  /* On bare paper, the muted ink alone is a hair too pale at night. */
+  color: color-mix(in srgb, var(--text-muted) 85%, var(--text));
   font-size: calc(var(--type-base) * 0.88);
 }
 .setting-group > summary svg {
@@ -2606,6 +2607,11 @@ textarea {
 }
 .getting-started p {
   margin: 0;
+}
+.getting-started-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .getting-started-mark {
   display: grid;

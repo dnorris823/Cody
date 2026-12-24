@@ -24,7 +24,12 @@ export function Sheet({
   useEffect(() => {
     const el = dialog.current;
     unmounting.current = false;
-    if (el && !el.open) el.showModal();
+    if (el && !el.open) {
+      el.showModal();
+      // The browser picks the close button. React's autoFocus ran too early to help, while
+      // the dialog was still closed. `data-first` marks the box to type in.
+      el.querySelector<HTMLElement>("[data-first]")?.focus();
+    }
     return () => {
       unmounting.current = true;
       el?.close();

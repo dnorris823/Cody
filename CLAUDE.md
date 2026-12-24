@@ -50,6 +50,12 @@ The design reversed twice. Read the later decision before reopening anything:
 The TypeScript app in `app/` is the MVP. It has:
 
 - the page shell, logins through Tailscale identity, and an offline banner
+- Today: tonight's chores cut to each person's minutes, with the reason for each, and the
+  next seven days with the calendar. On a computer, chores can be dragged between days
+- "Not tonight", and one question on Sunday about a chore that kept waiting
+- chores that take turns, or go to whoever gets to them
+- the List, with views people can save, and one Add box that reads a typed line
+- House: who looks after what, the plans, and a link to every other page
 - chores by area, on a daily, every-N-days, weekly or set-weekday schedule
 - tasks, which are done once, with a day to show from and a day they are due by
 - plans, an event with a date and the tasks to do for it
@@ -58,7 +64,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - Cody offering a plan for a trip, a birthday or the like on the calendar
 - closing a plan once it is over, with one question about the tasks left in it
 - chores and tasks that wait for others, with later dates when one runs late
-- the Family page's split, and handing one round of a chore to someone
+- handing one round of a chore to someone
 - tags on chores, with optional points. "Minimum" is the built-in one
 - points and perks, off for each person until they turn them on
 - a history log of every change, with undo
@@ -69,7 +75,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - Tell Cody: say everything about the house, and one save sets up areas, chores, tasks,
   plans and notes, with one undo
 - a page to check what Cody made, by area, and a mark on everything Cody made
-- morning and weekly briefs, per person
+- morning and weekly briefs, per person, at the top of the chat
 - the Sunday reset: two people talk, Cody asks, and they approve its changes
 
 Forwarded mail and Cody sending email are not built. GitHub issues
@@ -129,6 +135,13 @@ a chore title would leave the house. In the app:
 The Python versions, `cody.classification.guard_write` and `Memory.audit`, guard
 the old code until it is removed. Never weaken any of these to make a test pass.
 
+**Nothing compares two people.** No page, theme, brief or chat answer shows a percentage, a
+bar or a total for each person. A person's minutes for an evening go to that person alone.
+History says who made a change, because undo needs it.
+
+**Tonight's list comes from the server.** `server/tonight.ts` sets it once an evening. A theme
+or a page that picks chores by itself would show two people different evenings.
+
 **What people say in a Sunday reset or to Tell Cody is never stored.** It lives in the browser and
 goes to the model with each request. Never write it to the database, the history,
 `agent_runs` or a log, and never log an error's message from that run. The database
@@ -167,6 +180,10 @@ app/
     main.ts          Entry point. Serves the API and the built frontend
     app.ts           Routes, request validation, identity
     repo.ts          Every read and write of family data
+    tonight.ts       Each person's evening: what Cody picked, and what they changed
+    slips.ts         Which chores kept waiting, for the Sunday question
+    week.ts          The seven days on Today
+    listViews.ts     The views people save on the List
     plans.ts         Plans and their tasks, written through repo.ts
     closePlans.ts    Closing a plan that is over, and the job that does it
     planTemplates.ts Plan templates, and saving a plan back to one
@@ -178,6 +195,9 @@ app/
   shared/            Types, settings and the never-store guard, used by both sides
   src/
     pages/           One component per page, listed in registry.tsx
+    today/           The parts of Today, the chore's card and the Add box
+    list/            The List's views, filters and rows
+    house/           The areas on the House page
     components/      Shared UI pieces
     lib/             API client, session, connection state
   scripts/           seed.ts for invented dev data, add-user.ts for real logins

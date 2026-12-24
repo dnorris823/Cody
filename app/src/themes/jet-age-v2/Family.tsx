@@ -18,7 +18,12 @@ import { useHouse } from "./useHouse.ts";
 
 export function Family() {
   return (
-    <Page title="The crew" intro="What everyone has on tonight." actions={<AskForHand />}>
+    <Page
+      title="The crew"
+      back={{ to: "/", label: "Today" }}
+      intro="What everyone has on tonight."
+      actions={<AskForHand />}
+    >
       <OpenHandoffs />
       <Evening>
         <Crew />

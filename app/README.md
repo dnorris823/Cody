@@ -47,9 +47,9 @@ rented server, and it gives Cody its own machine on the tailnet named `cody`.
    third argument, such as `"#3f8f5a"`.
 
 4. Open `https://cody.<your-tailnet>.ts.net` on each phone and add it to the
-   home screen. The Summary page shows a Getting started card until the
-   person has done three things on that phone: add Cody to the Home Screen,
-   turn on notifications, and answer Cody's questions. An iPhone delivers
+   home screen. Today shows a Getting started card until the person has
+   done each step on that phone: tell Cody about the house if it is empty, add
+   Cody to the Home Screen, turn on notifications, and answer Cody's questions. An iPhone delivers
    notifications only to Cody opened from the Home Screen.
 
 After the first start, the Tailscale identity lives in `live/tailscale`, so
@@ -245,6 +245,38 @@ screen agrees.
 - `isFinished` is a task someone did. Lists leave it out, apart from the "Done
   for now" filter. It is never a duplicate in Tell Cody.
 
+## Tonight's list
+
+`docs/redesign/PLAN.md` has the rules, and this is where each one lives.
+
+- `shared/tonight.ts` picks what fits an evening and says why. It is plain code with no
+  model, so the same house gives the same list every time.
+- `server/tonight.ts` sets the list once an evening, when somebody first asks for it or the
+  nudge does. `evenings` holds each person's minutes and `evening_chores` what Cody picked.
+  Both evenings are set together, so two people who look see the same chores.
+- `GET /tonight` returns your list, what can wait, what nobody has, and the others' lists.
+  Your minutes never go to anyone else.
+- `who_does` on a chore is `owner`, `turns` or `either`. `turns_at` is when turns began.
+- `moved_to` puts one round on another day. The next rounds stay as they are.
+- A slip, and what counts as one, is in `server/tonight.ts`. `slip_answers` holds the answers.
+- `GET /week` is the seven days on Today. Events come from `GET /calendar`, because Google
+  can be slow and tonight's chores must not wait for it.
+- Every write about an evening answers with an `x-cody-undo` header. `sendUndoable` reads
+  it, and `useDo` shows the strip with Undo.
+
+`src/today/` holds the parts of Today, and `Evening` in `src/today/Frame.tsx` gives any page
+the evening, the sheets and the strip. A theme with a first page of its own uses it too.
+Any name of a chore opens its card through `ChoreName`.
+
+## The List and its views
+
+- `shared/listView.ts` holds the filters, the order and the headings. The page and the tests
+  use the same functions.
+- `list_views` holds the views people save, for one person or for everyone. What is open on
+  a device, and a change nobody saved, stay in `localStorage`.
+- `shared/readLine.ts` reads one typed line for the Add box, such as "Buy wipes by Friday for
+  Sam". It runs on the device and asks no model.
+
 ## Tasks nobody owns
 
 A task with no person, and no area owner to fall back on, belongs to nobody. It
@@ -252,9 +284,8 @@ shows to everyone until someone takes it.
 
 - `isUnowned` in `shared/tasks.ts` is the one test for it. `upForGrabs` lists
   the ones that are ready, the soonest due first.
-- `GET /summary` returns them as `upForGrabs`, the same for everyone. The Family
-  page lists them in their own card, and `tonight` in `shared/load.ts` leaves
-  them off every plate.
+- `GET /summary` returns them as `upForGrabs`, the same for everyone. Today lists them
+  under "Nobody has these yet".
 - "I'll take it" is `POST /chores/:id/take`. `takeTask` in `repo.ts` checks that
   nobody has the task, then sets the person through `updateChore`. If someone
   has it or did it, the answer is 409 with a sentence that names them.
@@ -283,7 +314,7 @@ an ordinary row in `chores` with a `plan_id`, so points, steps, sessions and
   on its own turns it into an exact date.
 - `PLAN_TASKS_SHOW` in `shared/plans.ts` says which lists show a plan's tasks,
   and `showsIn` reads it. Change the layout there. `planCard` in the same file
-  decides when a plan has a card on Summary and what is on it.
+  decides when a plan shows on Today and what is on its line.
 - `closed_at` is set on a plan that is over and settled. `closePlan` in
   `server/closePlans.ts` sets it, keeps the tasks named in `keep` and drops the rest.
   `reopenPlan` takes that back, for undo. A closed plan takes no tasks and no changes.
@@ -486,7 +517,7 @@ rules.
 ## The Sunday reset
 
 Two people talk about the coming week with the phone on the table. Cody asks about
-the gaps, proposes changes, and saves what they approve. "Plan the week" on Summary
+the gaps, proposes changes, and saves what they approve. The House page
 opens it, and so does the push on Sunday.
 
 - `shared/reset.ts` holds the shapes, the limits and the words for each change.
@@ -547,16 +578,16 @@ rescue line. The Perks page explains the rules under "How points work".
 
 ## Tags
 
-A chore can have any number of tags. The Tags button on the Chores page lists
-them. Each tag can add 0 to 3 points, and can put its chores first in the lists
+A chore can have any number of tags. "Change the tags" in the List's filters
+lists them. Each tag can add 0 to 3 points, and can put its chores first in the lists
 and the nudge.
 
 - `tags` holds the tags and `chore_tags` links them to chores. A chore write
   takes `tagIds`, the whole list, and refuses an id that doesn't exist.
 - Read a chore's rules through `goesFirst` and `isMinimum` in
   `shared/tags.ts`. Never match a tag by name, because people rename them.
-- "Minimum" is the one built-in tag. It drives "Minimum 1 of 2" and "Tonight's
-  minimum". Its points and color can change. `repo.ts` refuses to rename it,
+- "Minimum" is the one built-in tag. It is always on the evening list, and it drives
+  "Tonight's minimum" in the nudge. Its points and color can change. `repo.ts` refuses to rename it,
   delete it, or turn off "goes first".
 - `bounty.ts` pays the tags in the order the chore shows them and stops at 3
   points for all of them.
@@ -613,9 +644,8 @@ a use.
 
 ## Hand a chore to someone for one round
 
-"Ask for a hand" on the Family page asks someone else to take one of your
-chores this time. They answer from the push, the Summary page or the Family
-page. If they take it, it's theirs until someone marks it done, and then it
+"Ask Sam" on a chore's card asks someone else to take one of your chores this time.
+They answer from the push or from Today. If they take it, it's theirs until someone marks it done, and then it
 goes back to you.
 
 - A row in `handoffs` is asked, accepted, declined, cancelled, returned or
@@ -625,8 +655,7 @@ goes back to you.
   answer. The asker can cancel before an answer, and the taker can give it
   back.
 - While a handoff is accepted, `effectiveAssigneeId` is the taker. So the
-  chore shows on their Summary, in their evening reminder and in their
-  on-time points. The weekly split on the Family page ignores it.
+  chore shows on their evening, in their reminder and in their on-time points.
 - `completeChore` closes an open handoff, and undoing the completion reopens
   it.
 - `server/handoffs.ts` writes each step with a history entry. Each step has
@@ -654,25 +683,25 @@ Cody's answer.
 
 ## Briefs
 
-Cody writes each person a morning brief and a weekly brief. Each one shows on
-the summary page. A scheduled brief also arrives as a notification with its
-first sentence.
+Cody writes each person a morning brief and a weekly brief. Both are at the
+top of the chat with Cody. A scheduled brief also arrives as a notification with its
+first sentence, and `/?brief` opens the chat with it.
 
 Each person picks a mode for each brief in Settings:
 
 | Mode            | What happens                                                                                                    |
 | --------------- | --------------------------------------------------------------------------------------------------------------- |
 | On              | Written at the brief time. The weekly brief comes on Sunday. A morning brief more than 3 hours late is skipped. |
-| Only when I ask | Nothing on a schedule. The summary page has a button.                                                           |
-| Off             | Nothing, and no card on the summary page.                                                                       |
+| Only when I ask | Nothing on a schedule. The chat has a button.                                                                   |
+| Off             | Nothing, and no line in the chat.                                                                               |
 
 A person can ask for 5 briefs a day. Briefs use `CODY_ANTHROPIC_API_KEY`, and
 `CODY_BRIEF_MODEL` picks the model, default `claude-sonnet-5-5`. It takes one of
 the models in `shared/chatModels.ts`.
 
 A brief is one call to the Messages API with no tools, in `server/briefs.ts`.
-The model sees the person's events, their due chores and the notes
-`notesForAgent` allows. It never sees sensitive notes. Each brief passes the
+The model sees the person's events, tonight's list with its reasons, and the notes
+`notesForAgent` allows. It never sees a count for each person. It never sees sensitive notes. Each brief passes the
 never-store guard before it is saved, and appends a history entry marked as
 Cody. Code adds one sentence to a morning brief when Cody offers a new plan. A saved brief can name calendar events, so those titles reach the
 database and the backups, as they do when you ask about the week in chat.
@@ -701,9 +730,11 @@ with every screenshot inlined, to send to a phone before Tailscale is set up.
 1. Write a component in `src/pages/`. Wrap it in `<Page title="...">`.
 2. Add one entry to `src/pages/registry.tsx`.
 
-The router, the desktop sidebar, the phone bottom bar and the More page all read
-the registry, the last three through `usePages()`. Keep `nav: "primary"` to four pages, because the phone bar holds
-four plus More.
+The router, the bar and the House page all read the registry, the last two through
+`usePages()`. `nav: "house"` puts the page under "Everything else" on House, and then
+`<Page>` takes `back={TO_HOUSE}`. Keep `nav: "bar"` to three pages, because the phone bar
+holds them next to Add and Cody. An address that moves gets a line in `movedAddress`, so old
+links and notifications still land somewhere.
 
 ## Add an action that runs Cody
 

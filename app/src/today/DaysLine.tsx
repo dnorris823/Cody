@@ -10,8 +10,9 @@ const HEIGHT = 34;
 /** The size a picture is drawn at. A real screen stretches it a little. */
 const SIZE = { phone: { width: 390, tail: 46 }, wide: { width: 1048, tail: 60 } };
 
-/** "30 min", "1h 50", "2h". It has to fit under a day's name. */
+/** "30 min", "1h 50", "2h". It has to fit under a day's name. A free day says nothing. */
 function brief(minutes: number): string {
+  if (minutes === 0) return "";
   if (minutes < 60) return `${minutes} min`;
   const rest = minutes % 60;
   return `${Math.floor(minutes / 60)}h${rest ? ` ${rest}` : ""}`;

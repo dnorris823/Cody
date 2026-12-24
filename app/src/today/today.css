@@ -336,6 +336,8 @@ body main:where(:has(> .today)) {
   font-weight: 400;
 }
 .line-days small {
+  display: block;
+  min-height: 1.22em;
   color: var(--band-soft);
   font-size: calc(var(--type-base) * 0.78);
   font-variant-numeric: tabular-nums;
@@ -691,6 +693,19 @@ body main:where(:has(> .today)) {
 .today .event-sheet .card-under {
   margin-top: -16px;
   color: var(--text-muted);
+}
+.card-thanks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-muted);
+}
+.card-thanks button {
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
 }
 .today-acts,
 .choices {
@@ -1062,5 +1077,11 @@ body main:where(:has(> .today)) {
   margin: 4px var(--today-x) 12px;
 }
 .time-one {
+  display: grid;
+  place-items: center;
   margin-top: 10px;
+  text-decoration: none;
+}
+.rest-more {
+  margin-left: 44px;
 }

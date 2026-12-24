@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { Icon } from "../components/Icon.tsx";
 import { JUST_DONE_MS, onChoreDone } from "../themes/justDone.tsx";
 import { Rest } from "../themes/Rest.tsx";
@@ -25,8 +26,11 @@ function useMoment(): boolean {
   return on;
 }
 
-/** What fits your time tonight, what anyone can do, and what can wait. */
-export function TonightList() {
+/**
+ * What fits your time tonight, what anyone can do, and what can wait. `restApart` leaves out
+ * what can wait, for a page that shows it in its own column.
+ */
+export function TonightList({ restApart = false }: { restApart?: boolean }) {
   const { evening } = useToday();
   const { list, chores } = evening;
   const moment = useMoment();
@@ -62,7 +66,7 @@ export function TonightList() {
           ))}
         </ul>
       )}
-      <TonightRest />
+      <TonightRest apart={restApart} />
     </>
   );
 }
@@ -84,7 +88,7 @@ export function TimeButton() {
 }
 
 /** Under your list: what goes to whoever gets to it, and what can wait. */
-export function TonightRest() {
+export function TonightRest({ apart = false }: { apart?: boolean }) {
   const { chores, rest, anyone } = useToday().evening;
   return (
     <>
@@ -98,7 +102,7 @@ export function TonightRest() {
           </ul>
         </>
       )}
-      {rest.length > 0 && <CanWait />}
+      {rest.length > 0 && !apart && <CanWait />}
     </>
   );
 }
@@ -128,7 +132,6 @@ export function AddTonight({ id, take = false }: { id: number; take?: boolean })
 }
 
 function CanWait() {
-  const { evening } = useToday();
   const [shown, setShown] = useState(false);
   return (
     <>
@@ -142,18 +145,45 @@ function CanWait() {
         <i className="rule" aria-hidden="true" />
         <Icon name="down" />
       </button>
-      {shown && (
-        <ul className="rows quiet">
-          {rowsOf(evening.chores, evening.rest).map(({ item, chore }) => (
-            <Row
-              key={chore.id}
-              chore={chore}
-              why={item.why}
-              rest
-              action={<AddTonight id={chore.id} />}
-            />
-          ))}
-        </ul>
+      {shown && <RestRows />}
+    </>
+  );
+}
+
+/** On a computer, somebody who lives alone sees what can wait where the others would be. */
+export function RestColumn() {
+  const { rest } = useToday().evening;
+  if (rest.length === 0) return null;
+  return (
+    <div className="other-column">
+      <Heading>The rest can wait</Heading>
+      <RestRows />
+    </div>
+  );
+}
+
+/** A full house has dozens waiting. The first few are enough here. */
+const REST_SHOWN = 8;
+
+export function RestRows() {
+  const { chores, rest } = useToday().evening;
+  return (
+    <>
+      <ul className="rows quiet">
+        {rowsOf(chores, rest.slice(0, REST_SHOWN)).map(({ item, chore }) => (
+          <Row
+            key={chore.id}
+            chore={chore}
+            why={item.why}
+            rest
+            action={<AddTonight id={chore.id} />}
+          />
+        ))}
+      </ul>
+      {rest.length > REST_SHOWN && (
+        <Link className="today-link rest-more" to="/list?view=waiting">
+          The others are on the List
+        </Link>
       )}
     </>
   );
