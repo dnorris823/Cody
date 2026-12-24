@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { acceptHandoff, askHandoff } from "../server/handoffs.ts";
 import type * as repo from "../server/repo.ts";
 import { doInstead, moveRound, TonightError, tonight } from "../server/tonight.ts";
-import { notDone, UndoError } from "../server/undo.ts";
+import { notDone, UndoError, undo } from "../server/undo.ts";
 import { week } from "../server/week.ts";
 import { type Tonight, UNDO_HEADER } from "../shared/types.ts";
 import { on, tz, waitsFixture } from "./waitsFixture.ts";
@@ -97,12 +97,13 @@ describe("doing somebody else's chore", () => {
     const mop = weekly("Mop the floor");
     evening();
     instead(mop);
+    const took = f.latest().id;
     expect([list(), list(sam)]).toEqual([[], [mop]]);
     expect(evening(sam).list[0]?.why).toEqual({ kind: "took", fromId: alex });
     f.done(mop, f.sam);
     expect(f.get(mop).effectiveAssigneeId).toBe(alex);
     f.undoLatest();
-    f.undoLatest();
+    undo(f.t.db, f.sam, tz, took);
     expect(list()).toEqual([mop]);
   });
 
