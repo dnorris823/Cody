@@ -110,19 +110,25 @@ const ymd = z.string().refine(isYmd, "Use a YYYY-MM-DD date.");
  * Read-only tools that need no person to work for, so a scheduled run can have
  * them too.
  */
-function lookupTools(ctx: Pick<ToolContext, "db" | "timezone" | "calendar" | "onTool">) {
+function lookupTools(
+  ctx: Pick<ToolContext, "db" | "timezone" | "calendar" | "onTool">,
+  /** Say what tags pay. Only for a chat with someone who sees points. */
+  showPoints = false,
+) {
   const { db, timezone: tz, calendar } = ctx;
   return [
     tool(
       "list_tags",
-      "The tags a chore can have. points is what each tag adds to a chore's points. " +
+      `The tags a chore can have. ${showPoints ? "points is what each tag adds to a chore's points. " : ""}` +
         "goesFirst means its chores lead the evening nudge and the lists. " +
         "The builtin tag, Minimum, marks what counts as done on a hard day. " +
         "You can use these tags but not make, change or delete one. A person does that with the Tags button on the Chores page.",
       {},
       async () => {
         ctx.onTool?.("list_tags");
-        return ok(repo.listTags(db));
+        return ok(
+          repo.listTags(db).map(({ points, ...tag }) => (showPoints ? { ...tag, points } : tag)),
+        );
       },
     ),
     tool(
@@ -183,9 +189,10 @@ export function codyTools(ctx: ToolContext) {
   const notify = (work: Promise<unknown>) => {
     work.catch((error) => console.error("Notification failed:", error));
   };
+  const showPoints = repo.showsPoints(db, user.id);
 
   return [
-    ...lookupTools(ctx),
+    ...lookupTools(ctx, showPoints),
     tool(
       "list_chores",
       "Every active chore and task, with its area, who does it, how often, its energy (low, medium or high), and whether it is due now. " +
@@ -202,10 +209,12 @@ export function codyTools(ctx: ToolContext) {
         "Only a person can add or remove a wait, on the chore's own page. " +
         "runs says when in the year a repeating chore runs, or Always. notRunning is set while today is outside that, such as 'Starts April 1' or 'Ended', or before a task shows. It is then not due, and not late. " +
         "freshness is fresh, soon or due. On a tired evening, suggest due chores with low energy. " +
-        "points is what the chore pays the person you are talking to if they do it now, 0 if it already paid this time round. " +
-        "It counts effort, size, being on time for your own chore, rescuing someone else's overdue chore, and the chore's tags. " +
         "tags are the chore's tag names. A chore tagged Minimum counts as done-enough on a hard day, so mention it first. " +
-        "Use it to answer what is worth the most right now.",
+        (showPoints
+          ? "points is what the chore pays the person you are talking to if they do it now, 0 if it already paid this time round. " +
+            "It counts effort, size, being on time for your own chore, rescuing someone else's overdue chore, and the chore's tags. " +
+            "Use it to answer what is worth the most right now."
+          : ""),
       { include_finished: z.boolean().optional() },
       async (args) => {
         named("list_chores");
@@ -239,7 +248,7 @@ export function codyTools(ctx: ToolContext) {
             waitsFor: c.waitsFor.map((w) => ({ id: w.id, title: w.title, done: w.done })),
             freshness: c.freshness,
             lastDoneAt: c.lastDoneAt,
-            points: c.points.now,
+            ...(showPoints ? { points: c.points.now } : {}),
           })),
         );
       },
@@ -484,7 +493,7 @@ export function codyTools(ctx: ToolContext) {
       async (args) => {
         named("recent_history");
         return ok(
-          repo.listHistory(db, args.limit ?? 15).map((h) => ({
+          repo.listHistory(db, args.limit ?? 15, user.id).map((h) => ({
             at: h.at,
             by: h.actorId,
             via: h.via,

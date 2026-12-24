@@ -5,13 +5,14 @@ import { MIGRATIONS, migrate } from "../server/db.ts";
 import { balanceOf, buyPerk, createPerk, ownedPerks } from "../server/perks.ts";
 import * as repo from "../server/repo.ts";
 import type { Chore, HistoryEntry, OwnedPerk, Perk, Points, Purchase } from "../shared/types.ts";
-import { makeApp } from "./helpers.ts";
+import { makeApp, showPoints } from "./helpers.ts";
 
 const tz = "America/Los_Angeles";
 
 let t: ReturnType<typeof makeApp>;
 beforeEach(() => {
   t = makeApp();
+  showPoints(t.db, t.alex, t.sam);
 });
 
 type Person = typeof t.alex;
@@ -190,6 +191,7 @@ describe("buying a perk", () => {
 
   it("tells the rest of the family, unless they turned it off", async () => {
     const pat = repo.createUser(t.db, { userId: null, via: "system" }, { name: "Pat" });
+    showPoints(t.db, pat);
     for (const user of [t.alex, t.sam, pat]) {
       t.db
         .prepare(
@@ -356,6 +358,7 @@ describe("owning and using a perk", () => {
 
   it("tells the rest of the family when a perk is used, unless they turned it off", async () => {
     const pat = repo.createUser(t.db, { userId: null, via: "system" }, { name: "Pat" });
+    showPoints(t.db, pat);
     for (const user of [t.alex, t.sam, pat]) {
       t.db
         .prepare(
@@ -376,6 +379,7 @@ describe("owning and using a perk", () => {
     t.notifier.sent.length = 0;
     await use(t.alex, purchase.id);
     await t.settle();
+    // Pat sees perks and turned this one off. See pointsOff.test.ts for people who don't.
     expect(t.notifier.sent).toEqual([
       {
         endpoint: "https://push.example.com/Sam",

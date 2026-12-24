@@ -1,4 +1,4 @@
-import type { Points, Summary } from "../../shared/types.ts";
+import type { Me, Points, Summary } from "../../shared/types.ts";
 import { api } from "../lib/api.ts";
 import type { DayBrief } from "./touches.ts";
 
@@ -7,11 +7,12 @@ import type { DayBrief } from "./touches.ts";
 // cost no request. See "Shared hooks" in app/DESIGN.md.
 
 export async function loadDayBrief(): Promise<DayBrief> {
-  const [summary, points] = await Promise.all([api<Summary>("/summary"), api<Points>("/points")]);
+  const [summary, me] = await Promise.all([api<Summary>("/summary"), api<Me>("/me")]);
+  const points = me.showsPoints ? await api<Points>("/points") : null;
   return {
     name: summary.me.name,
     dueTonight: summary.dueForMe.length,
     minimum: summary.minimum,
-    points: points.balances.find((p) => p.userId === summary.me.id)?.points ?? 0,
+    points: points && (points.balances.find((p) => p.userId === me.id)?.points ?? 0),
   };
 }

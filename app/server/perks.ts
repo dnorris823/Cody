@@ -32,6 +32,7 @@ import {
   NotFoundError,
   recordChange,
   resolveSettings,
+  showsPoints,
 } from "./repo.ts";
 
 /** A purchase that can't happen, such as one the buyer can't afford. */
@@ -679,11 +680,13 @@ export function offerDetail(json: string): OfferDetail {
   return JSON.parse(json) as OfferDetail;
 }
 
+/** Whether a perk notice reaches this person. None does while they have points off. */
 function wants(
   db: Db,
   userId: number,
   key: "notifyOnPerkBought" | "notifyOnPerkUsed" | "notifyOnNewPerks",
 ): boolean {
+  if (!showsPoints(db, userId)) return false;
   const setting = resolveSettings(db, userId).find((s) => s.key === key);
   return setting?.effective === true;
 }
@@ -722,15 +725,28 @@ export async function perksOffered(
   }
 }
 
-/** Tell everyone but the owner. The use, not the purchase, is when the family honors a perk. */
+/**
+ * Tell everyone but the owner. The use, not the purchase, is when the family
+ * honors a perk.
+ *
+ * It reaches a person who has points and perks off too. A perk such as "Skip
+ * dishes for a night" is worth nothing if the person who does the dishes never
+ * hears of it. They have no switch for it on their Settings page, so the switch
+ * only counts for someone who sees perks. Theirs says what a perk is, and opens
+ * the History page, because they have no Perks page.
+ */
 export async function perkUsed(db: Db, notifier: Notifier, use: PerkUse): Promise<void> {
   const by = getUser(db, use.userId)?.name ?? "Someone";
   for (const user of listUsers(db)) {
-    if (user.id === use.userId || !wants(db, user.id, "notifyOnPerkUsed")) continue;
+    if (user.id === use.userId) continue;
+    const seesPerks = showsPoints(db, user.id);
+    if (seesPerks && !wants(db, user.id, "notifyOnPerkUsed")) continue;
     await notifyUser(db, notifier, user.id, {
       title: `${by} used: ${use.title}`,
-      body: "Time to honor it.",
-      url: "/perks",
+      body: seesPerks
+        ? "Time to honor it."
+        : `${by} earned this by doing chores. Time to honor it.`,
+      url: seesPerks ? "/perks" : "/history",
       tag: `perk-use-${use.purchaseId}`,
     });
   }

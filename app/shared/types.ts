@@ -45,6 +45,12 @@ export interface User {
   color: string;
 }
 
+/** The signed-in person, from `GET /me`. */
+export interface Me extends User {
+  /** Whether they want to see points and perks. */
+  showsPoints: boolean;
+}
+
 export interface Area {
   id: number;
   name: string;
@@ -449,7 +455,10 @@ export interface PointsInfo {
 export interface CompletedChore extends Chore {
   /** The person's first chore after 3 or more days with none. */
   welcomeBack: boolean;
-  /** Points this completion paid. 0 when the chore already paid in this window. */
+  /**
+   * Points this completion paid, for the message that follows. 0 when the chore
+   * already paid in this window, or when the person has points off.
+   */
   pointsEarned: number;
   /** The lines it paid. Empty when it paid nothing. */
   pointsLines: PointsLine[];

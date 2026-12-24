@@ -3,6 +3,7 @@ import {
   type ResolvedSetting,
   SETTING_GROUPS,
   SETTINGS,
+  type SettingDef,
   type SettingGroup,
   type SettingValue,
 } from "../../shared/settings.ts";
@@ -11,7 +12,7 @@ import { NotificationsCard } from "../components/NotificationsCard.tsx";
 import { Card, CodyLegend, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { api, notifyChanged, send, setDevUser } from "../lib/api.ts";
 import { useDevMode } from "../lib/connection.ts";
-import { useSession } from "../lib/session.tsx";
+import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { LookCard } from "../themes/ThemePicker.tsx";
 
@@ -20,11 +21,14 @@ function Control({
   value,
   onChange,
   id,
+  label,
 }: {
   setting: ResolvedSetting;
   value: SettingValue;
   onChange: (value: SettingValue) => void;
   id: string;
+  /** What a screen reader calls it. */
+  label?: string;
 }) {
   const def = SETTINGS[setting.key];
   if (def.kind === "boolean") {
@@ -32,6 +36,7 @@ function Control({
       <input
         id={id}
         type="checkbox"
+        aria-label={label}
         checked={value === true}
         onChange={(e) => onChange(e.target.checked)}
       />
@@ -97,6 +102,7 @@ function NumberControl({
 }
 
 export function SettingsPage() {
+  const showPoints = useShowsPoints();
   const { data, error } = useLoad(() => api<ResolvedSetting[]>("/settings"));
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -110,7 +116,11 @@ export function SettingsPage() {
     }
   }
 
-  const inGroup = (group: SettingGroup) => data?.filter((s) => SETTINGS[s.key].group === group);
+  const inGroup = (group: SettingGroup) =>
+    data?.filter(({ key }) => {
+      const def: SettingDef<SettingValue> = SETTINGS[key];
+      return def.group === group && (showPoints || !def.needsPoints);
+    });
   const [notifications, ...rest] = SETTING_GROUPS;
 
   return (
@@ -164,8 +174,28 @@ function SettingsCard({
           <span>Just me</span>
         </div>
         {settings.map((setting) => {
-          const def = SETTINGS[setting.key];
+          const def: SettingDef<SettingValue> = SETTINGS[setting.key];
           const overridden = setting.mine !== null;
+          if (def.personal) {
+            return (
+              <div className="setting" key={setting.key}>
+                <div>
+                  <strong>{def.label}</strong>
+                  <p className="muted small">{def.help}</p>
+                </div>
+                <div className="setting-cell personal">
+                  <span className="cell-label">Just me</span>
+                  <Control
+                    id={`mine-${setting.key}`}
+                    label={def.label}
+                    setting={setting}
+                    value={setting.effective}
+                    onChange={(v) => save(setting.key, "mine", v)}
+                  />
+                </div>
+              </div>
+            );
+          }
           return (
             <div className="setting" key={setting.key}>
               <div>

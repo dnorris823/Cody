@@ -62,8 +62,13 @@ export function isFiltered(query: HistoryQuery): boolean {
   );
 }
 
-/** The filters for this device, saved on every change. */
-export function useHistoryView(): [HistoryQuery, (patch: Partial<HistoryQuery>) => void] {
+/**
+ * The filters for this device, saved on every change. A saved "Perks and points"
+ * filter counts as Everything for a person who has points off now.
+ */
+export function useHistoryView(
+  showPoints: boolean,
+): [HistoryQuery, (patch: Partial<HistoryQuery>) => void] {
   const [query, setQuery] = useState<HistoryQuery>(readHistoryView);
   function change(patch: Partial<HistoryQuery>) {
     setQuery((current) => {
@@ -72,5 +77,6 @@ export function useHistoryView(): [HistoryQuery, (patch: Partial<HistoryQuery>) 
       return next;
     });
   }
-  return [query, change];
+  const usable = showPoints || query.what !== "perks";
+  return [usable ? query : { ...query, what: "all" }, change];
 }

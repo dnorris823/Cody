@@ -865,6 +865,10 @@ main {
   align-items: center;
   gap: 10px;
 }
+/* A setting with no family default sits under "Just me". */
+.setting-cell.personal {
+  grid-column: 3;
+}
 .cell-label {
   display: none;
 }
@@ -875,6 +879,9 @@ main {
   .setting {
     grid-template-columns: 1fr;
     gap: 8px;
+  }
+  .setting-cell.personal {
+    grid-column: auto;
   }
   .cell-label {
     display: inline;

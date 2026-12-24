@@ -1,10 +1,11 @@
 import { Link } from "react-router";
 import { Icon } from "../components/Icon.tsx";
 import { Card, Page } from "../components/ui.tsx";
-import { pages } from "./registry.tsx";
+import { usePages } from "../lib/usePages.ts";
 
 /** On phones the bottom bar holds the primary pages. Everything else is here. */
 export function MorePage() {
+  const pages = usePages();
   return (
     <Page title="More">
       <Card>

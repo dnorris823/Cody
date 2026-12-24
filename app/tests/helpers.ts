@@ -29,6 +29,15 @@ export const testConfig: Config = {
   },
 };
 
+/** Turn points and perks on for these people. They start off, and points add up either way. */
+export function showPoints(db: Db, ...people: User[]): void {
+  for (const { id } of people) {
+    db.prepare("INSERT INTO settings (scope, key, value) VALUES (?, 'showPoints', 'true')").run(
+      `user:${id}`,
+    );
+  }
+}
+
 export function makeApp() {
   const db: Db = openDb(":memory:");
   const system: repo.Actor = { userId: null, via: "system" };

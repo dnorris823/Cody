@@ -102,9 +102,10 @@ On a phone, a bar along the bottom holds the four main pages:
 | Chores   | Every chore, task and area of the house, and our plans |
 | Calendar | The family calendars Cody can see                      |
 | Family   | Who has what tonight, and handing chores to each other |
-| More     | Sunday reset, Notes, Perks, History, Me and Settings   |
+| More     | Sunday reset, Notes, History, Me and Settings          |
 
-On a computer, the same pages sit in a column on the left.
+On a computer, the same pages sit in a column on the left. More also has Perks, once
+you turn on [points and perks](#points-and-perks).
 
 The round button in the bottom corner opens a chat with Cody. It is on every
 page. See [Ask Cody](#ask-cody).
@@ -207,9 +208,9 @@ Each row shows:
 - **The name.** Tap it to open the chore's own page.
 - **Start with.** The chore's first step, if it has one.
 - **Small labels.** The area, who does it, how often, how long it takes, its
-  [tags](#tags), and the points it pays. A chore that isn't running now shows
-  when it starts, such as "Starts April 1", or "Ended". A task says "Task" and
-  the day it's due, such as "Due Friday". One that can't start yet says what it
+  [tags](#tags), and what it pays if you turned on
+  [points](#points-and-perks). A chore that isn't running now shows when it starts, such as "Starts April 1", or "Ended". A task says "Task" and the day it's due,
+  such as "Due Friday". One that can't start yet says what it
   waits for, such as "Waiting for Run the washer". See
   [When one thing waits for another](#when-one-thing-waits-for-another).
 - **Start.** Tap it when you begin. See
@@ -222,13 +223,14 @@ chore that waits for another, or that isn't running now.
 
 ### Mark a chore done
 
-Tap the box. A notice shows what you did and the points you earned. Now and
-then a small surprise appears too: confetti, a joke or a cheer.
+Tap the box. The box fills with a tick. Now and then a small surprise appears too:
+confetti, a joke or a cheer. If you turned on [points](#points-and-perks), a notice
+shows what you earned.
 
 Done by mistake? Open [History](#history-and-undo) and tap Undo on that line.
 
 If your first chore comes after 3 or more days with none, Cody says "Welcome
-back" and pays 2 extra points. It never mentions the gap.
+back". It never mentions the gap.
 
 ### Filter and sort
 
@@ -242,7 +244,8 @@ Tap Filter and sort to choose:
   plan, or "With every plan" to see everything together.
 - **Show.** All, Due now, or Done for now. A chore that isn't running now, or
   that waits for another, shows only under All. A finished task shows only under Done for now.
-- **Sort.** Due first, Quickest first, Most points, By area, or A to Z.
+- **Sort.** Due first, Quickest first, By area, or A to Z. Most points is there too, if
+  you turned on [points](#points-and-perks).
 
 The button shows a number when a filter is on, so you can tell the list is
 narrowed. Your choices stay on this phone.
@@ -521,11 +524,12 @@ Tap Tags on the Chores page to see every tag.
 
 A tag can also have two rules. Both are optional:
 
-- **Extra points.** Each chore with the tag pays 1, 2 or 3 points more. All the
-  tags on one chore add at most 3 together. Changing a tag's points changes what
-  its chores pay from then on. Points already earned stay.
 - **Goes first.** Its chores come first in your lists and in the evening nudge,
   and count double when you roll the dice.
+- **Extra points.** Shows only if you turned on [points](#points-and-perks). Each chore
+  with the tag pays 1, 2 or 3 points more. All the tags on one chore add at most 3
+  together. Changing a tag's points changes what its chores pay from then on. Points
+  already earned stay.
 
 Cody can put tags you already have on a chore it adds. Only a person can make a
 new one.
@@ -536,8 +540,8 @@ Put the Minimum tag on the chores that matter most on a hard day. The Summary
 page then counts them, as in "Minimum 1 of 2". Once they're done it says
 "Minimum done. The rest can wait." The evening nudge leads with them too.
 
-Minimum comes with Cody. It adds 1 point and goes first. You can change its
-points and its color, but not rename or delete it.
+Minimum comes with Cody. It goes first, and adds 1 point for anyone who uses
+[points](#points-and-perks). You can change its color, but not rename or delete it.
 
 ### Areas
 
@@ -734,8 +738,7 @@ it and Drop it only count once you tap Close the plan at the bottom.
 
 ![Closing a plan](images/close-plan.webp)
 
-- **The box.** Tap it if the task got done after all. It pays its points, but nothing
-  extra for being late.
+- **The box.** Tap it if the task got done after all.
 - **Keep it.** The task leaves the plan and becomes a [task](#tasks) of its own, with
   no due day. It keeps its person.
 - **Drop it.** The task goes away. So does every task you give no answer for.
@@ -755,7 +758,7 @@ the plan again and brings back the tasks, both the dropped and the kept ones.
 ### Remove a plan
 
 Tap Remove this plan at the bottom of its page. Cody asks first, because its tasks
-go too. Points you earned for them stay. Undo on the
+go too. Undo on the
 [History](#history-and-undo) page brings the plan back with its tasks.
 
 ## Sunday reset
@@ -846,7 +849,8 @@ Starting a chore also lets the others join you:
 
 - Their Summary page shows you under Tidying now, with a Join button.
 - Join lets them pick one of their own chores and start it next to yours.
-- Each person who finishes a chore in a joined session earns 1 extra point.
+- Each person who finishes a chore in a joined session earns 1 extra
+  [point](#points-and-perks).
 
 The others only get a notification about it if they turned on "Tell me when
 someone starts a chore" in Settings. It starts off.
@@ -1063,14 +1067,25 @@ page. Tap "Don't ask again" to skip them.
 
 ## Points and perks
 
-Points are optional. You can ignore this whole section and Cody still works.
+Points and perks start off, and Cody doesn't mention them. To see them, open
+Settings and tick "Show points and perks" under Points and perks. The choice is
+yours alone. Nobody else can make it for you, and it changes nothing for them.
+
+![The setting that shows points and perks](images/settings-points.webp)
 
 Doing chores earns points. You spend points on perks, small treats the family
 agrees on, such as picking the movie.
 
+Points add up for everyone all the time, also while they are off. The day you turn
+them on, your whole balance is there. Turning them off again deletes nothing.
+
+If someone uses a perk that needs you, such as "Skip dishes for a night", you get a
+notification even with points and perks off. Without it, their perk would be worth
+nothing. You don't hear about perks people buy or put on sale.
+
 ### How points work
 
-Every chore shows its points. Tap the points to see the receipt, one line per
+Once points are on, every chore shows its points. Tap the points to see the receipt, one line per
 reason. One chore pays at most 15 points.
 
 | Line         | Points                                                                                   | Who gets it                            |
@@ -1115,7 +1130,8 @@ needs buying something over that amount.
 ## History and undo
 
 The History page lists every change anyone made, newest first, grouped by day.
-Changes Cody made carry a Cody tag.
+Changes Cody made carry a Cody tag. With [points and perks](#points-and-perks) off, the
+list leaves out what chores paid, and the perks people buy and sell.
 
 ![The History page](images/history.webp)
 
@@ -1148,7 +1164,7 @@ something changed again since, undo the newer change first.
 One action that touches many things is one line with one Undo. Moving a plan
 says "Moved Beach trip to June 12, 2027 with 9 tasks", and Undo moves them all
 back. Finishing a task late is one line too, with the tasks it moved, such as "Sam
-did "Pick the dates" for 3 points. 2 tasks waiting for it moved later".
+did "Pick the dates". 2 tasks waiting for it moved later".
 
 Closing a plan is one line as well. The names of the tasks it dropped are under it.
 
@@ -1172,6 +1188,9 @@ The Me page is about you:
 - **My totals.** Chores done this month and in all, and high fives this week.
   These only go up. Cody never shows a streak or a missed count.
 - **All my chores and tasks.** Every chore and unfinished task that is yours.
+
+With [points and perks](#points-and-perks) on, it also shows:
+
 - **My points.** Your balance and your recent points.
 - **My perks.** Perks you bought and haven't used yet.
 
@@ -1203,6 +1222,8 @@ separately.
 | Tell me when someone buys a perk    | When someone else spends points                                          | Off       |
 | Tell me when someone uses a perk    | So you know to honor it                                                  | On        |
 | Tell me about new perks             | When a new set goes on sale                                              | Off       |
+
+The three about perks show only if you turned on [points and perks](#points-and-perks).
 
 ### Theme
 
@@ -1286,9 +1307,12 @@ how early.
 "How Cody talks in chat" sets your chat style. See
 [Model, thinking and style](#model-thinking-and-style).
 
-### Perks
+### Points and perks
 
-"Most a perk may cost in money" caps what Cody suggests. 0 means nothing that
+"Show points and perks" turns them on for you. It starts off, and has no family default.
+See [Points and perks](#points-and-perks).
+
+With it on, "Most a perk may cost in money" caps what Cody suggests. 0 means nothing that
 costs money.
 
 ### For whoever runs Cody
@@ -1315,10 +1339,12 @@ Cody sends a notification when:
 - **Someone gives you a chore** or an area.
 - **Someone asks you for a hand**, and when they hear back.
 - **Someone high-fives you.**
-- **Someone uses a perk.**
+- **Someone uses a perk that needs you.** This one comes even if you have
+  [points and perks](#points-and-perks) off.
 
 Three more start off: someone started a chore, someone bought a perk, and new
-perks are on sale. Turn any of them on in Settings.
+perks are on sale. Turn any of them on in Settings. The two about perks come only
+while you have points and perks on.
 
 Tap a notification to open Cody on the right page. On Android, a chore
 notification also has Start and Later buttons. Later sends it again in an hour.

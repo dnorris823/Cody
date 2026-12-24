@@ -499,7 +499,17 @@ full test.
 
 ## How chores pay points
 
-Every chore shows a points chip. Tap it to see the receipt: one line each for
+Points and perks are off for each person until they turn on `showPoints` in Settings.
+Points are earned and saved for everyone either way.
+
+- On the server, ask `showsPoints(db, userId)` in `repo.ts`. The chat, the History page,
+  the answer to "done" and every perk notice go through it.
+- In the frontend, ask `useShowsPoints()` in `src/lib/session.tsx`. `usePages()` uses it
+  to leave out a page with `needsPoints`, and Settings to leave out a setting with it.
+- `perkUsed` is the one perk notice that still reaches someone who has them off, because
+  the perk may need them.
+
+With it on, every chore shows a points chip. Tap it to see the receipt: one line each for
 effort, size, on time, rescue and each tag that pays, then the total. The
 value depends on who looks, because only someone other than the owner gets the
 rescue line. The Perks page explains the rules under "How points work".
@@ -668,7 +678,7 @@ with every screenshot inlined, to send to a phone before Tailscale is set up.
 2. Add one entry to `src/pages/registry.tsx`.
 
 The router, the desktop sidebar, the phone bottom bar and the More page all read
-the registry. Keep `nav: "primary"` to four pages, because the phone bar holds
+the registry, the last three through `usePages()`. Keep `nav: "primary"` to four pages, because the phone bar holds
 four plus More.
 
 ## Add an action that runs Cody
@@ -699,7 +709,8 @@ Add one entry to `SETTINGS` in `shared/settings.ts`. The settings page, the
 family default and each person's override all come from that list. The
 entry's `group` picks its section on the Settings page. Use `admin` for
 something only the person who runs Cody needs, such as the chat model. Those
-sit in a closed section at the bottom.
+sit in a closed section at the bottom. `personal: true` leaves out the family
+default, for a setting nobody should make for someone else.
 
 ## Rules for the server
 

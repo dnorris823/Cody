@@ -15,7 +15,31 @@ export const HISTORY_GROUPS = {
   timer: { label: "Tidy timer", entities: ["timer"] },
 } as const;
 
+/**
+ * What History leaves out for a person who has points and perks off. A perk
+ * someone used stays in, because it can ask something of them.
+ */
+export const POINTS_ENTITIES = ["perk", "offer", "purchase"] as const;
+
+/** A change's line without what it paid, for a person who has points off. */
+export function withoutPoints(entry: { entity: string; action: string; summary: string }): string {
+  if (entry.entity === "chore") return entry.summary.replace(/" for \d+ points?(?=\.|$)/, '"');
+  if (entry.entity === "tag") {
+    return entry.summary.replace(
+      /^(Undid: )?The (.+) tag (?:no longer adds points|now adds \d+ points?)$/,
+      "$1Changed the $2 tag",
+    );
+  }
+  return entry.summary;
+}
+
 export type HistoryGroup = keyof typeof HISTORY_GROUPS;
+
+/** The kinds this person can filter by. Perks are only for someone who sees points. */
+export function historyGroups(showPoints: boolean): HistoryGroup[] {
+  return (Object.keys(HISTORY_GROUPS) as HistoryGroup[]).filter((g) => showPoints || g !== "perks");
+}
+
 /** Who made a change happen: a person in the app, Cody working for them, or setup. */
 export type HistorySource = "all" | "app" | "cody" | "system";
 export type HistoryWhen = "today" | "week" | "month" | "all";

@@ -38,7 +38,7 @@ import type {
   ChatState,
   User,
 } from "../shared/types.ts";
-import { testConfig } from "./helpers.ts";
+import { showPoints, testConfig } from "./helpers.ts";
 
 const TZ = "America/Los_Angeles";
 // A fake key in the right shape. Never a real one.
@@ -96,6 +96,7 @@ describe("Cody's tools", () => {
     // Three days overdue: Alex, the owner, gets effort only. Sam gets the rescue too.
     const createdAt = new Date(Date.now() - 3 * 86_400_000).toISOString();
     db.prepare("UPDATE chores SET created_at = ? WHERE id = ?").run(createdAt, created.id);
+    showPoints(db, alex, sam);
     const forAlex = (await tools(alex)("list_chores")).value;
     const forSam = (await tools(sam)("list_chores")).value;
     expect(forAlex[0].points).toBe(2);

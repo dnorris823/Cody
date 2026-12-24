@@ -385,7 +385,7 @@ export function BlackMesaBoot({ reducedMotion, loadDay }: AmbientProps) {
   const stops = Math.min(total, 8);
   const lines: [string, string][] = [
     ["Chore monitoring", "On"],
-    ["Points ledger", "On"],
+    ...(day.points === null ? [] : [["Points ledger", "On"] satisfies [string, string]]),
     ["Calendar link", "Read-only"],
     ["Cody", "Standing by"],
   ];
@@ -444,11 +444,13 @@ export function BlackMesaBoot({ reducedMotion, loadDay }: AmbientProps) {
           <span>{day.dueTonight}</span>
           <div className="bm-cells">{cells(Math.min(8, day.dueTonight))}</div>
         </div>
-        <div className="bm-hudbox">
-          <small>Points</small>
-          <span>{day.points}</span>
-          <div className="bm-cells">{cells(Math.min(8, Math.ceil(day.points / 10)))}</div>
-        </div>
+        {day.points !== null && (
+          <div className="bm-hudbox">
+            <small>Points</small>
+            <span>{day.points}</span>
+            <div className="bm-cells">{cells(Math.min(8, Math.ceil(day.points / 10)))}</div>
+          </div>
+        )}
         <span className="bm-boot-skip">Tap to skip</span>
       </div>
     </div>

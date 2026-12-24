@@ -59,6 +59,11 @@ export const SHOW_LABEL: Record<ShowFilter, string> = {
   done: "Done for now",
 };
 
+/** The order this person can pick. "Most points" is only for someone who sees points. */
+export function sortsFor(showPoints: boolean): SortOrder[] {
+  return (Object.keys(SORT_LABEL) as SortOrder[]).filter((s) => showPoints || s !== "points");
+}
+
 export const SORT_LABEL: Record<SortOrder, string> = {
   due: "Due first",
   quickest: "Quickest first",
@@ -191,8 +196,13 @@ export function writeView(view: ChoreView): void {
   }
 }
 
-/** The view for this device, saved on every change. */
-export function useChoreView(): [ChoreView, (patch: Partial<ChoreView>) => void] {
+/**
+ * The view for this device, saved on every change. A saved "Most points" sort
+ * counts as "Due first" for a person who has points off now.
+ */
+export function useChoreView(
+  showPoints: boolean,
+): [ChoreView, (patch: Partial<ChoreView>) => void] {
   const [view, setView] = useState<ChoreView>(readView);
   function change(patch: Partial<ChoreView>) {
     setView((current) => {
@@ -201,5 +211,6 @@ export function useChoreView(): [ChoreView, (patch: Partial<ChoreView>) => void]
       return next;
     });
   }
-  return [view, change];
+  const usable = sortsFor(showPoints).includes(view.sort);
+  return [usable ? view : { ...view, sort: DEFAULT_VIEW.sort }, change];
 }

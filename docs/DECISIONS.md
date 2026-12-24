@@ -22,6 +22,28 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-23 Points and perks are off until a person turns them on
+
+Decision: one setting, "Show points and perks", starts off for everyone and belongs to
+one person. It has no family default. A person who already bought a perk starts with it
+off too. Points still add up for everyone, so turning it on shows the full balance.
+Cody's chat, History and the notifications follow it as well as the pages.
+
+Reason: Dominic asked for it. He and his wife want a list of chores, and not a game. It
+is the first part of the issue "A plain chores list that hides points, perks and focus
+helpers". A family default would let one person turn it on for another.
+
+## 2026-12-23 A used perk still tells the person who has to honor it
+
+Decision: when someone uses a perk, the notice goes to everyone else, also to a person
+who has points and perks off. For them it says "Alex earned this by doing chores", and
+opens History, where the used perk still shows. Their old choice for "Tell me when
+someone uses a perk" doesn't count while they can't see it. Buying a perk and putting
+one on sale tell them nothing.
+
+Reason: "Skip dishes for a night" is worth nothing if the person who does the dishes
+never hears of it. Buying a perk asks nothing of anyone. Using one does.
+
 ## 2026-12-22 Jet Age v2 sits beside Jet Age
 
 Decision: the globe theme is a tenth theme, "Jet Age v2". The first Jet Age stays in

@@ -12,7 +12,7 @@ import { loadParts, NO_PARTS, type ThemeParts } from "../src/themes/parts.ts";
 import { builtThemes } from "../src/themes/registry.ts";
 
 const look = vi.hoisted(() => ({ parts: null as unknown, touches: {}, mode: "light" }));
-const alex = { id: 1, name: "Alex", tailscaleLogin: null, color: "teal" };
+const alex = { id: 1, name: "Alex", tailscaleLogin: null, color: "teal", showsPoints: true };
 
 vi.mock("../src/themes/LookProvider.tsx", () => ({
   useLook: () => look,
@@ -20,6 +20,7 @@ vi.mock("../src/themes/LookProvider.tsx", () => ({
 }));
 vi.mock("../src/lib/session.tsx", () => ({
   useSession: () => ({ me: alex, users: [alex], userById: () => alex }),
+  useShowsPoints: () => alex.showsPoints,
   SessionProvider: ({ children }: { children: ReactNode }) => children,
 }));
 

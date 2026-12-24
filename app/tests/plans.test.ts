@@ -17,7 +17,7 @@ import { daysLeftLabel, offsetLabel, planDates, removePlanQuestion } from "../sh
 import { upForGrabs } from "../shared/tasks.ts";
 import type { Chore, HistoryEntry, Plan, Summary } from "../shared/types.ts";
 import { DEFAULT_VIEW, viewChores } from "../src/lib/choreList.ts";
-import { makeApp } from "./helpers.ts";
+import { makeApp, showPoints } from "./helpers.ts";
 import { minimumId } from "./tagFixture.ts";
 
 const tz = "America/Los_Angeles";
@@ -31,6 +31,7 @@ let sam: repo.Actor;
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: on("2027-05-03") });
   t = makeApp();
+  showPoints(t.db, t.alex, t.sam);
   alex = { userId: t.alex.id, via: "app" };
   sam = { userId: t.sam.id, via: "app" };
 });
@@ -256,7 +257,7 @@ describe("undoing and removing a whole plan", () => {
     expect(points).not.toEqual([]);
     const entry = history().find((h) => h.id === made.id);
     expect(entry).toMatchObject({ undoable: true, removesPlan: { tasks: 4, done: 1 } });
-    expect(removePlanQuestion(entry?.removesPlan ?? { tasks: 0, done: 0 })).toBe(
+    expect(removePlanQuestion(entry?.removesPlan ?? { tasks: 0, done: 0 }, true)).toBe(
       "Remove the plan and its 4 tasks? 1 is done. The points stay.",
     );
     undo(t.db, alex, tz, made.id);
@@ -528,7 +529,7 @@ describe("the words", () => {
   });
 
   it("asks before a plan goes", () => {
-    const ask = (tasks: number, done: number) => removePlanQuestion({ tasks, done });
+    const ask = (tasks: number, done: number) => removePlanQuestion({ tasks, done }, true);
     expect(ask(12, 0)).toBe("Remove the plan and its 12 tasks?");
     expect(ask(12, 3)).toBe("Remove the plan and its 12 tasks? 3 are done. The points stay.");
     expect(ask(2, 2)).toBe(

@@ -31,7 +31,7 @@ import { WhenTags } from "../../components/WhenFields.tsx";
 import { notifyChanged, send } from "../../lib/api.ts";
 import { stateClass } from "../../lib/late.ts";
 import { todayHere } from "../../lib/points.ts";
-import { useSession } from "../../lib/session.tsx";
+import { useSession, useShowsPoints } from "../../lib/session.tsx";
 import { useChoreRow } from "../../lib/useChoreRow.ts";
 import type { ChoreRowProps } from "../parts.ts";
 import { setDesk, useDesk } from "./desk.ts";
@@ -105,6 +105,7 @@ function CardWords({ title, meta, short }: { title: string; meta: ReactNode; sho
 
 export function BoardRow({ chore, compact = false, areaName, action }: ChoreRowProps) {
   const { me, userById } = useSession();
+  const showsPoints = useShowsPoints();
   const { airport, colourOf } = useHouse();
   const { open } = useDesk();
   const place = useContext(PlaceContext);
@@ -186,7 +187,7 @@ export function BoardRow({ chore, compact = false, areaName, action }: ChoreRowP
         </button>
         <span className="ja2-cost" aria-hidden="true">
           {chore.estimateMinutes !== null && <span>{minutesLabel(chore.estimateMinutes)}</span>}
-          {points > 0 && chore.due && (
+          {showsPoints && points > 0 && chore.due && (
             <span>{`${points} ${points === 1 ? "point" : "points"}`}</span>
           )}
         </span>
