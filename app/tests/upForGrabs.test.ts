@@ -178,12 +178,12 @@ describe("the evening nudge", () => {
     const { id } = add(DATES);
     expect(await nudges(16)).toEqual({ alex: [], sam: [] });
 
-    const free = { title: "Up for grabs", body: 'Nobody has "Book the pet sitter" yet.' };
+    const free = { title: "Tuesday", body: 'Nobody has "Book the pet sitter" yet.' };
     expect(await nudges(17)).toMatchObject({ alex: [free], sam: [free] });
 
     await take(t.alex, id);
     expect(await nudges(18)).toMatchObject({
-      alex: [{ title: "One thing tonight", body: "Book the pet sitter." }],
+      alex: [{ title: "Wednesday", body: "Due soon: Book the pet sitter, Friday." }],
       sam: [],
     });
   });
@@ -198,15 +198,16 @@ describe("the evening nudge", () => {
   it("puts tasks nobody has after the person's own, and before the first step", () => {
     const dishes = add({ title: "Dishes", assigneeId: t.alex.id, firstStep: "Open the door." });
     const free = ["Book the pet sitter", "Renew the passports"].map((title) => add({ title }));
-    expect(nudgeMessage([dishes], free)).toEqual({
-      title: "One thing tonight",
-      body: 'Dishes. Nobody has "Book the pet sitter" and "Renew the passports" yet. Start with: open the door.',
+    const today = "2026-03-17";
+    expect(nudgeMessage({ today, left: [dishes], free })).toEqual({
+      title: "Tuesday",
+      body: 'Tonight, 10 min: Dishes.\nNobody has "Book the pet sitter" and "Renew the passports" yet.\nStart with: open the door.',
       url: "/",
       tag: "nudge",
     });
     const five = ["A", "B", "C", "D", "E"].map((title) => add({ title }));
-    expect(nudgeMessage([], five)).toEqual({
-      title: "Up for grabs",
+    expect(nudgeMessage({ today, left: [], free: five })).toEqual({
+      title: "Tuesday",
       body: 'Nobody has "A", "B", "C" and 2 more yet.',
       url: "/",
       tag: "nudge",
@@ -215,7 +216,7 @@ describe("the evening nudge", () => {
 
   it("offers I'll take it when one such task is all there is", () => {
     const task = add();
-    expect(nudgeMessage([], [task])).toMatchObject({
+    expect(nudgeMessage({ today: "2026-03-17", left: [], free: [task] })).toMatchObject({
       url: "/",
       actions: [
         {
@@ -232,7 +233,11 @@ describe("the evening nudge", () => {
   it("comes back an hour after Later, unless someone took the task", async () => {
     const soon = () => new Date(Date.now() + LATER_MS + 1000);
     const task = add();
-    const { title, body, tag } = nudgeMessage([], [task]) as PushMessage;
+    const { title, body, tag } = nudgeMessage({
+      today: "2026-03-17",
+      left: [],
+      free: [task],
+    }) as PushMessage;
     const later = () =>
       t.request(t.alex, `/api/chores/${task.id}/later`, "POST", { title, body, tag });
 

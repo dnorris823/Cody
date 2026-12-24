@@ -22,6 +22,18 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-24 The evening nudge reads out tonight's list, events first
+
+Decision: the nudge has the weekday as its title. Then come the events still to start tonight,
+what is left on the person's list with the minutes it takes, their tasks due in the next
+days, what nobody has, and one first step. It comes only when there is something to do. If
+Google doesn't answer in 8 seconds, it goes without events. "Later" stores the text for an
+hour without the event lines.
+
+Reason: the nudge named everything that was due, and the first page shows only what fits. Two
+lists for one evening make both of them look wrong. The database goes into the backups, and
+Cody doesn't keep what an event is called.
+
 ## 2026-12-24 Today, List and House replace Summary, Chores, Family and More
 
 Decision: the bar holds Today, List and House, next to Add and Cody. `movedAddress` in

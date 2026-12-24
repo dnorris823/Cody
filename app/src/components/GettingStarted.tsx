@@ -67,6 +67,7 @@ function Steps({ onHide }: { onHide: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const { data: questions } = useLoad(() => api<{ done: boolean }>("/questionnaire"));
   const { data: house } = useLoad(hasHouse);
+  const [shown, setShown] = useState<boolean | null>(null);
   const device = phone();
   const installed = isStandalone();
 
@@ -87,6 +88,27 @@ function Steps({ onHide }: { onHide: () => void }) {
     { key: "questions", done: questions.done, title: "Answer Cody's questions" },
   ];
   if (steps.every((s) => s.done)) return null;
+  // Once there is something in the house, this is one line, so it never pushes the week down.
+  if (!(shown ?? !house)) {
+    return (
+      <Card>
+        <div className="getting-started-line">
+          <span>
+            <strong>Getting started</strong>{" "}
+            <span className="muted">
+              {steps.filter((s) => s.done).length} of {steps.length} done
+            </span>
+          </span>
+          <button type="button" className="ghost small" onClick={() => setShown(true)}>
+            Show
+          </button>
+          <button type="button" className="ghost small" onClick={onHide}>
+            Hide
+          </button>
+        </div>
+      </Card>
+    );
+  }
 
   async function enablePush() {
     setBusy(true);

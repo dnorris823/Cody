@@ -52,27 +52,32 @@ The same household ran in all three: two adults, a baby, 12 areas, 35 chores and
 22 more in two plans, and a normal week of events. The phone is 390 by 844. "Down" is how
 far you scroll to see all of the answer, in screens. A row has a line or a spot of its own.
 
-| | Today's app | The first Days | This mock |
-|---|---|---|---|
-| Chores in rows on the first screen | 1 | 7 | 5 |
-| Chores inside a sentence | 0 | 17 | 2 |
-| Events with their own spot | 1 | 0 | 10 |
-| Events inside a sentence | 0 | 8 | 0 |
-| Whole days ahead on the first screen | 0 | 3 | 4 |
-| Length of the first page | 5.9 screens | 1.8 | 1.7 |
-| Rows on the full list's first screen | 3 | 13 | 13 |
-| Chores and events in rows on a computer | 4 | 49 | 43 |
-| What do I do now? | 0 taps, 3.1 down | 0 | 0 |
-| What events are on Thursday? | 1 tap, 2.1 down | 0 | 0 |
-| Everything on Thursday, chores too | 1 tap, 2.5 down | 0 | 1 tap |
-| What does Sam have tonight? | 1 tap, 0.2 down | 0 | 0 |
-| What is waiting? | No screen says it | 2 taps | 2 taps |
-| What is left for the trip? | 3 taps, 0.7 down | 2 taps | 0.7 down, 1 tap |
+| | The app before | The first Days | This mock | The app now |
+|---|---|---|---|---|
+| Chores in rows on the first screen | 1 | 7 | 5 | 7 |
+| Chores inside a sentence | 0 | 17 | 2 | 3 |
+| Events with their own spot | 1 | 0 | 10 | 8 |
+| Events inside a sentence | 0 | 8 | 0 | 0 |
+| Whole days ahead on the first screen | 0 | 3 | 4 | 3 |
+| Length of the first page | 5.9 screens | 1.8 | 1.7 | 1.8 |
+| Rows on the full list's first screen | 3 | 13 | 13 | 12 |
+| Chores and events in rows on a computer | 4 | 49 | 43 | 36 |
+| What do I do now? | 0 taps, 3.1 down | 0 | 0 | 0 |
+| What events are on Thursday? | 1 tap, 2.1 down | 0 | 0 | 0 |
+| Everything on Thursday, chores too | 1 tap, 2.5 down | 0 | 1 tap | 1 tap |
+| What does Sam have tonight? | 1 tap, 0.2 down | 0 | 0 | 0 |
+| What is waiting? | No screen says it | 2 taps | 2 taps | 2 taps |
+| What is left for the trip? | 3 taps, 0.7 down | 2 taps | 0.7 down, 1 tap | 0.4 down, 1 tap, 0.5 down |
 
 **What got worse.** The first Days named 24 chores on its first screen. This names 7. A
 later day's chores take a tap, or one switch that shows them on every day and stays on.
 Everything due by tonight also takes a tap, because two chores are under "The rest can
 wait".
+
+**The app and the mock.** I took the same measurements on the app itself on December 24,
+once step 9 was in. The answers take the same taps. The first screen names 10 chores where
+the mock names 7, and shows 3 whole days ahead where the mock shows 4. On a computer it shows
+36 rows where the mock shows 43. A plan opens on a page of its own, so its list starts lower.
 
 ## How each idea works
 
@@ -144,6 +149,7 @@ node measure/check-model.mjs 8941                # the mock and the app agree
 node measure/contrast.mjs                        # the flat colors
 node measure/paper.mjs <playwright-core/index.mjs>          # words on the printed paper
 node measure/measure.mjs 8941 <playwright-core/index.mjs>   # writes measure/results.json
+node measure/measure.mjs 8941 <playwright-core/index.mjs> built   # only the app now
 node sketches/sketches.mjs <playwright-core/index.mjs>
 ```
 

@@ -29,7 +29,7 @@ export interface JobOptions {
 export function allJobs(db: Db, options: JobOptions): Job[] {
   const { notifier, timezone, calendar, briefWriter, config } = options;
   const jobs = [
-    ...nudgeJobs(db, notifier, timezone),
+    ...nudgeJobs(db, notifier, timezone, calendar),
     // The reset needs Cody, so without an API key nobody hears about it.
     ...(config?.anthropicApiKey ? resetNudgeJobs(db, notifier, timezone) : []),
     // Before the briefs, which name a new offer. Jobs due in one tick run in this order.

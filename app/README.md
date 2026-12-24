@@ -240,8 +240,8 @@ screen agrees.
 - `nextDueOn` returns the "Due by" day. Lateness, the on-time and rescue
   points, the dice and the Calendar page all count from it. With no "Due by",
   a task falls due the day it first shows.
-- `inNudge` decides what the evening nudge and the morning brief name. A task
-  with a due day joins `taskNudgeDays` days before it.
+- `inNudge` decides which tasks the evening nudge and the morning brief name besides
+  tonight's list. A task with a due day joins `taskNudgeDays` before it.
 - `isFinished` is a task someone did. Lists leave it out, apart from the "Done
   for now" filter. It is never a duplicate in Tell Cody.
 
@@ -261,6 +261,7 @@ screen agrees.
 - A slip, and what counts as one, is in `server/tonight.ts`. `slip_answers` holds the answers.
 - `GET /week` is the seven days on Today. Events come from `GET /calendar`, because Google
   can be slow and tonight's chores must not wait for it.
+- The nudge in `server/evening.ts` reads out the same list. It never picks chores itself.
 - Every write about an evening answers with an `x-cody-undo` header. `sendUndoable` reads
   it, and `useDo` shows the strip with Undo.
 
@@ -586,8 +587,8 @@ and the nudge.
   takes `tagIds`, the whole list, and refuses an id that doesn't exist.
 - Read a chore's rules through `goesFirst` and `isMinimum` in
   `shared/tags.ts`. Never match a tag by name, because people rename them.
-- "Minimum" is the one built-in tag. It is always on the evening list, and it drives
-  "Tonight's minimum" in the nudge. Its points and color can change. `repo.ts` refuses to rename it,
+- "Minimum" is the one built-in tag. It is always on the evening list, whatever
+  time somebody has. Its points and color can change. `repo.ts` refuses to rename it,
   delete it, or turn off "goes first".
 - `bounty.ts` pays the tags in the order the chore shows them and stops at 3
   points for all of them.

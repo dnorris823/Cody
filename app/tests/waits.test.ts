@@ -441,8 +441,8 @@ describe("where a waiting chore shows", () => {
     // Only Sam hears anything, and nobody hears of the pet sitter yet.
     const bodies = t.notifier.sent.map((s) => s.message.body).join(" ");
     expect(t.notifier.sent).toHaveLength(1);
-    expect(bodies).toContain("Wash");
-    expect(bodies).not.toContain("Fold");
+    expect(bodies).toMatch(/wash/i);
+    expect(bodies).not.toMatch(/fold/i);
     expect(bodies).not.toContain("pet sitter");
 
     const brief = (kind: "morning" | "weekly") =>

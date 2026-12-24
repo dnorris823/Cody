@@ -136,36 +136,23 @@ describe("the first step", () => {
 });
 
 describe("the evening nudge", () => {
-  it("ends with the first step when there is one", () => {
-    expect(nudgeMessage([due("Dishes", "Open the dishwasher")])).toMatchObject({
-      title: "One thing tonight",
-      body: "Dishes. Start with: open the dishwasher.",
-    });
-  });
+  const body = (...left: Chore[]) => nudgeMessage({ today: "2027-04-13", left })?.body;
 
-  it("uses the first chore that has a step", () => {
-    const message = nudgeMessage([due("Floors", null), due("Dishes", "Open the dishwasher.")]);
-    expect(message?.body).toBe("Floors and Dishes. Start with: open the dishwasher.");
-  });
-
-  it("takes the step from a minimum chore when there is a minimum", () => {
-    const message = nudgeMessage([
-      due("Bottles", "Fill the sink", true),
-      due("Laundry", "Grab the basket"),
-    ]);
-    expect(message?.body).toBe(
-      "Bottles. The other 1 can wait if tonight is hard. Start with: fill the sink.",
+  it("ends with the first step of the first chore that has one", () => {
+    expect(body(due("Dishes", "Open the dishwasher"))).toBe(
+      "Tonight, 10 min: Dishes.\nStart with: open the dishwasher.",
+    );
+    expect(body(due("Floors", null), due("Dishes", "Open the dishwasher."))).toBe(
+      "Tonight, 20 min: Floors and dishes.\nStart with: open the dishwasher.",
     );
   });
 
   it("keeps a leading acronym as written", () => {
-    expect(nudgeMessage([due("Living room", "TV off first")])?.body).toBe(
-      "Living room. Start with: TV off first.",
-    );
+    expect(body(due("Living room", "TV off first"))).toMatch(/Start with: TV off first\.$/);
   });
 
   it("says nothing extra without a step", () => {
-    expect(nudgeMessage([due("Dishes", null)])?.body).toBe("Dishes.");
+    expect(body(due("Dishes", null))).toBe("Tonight, 10 min: Dishes.");
   });
 });
 

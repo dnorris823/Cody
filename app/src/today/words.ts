@@ -2,17 +2,10 @@
 // shared/tonight.ts. This file only words them.
 
 import type { TonightWhy } from "../../shared/tonight.ts";
-import { dayWord, whyWords } from "../../shared/tonightWords.ts";
+import { dayWord, lasts, whyWords } from "../../shared/tonightWords.ts";
 import type { Chore } from "../../shared/types.ts";
 
-export { dayWord, whyWords };
-
-/** "30 min", "1 h", "1 h 30 min". */
-export function lasts(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
-  const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
-}
+export { dayWord, lasts, whyWords };
 
 const format = (ymd: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });

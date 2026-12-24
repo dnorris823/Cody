@@ -74,6 +74,22 @@ describe("the list", () => {
     expect(titles(all, {}, "tonight")).toEqual(["Today"]);
   });
 
+  it("never shows a heading twice", () => {
+    const all = [
+      chore("Late", "2027-05-01"),
+      chore("Flexible", "2027-05-02", { flexible: true }),
+      chore("Later", "2027-05-03"),
+      chore("Today", "2027-05-05"),
+    ];
+    const shown = listed(all, EVERYTHING, "", world);
+    expect(shown.map((c) => [heading(c), c.title])).toEqual([
+      ["Waiting", "Late"],
+      ["Waiting", "Later"],
+      ["Today", "Flexible"],
+      ["Today", "Today"],
+    ]);
+  });
+
   it("goes by day, with a heading for each", () => {
     const all = [
       chore("Next month", "2027-06-05"),
@@ -134,8 +150,8 @@ describe("the list", () => {
       chore("Held", "2027-05-05", { due: false, waiting: true }),
     ];
     expect(titles(all, { show: "waiting" })).toEqual(["Late"]);
-    expect(titles(all, { show: "tonight" })).toEqual(["Flexible", "Late", "Whenever"]);
-    expect(titles(all, { show: "week" })).toEqual(["Flexible", "Late", "Whenever", "Friday"]);
+    expect(titles(all, { show: "tonight" })).toEqual(["Late", "Flexible", "Whenever"]);
+    expect(titles(all, { show: "week" })).toEqual(["Late", "Flexible", "Whenever", "Friday"]);
     const asked = { ...world, asking: new Set([late.id]) };
     expect(listed(all, { ...EVERYTHING, show: "sunday" }, "", asked)).toEqual([late]);
   });

@@ -186,5 +186,67 @@
    "eventRows": 0,
    "eventText": 0
   }
+ },
+ "built": {
+  "asks": {
+   "now": {
+    "taps": 0,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
+   "events": {
+    "taps": 0,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
+   "them": {
+    "taps": 0,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
+   "thursday": {
+    "taps": 1,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
+   "trip": {
+    "taps": 1,
+    "first": 0.4,
+    "down": 0.5,
+    "missing": []
+   },
+   "waiting": {
+    "taps": 2,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   }
+  },
+  "phone": {
+   "days": 3,
+   "choreRows": 7,
+   "choreText": 3,
+   "eventRows": 8,
+   "eventText": 0
+  },
+  "computer": {
+   "days": 6,
+   "choreRows": 22,
+   "choreText": 0,
+   "eventRows": 14,
+   "eventText": 0
+  },
+  "long": 1.8,
+  "list": {
+   "days": 0,
+   "choreRows": 12,
+   "choreText": 0,
+   "eventRows": 0,
+   "eventText": 0
+  }
  }
 }
