@@ -1,0 +1,190 @@
+{
+ "today": {
+  "asks": {
+   "now": {
+    "taps": 0,
+    "first": 0,
+    "down": 3.1,
+    "missing": []
+   },
+   "events": {
+    "taps": 1,
+    "first": 0,
+    "down": 2.1,
+    "missing": []
+   },
+   "thursday": {
+    "taps": 1,
+    "first": 0,
+    "down": 2.5,
+    "missing": []
+   },
+   "them": {
+    "taps": 1,
+    "first": 0,
+    "down": 0.2,
+    "missing": []
+   },
+   "waiting": {
+    "taps": 1,
+    "first": 0,
+    "down": 0.7,
+    "missing": [
+     "Book the train"
+    ]
+   },
+   "trip": {
+    "taps": 3,
+    "first": 0,
+    "down": 0.7,
+    "missing": []
+   }
+  },
+  "phone": {
+   "days": 0,
+   "choreRows": 1,
+   "choreText": 0,
+   "eventRows": 1,
+   "eventText": 0
+  },
+  "long": 5.9,
+  "computer": {
+   "days": 0,
+   "choreRows": 3,
+   "choreText": 0,
+   "eventRows": 1,
+   "eventText": 0
+  },
+  "list": {
+   "days": 0,
+   "choreRows": 3,
+   "choreText": 0,
+   "eventRows": 0,
+   "eventText": 0
+  }
+ },
+ "first": {
+  "asks": {
+   "now": {
+    "taps": 0,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
+   "events": {
+    "taps": 0,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
+   "them": {
+    "taps": 0,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
+   "thursday": {
+    "taps": 0,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
+   "waiting": {
+    "taps": 2,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
+   "trip": {
+    "taps": 2,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   }
+  },
+  "phone": {
+   "days": 3,
+   "choreRows": 7,
+   "choreText": 17,
+   "eventRows": 0,
+   "eventText": 8
+  },
+  "computer": {
+   "days": 6,
+   "choreRows": 36,
+   "choreText": 0,
+   "eventRows": 13,
+   "eventText": 0
+  },
+  "long": 1.8,
+  "list": {
+   "days": 0,
+   "choreRows": 13,
+   "choreText": 0,
+   "eventRows": 0,
+   "eventText": 0
+  }
+ },
+ "next": {
+  "asks": {
+   "now": {
+    "taps": 0,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
+   "events": {
+    "taps": 0,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
+   "them": {
+    "taps": 0,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
+   "thursday": {
+    "taps": 1,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
+   "trip": {
+    "taps": 1,
+    "first": 0.7,
+    "down": 0,
+    "missing": []
+   },
+   "waiting": {
+    "taps": 2,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   }
+  },
+  "computer": {
+   "days": 6,
+   "choreRows": 29,
+   "choreText": 0,
+   "eventRows": 14,
+   "eventText": 0
+  },
+  "phone": {
+   "days": 4,
+   "choreRows": 5,
+   "choreText": 2,
+   "eventRows": 10,
+   "eventText": 0
+  },
+  "long": 1.7,
+  "list": {
+   "days": 0,
+   "choreRows": 13,
+   "choreText": 0,
+   "eventRows": 0,
+   "eventText": 0
+  }
+ }
+}
