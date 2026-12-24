@@ -52,6 +52,7 @@ const world: ListWorld = {
   areaName: (id) => (id === 7 ? "Kitchen" : undefined),
   personName: (id) => (id === 1 ? "Alex" : id === 2 ? "Sam" : undefined),
   asking: new Set(),
+  doneToday: (c) => !c.due && (c.lastDoneAt ?? "") > "2027-05-05",
 };
 const titles = (all: Chore[], filters: Partial<ListFilters> = {}, search = "") =>
   listed(all, { ...EVERYTHING, ...filters }, search, world).map((c) => c.title);
@@ -119,6 +120,14 @@ describe("the list", () => {
     ];
     expect(titles(all)).toEqual(["Never", "Swept"]);
     expect(titles(all, { show: "done" })).toEqual(["Swept", "Bought"]);
+  });
+
+  it("keeps what was done today under its own heading, a finished task too", () => {
+    const bought = chore("Bought", null, { cadence: "once", lastDoneAt: "2027-05-05T18:00:00Z" });
+    const all = [bought, chore("Tomorrow", "2027-05-06"), chore("Today", "2027-05-05")];
+    expect(titles(all)).toEqual(["Today", "Bought", "Tomorrow"]);
+    expect(heading(bought)).toBe("Done today");
+    expect(titles(all, { show: "waiting" })).toEqual([]);
   });
 
   it("finds every word, in the title, the place, the person or the day", () => {

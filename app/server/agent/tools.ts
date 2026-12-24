@@ -22,6 +22,7 @@ import {
   type StepProposal,
   type User,
   WEEKDAYS,
+  WHO_DOES,
   weekdayName,
 } from "../../shared/types.ts";
 import { choreAssigned } from "../assignments.ts";
@@ -103,6 +104,10 @@ const cadence = z.enum(["daily", "weekly", "every", "once"]);
 const weekdayNames = WEEKDAYS.map((d) => d.name.toLowerCase()) as [string, ...string[]];
 const weekday = z.enum(weekdayNames);
 const energy = z.enum(ENERGIES);
+const whoDoes = z.enum(WHO_DOES);
+const WHO_DOES_HELP =
+  "For a chore that repeats, who_does 'turns' passes it round to whoever did it longest ago, " +
+  "'either' leaves it for whoever gets to it first, and 'owner' is one person every time.";
 const title = z.string().trim().min(1).max(200);
 const ymd = z.string().refine(isYmd, "Use a YYYY-MM-DD date.");
 
@@ -231,6 +236,7 @@ export function codyTools(ctx: ToolContext) {
             area: c.areaId === null ? null : (areas.get(c.areaId) ?? null),
             doneBy: c.effectiveAssigneeId,
             pinned: c.assigneeId !== null,
+            whoDoes: c.whoDoes,
             cadence: c.cadence,
             everyDays: c.everyDays,
             weekday: c.weekday === null ? null : weekdayName(c.weekday),
@@ -269,6 +275,7 @@ export function codyTools(ctx: ToolContext) {
         "starts_on is the day it first shows on people's lists, such as 'don't show me this until March 1'. " +
         "Both are YYYY-MM-DD and optional. Set only what the person said, and leave both out for a task with no date. " +
         "It goes to the area's owner unless assignee_id pins it to someone else. " +
+        `${WHO_DOES_HELP} ` +
         "tag_ids are tags from list_tags. Set them only when the person asks for a tag, or for the minimum evening. " +
         "Energy is how much the chore takes out of you, medium if left out. " +
         "first_step is the first physical move, such as 'Open the dishwasher'. " +
@@ -294,6 +301,7 @@ export function codyTools(ctx: ToolContext) {
         due_on: z.string().max(10).nullable().optional(),
         area_id: id.nullable().optional(),
         assignee_id: id.nullable().optional(),
+        who_does: whoDoes.optional(),
         tag_ids: z.array(id).max(50).optional(),
         energy: energy.optional(),
         first_step: z.string().trim().max(100).nullable().optional(),
@@ -326,6 +334,7 @@ export function codyTools(ctx: ToolContext) {
             dueOn: args.due_on ?? null,
             areaId: args.area_id ?? null,
             assigneeId: args.assignee_id ?? null,
+            whoDoes: args.who_does ?? "owner",
             tagIds: args.tag_ids ?? [],
             energy: args.energy ?? "medium",
             firstStep: args.first_step ?? null,
@@ -403,8 +412,9 @@ export function codyTools(ctx: ToolContext) {
     }),
     tool(
       "assign_chore",
-      "Pin a chore or a task to a person, or pass null to give it back to its area's owner.",
-      { chore_id: id, assignee_id: id.nullable() },
+      "Pin a chore or a task to a person, or pass null to give it back to its area's owner. " +
+        `${WHO_DOES_HELP} Leave who_does out to keep it as it is.`,
+      { chore_id: id, assignee_id: id.nullable(), who_does: whoDoes.optional() },
       async (args) => {
         named("assign_chore");
         return guarded(() => {
@@ -412,6 +422,7 @@ export function codyTools(ctx: ToolContext) {
             repo.listChores(db, tz, user.id).find((c) => c.id === args.chore_id) ?? null;
           const after = repo.updateChore(db, actor, tz, args.chore_id, {
             assigneeId: args.assignee_id,
+            ...(args.who_does === undefined ? {} : { whoDoes: args.who_does }),
           });
           notify(choreAssigned(db, notifier, actor, before, after));
           return after;

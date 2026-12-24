@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { minutesFor } from "../../shared/load.ts";
 import type { TonightWhy } from "../../shared/tonight.ts";
 import type { Chore, TonightChore } from "../../shared/types.ts";
+import { PointsChip } from "../components/PointsChip.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
 import { DoneMark, useJustDone } from "../themes/justDone.tsx";
 import { useToday } from "./TodayContext.tsx";
@@ -16,6 +17,7 @@ import { lasts, noteFor } from "./words.ts";
 export function Row({
   chore,
   why,
+  note: says,
   done = false,
   rest = false,
   minutes = true,
@@ -25,6 +27,8 @@ export function Row({
   chore: Chore;
   /** Why it is on the list. Left out on somebody else's list. */
   why?: TonightWhy;
+  /** The quiet line, for a list with its own reasons. */
+  note?: string;
   done?: boolean;
   /** It is under "The rest can wait". */
   rest?: boolean;
@@ -35,7 +39,8 @@ export function Row({
 }) {
   const { evening, open, nameOf, busy, run, change } = useToday();
   const justDone = useJustDone(chore.id);
-  const note = why && !done ? noteFor(chore, why, { today: evening.date, nameOf, rest }) : "";
+  const note =
+    says ?? (why && !done ? noteFor(chore, why, { today: evening.date, nameOf, rest }) : "");
   const tick = () =>
     done
       ? change({ method: "DELETE", path: `/chores/${chore.id}/done` })
@@ -70,6 +75,8 @@ export function Row({
       </button>
       <span className="slim-side">
         {minutes && <span>{lasts(minutesFor(chore))}</span>}
+        {/* On your own evening only, and only for somebody who has points on. */}
+        {why && !done && <PointsChip chore={chore} />}
         {action}
       </span>
     </li>

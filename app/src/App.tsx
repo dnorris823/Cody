@@ -15,6 +15,7 @@ import { usePages } from "./lib/usePages.ts";
 import { pages } from "./pages/registry.tsx";
 import { LookProvider, useLook } from "./themes/LookProvider.tsx";
 import type { ShellProps } from "./themes/parts.ts";
+import { AddBox } from "./today/AddBox.tsx";
 
 function OfflineBanner() {
   const online = useOnline();
@@ -136,6 +137,7 @@ export function App() {
         <WelcomeBack />
         <Surprise />
         <ChatWidget />
+        <AddBox />
       </SessionProvider>
     </LookProvider>
   );

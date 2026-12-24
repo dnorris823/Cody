@@ -65,6 +65,8 @@ export interface ListWorld {
   personName: (id: number | null) => string | undefined;
   /** What Cody asks about on Sunday. */
   asking: ReadonlySet<number>;
+  /** Whether somebody did it today and it isn't due again. */
+  doneToday: (chore: Chore) => boolean;
 }
 
 const either = <T>(filter: T | "all" | "none", value: T | null): boolean =>
@@ -78,8 +80,11 @@ const isAnyDay = (chore: Chore): boolean =>
 export const isWaiting = (chore: Chore, today: string): boolean =>
   isLate(chore, today) && !isAnyDay(chore);
 
-function shows(chore: Chore, show: ListFilters["show"], { today, asking }: ListWorld): boolean {
+function shows(chore: Chore, show: ListFilters["show"], world: ListWorld): boolean {
+  const { today, asking } = world;
   if (show === "done") return isDoneForNow(chore);
+  // It stays for the rest of the day, so a tick by mistake is easy to take back.
+  if (world.doneToday(chore)) return show === "all" || show === "tonight" || show === "week";
   // A finished task never comes back.
   if (isFinished(chore)) return false;
   if (show === "all") return true;
@@ -119,9 +124,10 @@ const longDay = (date: string) =>
 
 const LAST = "\uffff";
 
-/** By the day each one counts for. A task with no day comes after today's. */
-function byDay(a: Chore, b: Chore, today: string): number {
-  const day = (c: Chore) => (isAnyDay(c) ? `${today}~` : (c.points.dueOn ?? LAST));
+/** By the day each one counts for. After today's come tasks with no day, and what is done. */
+function byDay(a: Chore, b: Chore, { today, doneToday }: ListWorld): number {
+  const day = (c: Chore) =>
+    doneToday(c) ? `${today}~~` : isAnyDay(c) ? `${today}~` : (c.points.dueOn ?? LAST);
   return (
     (day(a) < day(b) ? -1 : day(a) > day(b) ? 1 : 0) ||
     byGoesFirst(a, b) ||
@@ -161,7 +167,7 @@ export function listed(
     );
   });
   const text = (value: string | null | undefined) => value ?? LAST;
-  const byDate = (a: Chore, b: Chore) => byDay(a, b, world.today);
+  const byDate = (a: Chore, b: Chore) => byDay(a, b, world);
   // One that was never done counts as the longest ago.
   const byLastDone = (a: Chore, b: Chore) =>
     (a.lastDoneAt ?? "").localeCompare(b.lastDoneAt ?? "") || byDate(a, b);
@@ -189,6 +195,7 @@ export function headingOf(chore: Chore, filters: ListFilters, world: ListWorld):
   if (filters.sort !== "due") return null;
   const { today } = world;
   const { dueOn } = chore.points;
+  if (world.doneToday(chore)) return "Done today";
   if (dueOn === null || isAnyDay(chore)) return "Any day";
   if (isWaiting(chore, today)) return "Waiting";
   if (dueOn <= today) return "Today";

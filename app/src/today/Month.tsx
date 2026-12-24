@@ -5,7 +5,7 @@ import { WEEKDAYS } from "../components/calendar/labels.ts";
 import { Icon } from "../components/Icon.tsx";
 import { api } from "../lib/api.ts";
 import { useLoad } from "../lib/useLoad.ts";
-import { DayEvents, DayRows, roundsByDay } from "./DaysAhead.tsx";
+import { AddTo, DayEvents, DayRows, roundsByDay } from "./DaysAhead.tsx";
 import { useCalendarDays } from "./Events.tsx";
 import { dayParts } from "./words.ts";
 
@@ -128,6 +128,7 @@ export function Month({
           {chosen !== today && rounds.length + events.length === 0 && (
             <p className="days-note">Nothing on this day.</p>
           )}
+          {chosen >= today && <AddTo date={chosen} />}
         </div>
       </section>
     </>

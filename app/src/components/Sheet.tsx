@@ -7,10 +7,13 @@ import { Icon } from "./Icon.tsx";
 export function Sheet({
   title,
   onClose,
+  side = false,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** On a computer it is a panel at the side, so the page stays in view. */
+  side?: boolean;
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -37,7 +40,7 @@ export function Sheet({
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes the dialog through onCancel
     <dialog
       ref={dialog}
-      className="event-sheet"
+      className={side ? "event-sheet side" : "event-sheet"}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();

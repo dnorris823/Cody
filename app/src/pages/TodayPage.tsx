@@ -2,67 +2,54 @@
 // chores that fit your time, and what everyone else has. A line of seven days follows, and
 // what is coming is under it. It isn't in the menu yet.
 
-import { useCallback, useMemo, useState } from "react";
-import type { CalendarEvent, Handoff, Summary, Tonight, Week } from "../../shared/types.ts";
-import { EventDetails } from "../components/calendar/EventDetails.tsx";
+import { useState } from "react";
+import type { Summary, Week } from "../../shared/types.ts";
 import { GettingStarted } from "../components/GettingStarted.tsx";
 import { PlanOffers } from "../components/PlanOffers.tsx";
-import { ErrorNote } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { useLook } from "../themes/LookProvider.tsx";
 import { useWide } from "../themes/look.ts";
 import { Board } from "../today/Board.tsx";
-import { ChoreCard } from "../today/ChoreCard.tsx";
 import { NobodyHas, PlanLines } from "../today/Coming.tsx";
 import { DaysAhead } from "../today/DaysAhead.tsx";
 import { DaysLine } from "../today/DaysLine.tsx";
 import { dropOf } from "../today/drop.ts";
-import { OpenEvent, TonightEvents, useCalendarDays } from "../today/Events.tsx";
-import {
-  AskLines,
-  MadeLine,
-  OtherColumns,
-  OtherEvenings,
-  PersonSheet,
-  RunningStrip,
-} from "../today/Lines.tsx";
+import { TonightEvents, useCalendarDays } from "../today/Events.tsx";
+import { Frame, REFRESH_MS } from "../today/Frame.tsx";
+import { AskLines, MadeLine, OtherColumns, OtherEvenings } from "../today/Lines.tsx";
 import { Month } from "../today/Month.tsx";
-import { Heading, Toast } from "../today/parts.tsx";
-import { TimeSheet } from "../today/TimeSheet.tsx";
-import { type Opened, TodayProvider, type TodayValue } from "../today/TodayContext.tsx";
+import { Heading } from "../today/parts.tsx";
+import { useToday } from "../today/TodayContext.tsx";
 import { TonightList } from "../today/TonightList.tsx";
-import "../today/today.css";
-import { useDo } from "../today/useDo.ts";
 import { dropProps, useDrag } from "../today/useDrag.ts";
 import { dayParts } from "../today/words.ts";
 
-/** The other person ticks things off too. */
-const REFRESH_MS = 60_000;
-
 export function TodayPage() {
-  const { data: evening, error } = useLoad(() => api<Tonight>("/tonight"), {
-    refreshMs: REFRESH_MS,
-  });
-  const { data: handoffs } = useLoad(() => api<Handoff[]>("/handoffs"), {
-    refreshMs: REFRESH_MS,
-  });
-  const { me, userById } = useSession();
-  const doing = useDo();
+  // Asked for here and not in Front, so they don't wait for the evening.
   const { data: week } = useLoad(() => api<Week>("/week"), { refreshMs: REFRESH_MS });
   const { data: summary } = useLoad(() => api<Summary>("/summary"));
-  const calendar = useCalendarDays(evening?.date, 7);
+  return (
+    <Frame name="front">
+      <Front week={week} summary={summary} />
+    </Frame>
+  );
+}
+
+function Front({ week, summary }: { week: Week | undefined; summary: Summary | undefined }) {
+  const { me } = useSession();
+  const value = useToday();
+  const today = value.evening.date;
+  const calendar = useCalendarDays(today, 7);
   const plans = summary?.plans ?? [];
+  const nobodyHas = <NobodyHas tasks={summary?.upForGrabs ?? []} />;
   const wide = useWide();
   const { touches, theme, mode } = useLook();
   const { Foot } = touches;
-  const [event, setEvent] = useState<CalendarEvent | null>(null);
-  const [opened, open] = useState<Opened | null>(null);
   const [picked, setDay] = useState<string | null>(null);
   const [openDays, setOpenDays] = useState<ReadonlySet<string>>(new Set());
   const [month, setMonth] = useState(false);
-  const today = evening?.date ?? "";
   // At midnight the day somebody picked may be over.
   const day = picked !== null && picked >= today ? picked : today;
 
@@ -89,100 +76,74 @@ export function TodayPage() {
     if (month && !week?.days.some((d) => d.date === day)) setDay(today);
     requestAnimationFrame(() => (wide ? showMonth() : scrollToDay("month")));
   }
-  const close = useCallback(() => open(null), []);
-  const value = useMemo<TodayValue | null>(() => {
-    if (!evening) return null;
-    const asks = (handoffs ?? []).filter((h) => h.state === "asked" && h.toId === me.id);
-    return { ...doing, evening, asks, open, nameOf: (id) => userById(id)?.name ?? "Someone" };
-  }, [evening, handoffs, doing, me.id, userById]);
-  useDrag(wide && value !== null, (id, place) => {
-    const chore = [...(evening?.chores ?? []), ...(week?.chores ?? [])].find((c) => c.id === id);
-    const drop = value && chore && dropOf(chore, place, me.id, value);
+  useDrag(wide, (id, place) => {
+    const chore = [...value.evening.chores, ...(week?.chores ?? [])].find((c) => c.id === id);
+    const drop = chore && dropOf(chore, place, me.id, value);
     if (drop) void value.change(drop);
   });
-  if (!value) {
-    return (
-      <div className="page today">
-        <ErrorNote error={error} />
-      </div>
-    );
-  }
-  const { weekday, date } = dayParts(value.evening.date);
+
+  const { weekday, date } = dayParts(today);
   return (
-    <TodayProvider value={value}>
-      <OpenEvent.Provider value={setEvent}>
-        <div className="page today">
-          <header className="today-top">
-            <h1>
-              <b>{weekday}</b>, {date}
-            </h1>
-          </header>
-          {wide ? (
-            <section className="today-now">
-              <div {...dropProps({ kind: "who", userId: me.id })}>
-                <TonightEvents calendar={calendar} date={value.evening.date} />
-                <TonightList />
-              </div>
-              <div>
-                <OtherColumns />
-                <AskLines />
-                <PlanOffers lines />
-                <MadeLine />
-              </div>
-              <div>
-                {plans.length > 0 && <Heading>Plans</Heading>}
-                <PlanLines plans={plans} />
-                <NobodyHas tasks={summary?.upForGrabs ?? []} />
-                <GettingStarted />
-              </div>
-            </section>
-          ) : (
-            <section className="today-now">
-              <TonightEvents calendar={calendar} date={value.evening.date} />
-              <TonightList />
-              <AskLines />
-              <OtherEvenings />
-              <GettingStarted />
-            </section>
-          )}
-          {week && (
-            <DaysLine
-              days={week.days}
-              chosen={day}
-              onPick={pickDay}
-              month={month}
-              onMonth={toggleMonth}
-            />
-          )}
-          <section className="today-next">
-            {week && month && (
-              <Month today={week.today} chosen={day} onPick={setDay} plans={plans} titles={wide} />
-            )}
-            {week && !month && wide && <Board week={week} calendar={calendar} chosen={day} />}
-            {week && !month && !wide && (
-              <>
-                <DaysAhead week={week} calendar={calendar} open={openDays} onFold={fold} />
-                <PlanLines plans={plans} />
-                <NobodyHas tasks={summary?.upForGrabs ?? []} />
-                <PlanOffers lines />
-                <MadeLine />
-              </>
-            )}
-            {Foot && <Foot theme={theme} mode={mode} />}
-          </section>
-          <div className="today-dock">
-            {!opened && <Toast />}
-            <RunningStrip />
+    <>
+      <header className="today-top">
+        <h1>
+          <b>{weekday}</b>, {date}
+        </h1>
+      </header>
+      {wide ? (
+        <section className="today-now">
+          <div {...dropProps({ kind: "who", userId: me.id })}>
+            <TonightEvents calendar={calendar} date={today} />
+            <TonightList />
           </div>
-          {opened?.kind === "chore" && <ChoreCard key={opened.id} id={opened.id} onClose={close} />}
-          {opened?.kind === "time" && <TimeSheet onClose={close} />}
-          {opened?.kind === "person" && <PersonSheet id={opened.id} onClose={close} />}
-          {event && (
-            <EventDetails eventKey={event.key} preview={event} onClose={() => setEvent(null)} />
-          )}
-        </div>
-      </OpenEvent.Provider>
-    </TodayProvider>
+          <div>
+            <OtherColumns />
+            <AskLines />
+            <PlanOffers lines />
+            <MadeLine />
+          </div>
+          <div>
+            {plans.length > 0 && <Heading>Plans</Heading>}
+            <PlanLines plans={plans} />
+            {nobodyHas}
+            <GettingStarted />
+          </div>
+        </section>
+      ) : (
+        <section className="today-now">
+          <TonightEvents calendar={calendar} date={today} />
+          <TonightList />
+          <AskLines />
+          <OtherEvenings />
+          <GettingStarted />
+        </section>
+      )}
+      {week && (
+        <DaysLine
+          days={week.days}
+          chosen={day}
+          onPick={pickDay}
+          month={month}
+          onMonth={toggleMonth}
+        />
+      )}
+      <section className="today-next">
+        {week && month && (
+          <Month today={week.today} chosen={day} onPick={setDay} plans={plans} titles={wide} />
+        )}
+        {week && !month && wide && <Board week={week} calendar={calendar} chosen={day} />}
+        {week && !month && !wide && (
+          <>
+            <DaysAhead week={week} calendar={calendar} open={openDays} onFold={fold} />
+            <PlanLines plans={plans} />
+            {nobodyHas}
+            <PlanOffers lines />
+            <MadeLine />
+          </>
+        )}
+        {Foot && <Foot theme={theme} mode={mode} />}
+      </section>
+    </>
   );
 }
 

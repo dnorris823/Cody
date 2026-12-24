@@ -18,6 +18,7 @@ import { ChoresPage } from "./ChoresPage.tsx";
 import { FamilyPage } from "./FamilyPage.tsx";
 import { HistoryPage } from "./HistoryPage.tsx";
 import { JustOnePage } from "./JustOnePage.tsx";
+import { ListPage } from "./ListPage.tsx";
 import { MePage } from "./MePage.tsx";
 import { MorePage } from "./MorePage.tsx";
 import { NotesPage } from "./NotesPage.tsx";
@@ -157,6 +158,14 @@ export const pages: PageDef[] = [
     icon: "home",
     nav: "hidden",
     component: TodayPage,
+  },
+  {
+    path: "/list",
+    title: "List",
+    description: "Every chore and task, and your views",
+    icon: "chores",
+    nav: "hidden",
+    component: ListPage,
   },
   {
     path: "/one",

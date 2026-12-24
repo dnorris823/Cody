@@ -1,0 +1,131 @@
+/* The one Add box. A clear copy of the words lies under them, and the ones it understood
+   have a color there. Both need the same letters, padding and line breaks. */
+
+.add {
+  display: grid;
+  gap: 10px;
+}
+.add h3 {
+  margin: 6px 0 0;
+  font-size: inherit;
+  font-weight: 650;
+}
+.add-box {
+  position: relative;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  font-size: calc(var(--type-base) * 1.1);
+  line-height: 1.5;
+}
+.add-under,
+.add .add-box textarea {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  margin: 0;
+  padding: 11px 13px;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.add-under {
+  color: transparent;
+}
+.add-under mark {
+  border-radius: 3px;
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+  color: transparent;
+}
+.add .add-box textarea {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  outline: 0;
+  resize: none;
+}
+.add-got {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 46px;
+}
+.add-got p {
+  margin: 0;
+  color: var(--text-muted);
+}
+.add-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+.add-fields {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.add-fields > div {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  align-items: center;
+}
+.add-fields > div:first-child:has(.day-picker) {
+  align-items: start;
+}
+.add-fields:has(.day-picker) > div:first-child > dt {
+  padding-top: 12px;
+}
+.add-fields dt {
+  color: var(--text-muted);
+}
+.add-fields dd {
+  margin: 0;
+}
+.add-fields select {
+  min-height: 44px;
+}
+.add-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--text-muted);
+}
+.add-date input {
+  width: auto;
+}
+.add-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.add-done {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.add-done li {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+}
+.add-done li > span {
+  flex: 1;
+  line-height: 1.25;
+}
+.add-done small {
+  display: block;
+  color: var(--text-muted);
+}
