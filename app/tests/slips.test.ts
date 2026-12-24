@@ -15,7 +15,7 @@ import {
 } from "../server/tonight.ts";
 import { undo } from "../server/undo.ts";
 import { week } from "../server/week.ts";
-import type { PutOff, SlipAnswer, Tonight } from "../shared/types.ts";
+import { type PutOff, type SlipAnswer, type Tonight, UNDO_HEADER } from "../shared/types.ts";
 import { on, tz, waitsFixture } from "./waitsFixture.ts";
 
 let f: ReturnType<typeof waitsFixture>;
@@ -64,7 +64,7 @@ describe("Not tonight", () => {
     const mop = chore("Mop the floor");
     const dust = chore("Dust the shelves");
     expect(list()).toEqual([dust, mop]);
-    expect(later(mop)).toEqual({ backOn: day(4), undoId: f.latest().id });
+    expect(later(mop)).toBe(day(4));
     expect([list(), ids(evening().rest)]).toEqual([[dust], []]);
     expect(f.get(mop)).toMatchObject({ due: false, movedTo: day(4), movedFrom: day(3) });
     expect(f.latest().summary).toBe('Alex moved "Mop the floor" to Tuesday, May 4');
@@ -77,7 +77,7 @@ describe("Not tonight", () => {
 
   it("brings a chore with a set weekday back on that day", () => {
     const bins = chore("Take out the bins", { weekday: 1 });
-    expect(later(bins).backOn).toBe(day(10));
+    expect(later(bins)).toBe(day(10));
     go(5);
     expect(list()).toEqual([]);
     expect(f.get(bins).due).toBe(false);
@@ -112,8 +112,8 @@ describe("Not tonight", () => {
     const mop = chore("Mop the floor");
     const dust = chore("Dust the shelves");
     const before = evening();
-    const { undoId } = later(mop);
-    undo(f.t.db, f.alex, tz, undoId as number);
+    later(mop);
+    f.undoLatest();
     expect(evening()).toEqual(before);
     expect(list()).toEqual([dust, mop]);
     expect(f.latest().summary).toBe('Undid: Alex moved "Mop the floor" to Tuesday, May 4');
@@ -126,9 +126,11 @@ describe("Not tonight", () => {
     const trip = f.add("Pack the tent", { dueOn: day(20) });
     addToTonight(f.t.db, f.alex, tz, alex, trip);
     expect(list()).toEqual([trip]);
-    expect(later(trip)).toEqual({ backOn: day(20), undoId: null });
+    expect(later(trip)).toBe(day(20));
     expect(list()).toEqual([]);
     expect(f.get(trip)).toMatchObject({ due: true, movedTo: null });
+    f.undoLatest();
+    expect(list()).toEqual([trip]);
   });
 
   it("leaves the day a task is due by alone", () => {
@@ -204,7 +206,8 @@ describe("Not tonight", () => {
     const res = await f.t.request(f.t.alex, `/api/tonight/chores/${mop}/later`, "POST");
     const body = (await res.json()) as PutOff;
     expect(body).toMatchObject({ backOn: day(4), evening: { list: [], rest: [] } });
-    const back = await f.t.request(f.t.alex, `/api/history/${body.undoId}/undo`, "POST");
+    const undoId = res.headers.get(UNDO_HEADER);
+    const back = await f.t.request(f.t.alex, `/api/history/${undoId}/undo`, "POST");
     expect(back.status).toBeLessThan(300);
     expect(list()).toEqual([mop]);
     const wrong = await f.t.request(f.t.sam, `/api/tonight/chores/${mop}/later`, "POST");

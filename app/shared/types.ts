@@ -1025,12 +1025,13 @@ export interface Tonight {
   chores: Chore[];
 }
 
+/** A reply's header with the history line that undoes what the request changed. */
+export const UNDO_HEADER = "x-cody-undo";
+
 /** What "Not tonight" did (POST /tonight/chores/:id/later). */
 export interface PutOff {
   /** The day it comes back, as YYYY-MM-DD. */
   backOn: string | null;
-  /** The history line that undoes it. Null when it only went back to its own day. */
-  undoId: number | null;
   evening: Tonight;
 }
 

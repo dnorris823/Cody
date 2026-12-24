@@ -226,7 +226,6 @@ export function inBatch<T>(db: Db, run: () => T): T {
   });
 }
 
-/** Append a history entry. Call inside the same transaction as the change. */
 /** Run a change, and say which history line undoes it. Null when it changed nothing. */
 export function withUndo(db: Db, run: () => void): { undoId: number | null } {
   const last = () =>
@@ -238,6 +237,23 @@ export function withUndo(db: Db, run: () => void): { undoId: number | null } {
   });
 }
 
+/** The first history line each actor object wrote. A request has an actor object of its own. */
+const firstLines = new WeakMap<Actor, number>();
+
+/**
+ * The history line that undoes what a request changed, or null when it changed nothing that
+ * undo knows. A bigger change is one batch, and its first line stands for all of it.
+ */
+export function undoFor(db: Db, actor: Actor): number | null {
+  const id = firstLines.get(actor);
+  if (id === undefined) return null;
+  const row = db.prepare("SELECT entity, action FROM history WHERE id = ?").get(id) as
+    | { entity: string; action: string }
+    | undefined;
+  return row && isUndoable(row.entity, row.action) ? id : null;
+}
+
+/** Append a history entry. Call inside the same transaction as the change. */
 export function recordChange(
   db: Db,
   actor: Actor,
@@ -263,6 +279,7 @@ export function recordChange(
         after === null ? null : JSON.stringify(after),
       ),
   );
+  if (!firstLines.has(actor)) firstLines.set(actor, id);
   const batch = batches.get(db);
   if (batch) {
     batch.lead ??= id;
