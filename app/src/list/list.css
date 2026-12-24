@@ -30,8 +30,10 @@
   height: 100%;
   padding: 0;
   border: 0;
+  border-radius: 0;
   outline: 0;
   background: none;
+  box-shadow: none;
   color: var(--text);
 }
 .list-tool {
@@ -163,54 +165,53 @@
   justify-self: center;
 }
 
-@media (min-width: 900px) {
-  .list-find {
-    max-width: 1120px;
-    padding-right: var(--today-x);
-  }
-  .list-split {
-    display: grid;
-    grid-template-columns: 196px minmax(0, 860px);
-    align-items: start;
-    gap: 24px;
-    padding: 0 var(--today-x);
-  }
-  .list-views {
-    position: sticky;
-    top: calc(var(--topbar-h, 0px) + 12px);
-    flex-direction: column;
-    padding: 4px 0;
-  }
-  .list-views button {
-    border-radius: var(--radius-md);
-    text-align: left;
-    white-space: normal;
-  }
-  .list-views button[aria-current="true"] {
-    background: var(--surface-sunk);
-  }
-  .list-views button[aria-current="true"]::after {
-    display: none;
-  }
-  .list-body {
-    --today-x: 8px;
-  }
-  .list-filters {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  .list-says > span {
-    width: auto;
-  }
-  .list-place {
-    overflow: hidden;
-    width: 150px;
-    text-overflow: ellipsis;
-  }
-  .list-last {
-    width: 100px;
-  }
-  .list-minutes {
-    width: 62px;
-    text-align: right;
-  }
+/* On a page with room for columns. See useRoomy in today/Frame.tsx. */
+.roomy .list-find {
+  max-width: 1120px;
+  padding-right: var(--today-x);
+}
+.roomy .list-split {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 860px);
+  align-items: start;
+  gap: 24px;
+  padding: 0 var(--today-x);
+}
+.roomy .list-views {
+  position: sticky;
+  top: calc(var(--topbar-h, 0px) + 12px);
+  flex-direction: column;
+  padding: 4px 0;
+}
+.roomy .list-views button {
+  border-radius: var(--radius-md);
+  text-align: left;
+  white-space: normal;
+}
+.roomy .list-views button[aria-current="true"] {
+  background: var(--surface-sunk);
+}
+.roomy .list-views button[aria-current="true"]::after {
+  display: none;
+}
+.roomy .list-body {
+  --today-x: 8px;
+}
+.roomy .list-filters {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.roomy .list-says > span {
+  width: auto;
+}
+.roomy .list-place {
+  overflow: hidden;
+  width: 150px;
+  text-overflow: ellipsis;
+}
+.roomy .list-last {
+  width: 100px;
+}
+.roomy .list-minutes {
+  width: 62px;
+  text-align: right;
 }

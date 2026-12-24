@@ -8,13 +8,14 @@
   min-height: 48px;
   margin-top: 6px;
 }
-.house .house-sort {
+.today.house .house-sort {
   width: auto;
   min-height: 44px;
   padding: 0 6px;
   field-sizing: content;
   border: 0;
   background: none;
+  box-shadow: none;
   color: var(--text-muted);
   font-size: calc(var(--type-base) * 0.88);
 }
@@ -118,19 +119,18 @@
   display: block;
 }
 
-@media (min-width: 900px) {
-  .house-columns {
-    display: grid;
-    grid-template-columns: 1.15fr 1fr;
-    gap: 10px 50px;
-    max-width: 1180px;
-    padding: 6px var(--today-x);
-  }
-  .house-columns > section {
-    --today-x: 0px;
-  }
-  .areas li:hover,
-  .house-links a:hover {
-    background: var(--surface-sunk);
-  }
+/* On a page with room for columns. See useRoomy in today/Frame.tsx. */
+.roomy .house-columns {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 10px 50px;
+  max-width: 1180px;
+  padding: 6px var(--today-x);
+}
+.roomy .house-columns > section {
+  --today-x: 0px;
+}
+.areas li:hover,
+.house-links a:hover {
+  background: var(--surface-sunk);
 }

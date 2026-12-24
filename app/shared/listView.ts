@@ -3,6 +3,7 @@
 
 import { addDays } from "./calendarDates.ts";
 import { needsCheck } from "./made.ts";
+import { isLeftover } from "./plans.ts";
 import { byGoesFirst } from "./tags.ts";
 import { isDoneForNow, isFinished, isLate, isTask } from "./tasks.ts";
 import type { Chore, Energy } from "./types.ts";
@@ -92,7 +93,7 @@ function shows(chore: Chore, show: ListFilters["show"], world: ListWorld): boole
   if (show === "waiting") return isWaiting(chore, today);
   const { dueOn } = chore.points;
   const by = show === "tonight" ? today : addDays(today, 6);
-  return dueOn !== null && dueOn <= by && !chore.waiting;
+  return dueOn !== null && dueOn <= by && !chore.waiting && !isLeftover(chore, today);
 }
 
 /** Every word has to be in the chore, its place, its person, its plan or its day. */
@@ -106,7 +107,11 @@ function finds(chore: Chore, words: readonly string[], world: ListWorld): boolea
     chore.plan?.title,
     chore.firstStep,
     ...chore.tags.map((t) => t.name),
-    dueOn === null || chore.closed ? "" : dueOn <= world.today ? "today tonight" : "",
+    dueOn === null || chore.closed || isLeftover(chore, world.today)
+      ? ""
+      : dueOn <= world.today
+        ? "today tonight"
+        : "",
     dueOn && dueOn <= addDays(world.today, 6) ? longDay(dueOn) : "",
   ]
     .join(" ")
@@ -124,10 +129,19 @@ const longDay = (date: string) =>
 
 const LAST = "\uffff";
 
-/** By the day each one counts for. After today's come tasks with no day, and what is done. */
+/**
+ * By the day each one counts for. After today's come tasks with no day, what a plan that is
+ * over left behind, and what is done.
+ */
 function byDay(a: Chore, b: Chore, { today, doneToday }: ListWorld): number {
   const day = (c: Chore) =>
-    doneToday(c) ? `${today}~~` : isAnyDay(c) ? `${today}~` : (c.points.dueOn ?? LAST);
+    doneToday(c)
+      ? `${today}~~~`
+      : isLeftover(c, today)
+        ? `${today}~~`
+        : isAnyDay(c)
+          ? `${today}~`
+          : (c.points.dueOn ?? LAST);
   return (
     (day(a) < day(b) ? -1 : day(a) > day(b) ? 1 : 0) ||
     byGoesFirst(a, b) ||
@@ -196,6 +210,7 @@ export function headingOf(chore: Chore, filters: ListFilters, world: ListWorld):
   const { today } = world;
   const { dueOn } = chore.points;
   if (world.doneToday(chore)) return "Done today";
+  if (isLeftover(chore, today)) return "Left over from a plan";
   if (dueOn === null || isAnyDay(chore)) return "Any day";
   if (isWaiting(chore, today)) return "Waiting";
   if (dueOn <= today) return "Today";

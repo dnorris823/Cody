@@ -11,8 +11,9 @@ import type {
   Tonight,
   WeekDone,
 } from "../../../shared/types.ts";
-import { api, onChanged } from "../../lib/api.ts";
+import { api } from "../../lib/api.ts";
 import { useOpenSessions } from "../../lib/sessions.ts";
+import { sharing } from "../../lib/sharing.ts";
 import { useLoad } from "../../lib/useLoad.ts";
 import { type Airport, buildWorld, landColour, type World } from "./world.ts";
 
@@ -27,36 +28,17 @@ export interface House {
   evening: Tonight;
 }
 
-let shared: { at: number; request: Promise<House> } | null = null;
-let listening = false;
-
 /** The desk and the board ask for the same things at once. They share one set of requests. */
-function loadHouse(): Promise<House> {
-  if (!listening) {
-    listening = true;
-    // Heard before any view reloads, so nobody gets an answer from before the change.
-    onChanged(() => {
-      shared = null;
-    });
-  }
-  const now = Date.now();
-  if (shared && now - shared.at < 300) return shared.request;
-  const request = Promise.all([
+const loadHouse = sharing(async (): Promise<House> => {
+  const [summary, areas, chores, week, evening] = await Promise.all([
     api<Summary>("/summary"),
     api<AreaWithHealth[]>("/areas"),
     api<Chore[]>("/chores"),
     api<WeekDone[]>("/completions/week"),
     api<Tonight>("/tonight"),
-  ]).then(([summary, areas, chores, week, evening]) => ({
-    summary,
-    areas,
-    chores,
-    week,
-    evening,
-  }));
-  shared = { at: now, request };
-  return request;
-}
+  ]);
+  return { summary, areas, chores, week, evening };
+}, 300);
 
 let made: { key: string; world: World } | null = null;
 

@@ -46,7 +46,7 @@ export function Summary() {
 }
 
 function Tonight() {
-  const { me } = useSession();
+  const { me, users } = useSession();
   const { evening } = useToday();
   const { house, error, colourOf } = useHouse();
   const areas = house?.areas ?? [];
@@ -99,9 +99,11 @@ function Tonight() {
       </section>
       <div className="ja2-keys ja2-under-board">
         {due.length > 0 && <JustOneLink />}
-        <Link to="/family" className="secondary reset-link">
-          The crew
-        </Link>
+        {users.length > 1 && (
+          <Link to="/family" className="secondary reset-link">
+            The crew
+          </Link>
+        )}
         <Link to="/reset" className="secondary reset-link">
           <Icon name="talk" size={18} />
           {hasStarted(resetStore.read(me.id)) ? "Back to the reset" : "Plan the week"}

@@ -1,4 +1,14 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { CalendarEvent, Handoff, Tonight } from "../../shared/types.ts";
 import { OpenChore } from "../components/ChoreName.tsx";
@@ -26,23 +36,33 @@ export const REFRESH_MS = 60_000;
  * rules. `waiting` shows until the evening is there.
  */
 export function Evening({ children, waiting }: { children: ReactNode; waiting?: ReactNode }) {
-  const { data: evening, error } = useLoad(() => api<Tonight>("/tonight"), {
-    refreshMs: REFRESH_MS,
-  });
+  const {
+    data: evening,
+    error,
+    reload,
+  } = useLoad(() => api<Tonight>("/tonight"), { refreshMs: REFRESH_MS });
   const { data: handoffs } = useLoad(() => api<Handoff[]>("/handoffs"), {
     refreshMs: REFRESH_MS,
   });
   const { me, userById } = useSession();
   const doing = useDo();
   const [event, setEvent] = useState<CalendarEvent | null>(null);
-  const [opened, open] = useState<Opened | null>(null);
-  const close = useCallback(() => open(null), []);
-  const openChore = useCallback((id: number) => open({ kind: "chore", id }), []);
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const close = useCallback(() => setOpened(null), []);
+  // What opens says what can be done, so it asks again. The page may be a minute old.
+  const open = useCallback(
+    (what: Opened | null) => {
+      setOpened(what);
+      reload();
+    },
+    [reload],
+  );
+  const openChore = useCallback((id: number) => open({ kind: "chore", id }), [open]);
   const value = useMemo<TodayValue | null>(() => {
     if (!evening) return null;
     const asks = (handoffs ?? []).filter((h) => h.state === "asked" && h.toId === me.id);
     return { ...doing, evening, asks, open, nameOf: (id) => userById(id)?.name ?? "Someone" };
-  }, [evening, handoffs, doing, me.id, userById]);
+  }, [evening, handoffs, doing, me.id, open, userById]);
   // A notification about a chore ends in #chore-12. Its card opens, and the address goes back
   // to plain, so the same notification works again.
   const { hash, pathname, search } = useLocation();
@@ -75,6 +95,16 @@ export function Evening({ children, waiting }: { children: ReactNode; waiting?: 
   );
 }
 
+/** From this width the List and the House lay out in columns. */
+const ROOMY = 880;
+const Roomy = createContext(false);
+
+/**
+ * Whether the page itself is wide. The screen can be while the page isn't, because a theme
+ * may keep a picture beside it. The page has the class `roomy` then.
+ */
+export const useRoomy = (): boolean => useContext(Roomy);
+
 /** The page around Today, the List and the House. */
 export function Frame({
   name,
@@ -83,9 +113,22 @@ export function Frame({
   name: "front" | "list" | "house";
   children: ReactNode;
 }) {
+  const page = useRef<HTMLDivElement>(null);
+  const [roomy, setRoomy] = useState(false);
+  useLayoutEffect(() => {
+    const el = page.current;
+    if (!el) return;
+    const measure = () => setRoomy(el.clientWidth >= ROOMY);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   return (
-    <div className={`page today ${name}`}>
-      <Evening>{children}</Evening>
+    <div ref={page} className={`page today ${name}${roomy ? " roomy" : ""}`}>
+      <Roomy.Provider value={roomy}>
+        <Evening>{children}</Evening>
+      </Roomy.Provider>
     </div>
   );
 }

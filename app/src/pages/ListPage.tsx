@@ -31,8 +31,7 @@ import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { SaveView } from "../list/SaveView.tsx";
 import { type Tab, tabsFor } from "../list/views.ts";
-import { useWide } from "../themes/look.ts";
-import { Frame, REFRESH_MS } from "../today/Frame.tsx";
+import { Frame, REFRESH_MS, useRoomy } from "../today/Frame.tsx";
 import { useToday } from "../today/TodayContext.tsx";
 
 interface ListData {
@@ -73,7 +72,7 @@ function List({ data: { areas, chores, tags, plans, views } }: { data: ListData 
   const { me, users, userById } = useSession();
   const { evening, change } = useToday();
   const showPoints = useShowsPoints();
-  const wide = useWide();
+  const wide = useRoomy();
   const [kept, keep] = useKept(me.id);
   const [search, setSearch] = useState("");
   const [panel, setPanel] = useState(false);

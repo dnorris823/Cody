@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { acceptHandoff, askHandoff } from "../server/handoffs.ts";
-import type * as repo from "../server/repo.ts";
+import * as repo from "../server/repo.ts";
 import { doInstead, moveRound, TonightError, tonight } from "../server/tonight.ts";
 import { notDone, UndoError, undo } from "../server/undo.ts";
 import { week } from "../server/week.ts";
@@ -144,6 +144,18 @@ describe("not done after all", () => {
     notDone(f.t.db, f.alex, tz, mop);
     expect(evening().list).toMatchObject([{ choreId: mop, done: null }]);
     expect(() => notDone(f.t.db, f.alex, tz, mop)).toThrow(UndoError);
+  });
+
+  it("takes back both when two phones ticked it, and works after another change", () => {
+    const mop = weekly("Mop the floor");
+    evening();
+    f.done(mop);
+    f.done(mop, f.sam);
+    repo.updateChore(f.t.db, f.alex, tz, mop, { typedEstimateMinutes: 25 });
+    notDone(f.t.db, f.alex, tz, mop);
+    expect(evening().list).toMatchObject([{ choreId: mop, done: null }]);
+    expect(f.get(mop).lastDoneAt).toBeNull();
+    expect(f.get(mop).estimateMinutes).toBe(25);
   });
 
   it("leaves yesterday's alone", () => {

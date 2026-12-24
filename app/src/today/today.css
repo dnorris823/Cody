@@ -860,9 +860,12 @@ body main:where(:has(> .today)) {
 /* ------------------------------------------------------- on a computer
    Three columns over the line, and each day under its part of it. */
 @media (min-width: 900px) {
-  main:has(> .today) {
+  /* A theme that puts the page beside its picture says where the page goes. */
+  body main:where(:has(> .today)) {
     max-width: none;
     margin: 0;
+  }
+  main:has(> .today) {
     padding-bottom: 0;
   }
   .page.today {
