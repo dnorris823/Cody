@@ -86,8 +86,9 @@ the pictures. [paper.py](paper.py) makes the paper, the ink and the edges from n
   page.
 - **Move a box, never the picture in it.** Chrome moves a `<div>` without any work on the
   page. An `<svg>` with the same animation cost a style pass on every frame.
-- The scene fades in once every layer is printed. It stops moving when it has scrolled away,
-  when the page is hidden, and when the device asks for less motion.
+- The scene fades in once every layer is printed and the soft edge under it is here. It stops
+  moving when it has scrolled away, when the page is hidden, and when the device asks for less
+  motion. Then the ferry, the orcas and the gull stand still in view.
 
 ## What it weighs
 
@@ -101,10 +102,12 @@ In kilobytes, sent once.
 | **All art** | **380** | **518** | **456** |
 | Fonts, for English | 42 | 65 | 91 |
 
-The pictures load only while their theme is on. All of a theme's pictures load as soon as it
-comes on, so the one for a finished evening is there if the connection drops. The server
-lets a phone keep every file whose name comes from its contents, so the next visit doesn't
-ask for them again. The service worker still caches nothing. Cody says it isn't reachable
+The pictures load only while their theme is on. The page and its scene come first. Three
+seconds later the rest of that theme's pictures load, so the one for a finished evening is
+there if the connection drops. The server lets a phone keep every file whose name comes from
+its contents, so the next visit doesn't ask for them again. On a slow connection, 1.6
+megabits a second, the first visit shows words after 5.5 seconds and the scene after 6.3. The
+next visit shows words after 0.4 seconds and the scene after 0.6. The service worker still caches nothing. Cody says it isn't reachable
 and never shows old chores.
 
 ## Files

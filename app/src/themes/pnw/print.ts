@@ -178,7 +178,8 @@ const STILL: Record<Mode, Mix> = {
  * inks is left alone. `data-still` layers don't follow the clock: they sit on the page, far
  * from the sky. `data-plain` ones keep their own colors.
  *
- * True once every layer is printed. False when Cody couldn't be reached for one.
+ * True once every layer is printed and the soft edge under them is here. False when Cody
+ * couldn't be reached for one.
  */
 export async function print(
   root: ParentNode,
@@ -186,7 +187,13 @@ export async function print(
   mode: Mode,
   mix: Mix,
 ): Promise<boolean> {
-  const going: Promise<boolean>[] = [];
+  // The CSS draws these two. A scene without them would end in a hard line.
+  const going = SHARED.map((art) =>
+    load(art).then(
+      () => true,
+      () => false,
+    ),
+  );
   const now = { ...mix };
   for (const p of PHASES) now[p] = Math.round(mix[p] * 24) / 24;
   for (const c of root.querySelectorAll<HTMLCanvasElement>("canvas[data-art]")) {

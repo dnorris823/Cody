@@ -23,6 +23,8 @@ import "./pnw.css";
 
 /** The light changes slowly. At dusk the sun moves about one degree in this time. */
 const TICK_MS = 5 * 60_000;
+/** The page and its scene load first. The pictures for later wait this long. */
+const LATER_MS = 3000;
 
 /** The light over Puget Sound, now and every five minutes, and at once after a nap. */
 function useLight(): Light {
@@ -103,7 +105,10 @@ function PnwAmbient({ mode, theme: id }: AmbientProps) {
   const summary = useLocation().pathname === "/";
   const light = useLight();
   const top = useSky(theme, mode, light);
-  useEffect(() => loadAll(theme), [theme]);
+  useEffect(() => {
+    const timer = setTimeout(() => loadAll(theme), LATER_MS);
+    return () => clearTimeout(timer);
+  }, [theme]);
   // The status bar runs into the sky while the sky is there.
   useEffect(() => {
     setStatusBar(summary && shell ? top : null);

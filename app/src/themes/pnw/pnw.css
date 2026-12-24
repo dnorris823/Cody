@@ -642,8 +642,9 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
+  /* It has to win over every rule above, whatever its weight. */
   .pnw-scene * {
-    animation: none;
+    animation: none !important;
   }
   .pnw-ferry:not(.rest) > b,
   .pnw-pod > b {
