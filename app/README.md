@@ -192,7 +192,7 @@ the message box changes it. Settings holds the default for a new chat, under "Fo
 whoever runs Cody". The models and levels are in `shared/chatModels.ts`. No model
 runs with thinking off, because the Agent SDK never sends that. Anthropic keeps
 requests to Opus 5.6 for 30 days, and the picker says so. `CODY_CHAT_MODEL` picks the
-model for Tell Cody, plan drafts, break down and perks, and defaults to `claude-sonnet-5-5`.
+model for plan drafts, break down and perks, and defaults to `claude-sonnet-5-5`.
 
 The paperclip attaches photos, screenshots, PDFs, text files and Word files,
 up to 25 MB each and 10 per message. A screenshot can also be pasted, and on a
@@ -437,27 +437,51 @@ did in between doesn't block it.
 - Any repeating chore can be flexible, "or so". A flexible chore shows fresh,
   soon or due, and never shows as late.
 
-## Tell Cody your chores, tasks and areas
+## Tell Cody about the house
 
-The "Tell Cody" button on both tabs of the Chores page opens a box that takes a
-line or a paragraph. Cody splits it into new areas, chores and tasks. It picks
-an owner for each area, and an area, a schedule and a person for each chore. The
-schedule is any choice in the table above, or once, with a task's two dates. When the text asks for something no
-choice holds, such as twice a year, Cody picks the nearest one and says so
-under the chore. A chore can go in an area proposed in the same batch. You fix
-anything wrong, then confirm. Nothing saves before that.
+Someone says everything on their mind on `/tell`, for one line or for half an hour. Cody
+asks a few questions at most, shows what it found by area, and one button saves all of
+it. Checking each thing comes later, on `/check`.
 
-- The proposal run in `server/agent/tellCody.ts` uses the chat's lock-down. Its
-  only tools are `list_areas` and `list_chores`, so it can't write. It gets 2
-  turns and $0.10.
-- Cody flags anything that looks like an existing chore or area and doesn't add
-  it. The server also matches titles and names itself, so a duplicate the
-  model misses is still caught.
-- Confirmed areas save first through `repo.createArea`, then chores through
-  `repo.createChore`, all as Cody working for you, in one transaction. One name
-  the never-store guard refuses saves none of them.
-- The box needs the same `CODY_ANTHROPIC_API_KEY` as chat, and says so when
-  it's missing.
+- The page is `src/pages/TellPage.tsx`. It shares its talking and question steps, its
+  session store and its stream with the Sunday reset: `TalkStep`, `TalkQuestions`,
+  `useTalk` and `lib/talkSession.ts`. On the server both use `runTalk` in
+  `server/agent/talk.ts`, and `server/agent/answers.ts` to read the answer.
+- What people said is never in the database, the history, the log or `agent_runs`, as in
+  the reset. `tests/tellCody.test.ts` looks for it in every table and in the log.
+- `POST /tell/step` runs `tellCody` in `server/agent/tellCody.ts`. Its tools, `tellTools`,
+  only read. It gets 4 turns, 3 times the chat's dollar cap for the picked model, and the
+  chat's deadline plus 4 minutes. It asks once, 5 questions at most.
+- `cleanTell` checks every id and day in the answer, drops what repeats, and moves what
+  Cody has already to a list. The model matches by meaning, and the server matches by
+  title.
+- `POST /tell/finish` saves everything in one transaction, in `server/tell.ts`. It skips
+  what is in Cody by then. The session's random id makes a save that is sent twice count
+  once. A chore with no day of its own gets a first day from `spreadStarts`, so 40 chores
+  don't land on one evening.
+- The save is one history line. Its undo takes back only what nobody has checked, changed
+  or done.
+
+A dump of 75 invented lines took 41 seconds and 8 cents on Sonnet 5.5 at High. It got 79
+of 80 things right and missed one.
+
+### What Cody made
+
+Chores, areas, plans and notes each store where Cody made them (`made_from`), for whom,
+what it guessed, and when a person checked it. `shared/made.ts` has the shapes and the
+rules.
+
+- `Actor.from` in `repo.ts` says where Cody is. Set it on every new way for Cody to make
+  something. `tell` and `chat` start unchecked. `reset` and `plan` start checked, because
+  a person approved each one on screen.
+- A change a person makes in the app counts as checking. A change Cody makes doesn't, and
+  neither does marking it done.
+- `staysQuiet` is an unchecked chore from `tell`. The evening nudge, the notices about new
+  chores and the briefs leave those out.
+- `server/check.ts` keeps and removes, for the `/check` page. Every tap is a history line
+  with an undo.
+- An area can be removed, but only from `/check` and by undo. Its chores stay, with no
+  area.
 
 ## The Sunday reset
 
@@ -468,7 +492,7 @@ opens it, and so does the push on Sunday.
 - `shared/reset.ts` holds the shapes, the limits and the words for each change.
   `resetWeekOf` decides which week a reset plans: the coming one from Thursday on.
 - What people said is never in the database, the history, the log or `agent_runs`.
-  `src/lib/resetSession.ts` keeps it in `localStorage` for a day at most, and each step
+  `src/lib/talkSession.ts` keeps it in `localStorage` for a day at most, and each step
   sends it again. A test looks for it in every table and in the log. Keep it that way,
   because the database goes into the backups.
 - `POST /reset/step` runs `planWeek` in `server/agent/planWeek.ts`. It answers with
