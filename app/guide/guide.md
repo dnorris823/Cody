@@ -102,9 +102,12 @@ On a phone, a bar along the bottom holds the four main pages:
 | Chores   | Every chore, task and area of the house, and our plans |
 | Calendar | The family calendars Cody can see                      |
 | Family   | Who has what tonight, and handing chores to each other |
-| More     | Sunday reset, Notes, Perks, History, Me and Settings   |
+| More     | Everything else, such as Tell Cody, Notes and Settings |
 
-On a computer, the same pages sit in a column on the left.
+More holds [Tell Cody](#tell-cody), [Check what Cody made](#check-what-cody-made),
+[Sunday reset](#sunday-reset), Notes, History, Me and Settings. It also has Perks, once
+you turn on [points and perks](#points-and-perks). On a computer, all the pages sit in a
+column on the left.
 
 The round button in the bottom corner opens a chat with Cody. It is on every
 page. See [Ask Cody](#ask-cody).
@@ -113,10 +116,10 @@ page. See [Ask Cody](#ask-cody).
 
 Some buttons show a small four-pointed spark. A spark means the button asks
 Cody, the AI, to do some work. Each tap costs a few cents. Buttons without the
-spark are free. The spark shows on the chat's Send button, on Sort it out in
-Tell Cody, on Ask Cody when you break a chore into steps, on Make a plan when
-Cody spots an event, on Done talking in the [Sunday reset](#sunday-reset), and on
-Suggest when you ask Cody for perks.
+spark are free. The spark shows on the chat's Send button, on Done talking in
+[Tell Cody](#tell-cody) and the [Sunday reset](#sunday-reset), on Ask Cody when you
+break a chore into steps, on Make a plan when Cody spots an event, and on Suggest
+when you ask Cody for perks.
 
 ### When Cody can't be reached
 
@@ -135,6 +138,8 @@ From the top:
 
 - **Plan the week.** Opens the [Sunday reset](#sunday-reset). It's there every day.
 - **Getting started.** Only until you finish setting up.
+- **From Cody.** Only when Cody made things that nobody has checked. See
+  [Check what Cody made](#check-what-cody-made).
 - **Can you take these?** Only when someone asked you to take a chore for them.
   See [Ask for a hand](#ask-for-a-hand).
 - **Today** and **This week.** Your briefs from Cody. See [Briefs](#your-briefs).
@@ -207,11 +212,12 @@ Each row shows:
 - **The name.** Tap it to open the chore's own page.
 - **Start with.** The chore's first step, if it has one.
 - **Small labels.** The area, who does it, how often, how long it takes, its
-  [tags](#tags), and the points it pays. A chore that isn't running now shows
-  when it starts, such as "Starts April 1", or "Ended". A task says "Task" and
-  the day it's due, such as "Due Friday". One that can't start yet says what it
+  [tags](#tags), and what it pays if you turned on
+  [points](#points-and-perks). A chore that isn't running now shows when it starts, such as "Starts April 1", or "Ended". A task says "Task" and the day it's due,
+  such as "Due Friday". One that can't start yet says what it
   waits for, such as "Waiting for Run the washer". See
-  [When one thing waits for another](#when-one-thing-waits-for-another).
+  [When one thing waits for another](#when-one-thing-waits-for-another). "New from Cody"
+  shows until someone [checks it](#check-what-cody-made).
 - **Start.** Tap it when you begin. See
   [Start, and doing chores together](#start-and-doing-chores-together).
 - **When it was last done**, and by whom.
@@ -222,13 +228,14 @@ chore that waits for another, or that isn't running now.
 
 ### Mark a chore done
 
-Tap the box. A notice shows what you did and the points you earned. Now and
-then a small surprise appears too: confetti, a joke or a cheer.
+Tap the box. The box fills with a tick. Now and then a small surprise appears too:
+confetti, a joke or a cheer. If you turned on [points](#points-and-perks), a notice
+shows what you earned.
 
 Done by mistake? Open [History](#history-and-undo) and tap Undo on that line.
 
 If your first chore comes after 3 or more days with none, Cody says "Welcome
-back" and pays 2 extra points. It never mentions the gap.
+back". It never mentions the gap.
 
 ### Filter and sort
 
@@ -240,9 +247,11 @@ Tap Filter and sort to choose:
 - **Tag.** One [tag](#tags), or chores with no tag.
 - **Plan.** The list leaves out a [plan's](#plans) tasks unless you ask. Pick one
   plan, or "With every plan" to see everything together.
+- **Made by.** Anyone, Cody, or "Cody, not checked yet".
 - **Show.** All, Due now, or Done for now. A chore that isn't running now, or
   that waits for another, shows only under All. A finished task shows only under Done for now.
-- **Sort.** Due first, Quickest first, Most points, By area, or A to Z.
+- **Sort.** Due first, Quickest first, By area, or A to Z. Most points is there too, if
+  you turned on [points](#points-and-perks).
 
 The button shows a number when a filter is on, so you can tell the list is
 narrowed. Your choices stay on this phone.
@@ -378,27 +387,69 @@ Its tag reads "or so", as in "Every 3 days or so".
 
 ### Tell Cody
 
-Tell Cody adds many chores, tasks and areas at once. Type them the way you would say
-them. For example: "We need a garage area. Sweep it every week, and someone
-should clean the oven."
+Say everything on your mind about the house, in any order, for as long as you like.
+Cody turns it into areas, chores, tasks, [plans](#plans) and [notes](#notes). One line
+works too. Tap Tell Cody on the Chores or Areas tab, or find it under More.
 
-![The Tell Cody box](images/tell-cody.webp)
+![Telling Cody about the house](images/tell-cody.webp)
 
-1. Tap Tell Cody, on the Chores tab or the Areas tab.
-2. Type or paste your list, then tap Sort it out.
-3. Cody shows what it understood: new areas, then chores and tasks, each with an
-   area, a schedule and a person.
-4. Untick or change anything that's wrong.
-5. Confirm. Nothing saves before you confirm.
+1. Tap the big microphone and talk, or type in the box. Pause as often as you like.
+   The microphone works as it does in the [Sunday reset](#talk).
+2. Tap Done talking. A long talk takes Cody about a minute.
+3. Cody may ask up to 5 questions, once. Skip any of them. Cody makes its best guess at
+   the rest.
+4. Look at what Cody found, counted by area. Tap an area to see what is in it.
+5. Tap Save it all. Nothing is saved before that.
 
-Cody skips anything that looks like a chore or area you already have, and says
-so. A finished task doesn't count, so you can add it again.
+![What Cody found, by area](images/tell-found.webp)
 
-It understands dates too. "Mow every week from April to October" runs for that
-part of every year. "Return the library books by Friday" is a task due on
-Friday. "Remind me from March 1 to buy seeds" is a task that shows from March 1.
-If you ask for a schedule Cody doesn't have, such as twice a year, it picks the
-nearest one and tells you under the chore.
+- **What Cody has already** is under "In Cody already". Cody makes no second copy. If
+  you said something different this time, such as another day, it says so and changes
+  nothing. Tap the name to change it yourself.
+- **What Cody couldn't use** is in its own list, so nothing gets lost quietly.
+- **Dates work.** "Mow every week from April to October" runs for that part of every
+  year. "Return the library books by Friday" is a task due on Friday.
+- **Twice a year** is longer than Cody's longest schedule, which is every 30 days. Cody
+  makes a task for the next time and says so.
+- **New chores start on different days**, so they don't all land on one evening.
+
+Changed your mind? Tap Undo all of it right after you save, or undo it later in
+[History](#history-and-undo). Undo leaves alone what someone has checked, changed or
+done since.
+
+What you say stays on your phone until you save, for a day at most. Then it's deleted.
+Cody reads it, but never saves it. If it holds something that looks like a password or a
+card number, Cody shows you the words and won't read any of it until you take them out.
+
+### Check what Cody made
+
+Cody guesses. This page lists what it made that nobody has looked at, by area. Open it
+from the From Cody card on the Summary page, or under More.
+
+![Checking what Cody made](images/check.webp)
+
+- **Keep** says it's right as it is. "Keep all" does a whole area at once.
+- **Edit** changes the name, the person, the schedule or the area. Saving counts as
+  checked.
+- **Remove** takes it away. Removing an area leaves its chores, with no area.
+- A small line says what Cody guessed, such as "Cody guessed how often."
+
+Every tap saves, and Undo is at the top. Do five now and the rest next week. Either of
+you can carry on where the other stopped.
+
+Chores from Tell Cody work right away, but they send no notifications until someone
+checks them. Something you asked for in chat does.
+
+### Made with Cody
+
+Cody marks everything it makes, in Tell Cody, in a chat, in a Sunday reset or in a plan
+it drafted. In a list, a small "New from Cody" tag shows until someone checks it. What
+you approved in a reset or a plan counts as checked, because you saw each one before
+you saved it.
+
+On its own page, a line says when Cody made it, where, and who checked it. That line
+stays. To see all of them, pick Cody next to "Made by" in
+[Filter and sort](#filter-and-sort).
 
 ### A chore's own page
 
@@ -521,11 +572,12 @@ Tap Tags on the Chores page to see every tag.
 
 A tag can also have two rules. Both are optional:
 
-- **Extra points.** Each chore with the tag pays 1, 2 or 3 points more. All the
-  tags on one chore add at most 3 together. Changing a tag's points changes what
-  its chores pay from then on. Points already earned stay.
 - **Goes first.** Its chores come first in your lists and in the evening nudge,
   and count double when you roll the dice.
+- **Extra points.** Shows only if you turned on [points](#points-and-perks). Each chore
+  with the tag pays 1, 2 or 3 points more. All the tags on one chore add at most 3
+  together. Changing a tag's points changes what its chores pay from then on. Points
+  already earned stay.
 
 Cody can put tags you already have on a chore it adds. Only a person can make a
 new one.
@@ -536,8 +588,8 @@ Put the Minimum tag on the chores that matter most on a hard day. The Summary
 page then counts them, as in "Minimum 1 of 2". Once they're done it says
 "Minimum done. The rest can wait." The evening nudge leads with them too.
 
-Minimum comes with Cody. It adds 1 point and goes first. You can change its
-points and its color, but not rename or delete it.
+Minimum comes with Cody. It goes first, and adds 1 point for anyone who uses
+[points](#points-and-perks). You can change its color, but not rename or delete it.
 
 ### Areas
 
@@ -734,8 +786,7 @@ it and Drop it only count once you tap Close the plan at the bottom.
 
 ![Closing a plan](images/close-plan.webp)
 
-- **The box.** Tap it if the task got done after all. It pays its points, but nothing
-  extra for being late.
+- **The box.** Tap it if the task got done after all.
 - **Keep it.** The task leaves the plan and becomes a [task](#tasks) of its own, with
   no due day. It keeps its person.
 - **Drop it.** The task goes away. So does every task you give no answer for.
@@ -755,7 +806,7 @@ the plan again and brings back the tasks, both the dropped and the kept ones.
 ### Remove a plan
 
 Tap Remove this plan at the bottom of its page. Cody asks first, because its tasks
-go too. Points you earned for them stay. Undo on the
+go too. Undo on the
 [History](#history-and-undo) page brings the plan back with its tasks.
 
 ## Sunday reset
@@ -846,7 +897,8 @@ Starting a chore also lets the others join you:
 
 - Their Summary page shows you under Tidying now, with a Join button.
 - Join lets them pick one of their own chores and start it next to yours.
-- Each person who finishes a chore in a joined session earns 1 extra point.
+- Each person who finishes a chore in a joined session earns 1 extra
+  [point](#points-and-perks).
 
 The others only get a notification about it if they turned on "Tell me when
 someone starts a chore" in Settings. It starts off.
@@ -1063,14 +1115,25 @@ page. Tap "Don't ask again" to skip them.
 
 ## Points and perks
 
-Points are optional. You can ignore this whole section and Cody still works.
+Points and perks start off, and Cody doesn't mention them. To see them, open
+Settings and tick "Show points and perks" under Points and perks. The choice is
+yours alone. Nobody else can make it for you, and it changes nothing for them.
+
+![The setting that shows points and perks](images/settings-points.webp)
 
 Doing chores earns points. You spend points on perks, small treats the family
 agrees on, such as picking the movie.
 
+Points add up for everyone all the time, also while they are off. The day you turn
+them on, your whole balance is there. Turning them off again deletes nothing.
+
+If someone uses a perk that needs you, such as "Skip dishes for a night", you get a
+notification even with points and perks off. Without it, their perk would be worth
+nothing. You don't hear about perks people buy or put on sale.
+
 ### How points work
 
-Every chore shows its points. Tap the points to see the receipt, one line per
+Once points are on, every chore shows its points. Tap the points to see the receipt, one line per
 reason. One chore pays at most 15 points.
 
 | Line         | Points                                                                                   | Who gets it                            |
@@ -1115,7 +1178,8 @@ needs buying something over that amount.
 ## History and undo
 
 The History page lists every change anyone made, newest first, grouped by day.
-Changes Cody made carry a Cody tag.
+Changes Cody made carry a Cody tag. With [points and perks](#points-and-perks) off, the
+list leaves out what chores paid, and the perks people buy and sell.
 
 ![The History page](images/history.webp)
 
@@ -1137,7 +1201,9 @@ Tap Undo next to a change to reverse it. You can undo:
 - making, changing, closing or removing a plan
 - saving, changing or removing a template
 - saying no to a plan Cody offered
-- changing an area
+- saving what you told Cody, all of it at once
+- keeping something Cody made
+- changing an area, or removing one
 - adding, changing or deleting a note
 - adding, changing or retiring a perk, and putting one on sale
 - buying a perk, and using one
@@ -1148,9 +1214,13 @@ something changed again since, undo the newer change first.
 One action that touches many things is one line with one Undo. Moving a plan
 says "Moved Beach trip to June 12, 2027 with 9 tasks", and Undo moves them all
 back. Finishing a task late is one line too, with the tasks it moved, such as "Sam
-did "Pick the dates" for 3 points. 2 tasks waiting for it moved later".
+did "Pick the dates". 2 tasks waiting for it moved later".
 
 Closing a plan is one line as well. The names of the tasks it dropped are under it.
+
+What you told Cody is one line too, such as "Told Cody about the house, which made 42
+chores and 24 tasks". Its Undo says how many things go and how many stay before it does
+anything.
 
 Undoing a plan you made asks first, because it removes the plan with every
 task in it. It works even if some of the tasks are done.
@@ -1172,6 +1242,9 @@ The Me page is about you:
 - **My totals.** Chores done this month and in all, and high fives this week.
   These only go up. Cody never shows a streak or a missed count.
 - **All my chores and tasks.** Every chore and unfinished task that is yours.
+
+With [points and perks](#points-and-perks) on, it also shows:
+
 - **My points.** Your balance and your recent points.
 - **My perks.** Perks you bought and haven't used yet.
 
@@ -1203,6 +1276,8 @@ separately.
 | Tell me when someone buys a perk    | When someone else spends points                                          | Off       |
 | Tell me when someone uses a perk    | So you know to honor it                                                  | On        |
 | Tell me about new perks             | When a new set goes on sale                                              | Off       |
+
+The three about perks show only if you turned on [points and perks](#points-and-perks).
 
 ### Theme
 
@@ -1286,9 +1361,12 @@ how early.
 "How Cody talks in chat" sets your chat style. See
 [Model, thinking and style](#model-thinking-and-style).
 
-### Perks
+### Points and perks
 
-"Most a perk may cost in money" caps what Cody suggests. 0 means nothing that
+"Show points and perks" turns them on for you. It starts off, and has no family default.
+See [Points and perks](#points-and-perks).
+
+With it on, "Most a perk may cost in money" caps what Cody suggests. 0 means nothing that
 costs money.
 
 ### For whoever runs Cody
@@ -1315,10 +1393,15 @@ Cody sends a notification when:
 - **Someone gives you a chore** or an area.
 - **Someone asks you for a hand**, and when they hear back.
 - **Someone high-fives you.**
-- **Someone uses a perk.**
+- **Someone uses a perk that needs you.** This one comes even if you have
+  [points and perks](#points-and-perks) off.
+
+A chore from [Tell Cody](#tell-cody) sends none of these until someone
+[checks it](#check-what-cody-made).
 
 Three more start off: someone started a chore, someone bought a perk, and new
-perks are on sale. Turn any of them on in Settings.
+perks are on sale. Turn any of them on in Settings. The two about perks come only
+while you have points and perks on.
 
 Tap a notification to open Cody on the right page. On Android, a chore
 notification also has Start and Later buttons. Later sends it again in an hour.
@@ -1344,14 +1427,15 @@ Cody is built to be private and still useful. Here is exactly where things go.
 - **Who can reach it.** Only phones on our Tailscale network. Nothing is open to
   the internet, and there is no website anyone else can find.
 - **What goes to Anthropic.** Cody's AI is Claude, made by Anthropic. When you
-  chat, tap a spark button, or use Tell Cody, Cody sends your question to
+  chat or tap a spark button, Cody sends your question to
   Anthropic. To write a brief, it sends the events, your chores and the notes
   that aren't marked sensitive. It also sends what it looks up to answer, such as the chores, notes
   or the week's events, and any file you attach. To find an event months away,
   Cody's own server searches the calendar and sends only the matches, 20 at
   most. To write the list for a plan, it sends what you said, our names, our tags,
   the tasks that aren't done yet, how much each of us has to do, and our templates
-  and past plans. In a Sunday reset, it sends what we said and answered, our chores and
+  and past plans. In Tell Cody, it sends what you said and answered, our chores and
+  plans, and the titles and first words of our notes that aren't sensitive. In a Sunday reset, it sends what we said and answered, our chores and
   plans, and the events up to the end of that week. Under Anthropic's terms for paying customers, they don't train
   their models on it. Pages, buttons and lists without the spark send nothing to Anthropic.
 - **What goes out by itself.** Your briefs, and once a day, the titles of new events
@@ -1378,9 +1462,9 @@ Cody is built to be private and still useful. Here is exactly where things go.
 - **Files.** Cody deletes attached files 30 days after upload.
 - **Voice typing.** Your phone turns speech into words. Android sends the sound to
   Google to do it, and an iPhone may send it to Apple. Cody never gets the sound.
-- **What we say in a Sunday reset.** It stays on the phone until we save, or for a day
-  if we stop halfway. Cody's server and the backup never keep it. What stays is the
-  changes we ticked and a short note.
+- **What we say in a Sunday reset or to Tell Cody.** It stays on the phone until we
+  save, or for a day if we stop halfway. Cody's server and the backup never keep it. What
+  stays is what we saved.
 - **The backup.** Every night at 3 a.m. Cody makes a copy, scrambles it with a
   password only we have, and sends it to a backup company. They store something
   they can't open.

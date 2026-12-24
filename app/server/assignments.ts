@@ -1,5 +1,6 @@
 // Tells people when someone else gives them a chore or an area (issue 19).
 
+import { staysQuiet } from "../shared/made.ts";
 import { kindOf } from "../shared/tasks.ts";
 import type { Area, Chore, Plan } from "../shared/types.ts";
 import type { Db } from "./db.ts";
@@ -46,6 +47,7 @@ export function choreAssigned(
   after: Chore,
 ): Promise<void> {
   if (before && before.effectiveAssigneeId === after.effectiveAssigneeId) return Promise.resolve();
+  if (staysQuiet(after)) return Promise.resolve();
   return tell(db, notifier, actor, after.effectiveAssigneeId, after.title, "/chores", after);
 }
 

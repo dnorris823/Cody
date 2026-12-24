@@ -60,7 +60,7 @@ export const QUESTIONS: readonly Question[] = [
   {
     id: "into",
     ask: "What are you into right now?",
-    why: "So Cody suggests perks you would want.",
+    why: "So Cody suggests things you would enjoy.",
     placeholder: "Minecraft, baking, a TV show",
   },
   {

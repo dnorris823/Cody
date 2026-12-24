@@ -59,7 +59,7 @@ you can use now.
 - **Notifications.** One reminder in the evening with your chores for tonight,
   and a note when someone gives you a chore.
 - **Points and perks.** Doing chores earns points to spend on small treats we
-  agree on. You can ignore this part completely.
+  agree on. They stay hidden unless you turn them on in Settings.
 - **Briefs.** A short message each morning about your day, and one on Sunday
   about the week. Each of us can set them to come only when asked, or turn them
   off.

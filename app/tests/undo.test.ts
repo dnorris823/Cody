@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Area, Chore, HistoryEntry, Note } from "../shared/types.ts";
-import { makeApp } from "./helpers.ts";
+import { makeApp, showPoints } from "./helpers.ts";
 
 let t: ReturnType<typeof makeApp>;
 beforeEach(() => {
   t = makeApp();
+  showPoints(t.db, t.alex, t.sam);
 });
 
 const history = () => t.json<HistoryEntry[]>(t.request(t.alex, "/api/history"));

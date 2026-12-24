@@ -2,6 +2,7 @@
 // shared tidy timer (issue 33). The minimum evening (issue 32) is the
 // built-in Minimum tag on a chore, and it shapes the nudge.
 
+import { staysQuiet } from "../shared/made.ts";
 import { byGoesFirst, goesFirst, isMinimum } from "../shared/tags.ts";
 import { inNudge, upForGrabs } from "../shared/tasks.ts";
 import type { Chore, Timer, User } from "../shared/types.ts";
@@ -116,8 +117,8 @@ export function nudgeJobs(db: Db, notifier: Notifier, timezone: string): Job[] {
         if (setting(db, user.id, "eveningNudge") !== true) return;
         const today = localDate(ctx.now, timezone);
         const days = taskNudgeDays(db, user.id);
-        const ready = listChores(db, timezone, user.id, ctx.now).filter((c) =>
-          inNudge(c, today, days),
+        const ready = listChores(db, timezone, user.id, ctx.now).filter(
+          (c) => inNudge(c, today, days) && !staysQuiet(c),
         );
         const due = ready.filter((c) => c.effectiveAssigneeId === user.id).sort(byGoesFirst);
         const message = nudgeMessage(due, upForGrabs(ready));

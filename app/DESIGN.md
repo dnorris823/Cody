@@ -230,8 +230,11 @@ Rules for a theme that uses them:
 
 - Every feature still works. A page of its own is built from the app's own
   components wherever it can be, so a new feature on that page shows up in it.
-- `Shell` takes its links from `pages/registry.tsx`, with `PageLink`. A new page
-  must not need a change in a theme.
+- `Shell` takes its links from `usePages()`, with `PageLink`. A new page must not need
+  a change in a theme, and a page a person has turned off must not show in one.
+- Points and perks are off unless a person turned them on. Ask `useShowsPoints()` before
+  a row, a page or a touch says anything about them. `PointsChip` asks for you and draws
+  nothing. `tests/pointsOff.test.ts` fails when a file reads points without asking.
 - `Chat` is built from the pieces in `src/components/ChatParts.tsx`, the same ones
   the app's own panel uses. A new chat feature goes in one of those pieces or in
   `useChat`, and needs a place on every theme's own panel. The Jet Age v2 tests
@@ -264,14 +267,14 @@ Some small helpers go with it:
 Small, optional handles that components give every theme. A theme that ignores
 one looks and behaves exactly as it would without it.
 
-| Hook              | Where                                                            | What it gives                                                                                                                                                                                                                               |
-| ----------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `greeting` touch  | `touches.greeting` in the registry entry                         | A function from the hour, 0 to 23, to the Summary page's greeting, such as "Good morning". Return `null` to keep the app's own for that hour. The page adds ", Name".                                                                       |
-| `loadDay`         | A prop on every `Ambient` touch                                  | A function that loads the signed-in person's day: first name, chores due now, the minimum evening done and total, and their points. Nothing loads until a theme calls it. Call it again when it needs fresh numbers.                        |
-| `--timer-left`    | `.timer-clock`, while a tidy runs                                | The share of the tidy still to run, from `1` down to `0`. Draw a bar with it, such as `width: calc(var(--timer-left) * 100%)`. Unset when no tidy runs, so give it a fallback: `var(--timer-left, 1)`.                                      |
-| `late`            | A class on a chore row and on a chore's own page                 | The chore has waited since before today: due, not flexible, and it fell due on an earlier day. Flexible chores are never late. The app shows nothing for it, so a theme decides whether to mark it, and how gently.                         |
-| `later`           | A class on a chore row and on a chore's own page                 | Neither ready nor done: out of season, before its first day, waiting for another, left over from a plan that is over, or never done and not due yet. It carries neither `due` nor `done`, so it looks like a plain row with an empty check. |
-| `.tag.area.quiet` | The area tag on a compact chore row, such as on the summary page | The row's area name, hidden by default. Show it with `display: inline-block` when the theme wants the room on short lists, as Jet Age does for its gates.                                                                                   |
+| Hook              | Where                                                            | What it gives                                                                                                                                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `greeting` touch  | `touches.greeting` in the registry entry                         | A function from the hour, 0 to 23, to the Summary page's greeting, such as "Good morning". Return `null` to keep the app's own for that hour. The page adds ", Name".                                                                                   |
+| `loadDay`         | A prop on every `Ambient` touch                                  | A function that loads the signed-in person's day: first name, chores due now, the minimum evening done and total, and their points, or null when they have points off. Nothing loads until a theme calls it. Call it again when it needs fresh numbers. |
+| `--timer-left`    | `.timer-clock`, while a tidy runs                                | The share of the tidy still to run, from `1` down to `0`. Draw a bar with it, such as `width: calc(var(--timer-left) * 100%)`. Unset when no tidy runs, so give it a fallback: `var(--timer-left, 1)`.                                                  |
+| `late`            | A class on a chore row and on a chore's own page                 | The chore has waited since before today: due, not flexible, and it fell due on an earlier day. Flexible chores are never late. The app shows nothing for it, so a theme decides whether to mark it, and how gently.                                     |
+| `later`           | A class on a chore row and on a chore's own page                 | Neither ready nor done: out of season, before its first day, waiting for another, left over from a plan that is over, or never done and not due yet. It carries neither `due` nor `done`, so it looks like a plain row with an empty check.             |
+| `.tag.area.quiet` | The area tag on a compact chore row, such as on the summary page | The row's area name, hidden by default. Show it with `display: inline-block` when the theme wants the room on short lists, as Jet Age does for its gates.                                                                                               |
 
 ## Contrast
 

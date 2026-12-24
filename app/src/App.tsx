@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { NavLink, Route, Routes, useLocation } from "react-router";
+import { Navigate, NavLink, Route, Routes, useLocation } from "react-router";
 import { ChatWidget } from "./components/ChatWidget.tsx";
 import { Icon } from "./components/Icon.tsx";
 import { PageBoundary } from "./components/PageBoundary.tsx";
@@ -8,8 +8,10 @@ import { Surprise } from "./components/Surprise.tsx";
 import { Page } from "./components/ui.tsx";
 import { WelcomeBack } from "./components/WelcomeBack.tsx";
 import { startHealthPoll, useOnline } from "./lib/connection.ts";
-import { clearOldReset } from "./lib/resetSession.ts";
+import { resetStore } from "./lib/resetSession.ts";
 import { SessionProvider, useSession } from "./lib/session.tsx";
+import { tellStore } from "./lib/tellSession.ts";
+import { usePages } from "./lib/usePages.ts";
 import { pages } from "./pages/registry.tsx";
 import { LookProvider, useLook } from "./themes/LookProvider.tsx";
 import type { ShellProps } from "./themes/parts.ts";
@@ -27,6 +29,7 @@ function OfflineBanner() {
 
 function Sidebar() {
   const { me } = useSession();
+  const pages = usePages();
   return (
     <nav className="sidebar" aria-label="Main">
       <div className="brand">
@@ -55,7 +58,7 @@ function Sidebar() {
 }
 
 function BottomBar() {
-  const primary = pages.filter((p) => p.nav === "primary");
+  const primary = usePages().filter((p) => p.nav === "primary");
   return (
     <nav className="bottombar" aria-label="Main">
       {primary.map((p) => (
@@ -95,6 +98,7 @@ function StandardShell({ children }: ShellProps) {
 export function Screen() {
   const { parts } = useLook();
   const { pathname } = useLocation();
+  const mine = usePages();
   // A theme with its own layout is still loading. The page keeps the theme's
   // background, which beats a flash of another layout.
   if (!parts) return null;
@@ -104,6 +108,9 @@ export function Screen() {
       <PageBoundary resetKey={pathname}>
         <Routes>
           {pages.map((p) => {
+            if (!mine.includes(p)) {
+              return <Route key={p.path} path={p.path} element={<Navigate to="/" replace />} />;
+            }
             const Content = parts.pages?.[p.path] ?? p.component;
             return <Route key={p.path} path={p.path} element={<Content />} />;
           })}
@@ -116,8 +123,11 @@ export function Screen() {
 
 export function App() {
   useEffect(() => startHealthPoll(), []);
-  // A reset nobody finished goes after a day, whichever page Cody opens on.
-  useEffect(() => clearOldReset(), []);
+  // What people said in a talk nobody finished goes after a day, whichever page Cody
+  // opens on. Reading one that is too old deletes it.
+  useEffect(() => {
+    for (const store of [resetStore, tellStore]) store.read(0);
+  }, []);
   return (
     <LookProvider>
       <OfflineBanner />

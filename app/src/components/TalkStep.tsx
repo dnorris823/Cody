@@ -1,22 +1,21 @@
-// The first step of the Sunday reset: talk, with an agenda to talk through. One
+// The first step of a long talk with Cody: talk, beside something to talk about. One
 // tap starts listening. The words land in a box anyone can edit, and typing in it
-// works just as well.
+// works just as well. The Sunday reset and Tell Cody both start here.
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { choiceName, choiceParts } from "../../shared/chatModels.ts";
 import { scanForNeverStore } from "../../shared/neverStore.ts";
-import { type ResetAgenda, TALK_MAX } from "../../shared/reset.ts";
+import { TALK_MAX } from "../../shared/talk.ts";
 import type { ChatChoice } from "../../shared/types.ts";
 import { useListening, useWakeLock } from "../lib/listening.ts";
-import type { ResetSession } from "../lib/resetSession.ts";
-import { useSession } from "../lib/session.tsx";
 import { Icon } from "./Icon.tsx";
-import { Card, CodyButton, CodyLegend, ErrorNote, Person } from "./ui.tsx";
+import { Card, CodyButton, CodyLegend, ErrorNote } from "./ui.tsx";
 
-export function ResetTalk({
-  session,
-  change,
-  agenda,
+export function TalkStep({
+  talk,
+  setTalk,
+  children,
+  hint,
   off,
   error,
   setError,
@@ -25,9 +24,12 @@ export function ResetTalk({
   onDone,
   onStartOver,
 }: {
-  session: ResetSession;
-  change: (patch: Partial<ResetSession>) => void;
-  agenda: ResetAgenda | undefined;
+  talk: string;
+  setTalk: (talk: string) => void;
+  /** What to talk about, beside the box. */
+  children: ReactNode;
+  /** What to do with the phone, under "Listening" and before the first tap. */
+  hint: { before: string; during: string };
   /** No API key on the server. */
   off: boolean;
   error: string | null;
@@ -37,8 +39,7 @@ export function ResetTalk({
   onDone: (talk: string) => void;
   onStartOver: () => void;
 }) {
-  const { talk } = session;
-  const listening = useListening(talk, (text) => change({ talk: text }));
+  const listening = useListening(talk, setTalk);
   const { supported, on } = listening;
   const [finishing, setFinishing] = useState(false);
   useWakeLock(on);
@@ -63,7 +64,7 @@ export function ResetTalk({
     setFinishing(true);
     const said = (await listening.finish()).trim();
     setFinishing(false);
-    change({ talk: said });
+    setTalk(said);
     if (said.length > TALK_MAX) {
       setError("That's more than Cody can read at once. Shorten it a little, then tap Done.");
       return;
@@ -104,17 +105,17 @@ export function ResetTalk({
                 {on
                   ? listening.quiet
                     ? "No words for a while. If you're talking, tap pause, then start again. Your keyboard's microphone works too."
-                    : "Leave the phone on the table. Tap to pause."
+                    : hint.during
                   : talk
                     ? "Tap to carry on."
-                    : "It hears everyone, and doesn't know who is who."}
+                    : hint.before}
               </span>
             </div>
           </div>
         ) : (
           <p className="muted">
-            This browser can't listen, so type what you decide. On a phone, the microphone on the
-            keyboard works too.
+            This browser can't listen, so type it. On a phone, the microphone on the keyboard works
+            too.
           </p>
         )}
         <ErrorNote error={listening.error} />
@@ -128,7 +129,7 @@ export function ResetTalk({
             onChange={(e) => {
               place.current = [e.target.selectionStart, e.target.selectionEnd];
               listening.edit(e.target.value);
-              change({ talk: e.target.value });
+              setTalk(e.target.value);
               setError(null);
             }}
             rows={talk === "" ? 2 : 6}
@@ -166,7 +167,7 @@ export function ResetTalk({
           )}
         </div>
       </Card>
-      <Agenda agenda={agenda} />
+      {children}
       <div className="reset-print">
         <p className="muted small">
           What you said stays on this device until you finish, and then it's deleted. Cody reads it
@@ -176,75 +177,5 @@ export function ResetTalk({
         <CodyLegend />
       </div>
     </div>
-  );
-}
-
-const longDay = (ymd: string) =>
-  new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-
-const NO_CALENDAR = {
-  "not-connected": "The calendar isn't connected.",
-  "access-lost": "Cody lost its access to the calendar. The Calendar page says what to do.",
-  unavailable: "Google Calendar isn't answering right now.",
-};
-
-/** What to talk about: last week's wins, what still waits, and the days ahead. */
-function Agenda({ agenda }: { agenda: ResetAgenda | undefined }) {
-  const { userById } = useSession();
-  if (!agenda) return <Card title="Talk about">{null}</Card>;
-  const { wins, waiting, calendar } = agenda;
-  const won = wins.filter((w) => w.count > 0);
-  const days = calendar.status === "ok" ? calendar.days.filter((d) => d.events.length > 0) : [];
-  return (
-    <Card title="Talk about">
-      <h3 className="sheet-subhead">Last week's wins</h3>
-      {won.length === 0 && <p className="muted">Nothing marked done yet. What went well?</p>}
-      <ul className="reset-agenda">
-        {won.map((w) => (
-          <li key={w.userId}>
-            <Person user={userById(w.userId)} size="sm" />
-            <span>
-              {w.count} done, with {w.titles.join(", ")}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <h3 className="sheet-subhead">What slipped</h3>
-      {waiting.length === 0 && <p className="muted">Nothing. Everything is up to date.</p>}
-      <ul className="reset-agenda">
-        {waiting.map((c) => (
-          <li key={c.id}>
-            <span>{c.title}</span>
-            <span className="muted small">{userById(c.effectiveAssigneeId)?.name ?? "Nobody"}</span>
-          </li>
-        ))}
-      </ul>
-      <h3 className="sheet-subhead">The days ahead</h3>
-      {calendar.status !== "ok" && <p className="muted">{NO_CALENDAR[calendar.status]}</p>}
-      {calendar.status === "ok" && days.length === 0 && (
-        <p className="muted">Nothing on the calendar.</p>
-      )}
-      <ul className="reset-agenda reset-days">
-        {days.map((d) => (
-          <li key={d.date}>
-            <strong>{longDay(d.date)}</strong>
-            <ul>
-              {d.events.map((e) => (
-                <li key={e.key}>
-                  {e.title}
-                  {!e.holiday && e.time && <span className="muted">, {e.time}</span>}
-                  {e.overlapsWith.length > 0 && <span className="tag">Overlaps</span>}
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
-    </Card>
   );
 }

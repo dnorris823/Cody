@@ -1,10 +1,10 @@
 import { createContext, type ReactNode, useContext } from "react";
-import type { User } from "../../shared/types.ts";
+import type { Me, User } from "../../shared/types.ts";
 import { api } from "./api.ts";
 import { useLoad } from "./useLoad.ts";
 
 interface Session {
-  me: User;
+  me: Me;
   users: User[];
   userById: (id: number | null) => User | undefined;
 }
@@ -13,7 +13,7 @@ const SessionContext = createContext<Session | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const { data, error } = useLoad(async () => {
-    const [me, users] = await Promise.all([api<User>("/me"), api<User[]>("/users")]);
+    const [me, users] = await Promise.all([api<Me>("/me"), api<User[]>("/users")]);
     return { me, users };
   });
 
@@ -33,6 +33,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   };
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
 }
+
+/**
+ * Whether this person wants to see points and perks. The one check in the
+ * frontend: ask it before anything on screen mentions either.
+ */
+export const useShowsPoints = (): boolean => useSession().me.showsPoints;
 
 export function useSession(): Session {
   const session = useContext(SessionContext);

@@ -13,6 +13,7 @@ import {
 } from "../../shared/plans.ts";
 import type { Chore, Plan } from "../../shared/types.ts";
 import { ClosePlan } from "../components/ClosePlan.tsx";
+import { MadeNote } from "../components/Made.tsx";
 import { AddPlanTask, PlanForm } from "../components/PlanForms.tsx";
 import { MovedEvent } from "../components/PlanOffers.tsx";
 import { PlanOver, PlanProgress, PlanTaskRow } from "../components/Plans.tsx";
@@ -21,6 +22,7 @@ import { SaveTemplate } from "../components/Templates.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, send } from "../lib/api.ts";
 import { todayHere } from "../lib/points.ts";
+import { useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { useSubmit } from "../lib/useSubmit.ts";
 
@@ -52,6 +54,7 @@ export function PlanPage() {
 
 function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
   const navigate = useNavigate();
+  const showPoints = useShowsPoints();
   const [open, setOpen] = useState<"add" | "change" | "template" | "close" | null>(null);
   const [kept, setKept] = useState<string | null>(null);
   const { error, busy, submit } = useSubmit();
@@ -60,7 +63,7 @@ function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
   const over = !closed && isOver(plan, todayHere());
 
   async function remove() {
-    if (!window.confirm(removePlanQuestion(plan))) return;
+    if (!window.confirm(removePlanQuestion(plan, showPoints))) return;
     if (await submit(() => send("DELETE", `/plans/${plan.id}`))) navigate(BACK.to);
   }
 
@@ -104,6 +107,7 @@ function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
             </ul>
           )}
         </Card>
+        <MadeNote kind="plan" item={plan} />
         <ErrorNote error={error} />
         {kept && (
           <p className="muted small" role="status">

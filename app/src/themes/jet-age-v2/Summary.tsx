@@ -11,11 +11,13 @@ import { PlanOffers } from "../../components/PlanOffers.tsx";
 import { PlanCards } from "../../components/Plans.tsx";
 import { TidyingNow } from "../../components/TidyingNow.tsx";
 import { TimerCard } from "../../components/TimerCard.tsx";
+import { ToCheckCard } from "../../components/ToCheckCard.tsx";
 import { UpForGrabs } from "../../components/UpForGrabs.tsx";
 import { Card, ChangedBy, Empty, ErrorNote, Page, Person, timeAgo } from "../../components/ui.tsx";
 import { todayHere } from "../../lib/points.ts";
-import { hasStarted, readReset } from "../../lib/resetSession.ts";
+import { resetStore } from "../../lib/resetSession.ts";
 import { useSession } from "../../lib/session.tsx";
+import { hasStarted } from "../../lib/talkSession.ts";
 import { JustOneLink } from "../../pages/JustOnePage.tsx";
 import { BoardRow, LandedRow, Places } from "./BoardRow.tsx";
 import { Dials } from "./Instruments.tsx";
@@ -81,11 +83,12 @@ export function Summary() {
         {due.length > 0 && <JustOneLink />}
         <Link to="/reset" className="secondary reset-link">
           <Icon name="talk" size={18} />
-          {hasStarted(readReset(me.id)) ? "Back to the reset" : "Plan the week"}
+          {hasStarted(resetStore.read(me.id)) ? "Back to the reset" : "Plan the week"}
         </Link>
       </div>
 
       <GettingStarted />
+      <ToCheckCard />
       <BriefCards />
       <TidyingNow chores={due} />
       <UpForGrabs tasks={data?.upForGrabs ?? []} areas={areas} />

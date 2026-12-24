@@ -137,17 +137,21 @@ export function withTasks(n: number): string {
 
 /**
  * What to ask before a plan goes: "Remove the plan and its 12 tasks? 3 are
- * done. Their points stay." The plan's page asks it, and so does undo.
+ * done. The points stay." The plan's page asks it, and so does undo. The last
+ * sentence is only for a person who sees points.
  */
-export function removePlanQuestion({ tasks, done }: { tasks: number; done: number }): string {
+export function removePlanQuestion(
+  { tasks, done }: { tasks: number; done: number },
+  showPoints: boolean,
+): string {
   if (tasks === 0) return "Remove the plan? It has no tasks.";
   const its = tasks === 1 ? "its task" : `its ${tasks} tasks`;
   if (done === 0) return `Remove the plan and ${its}?`;
   const finished =
     done === tasks
-      ? `${tasks === 1 ? "It is" : "All of them are"} done. The points stay.`
-      : `${done} ${done === 1 ? "is" : "are"} done. The points stay.`;
-  return `Remove the plan and ${its}? ${finished}`;
+      ? `${tasks === 1 ? "It is" : "All of them are"} done.`
+      : `${done} ${done === 1 ? "is" : "are"} done.`;
+  return `Remove the plan and ${its}? ${finished}${showPoints ? " The points stay." : ""}`;
 }
 
 /** Date order: by due day, then one with a "goes first" tag, then by name. */

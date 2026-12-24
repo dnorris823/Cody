@@ -14,6 +14,8 @@ import {
   whenLabel,
 } from "../shared/choreDates.ts";
 import { LEARN_FROM, learnedMinutes, minutesLabel } from "../shared/estimate.ts";
+import { POINTS_ENTITIES, withoutPoints } from "../shared/history.ts";
+import type { Guess, Made, MadeFrom, MadeKind } from "../shared/made.ts";
 import { guardWrite } from "../shared/neverStore.ts";
 import {
   daysFrom,
@@ -90,6 +92,78 @@ import { isWelcomeBack } from "./welcomeBack.ts";
 export interface Actor {
   userId: number | null;
   via: Via;
+  /** Where Cody is working, for what it makes. Only with via "cody". Left out means the chat. */
+  from?: MadeFrom;
+}
+
+/**
+ * What a new row stores about who made it: the values for `MADE_COLUMNS`. Null for a
+ * person's own work. A reset and a plan are approved on a screen before they are
+ * saved, so what they make counts as checked by that person.
+ */
+export function madeValues(actor: Actor, at: string, guessed: readonly Guess[] = []) {
+  if (actor.via !== "cody") return [null, null, null, null, null] as const;
+  const from = actor.from ?? "chat";
+  const seen = from === "reset" || from === "plan";
+  return [
+    from,
+    actor.userId,
+    guessed.length > 0 ? JSON.stringify(guessed) : null,
+    seen ? at : null,
+    seen ? actor.userId : null,
+  ] as const;
+}
+export const MADE_COLUMNS = "made_from, made_by, made_guess, checked_at, checked_by";
+
+/** Who made a row, as the API says it. Null for a person's own work. */
+export function toMade(row: Row): Made | null {
+  if (row.made_from === null || row.made_from === undefined) return null;
+  return {
+    from: row.made_from as MadeFrom,
+    byId: (row.made_by as number | null) ?? null,
+    at: row.created_at as string,
+    guessed: row.made_guess === null ? [] : (JSON.parse(row.made_guess as string) as Guess[]),
+    checkedAt: (row.checked_at as string | null) ?? null,
+    checkedById: (row.checked_by as number | null) ?? null,
+  };
+}
+
+const TABLE: Record<MadeKind, string> = {
+  area: "areas",
+  chore: "chores",
+  plan: "plans",
+  note: "notes",
+};
+
+/**
+ * Note that a person has looked at something Cody made. A plan takes its tasks along.
+ * It returns whether there was anything to check. Call it inside the transaction of
+ * the change that shows it, because it records nothing on its own.
+ */
+export function markChecked(db: Db, actor: Actor, kind: MadeKind, id: number, at = now()): boolean {
+  if (actor.via !== "app") return false;
+  const set =
+    "SET checked_at = ?, checked_by = ? WHERE made_from IS NOT NULL AND checked_at IS NULL";
+  const { changes } = db
+    .prepare(`UPDATE ${TABLE[kind]} ${set} AND id = ?`)
+    .run(at, actor.userId, id);
+  if (kind === "plan") db.prepare(`UPDATE chores ${set} AND plan_id = ?`).run(at, actor.userId, id);
+  return Number(changes) > 0;
+}
+
+/** Take back a check, and the ones a plan's tasks got with it. Used by undo. */
+export function markUnchecked(db: Db, kind: MadeKind, id: number): void {
+  const row = db.prepare(`SELECT checked_at FROM ${TABLE[kind]} WHERE id = ?`).get(id) as
+    | { checked_at: string | null }
+    | undefined;
+  const clear = "SET checked_at = NULL, checked_by = NULL WHERE made_from IS NOT NULL";
+  db.prepare(`UPDATE ${TABLE[kind]} ${clear} AND id = ?`).run(id);
+  if (kind === "plan") {
+    db.prepare(`UPDATE chores ${clear} AND plan_id = ? AND checked_at IS ?`).run(
+      id,
+      row?.checked_at ?? null,
+    );
+  }
 }
 
 export class NotFoundError extends Error {
@@ -270,11 +344,24 @@ function toArea(row: Row): Area {
     name: row.name as string,
     ownerId: (row.owner_id as number | null) ?? null,
     description: (row.description as string | null) ?? "",
+    made: toMade(row),
   };
 }
 
 export function listAreas(db: Db): Area[] {
-  return (db.prepare("SELECT * FROM areas ORDER BY name").all() as Row[]).map(toArea);
+  return (db.prepare("SELECT * FROM areas WHERE archived = 0 ORDER BY name").all() as Row[]).map(
+    toArea,
+  );
+}
+
+/**
+ * A name is unique in the table, and a removed area keeps its row. So a removed one
+ * gives its name up to an area that needs it.
+ */
+function freeAreaName(db: Db, name: string): void {
+  db.prepare(
+    "UPDATE areas SET name = name || ' (removed ' || id || ')' WHERE archived = 1 AND name = ?",
+  ).run(name);
 }
 
 /** Every area with its health, worked out now from its chores. */
@@ -295,7 +382,9 @@ export function listAreasWithHealth(db: Db, timezone: string, at = new Date()): 
 }
 
 function getArea(db: Db, id: number): Area {
-  const row = db.prepare("SELECT * FROM areas WHERE id = ?").get(id) as Row | undefined;
+  const row = db.prepare("SELECT * FROM areas WHERE id = ? AND archived = 0").get(id) as
+    | Row
+    | undefined;
   if (!row) throw new NotFoundError(`No area ${id}`);
   return toArea(row);
 }
@@ -307,10 +396,15 @@ export function createArea(
 ): Area {
   guardWrite(input.name, input.description);
   return transaction(db, () => {
+    freeAreaName(db, input.name);
+    const at = now();
     const id = insertId(
       db
-        .prepare("INSERT INTO areas (name, owner_id, description, created_at) VALUES (?, ?, ?, ?)")
-        .run(input.name, input.ownerId, input.description ?? "", now()),
+        .prepare(
+          `INSERT INTO areas (name, owner_id, description, created_at, ${MADE_COLUMNS})
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(input.name, input.ownerId, input.description ?? "", at, ...madeValues(actor, at)),
     );
     const area = getArea(db, id);
     recordChange(
@@ -341,6 +435,8 @@ export function updateArea(
     const name = input.name ?? before.name;
     const ownerId = input.ownerId === undefined ? before.ownerId : input.ownerId;
     const description = input.description ?? before.description;
+    if (name !== before.name) freeAreaName(db, name);
+    markChecked(db, actor, "area", id);
     db.prepare("UPDATE areas SET name = ?, owner_id = ?, description = ? WHERE id = ?").run(
       name,
       ownerId,
@@ -365,10 +461,55 @@ export function updateArea(
   });
 }
 
+/**
+ * Remove an area. Its chores stay, with no area. It is one line in the history, and
+ * one undo puts them all back.
+ */
+export function archiveArea(db: Db, actor: Actor, timezone: string, id: number): void {
+  inBatch(db, () => {
+    const before = getArea(db, id);
+    const chores = listChores(db, timezone, actor.userId).filter((c) => c.areaId === id);
+    const stay = chores.length === 0 ? "" : ". Its chores and tasks stay, with no area";
+    recordChange(
+      db,
+      actor,
+      {
+        entity: "area",
+        entityId: id,
+        action: "archive",
+        summary: `Removed the ${before.name} area${stay}`,
+      },
+      before,
+    );
+    for (const chore of chores) {
+      updateChore(db, actor, timezone, chore.id, { areaId: null }, { lateDays: "keep" });
+    }
+    db.prepare("UPDATE areas SET archived = 1 WHERE id = ?").run(id);
+  });
+}
+
+/**
+ * Bring back a removed area. Used by undo. If another area took its name meanwhile,
+ * it comes back as "Garage (removed 4)".
+ */
+export function restoreArea(db: Db, actor: Actor, id: number): Area {
+  return transaction(db, () => {
+    db.prepare("UPDATE areas SET archived = 0 WHERE id = ?").run(id);
+    const area = getArea(db, id);
+    recordChange(db, actor, {
+      entity: "area",
+      entityId: id,
+      action: "restore",
+      summary: `Brought back the ${area.name} area`,
+    });
+    return area;
+  });
+}
+
 // ---------------------------------------------------------------- chores
 
 const CHORE_SELECT = `
-  SELECT c.*, a.owner_id AS area_owner_id,
+  SELECT c.*, a.id AS live_area_id, a.owner_id AS area_owner_id,
          (SELECT done_at FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_at,
          (SELECT user_id FROM completions WHERE chore_id = c.id ORDER BY done_at DESC LIMIT 1) AS last_done_by,
          (SELECT p.id FROM points p JOIN completions k ON k.id = p.completion_id
@@ -377,7 +518,7 @@ const CHORE_SELECT = `
          h.state AS handoff_state,
          pl.id AS live_plan_id, pl.title AS plan_title, pl.event_on AS plan_event_on,
          pl.ends_on AS plan_ends_on
-  FROM chores c LEFT JOIN areas a ON a.id = c.area_id
+  FROM chores c LEFT JOIN areas a ON a.id = c.area_id AND a.archived = 0
   LEFT JOIN plans pl ON pl.id = c.plan_id AND pl.archived = 0
   LEFT JOIN handoffs h ON h.chore_id = c.id AND h.state IN ('asked', 'accepted')
 `;
@@ -523,7 +664,8 @@ function toChore(
   return {
     id: row.id as number,
     title: row.title as string,
-    areaId: (row.area_id as number | null) ?? null,
+    // One brought back while its area is still removed has no area.
+    areaId: (row.live_area_id as number | null) ?? null,
     assigneeId,
     effectiveAssigneeId,
     cadence,
@@ -562,6 +704,7 @@ function toChore(
     typedEstimateMinutes: typed,
     plan,
     handoff,
+    made: toMade(row),
   };
 }
 
@@ -860,6 +1003,8 @@ export interface ChoreInput extends Partial<ChoreDates> {
   dueOffset?: number | null;
   /** How many days before its due day a plan's task first shows. 7 unless set. */
   showDays?: number | null;
+  /** The fields Cody filled in without being told. Only for a new one that Cody makes. */
+  guessed?: readonly Guess[];
 }
 
 /** Where a task sits in a plan, as `chores` stores it, and the days that follow from it. */
@@ -1025,10 +1170,12 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
   return transaction(db, () => {
     const plan = planFields(db, input.cadence, input);
     const dates = dateFields(input.cadence, { ...input, ...plan });
+    const at = now();
     const id = insertId(
       db
         .prepare(
-          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, weekday, flexible, energy, first_step, estimate_minutes, starts_on, ends_on, season_from, season_to, due_on, plan_id, due_offset, show_days, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, weekday, flexible, energy, first_step, estimate_minutes, starts_on, ends_on, season_from, season_to, due_on, plan_id, due_offset, show_days, created_at, " +
+            `${MADE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           input.title,
@@ -1049,7 +1196,8 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           plan.planId,
           plan.dueOffset,
           plan.showDays,
-          now(),
+          at,
+          ...madeValues(actor, at, input.guessed),
         ),
     );
     if (input.tagIds) setChoreTags(db, id, input.tagIds);
@@ -1149,6 +1297,8 @@ export function updateChore(
       id,
     );
     if (input.tagIds) setChoreTags(db, id, input.tagIds);
+    // Set by hand, unlike a move that some other change brought about.
+    if (options.lateDays === undefined) markChecked(db, actor, "chore", id);
     const late = options.lateDays ?? (next.dueOn === before.dueOn ? "keep" : {});
     if (late !== "keep") {
       const set = db.prepare(
@@ -1924,6 +2074,8 @@ function likeEscape(text: string): string {
  * in it, so a search for one task finds the plan it came with. The changes to
  * one thing show every entry about it, because there the batch's own line would
  * be missing.
+ *
+ * For a reader who has points off, no line says what anything paid.
  */
 export function listHistory(
   db: Db,
@@ -1960,13 +2112,15 @@ export function listHistory(
   }
   const undoable = [...UNDOABLE].map((kind) => `'${kind}'`).join(", ");
   const order = filter.order === "oldest" ? "ASC" : "DESC";
-  const found = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
+  const found = where.join(" AND ");
   const matching =
     filter.thing !== undefined
       ? found
       : found === ""
-        ? "WHERE h.batch_id IS NULL OR h.batch_id = h.id"
-        : `WHERE h.id IN (SELECT COALESCE(h.batch_id, h.id) FROM history h ${found})`;
+        ? "(h.batch_id IS NULL OR h.batch_id = h.id)"
+        : `h.id IN (SELECT COALESCE(h.batch_id, h.id) FROM history h WHERE ${found})`;
+  const plain = viewerId !== null && !showsPoints(db, viewerId);
+  const left = plain ? POINTS_ENTITIES.map((entity) => `'${entity}'`).join(", ") : "";
 
   // A completion's entry holds its completion id. The join finds the
   // completion only while it stands: undo deletes the row.
@@ -1979,7 +2133,8 @@ export function listHistory(
   // A batch needs every thing in it untouched since, and every change in it to be
   // one that undo knows. One that starts with a plan needs only the plan
   // untouched, because removing or moving a plan back is the same whatever its
-  // tasks did in between (see undo.ts).
+  // tasks did in between (see undo.ts). So does one that starts with a talk that
+  // someone saved: undo takes what nobody has touched and leaves the rest.
   const rows = db
     .prepare(
       `SELECT h.*, k.id AS hf_completion_id, k.user_id AS hf_doer_id,
@@ -1989,7 +2144,7 @@ export function listHistory(
               NOT EXISTS (SELECT 1 FROM history n
                           WHERE n.entity = h.entity AND n.entity_id IS h.entity_id
                             AND n.id > h.id AND n.batch_id IS NOT h.id) AS is_newest,
-              h.entity != 'plan' AND h.batch_id = h.id AND (${BATCH_TOUCHED}
+              h.entity NOT IN ('plan', 'tell') AND h.batch_id = h.id AND (${BATCH_TOUCHED}
                 OR EXISTS (SELECT 1 FROM history b WHERE b.batch_id = h.id
                            AND b.entity || ':' || b.action NOT IN (${undoable}))) AS batch_stuck,
               (SELECT COUNT(*) FROM chores t
@@ -2004,7 +2159,7 @@ export function listHistory(
        LEFT JOIN completions k
          ON h.entity = 'chore' AND h.action = 'complete' AND h.after IS NOT NULL
         AND k.id = json_extract(h.after, '$.completionId')
-       ${matching}
+       WHERE ${matching} AND h.entity NOT IN (${left})
        ORDER BY h.id ${order} LIMIT ?`,
     )
     .all(viewerId, ...params, limit) as Row[];
@@ -2013,6 +2168,11 @@ export function listHistory(
      WHERE batch_id = ? AND entity = 'chore' AND action = 'archive' ORDER BY id`,
   );
   return rows.map((row) => {
+    const line = {
+      entity: row.entity as string,
+      action: row.action as string,
+      summary: row.summary as string,
+    };
     const inside = row.batch_id !== null && row.batch_id !== row.id;
     const newest = row.is_newest === 1 && row.batch_stuck !== 1 && !inside;
     const undone = row.undone_by !== null && row.undone_by !== undefined;
@@ -2021,10 +2181,10 @@ export function listHistory(
       at: row.at as string,
       actorId: (row.actor_id as number | null) ?? null,
       via: row.via as Via,
-      entity: row.entity as string,
+      entity: line.entity,
       entityId: (row.entity_id as number | null) ?? null,
-      action: row.action as string,
-      summary: row.summary as string,
+      action: line.action,
+      summary: plain ? withoutPoints(line) : line.summary,
       undone,
       undoable:
         newest &&
@@ -2038,6 +2198,8 @@ export function listHistory(
         row.entity === "plan" && row.action === "create"
           ? { tasks: row.plan_tasks as number, done: row.plan_done as number }
           : null,
+      // app.ts fills this in, because it takes a look at everything the talk made.
+      removesTell: null,
       dropped:
         row.entity === "plan" && row.action === "close"
           ? (dropped.all(row.id as number) as Array<{ title: string }>).map((d) => d.title)
@@ -2074,6 +2236,13 @@ const UNDOABLE = new Set([
   "tag:update",
   "tag:archive",
   "area:update",
+  "area:archive",
+  "area:check",
+  "chore:check",
+  "plan:check",
+  "note:check",
+  "tell:finish",
+  "tell:undo",
   "note:create",
   "note:update",
   "note:archive",
@@ -2089,7 +2258,10 @@ const UNDOABLE = new Set([
 
 function hasDetail(row: Row): boolean {
   // These name what to take back in `after`.
-  return ["complete", "buy", "wait", "hide", "agree"].includes(row.action as string)
+  if ((row.action as string) === "check") return true;
+  return ["complete", "buy", "wait", "hide", "agree", "finish", "undo"].includes(
+    row.action as string,
+  )
     ? row.after !== null
     : row.before !== null;
 }
@@ -2433,6 +2605,15 @@ export function resolveSettings(db: Db, userId: number): ResolvedSetting[] {
   });
 }
 
+/**
+ * Whether this person wants to see points and perks. The one check on the
+ * server: ask it before anything says a word about either to someone. Points
+ * are earned and kept whatever it returns.
+ */
+export function showsPoints(db: Db, userId: number): boolean {
+  return resolveSettings(db, userId).find((s) => s.key === "showPoints")?.effective === true;
+}
+
 /** Set a family default (`userId` null) or a personal override. `null` clears an override. */
 export function setSetting(
   db: Db,
@@ -2443,6 +2624,9 @@ export function setSetting(
 ): void {
   if (!isSettingKey(key)) throw new NotFoundError(`No setting ${key}`);
   const def = SETTINGS[key];
+  if (target.userId === null && "personal" in def) {
+    throw new TypeError(`${key} is for each person to set, so it has no family default`);
+  }
   if (value !== null && typeof value !== typeof def.default) {
     throw new TypeError(`${key} takes a ${typeof def.default}`);
   }

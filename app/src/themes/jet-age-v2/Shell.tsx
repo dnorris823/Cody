@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { NavLink, useLocation } from "react-router";
 import { PageLink } from "../../components/PageLink.tsx";
 import { useSession } from "../../lib/session.tsx";
-import { pages } from "../../pages/registry.tsx";
+import { usePages } from "../../lib/usePages.ts";
 import type { ShellProps } from "../parts.ts";
 import { setDesk, useDesk } from "./desk.ts";
 import { AirSign, Dials, FlipClock, LampSwitch, MinimumSign } from "./Instruments.tsx";
@@ -67,6 +67,7 @@ export function Shell({ children }: ShellProps) {
 /** The lit key row. The pilot light is on over the page you are on. */
 function Keys() {
   const { me } = useSession();
+  const pages = usePages();
   const group = (nav: "primary" | "secondary") => pages.filter((p) => p.nav === nav);
   return (
     <nav className="ja2-bar" aria-label="Main">

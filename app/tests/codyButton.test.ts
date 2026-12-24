@@ -41,7 +41,7 @@ describe("the actions that run Cody", () => {
   // Each component that calls the agent from a button uses CodyButton.
   it.each([
     "ChatParts.tsx",
-    "TellCody.tsx",
+    "TalkStep.tsx",
     "ChoreSteps.tsx",
     "AskCodyForPerks.tsx",
     "PlanDraft.tsx",

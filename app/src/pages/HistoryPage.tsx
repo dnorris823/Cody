@@ -8,18 +8,20 @@ import {
   type HistoryOrder,
   type HistorySource,
   type HistoryWhen,
+  historyGroups,
   historyParams,
   ORDER_LABEL,
   SOURCE_LABEL,
   WHEN_LABEL,
 } from "../../shared/history.ts";
 import { removePlanQuestion } from "../../shared/plans.ts";
+import { removeTellQuestion } from "../../shared/tell.ts";
 import type { HistoryEntry } from "../../shared/types.ts";
 import { HighFiveButton } from "../components/HighFive.tsx";
 import { Card, ChangedBy, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { isFiltered, useHistoryView } from "../lib/historyView.ts";
-import { useSession } from "../lib/session.tsx";
+import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 
 function dayLabel(iso: string): string {
@@ -35,7 +37,8 @@ const SEARCH_DELAY_MS = 300;
 
 export function HistoryPage() {
   const { me, users } = useSession();
-  const [query, setQuery] = useHistoryView();
+  const showPoints = useShowsPoints();
+  const [query, setQuery] = useHistoryView(showPoints);
   const [draft, setDraft] = useState(query.search);
   const [limit, setLimit] = useState(HISTORY_PAGE);
   const params = historyParams(query, limit);
@@ -65,7 +68,9 @@ export function HistoryPage() {
   }
 
   async function undo(entry: HistoryEntry) {
-    if (entry.removesPlan && !window.confirm(removePlanQuestion(entry.removesPlan))) return;
+    if (entry.removesTell && !window.confirm(removeTellQuestion(entry.removesTell))) return;
+    if (entry.removesPlan && !window.confirm(removePlanQuestion(entry.removesPlan, showPoints)))
+      return;
     setBusy(entry.id);
     setUndoError(null);
     try {
@@ -147,7 +152,7 @@ export function HistoryPage() {
               onChange={(e) => change({ what: e.target.value as "all" | HistoryGroup })}
             >
               <option value="all">Everything</option>
-              {(Object.keys(HISTORY_GROUPS) as HistoryGroup[]).map((key) => (
+              {historyGroups(showPoints).map((key) => (
                 <option key={key} value={key}>
                   {HISTORY_GROUPS[key].label}
                 </option>

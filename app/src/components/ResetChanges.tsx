@@ -3,14 +3,12 @@
 // the week's note, all or nothing.
 
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { datesFor } from "../../shared/choreDates.ts";
 import { scanForNeverStore } from "../../shared/neverStore.ts";
 import { planDates, withTasks } from "../../shared/plans.ts";
 import {
   addLines,
   changedFields,
   changeLines,
-  type ResetFields,
   type ResetNames,
   type ResetSaved,
   SUMMARY_MAX,
@@ -24,11 +22,10 @@ import { type ResetRow, type ResetSession, withFields } from "../lib/resetSessio
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { useSubmit } from "../lib/useSubmit.ts";
-import { HowOftenSelect } from "./HowOften.tsx";
+import { ChoreFields } from "./ChoreFields.tsx";
 import { PlanReviewForm } from "./PlanDraft.tsx";
 import { Sheet } from "./Sheet.tsx";
 import { Card, Empty, ErrorNote } from "./ui.tsx";
-import { TaskDateFields, WhenFields } from "./WhenFields.tsx";
 
 const SECRET = "This looks like it has a password or a number Cody never stores.";
 
@@ -389,84 +386,17 @@ function EditSheet({
     );
   }
   if (change.kind === "plan") return null;
-  const { to } = change;
-  const set = (patch: Partial<ResetFields>) => onChange((r) => withFields(r, { ...to, ...patch }));
-  const task = isTask(to);
   return (
-    <Sheet title={KIND[change.kind](task)} onClose={onClose}>
-      <form
-        className="form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onClose();
-        }}
-      >
-        <label>
-          What
-          <input
-            id="reset-edit-title"
-            value={to.title}
-            onChange={(e) => set({ title: e.target.value })}
-            required
-            maxLength={200}
-          />
-        </label>
-        <div className="row">
-          <label>
-            Who
-            <select
-              id="reset-edit-who"
-              value={to.assigneeId ?? ""}
-              onChange={(e) =>
-                set({ assigneeId: e.target.value === "" ? null : Number(e.target.value) })
-              }
-            >
-              <option value="">{to.areaId === null ? "Nobody yet" : "The area's owner"}</option>
-              {who}
-            </select>
-          </label>
-          <label>
-            Area
-            <select
-              id="reset-edit-area"
-              value={to.areaId ?? ""}
-              onChange={(e) =>
-                set({ areaId: e.target.value === "" ? null : Number(e.target.value) })
-              }
-            >
-              <option value="">No area</option>
-              {areas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label htmlFor="reset-edit-often">
-            How often
-            <HowOftenSelect
-              id="reset-edit-often"
-              value={to}
-              onChange={(often) =>
-                set({
-                  ...often,
-                  // A task is never flexible, and it has dates of its own.
-                  flexible: often.cadence !== "once" && to.flexible,
-                  ...datesFor(often.cadence, to),
-                })
-              }
-            />
-          </label>
-        </div>
-        {task ? (
-          <TaskDateFields id="reset-edit" value={to} onChange={set} />
-        ) : (
-          <WhenFields id="reset-edit" value={to} onChange={set} />
-        )}
-        <button type="submit" className="primary">
-          Done
-        </button>
-      </form>
+    <Sheet title={KIND[change.kind](isTask(change.to))} onClose={onClose}>
+      <ChoreFields
+        id="reset-edit"
+        value={change.to}
+        onChange={(to) => onChange((r) => withFields(r, to))}
+        areas={areas}
+        people={people}
+        doneLabel="Done"
+        onDone={onClose}
+      />
     </Sheet>
   );
 }

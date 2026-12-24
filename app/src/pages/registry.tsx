@@ -2,7 +2,7 @@
 //
 // To add a page: write a component in this folder, then add one entry here.
 // The router, the desktop sidebar, the phone bottom bar and the More page all
-// read this list, so nothing else needs to change.
+// read this list, through usePages, so nothing else needs to change.
 //
 //   nav: "primary"   sidebar and the phone bottom bar (keep it to four)
 //   nav: "secondary" sidebar and the More page on phones
@@ -12,6 +12,7 @@ import type { ComponentType } from "react";
 import type { IconName } from "../components/Icon.tsx";
 import { AreaPage } from "./AreaPage.tsx";
 import { CalendarPage } from "./CalendarPage.tsx";
+import { CheckPage } from "./CheckPage.tsx";
 import { ChorePage } from "./ChorePage.tsx";
 import { ChoresPage } from "./ChoresPage.tsx";
 import { FamilyPage } from "./FamilyPage.tsx";
@@ -25,6 +26,7 @@ import { PlanPage } from "./PlanPage.tsx";
 import { ResetPage } from "./ResetPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 import { SummaryPage } from "./SummaryPage.tsx";
+import { TellPage } from "./TellPage.tsx";
 
 export interface PageDef {
   path: string;
@@ -34,6 +36,8 @@ export interface PageDef {
   nav: "primary" | "secondary" | "hidden";
   /** For a details page at a path of its own: the page whose tab stays lit. */
   parent?: string;
+  /** Only for people who have points and perks on. Everyone else goes to Summary. */
+  needsPoints?: true;
   component: ComponentType;
 }
 
@@ -71,6 +75,22 @@ export const pages: PageDef[] = [
     component: FamilyPage,
   },
   {
+    path: "/tell",
+    title: "Tell Cody",
+    description: "Say everything on your mind, and Cody sets it up",
+    icon: "mic",
+    nav: "secondary",
+    component: TellPage,
+  },
+  {
+    path: "/check",
+    title: "Check what Cody made",
+    description: "Keep, fix or remove what Cody made for the house",
+    icon: "checklist",
+    nav: "secondary",
+    component: CheckPage,
+  },
+  {
     path: "/reset",
     title: "Sunday reset",
     description: "Talk the week through, and Cody writes it up",
@@ -92,6 +112,7 @@ export const pages: PageDef[] = [
     description: "Spend points on what the family agreed on",
     icon: "perks",
     nav: "secondary",
+    needsPoints: true,
     component: PerksPage,
   },
   {

@@ -12,7 +12,7 @@ import { diceWeight } from "../shared/choreDice.ts";
 import { byJustOneOrder } from "../shared/pickChore.ts";
 import { TAG_COLORS } from "../shared/tags.ts";
 import type { Chore, ChoreDone, HistoryEntry, Points, Summary, Tag } from "../shared/types.ts";
-import { makeApp } from "./helpers.ts";
+import { makeApp, showPoints } from "./helpers.ts";
 import { MINIMUM, minimumId, tagOf } from "./tagFixture.ts";
 
 const tz = "America/Los_Angeles";
@@ -255,6 +255,7 @@ describe("tags over the API", () => {
   let t: ReturnType<typeof makeApp>;
   beforeEach(() => {
     t = makeApp();
+    showPoints(t.db, t.alex, t.sam);
   });
 
   const color = TAG_COLORS[2].value;

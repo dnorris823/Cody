@@ -19,17 +19,17 @@ export function ChatChoiceSheet({
   value,
   onChange,
   onClose,
-  reset = false,
+  steps = false,
 }: {
   models: ChatModelOption[];
   value: ChatChoice;
   onChange: (choice: ChatChoice) => void;
   onClose: () => void;
-  /** For the Sunday reset, which has no style and runs in steps. */
-  reset?: boolean;
+  /** For a long talk, which has no style and runs in steps. */
+  steps?: boolean;
 }) {
   return (
-    <Sheet title={reset ? "Model and thinking" : "Model, thinking and style"} onClose={onClose}>
+    <Sheet title={steps ? "Model and thinking" : "Model, thinking and style"} onClose={onClose}>
       <fieldset className="choice-group">
         <legend>Model</legend>
         {models.map((m) => (
@@ -45,7 +45,7 @@ export function ChatChoiceSheet({
               <span className="choice-name">
                 {m.label}
                 <span className="choice-cap">
-                  Up to {usd.format(m.capUsd)} {reset ? "a step" : "an answer"}
+                  Up to {usd.format(m.capUsd)} {steps ? "a step" : "an answer"}
                 </span>
               </span>
               <span className="choice-help">{m.help}</span>
@@ -72,11 +72,11 @@ export function ChatChoiceSheet({
         ))}
       </fieldset>
       <p className="chat-note">
-        {reset
-          ? "This is for this reset only. It starts on your usual chat model, which is in Settings."
+        {steps
+          ? "This is for this session only. It starts on your usual chat model, which is in Settings."
           : "This chat uses the model and thinking from your next message. The default for new chats is in Settings."}
       </p>
-      {!reset && <StylePicker />}
+      {!steps && <StylePicker />}
       <button type="button" className="primary" onClick={onClose}>
         Done
       </button>

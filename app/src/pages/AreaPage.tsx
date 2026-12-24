@@ -9,6 +9,7 @@ import type { AreaWithHealth, Chore } from "../../shared/types.ts";
 import { AddChore, DESCRIPTION_MAX, OwnerPicker } from "../components/ChoreForms.tsx";
 import { ChoreRow } from "../components/ChoreRow.tsx";
 import { HealthMeter } from "../components/HealthMeter.tsx";
+import { MadeNote } from "../components/Made.tsx";
 import { RecentChanges } from "../components/RecentChanges.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
@@ -148,6 +149,7 @@ function AreaDetails({
           <ErrorNote error={error} />
         </Card>
 
+        <MadeNote kind="area" item={area} />
         <RecentChanges entity="area" id={area.id} />
       </div>
 

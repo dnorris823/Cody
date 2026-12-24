@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
@@ -17,6 +17,7 @@ import {
 } from "../shared/chatModels.ts";
 import { TYPED_MAX } from "../shared/estimate.ts";
 import { HISTORY_GROUPS, HISTORY_MAX, WHEN_DAYS } from "../shared/history.ts";
+import { GUESSES, MADE_KINDS } from "../shared/made.ts";
 import { guardWrite, NeverStoreError } from "../shared/neverStore.ts";
 import { MAX_NEW_PLAN_TASKS } from "../shared/planDraft.ts";
 import { TAG_POINTS_MAX } from "../shared/points.ts";
@@ -26,33 +27,40 @@ import {
   MAX_FOLLOW_UPS,
   MAX_QUESTIONS,
   MAX_ROUNDS,
-  RESET_ANSWER_MAX,
-  type ResetEvent,
   type ResetSaved,
   type ResetState,
   resetWeekOf,
   SUMMARY_MAX,
-  TALK_MAX,
 } from "../shared/reset.ts";
 import { MAX_STEP_LENGTH, MAX_STEPS, STEP_DETAILS } from "../shared/steps.ts";
 import { TAG_COLORS, TAG_NAME_MAX } from "../shared/tags.ts";
+import { TALK_ANSWER_MAX, TALK_MAX, type TalkEvent } from "../shared/talk.ts";
+import {
+  NOTE_BODY_MAX,
+  TELL_MAX,
+  TELL_QUESTIONS,
+  TELL_ROUNDS,
+  type TellState,
+} from "../shared/tell.ts";
 import {
   type ChatState,
   type ChoreDone,
   ENERGIES,
   EVERY_DAYS_MAX,
   EVERY_DAYS_MIN,
+  type Me,
   PERK_SPANS,
   PLAN_KINDS,
   type Summary,
   type User,
 } from "../shared/types.ts";
 import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
-import { answer, defaultChoice, isBusy, type QueryFn } from "./agent/chat.ts";
+import { answer, type ChatDeps, defaultChoice, isBusy, type QueryFn } from "./agent/chat.ts";
 import { draftPlan } from "./agent/draftPlan.ts";
 import { planWeek } from "./agent/planWeek.ts";
 import { proposePerks, StockPerksError } from "./agent/stockPerks.ts";
-import { fileProposals, proposeChores, TellCodyError } from "./agent/tellCody.ts";
+import type { TalkRequest } from "./agent/talk.ts";
+import { TELL_BUDGET, tellCody } from "./agent/tellCody.ts";
 import { DraftPlanError } from "./agent/tools.ts";
 import { areaAssigned, choreAssigned, planAssigned } from "./assignments.ts";
 import {
@@ -73,6 +81,7 @@ import {
   TITLE_MAX,
   updateConversation,
 } from "./chat.ts";
+import { keepMade, removeMade, toCheck } from "./check.ts";
 import { closePlan } from "./closePlans.ts";
 import type { Config } from "./config.ts";
 import { addDays, localDate, localMidnight } from "./dates.ts";
@@ -140,6 +149,7 @@ import * as repo from "./repo.ts";
 import { finishReset, lastReset, ResetError, resetAgenda, resetAssigned } from "./reset.ts";
 import { jobStatuses } from "./scheduler.ts";
 import { sessionStarted } from "./sessions.ts";
+import { finishTell, withTellUndo } from "./tell.ts";
 import { UndoError, undo } from "./undo.ts";
 
 /** A phone gives up on a connection that stays quiet for about a minute. */
@@ -250,21 +260,25 @@ const resetFields = z.object({
   seasonTo: z.string().max(5).nullable(),
   dueOn: z.string().max(10).nullable(),
 });
-const resetStep = z.object({
-  talk: z.string().trim().min(1).max(TALK_MAX),
-  answers: z
-    .array(
-      z.object({
-        question: z.string().trim().min(1).max(400),
-        answer: z.string().trim().max(RESET_ANSWER_MAX).nullable(),
-      }),
-    )
-    .max(MAX_QUESTIONS + MAX_FOLLOW_UPS)
-    .default([]),
-  round: z.number().int().min(0).max(MAX_ROUNDS),
-  model: z.enum(CHAT_MODEL_IDS).optional(),
-  effort: z.preprocess(currentEffort, z.enum(CHAT_EFFORT_IDS).optional()),
-});
+/** One step of a long talk, for a session that asks at most `questions` in `rounds`. */
+const talkStep = (questions: number, rounds: number) =>
+  z.object({
+    talk: z.string().trim().min(1).max(TALK_MAX),
+    answers: z
+      .array(
+        z.object({
+          question: z.string().trim().min(1).max(400),
+          answer: z.string().trim().max(TALK_ANSWER_MAX).nullable(),
+        }),
+      )
+      .max(questions)
+      .default([]),
+    round: z.number().int().min(0).max(rounds),
+    model: z.enum(CHAT_MODEL_IDS).optional(),
+    effort: z.preprocess(currentEffort, z.enum(CHAT_EFFORT_IDS).optional()),
+  });
+const resetStep = talkStep(MAX_QUESTIONS + MAX_FOLLOW_UPS, MAX_ROUNDS);
+const tellStep = talkStep(TELL_QUESTIONS, TELL_ROUNDS);
 const choreId = z.number().int().positive();
 const resetFinish = z.object({
   session: z.string().min(16).max(64),
@@ -382,17 +396,28 @@ const historyQuery = z.object({
   entity: z.enum(["chore", "area"]).optional(),
   entityId: z.coerce.number().int().positive().optional(),
 });
-const tellCody = z.object({ text: z.string().trim().min(1).max(4000) });
-const tellCodyConfirm = z
-  .object({
-    areas: z.array(areaCreate).max(10).default([]),
-    // newArea names one of `areas`, for a chore in an area added in the same batch.
-    chores: z
-      .array(choreCreate.extend({ newArea: text.nullable().optional() }))
-      .max(20)
-      .default([]),
-  })
-  .refine((b) => b.areas.length + b.chores.length > 0, "Nothing to add.");
+/** Everything one talk made, as the person saw it. */
+const tellFinish = z.object({
+  session: z.string().min(16).max(64),
+  areas: z
+    .array(z.object({ name: text, ownerId: nullableId, description }))
+    .max(TELL_MAX.areas)
+    .default([]),
+  chores: z
+    .array(resetFields.extend({ newArea: text.nullable(), guessed: z.array(z.enum(GUESSES)) }))
+    .max(TELL_MAX.chores)
+    .default([]),
+  plans: z
+    .array(planSave.omit({ fromCody: true, templateId: true, offer: true }))
+    .max(TELL_MAX.plans)
+    .default([]),
+  notes: z
+    .array(noteCreate.extend({ body: z.string().max(NOTE_BODY_MAX) }))
+    .max(TELL_MAX.notes)
+    .default([]),
+});
+const checkItem = z.object({ kind: z.enum(MADE_KINDS), id: z.number().int().positive() });
+const checkKeep = z.object({ items: z.array(checkItem).min(1).max(500) });
 const breakDown = z.object({
   detail: z.enum(STEP_DETAILS),
   // What the person wants Cody to know, such as "I only have 10 minutes".
@@ -459,7 +484,6 @@ export function createApp(
     if (error instanceof repo.NotFoundError) return c.json({ error: error.message }, 404);
     if (error instanceof UndoError) return c.json({ error: error.message }, 409);
     // Not 503: the frontend reads 502 to 504 as "Cody's server is down".
-    if (error instanceof TellCodyError) return c.json({ error: error.message }, 424);
     if (error instanceof StockPerksError) return c.json({ error: error.message }, 424);
     if (error instanceof DraftPlanError) return c.json({ error: error.message }, 424);
     if (error instanceof BreakDownError) return c.json({ error: error.message }, 424);
@@ -505,7 +529,10 @@ export function createApp(
     await next();
   });
 
-  app.get("/me", (c) => c.json(c.var.user));
+  app.get("/me", (c) => {
+    const body: Me = { ...c.var.user, showsPoints: repo.showsPoints(db, c.var.user.id) };
+    return c.json(body);
+  });
   app.get("/me/done", (c) => c.json(repo.doneTotals(db, c.var.user.id, tz)));
   app.get("/me/high-fives", (c) =>
     c.json({ thisWeek: repo.highFivesThisWeek(db, c.var.user.id, tz) }),
@@ -535,11 +562,13 @@ export function createApp(
         ? { thing: { entity: q.entity, id: q.entityId } }
         : {}),
     };
-    return c.json(repo.listHistory(db, q.limit ?? 200, c.var.user.id, filter));
+    return c.json(
+      withTellUndo(db, tz, repo.listHistory(db, q.limit ?? 200, c.var.user.id, filter)),
+    );
   });
   app.post("/history/:id/undo", (c) => {
     undo(db, c.var.actor, tz, id.parse(c.req.param("id")));
-    return c.json(repo.listHistory(db, 200, c.var.user.id));
+    return c.json(withTellUndo(db, tz, repo.listHistory(db, 200, c.var.user.id)));
   });
   app.get("/completions/week", (c) => c.json(repo.weekDone(db, c.var.user.id, tz)));
   // One high five per person per completion. A second one changes nothing.
@@ -584,20 +613,6 @@ export function createApp(
     const chore = repo.createChore(db, c.var.actor, tz, body);
     later(choreAssigned(db, notifier, c.var.actor, null, chore));
     return c.json(chore, 201);
-  });
-  // Tell Cody (issue 109). Proposing saves nothing. Confirming saves as Cody.
-  app.get("/chores/tell", (c) => c.json({ enabled: config.anthropicApiKey !== null }));
-  app.post("/chores/tell", async (c) => {
-    const body = tellCody.parse(await c.req.json());
-    const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
-    return c.json(await proposeChores(deps, c.var.user, body.text));
-  });
-  app.post("/chores/tell/confirm", async (c) => {
-    const body = tellCodyConfirm.parse(await c.req.json());
-    const filed = fileProposals(db, c.var.user, tz, body);
-    const actor: repo.Actor = { userId: c.var.user.id, via: "cody" };
-    for (const chore of filed.chores) later(choreAssigned(db, notifier, actor, null, chore));
-    return c.json(filed, 201);
   });
   app.patch("/chores/:id", async (c) => {
     const { moveWaiting, ...body } = choreUpdate.parse(await c.req.json());
@@ -647,6 +662,7 @@ export function createApp(
     const finished = open?.choreId === choreId ? repo.getSession(db, open.id) : null;
     const done: ChoreDone = {
       ...chore,
+      pointsEarned: repo.showsPoints(db, c.var.user.id) ? chore.pointsEarned : 0,
       newBestMs: finished
         ? newBest(repo.listDoneSessions(db, { userId: c.var.user.id, choreId }), finished)
         : null,
@@ -684,7 +700,9 @@ export function createApp(
   app.get("/plans", (c) => c.json(listPlans(db)));
   app.post("/plans", async (c) => {
     const { fromCody, offer, ...body } = planSave.parse(await c.req.json());
-    const actor: repo.Actor = fromCody ? { userId: c.var.user.id, via: "cody" } : c.var.actor;
+    const actor: repo.Actor = fromCody
+      ? { userId: c.var.user.id, via: "cody", from: "plan" }
+      : c.var.actor;
     const { plan, tasks } = repo.inBatch(db, () => {
       const saved = savePlan(db, actor, tz, body);
       if (offer) settleOffer(db, actor, offer, saved.plan);
@@ -716,8 +734,17 @@ export function createApp(
     };
     return c.json(state);
   });
-  app.post("/reset/step", async (c) => {
-    const { model, effort, ...body } = resetStep.parse(await c.req.json());
+  /** One step of a long talk, as a stream. The reset and Tell Cody share it. */
+  const talkStream = <Step>(
+    c: Context<Env>,
+    { model, effort, ...body }: z.infer<typeof resetStep>,
+    run: (
+      deps: ChatDeps,
+      me: User,
+      request: TalkRequest,
+      abort: AbortController,
+    ) => AsyncIterable<TalkEvent<Step>>,
+  ) => {
     // Refuse a secret with a status code, before the stream starts.
     guardWrite(body.talk, ...body.answers.map((a) => a.answer));
     const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
@@ -727,23 +754,56 @@ export function createApp(
       const abort = new AbortController();
       // Someone who closed the page doesn't need the answer, so stop paying for it.
       stream.onAbort(() => abort.abort());
-      const write = (event: ResetEvent) => stream.writeSSE({ data: JSON.stringify(event) });
+      const write = (event: TalkEvent<Step>) => stream.writeSSE({ data: JSON.stringify(event) });
       const beat = setInterval(() => void write({ type: "waiting" }), WAITING_MS);
       try {
-        for await (const event of planWeek(deps, c.var.user, { ...body, choice }, abort)) {
+        for await (const event of run(deps, c.var.user, { ...body, choice }, abort)) {
           await write(event);
         }
       } finally {
         clearInterval(beat);
       }
     });
-  });
+  };
+  app.post("/reset/step", async (c) =>
+    talkStream(c, resetStep.parse(await c.req.json()), planWeek),
+  );
   app.post("/reset/finish", async (c) => {
     const body = resetFinish.parse(await c.req.json());
     const { given, ...saved } = finishReset(db, c.var.user, tz, body);
     later(resetAssigned(db, notifier, c.var.user, given));
     return c.json(saved satisfies ResetSaved, 201);
   });
+
+  // Tell Cody (issue 109). What people said is never saved or logged, as above. One
+  // save keeps everything, and /check is where people go through it afterwards.
+  app.get("/tell", (c) => {
+    const state: TellState = {
+      enabled: config.anthropicApiKey !== null,
+      models: CHAT_MODELS.map((m) => ({
+        ...m,
+        capUsd: config.chatBudgets[m.value] * TELL_BUDGET,
+      })),
+      defaults: defaultChoice(db, c.var.user.id),
+    };
+    return c.json(state);
+  });
+  app.post("/tell/step", async (c) => talkStream(c, tellStep.parse(await c.req.json()), tellCody));
+  app.post("/tell/finish", async (c) =>
+    c.json(finishTell(db, c.var.user, tz, tellFinish.parse(await c.req.json())), 201),
+  );
+
+  // What Cody made that nobody has checked. Each change says which history line
+  // undoes it, so the page can offer that at once.
+  app.get("/check", (c) => c.json(toCheck(db, tz, c.var.user.id)));
+  app.post("/check/keep", async (c) => {
+    const { items } = checkKeep.parse(await c.req.json());
+    return c.json(keepMade(db, c.var.actor, tz, items));
+  });
+  app.post("/check/remove", async (c) =>
+    c.json(removeMade(db, c.var.actor, tz, checkItem.parse(await c.req.json()))),
+  );
+
   // Events Cody offers to make a plan for (issue 206).
   const offerDeps = { db, config, timezone: tz, calendar, ...(queryFn ? { queryFn } : {}) };
   app.get("/plans/offers", async (c) => c.json(await offersFor(offerDeps, c.var.user.id)));

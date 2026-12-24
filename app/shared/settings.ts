@@ -25,7 +25,7 @@ export type SettingGroup =
   | "briefs"
   | "plans"
   | "chat"
-  | "perks"
+  | "points"
   | "look"
   | "admin";
 
@@ -35,7 +35,7 @@ export const SETTING_GROUPS: ReadonlyArray<{ group: SettingGroup; title: string 
   { group: "briefs", title: "Briefs" },
   { group: "plans", title: "Plans" },
   { group: "chat", title: "Chat" },
-  { group: "perks", title: "Perks" },
+  { group: "points", title: "Points and perks" },
 ];
 
 export interface SettingDef<T> {
@@ -48,6 +48,10 @@ export interface SettingDef<T> {
   range?: { min: number; max: number };
   /** Every value a choice setting takes, in the order the page shows them. */
   choices?: readonly SettingChoice[];
+  /** Each person sets this for themselves, so there is no family default to change. */
+  personal?: true;
+  /** Hidden from a person who has points and perks off. */
+  needsPoints?: true;
 }
 
 /** How a brief arrives: on a schedule, only when asked for, or never. */
@@ -143,6 +147,7 @@ export const SETTINGS = {
     group: "notifications",
     default: false,
     kind: "boolean",
+    needsPoints: true,
   } satisfies SettingDef<boolean>,
   notifyOnPerkUsed: {
     label: "Tell me when someone uses a perk",
@@ -150,6 +155,7 @@ export const SETTINGS = {
     group: "notifications",
     default: true,
     kind: "boolean",
+    needsPoints: true,
   } satisfies SettingDef<boolean>,
   notifyOnNewPerks: {
     label: "Tell me about new perks",
@@ -157,6 +163,7 @@ export const SETTINGS = {
     group: "notifications",
     default: false,
     kind: "boolean",
+    needsPoints: true,
   } satisfies SettingDef<boolean>,
   morningBrief: {
     label: "Morning brief",
@@ -201,13 +208,23 @@ export const SETTINGS = {
   offerHolidayWeeks: offerWeeks("holidays", 4),
   offerVisitorsWeeks: offerWeeks("visitors", 2),
   offerSchoolWeeks: offerWeeks("school events", 3),
+  // Read it with showsPoints in server/repo.ts, or useShowsPoints in the frontend.
+  showPoints: {
+    label: "Show points and perks",
+    help: "Each chore shows what it pays, and the Perks page is where you spend it. Points add up while this is off, so nothing is lost. If someone uses a perk that needs you, Cody still tells you.",
+    group: "points",
+    default: false,
+    kind: "boolean",
+    personal: true,
+  } satisfies SettingDef<boolean>,
   perkSpendLimit: {
     label: "Most a perk may cost in money",
     help: "Cody never suggests a perk that needs buying something over this many dollars. 0 means nothing that costs money.",
-    group: "perks",
+    group: "points",
     default: 20,
     kind: "number",
     range: { min: 0, max: 1000 },
+    needsPoints: true,
   } satisfies SettingDef<number>,
   chatModel: {
     label: "Chat model",
@@ -261,8 +278,9 @@ export interface ResolvedSetting {
   effective: SettingValue;
 }
 
-/** The label a choice setting shows for a value, or the value itself. */
+/** The label a choice setting shows for a value, "on" or "off", or the value itself. */
 export function choiceLabel(key: SettingKey, value: SettingValue): string {
+  if (typeof value === "boolean") return value ? "on" : "off";
   const def: SettingDef<SettingValue> = SETTINGS[key];
   return def.choices?.find((c) => c.value === value)?.label ?? String(value);
 }

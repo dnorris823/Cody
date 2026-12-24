@@ -24,6 +24,7 @@ import {
   HowOftenSelect,
   type HowOftenValue,
 } from "../components/HowOften.tsx";
+import { MadeNote } from "../components/Made.tsx";
 import { PersonPicker } from "../components/PersonPicker.tsx";
 import { PlanTaskWhen } from "../components/PlanForms.tsx";
 import { planLink } from "../components/Plans.tsx";
@@ -416,6 +417,7 @@ function ChoreDetails({
           </div>
         </Card>
 
+        <MadeNote kind="chore" item={chore} />
         <RecentChanges entity="chore" id={chore.id} />
 
         <div>

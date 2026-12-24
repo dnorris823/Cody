@@ -16,7 +16,7 @@ import {
 } from "../server/perks.ts";
 import * as repo from "../server/repo.ts";
 import type { HistoryEntry, LibraryPerk, Perk } from "../shared/types.ts";
-import { makeApp } from "./helpers.ts";
+import { makeApp, showPoints } from "./helpers.ts";
 
 const tz = "America/Los_Angeles";
 
@@ -24,6 +24,7 @@ let t: ReturnType<typeof makeApp>;
 let alex: repo.Actor;
 beforeEach(() => {
   t = makeApp();
+  showPoints(t.db, t.alex, t.sam);
   alex = { userId: t.alex.id, via: "app" };
 });
 
@@ -254,6 +255,7 @@ describe("saving an offer", () => {
 
   it("tells the rest of the family once, unless they turned it off", async () => {
     const pat = repo.createUser(t.db, { userId: null, via: "system" }, { name: "Pat" });
+    showPoints(t.db, pat);
     for (const user of [t.alex, t.sam, pat]) {
       t.db
         .prepare(

@@ -8,6 +8,7 @@ import { countChoresAndTasks, isFinished } from "../../shared/tasks.ts";
 import type { Chore, Tag } from "../../shared/types.ts";
 import { api, send } from "../lib/api.ts";
 import { pointsWord } from "../lib/points.ts";
+import { useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { useSubmit } from "../lib/useSubmit.ts";
 import { Sheet } from "./Sheet.tsx";
@@ -49,6 +50,7 @@ export function TagPicker({
   onNew?: () => void;
   disabled?: boolean;
 }) {
+  const showPoints = useShowsPoints();
   return (
     <fieldset className="tag-picker" aria-label="Tags">
       {tags.map((tag) => {
@@ -59,7 +61,7 @@ export function TagPicker({
             type="button"
             className={`pill${on ? " on" : ""}`}
             aria-pressed={on}
-            title={tagRules(tag)}
+            title={tagRules(tag, showPoints)}
             onClick={() => onChange(on ? value.filter((v) => v !== tag.id) : [...value, tag.id])}
             disabled={disabled}
           >
@@ -77,10 +79,10 @@ export function TagPicker({
   );
 }
 
-/** "Adds 1 point, goes first", or "Just a label". */
-export function tagRules(tag: Pick<Tag, "points" | "goesFirst">): string {
+/** "Adds 1 point, goes first", or "Just a label". It names points only to someone who sees them. */
+export function tagRules(tag: Pick<Tag, "points" | "goesFirst">, showPoints: boolean): string {
   const rules = [];
-  if (tag.points > 0) rules.push(`Adds ${pointsWord(tag.points)}`);
+  if (showPoints && tag.points > 0) rules.push(`Adds ${pointsWord(tag.points)}`);
   if (tag.goesFirst) rules.push(rules.length > 0 ? "goes first" : "Goes first");
   return rules.length > 0 ? rules.join(", ") : "Just a label";
 }
@@ -110,6 +112,7 @@ export function NewTagSheet({
 
 /** Make a tag, or change the one in `tag`. */
 function TagForm({ tag, tags, onSaved }: { tag?: Tag; tags: Tag[]; onSaved: (tag: Tag) => void }) {
+  const showPoints = useShowsPoints();
   const [name, setName] = useState(tag?.name ?? "");
   const [color, setColor] = useState(() => tag?.color ?? nextTagColor(tags));
   const [points, setPoints] = useState(tag?.points ?? 0);
@@ -133,7 +136,7 @@ function TagForm({ tag, tags, onSaved }: { tag?: Tag; tags: Tag[]; onSaved: (tag
       {tag?.builtin ? (
         <p className="muted">
           Minimum marks what counts as done on a hard day. It keeps its name and always goes first.
-          You can change its color and its points.
+          You can change its color{showPoints && " and its points"}.
         </p>
       ) : (
         <label>
@@ -164,25 +167,29 @@ function TagForm({ tag, tags, onSaved }: { tag?: Tag; tags: Tag[]; onSaved: (tag
           </label>
         ))}
       </fieldset>
-      <label>
-        Extra points
-        <select
-          id="tag-points"
-          value={points}
-          onChange={(e) => setPoints(Number(e.target.value))}
-          aria-describedby="tag-points-hint"
-        >
-          {Array.from({ length: TAG_POINTS_MAX + 1 }, (_, n) => n).map((n) => (
-            <option key={n} value={n}>
-              {n === 0 ? "None" : `+${n}`}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p id="tag-points-hint" className="muted small">
-        For each chore with this tag. All the tags on a chore add at most {TAG_POINTS_MAX}. Points
-        already earned stay.
-      </p>
+      {showPoints && (
+        <>
+          <label>
+            Extra points
+            <select
+              id="tag-points"
+              value={points}
+              onChange={(e) => setPoints(Number(e.target.value))}
+              aria-describedby="tag-points-hint"
+            >
+              {Array.from({ length: TAG_POINTS_MAX + 1 }, (_, n) => n).map((n) => (
+                <option key={n} value={n}>
+                  {n === 0 ? "None" : `+${n}`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p id="tag-points-hint" className="muted small">
+            For each chore with this tag. All the tags on a chore add at most {TAG_POINTS_MAX}.
+            Points already earned stay.
+          </p>
+        </>
+      )}
       {!tag?.builtin && (
         <label className="inline">
           <input
@@ -204,6 +211,7 @@ function TagForm({ tag, tags, onSaved }: { tag?: Tag; tags: Tag[]; onSaved: (tag
 
 /** The Chores page's Tags sheet: every tag, and the form for one at a time. */
 export function TagsSheet({ chores, onClose }: { chores: Chore[]; onClose: () => void }) {
+  const showPoints = useShowsPoints();
   const { data: tags, error: loadError } = useTags();
   // The tag being changed, a new one, or null for the list.
   const [editing, setEditing] = useState<Tag | "new" | null>(null);
@@ -253,7 +261,7 @@ export function TagsSheet({ chores, onClose }: { chores: Chore[]; onClose: () =>
             <div className="tag-row-main">
               <TagChip tag={tag} />
               <span className="muted small">
-                {tagRules(tag)}. {countChoresAndTasks(tagged(tag))}.
+                {tagRules(tag, showPoints)}. {countChoresAndTasks(tagged(tag))}.
               </span>
             </div>
             <button
