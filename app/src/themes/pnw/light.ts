@@ -158,3 +158,21 @@ export function skyOf(theme: PnwTheme, mode: Mode, mix: Mix): Sky {
   };
   return [color(0), color(1), color(2)];
 }
+
+/** The two inks for words on the sky. */
+const INKS = ["#141e1a", "#fbf0da"] as const;
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((n) =>
+    linear(Number.parseInt(hex.slice(n, n + 2), 16) / 255),
+  ) as Oklab;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** The ink that reads best on this color, dark or pale. */
+export function inkOn(hex: string): string {
+  const under = luminance(hex) + 0.05;
+  const contrast = (ink: string) => {
+    const over = luminance(ink) + 0.05;
+    return Math.max(under, over) / Math.min(under, over);
+  };
+  return contrast(INKS[0]) >= contrast(INKS[1]) ? INKS[0] : INKS[1];
+}

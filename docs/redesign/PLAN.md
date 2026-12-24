@@ -14,7 +14,7 @@ now look and work the same until step 9.
 | 2 | The week from the server | `GET /week` gives seven days, with each person's chores and your own minutes. Events stay on `GET /calendar`, because Google can be slow or down and tonight's chores must not wait for it | Done |
 | 3 | Fit tonight to your time | `GET /tonight` gives the list and the reason for each chore on it. Usual minutes for each weekday, and another number for one evening | Done |
 | 4 | Not tonight, slipping, and turns | The three rules below, the Sunday question on the reset page, and undo | Done |
-| 5 | Today, the top half | Tonight, "The rest can wait", done chores that stay, and one line each for a handoff and for what Cody made | |
+| 5 | Today, the top half | Tonight, "The rest can wait", done chores that stay, and one line each for a handoff and for what Cody made. It is at `/today`, and no menu has it yet | Done |
 | 6 | Today, the line and the days ahead | Seven days, the month, and each theme's own line. **Then Dominic tries it on this PC, with invented data** | |
 | 7 | Today on a computer | Each day under its part of the line, and a chore can be dragged to another day | |
 | 8 | One Add box, and List with views | Mine, low energy, waiting, asking on Sunday, new from Cody, and your own. It also settles where points and perks show for a person who turned them on | |

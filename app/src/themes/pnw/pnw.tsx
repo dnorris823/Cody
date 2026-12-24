@@ -12,14 +12,18 @@ import type { Mode } from "../../../shared/themes.ts";
 import { setStatusBar, useWide } from "../look.ts";
 import type { AmbientProps, DoneMarkProps, RestProps, ThemeTouches } from "../touches.ts";
 import { useHost } from "../useHost.ts";
-import { type Light, lightAt, type PnwTheme, skyOf } from "./light.ts";
+import { inkOn, type Light, lightAt, type PnwTheme, skyOf } from "./light.ts";
 import { loadAll, print } from "./print.ts";
 import { Art, Rest, Scene } from "./Scene.tsx";
 import "./pnw.css";
+import "./today.css";
 
 // Rainier, Orcas Island and Bainbridge. One set of touches for all three. The
-// scene hangs over the Summary page only, so no other page gets longer. The
+// scene hangs over the first page only, so no other page gets longer. The
 // plan is docs/themes/pnw/PLAN.md.
+
+/** Summary, and the page that takes its place. */
+const FIRST_PAGES = new Set(["/", "/today"]);
 
 /** The light changes slowly. At dusk the sun moves about one degree in this time. */
 const TICK_MS = 5 * 60_000;
@@ -45,7 +49,7 @@ function useLight(): Light {
   return light;
 }
 
-const VARS = ["sky", "sky2", "disc", "dx", "dy", "night", "lit"] as const;
+const VARS = ["sky", "sky2", "on-sky", "disc", "dx", "dy", "night", "lit"] as const;
 
 /** Sets the sky for pnw.css. Every scene on the page reads it. */
 function useSky(theme: PnwTheme, mode: Mode, { mix, disc }: Light): string {
@@ -56,6 +60,7 @@ function useSky(theme: PnwTheme, mode: Mode, { mix, disc }: Light): string {
     const values: Record<(typeof VARS)[number], string> = {
       sky: top,
       sky2: horizon,
+      "on-sky": inkOn(top),
       disc: round,
       // The sun keeps to the right half. The left is where the eye starts.
       dx: (0.5 + disc.x * 0.42).toFixed(3),
@@ -117,7 +122,7 @@ function Header({ theme, mode, light }: { theme: PnwTheme; mode: Mode; light: Li
 function PnwAmbient({ mode, theme: id }: AmbientProps) {
   const theme = id as PnwTheme;
   const shell = useHost(".shell");
-  const summary = useLocation().pathname === "/";
+  const first = FIRST_PAGES.has(useLocation().pathname);
   const light = useLight();
   const top = useSky(theme, mode, light);
   useEffect(() => {
@@ -126,10 +131,10 @@ function PnwAmbient({ mode, theme: id }: AmbientProps) {
   }, [theme]);
   // The status bar runs into the sky while the sky is there.
   useEffect(() => {
-    setStatusBar(summary && shell ? top : null);
+    setStatusBar(first && shell ? top : null);
     return () => setStatusBar(null);
-  }, [summary, shell, top]);
-  if (!shell || !summary) return null;
+  }, [first, shell, top]);
+  if (!shell || !first) return null;
   return createPortal(<Header theme={theme} mode={mode} light={light} />, shell);
 }
 

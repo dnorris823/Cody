@@ -23,6 +23,9 @@ const PATHS = {
   up: "M12 19V5M6 11l6-6 6 6",
   mic: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6",
   stop: "M7 7h10v10H7z",
+  play: "M9 6.5v11l8-5.5z",
+  minus: "M6 12h12",
+  down: "M7 10l5 5 5-5",
   pause: "M8.5 6v12M15.5 6v12",
   talk: "M3 4h11v8H8l-3 3v-3H3zM17 9h4v8h-2v3l-3-3h-6v-2",
   compose:

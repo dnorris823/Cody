@@ -27,6 +27,7 @@ import { ResetPage } from "./ResetPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 import { SummaryPage } from "./SummaryPage.tsx";
 import { TellPage } from "./TellPage.tsx";
+import { TodayPage } from "./TodayPage.tsx";
 
 export interface PageDef {
   path: string;
@@ -146,6 +147,16 @@ export const pages: PageDef[] = [
     icon: "more",
     nav: "hidden",
     component: MorePage,
+  },
+  // The new first page. It takes the place of Summary once it is finished. See
+  // docs/redesign/PLAN.md.
+  {
+    path: "/today",
+    title: "Today",
+    description: "Tonight, and the days ahead",
+    icon: "home",
+    nav: "hidden",
+    component: TodayPage,
   },
   {
     path: "/one",

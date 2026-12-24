@@ -1,3 +1,4 @@
+import { UNDO_HEADER } from "../../shared/types.ts";
 import { connection } from "./connection.ts";
 
 const DEV_USER_KEY = "cody-dev-user";
@@ -30,7 +31,11 @@ export function setDevUser(id: number): void {
 // Gateways answer with these when the Cody server itself is down.
 const UNREACHABLE = new Set([502, 503, 504]);
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** One request, with the history line that undoes what it changed. */
+async function request<T>(
+  path: string,
+  init: RequestInit,
+): Promise<{ body: T; undoId: number | null }> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   const devUser = getDevUser();
   if (devUser) headers["x-cody-dev-user"] = devUser;
@@ -51,14 +56,27 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   connection.markOnline();
 
-  if (res.status === 204) return undefined as T;
+  const undoId = Number(res.headers.get(UNDO_HEADER)) || null;
+  if (res.status === 204) return { body: undefined as T, undoId };
   const body = (await res.json()) as { error?: string };
   if (!res.ok) throw new ApiError(body.error ?? `Request failed (${res.status})`, res.status);
-  return body as T;
+  return { body: body as T, undoId };
 }
 
+export const api = async <T>(path: string, init: RequestInit = {}): Promise<T> =>
+  (await request<T>(path, init)).body;
+
+const writing = (method: string, body: unknown): RequestInit => ({
+  method,
+  ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+});
+
 export const send = <T>(method: string, path: string, body?: unknown) =>
-  api<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  api<T>(path, writing(method, body));
+
+/** Like `send`, for a change the page offers to undo. `undoId` is null when it can't be. */
+export const sendUndoable = <T>(method: string, path: string, body?: unknown) =>
+  request<T>(path, writing(method, body));
 
 // Mutations announce themselves so every loaded view refreshes, not only the
 // one that made the change.

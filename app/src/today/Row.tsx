@@ -1,0 +1,84 @@
+import type { ReactNode } from "react";
+import { minutesFor } from "../../shared/load.ts";
+import type { TonightWhy } from "../../shared/tonight.ts";
+import type { Chore, TonightChore } from "../../shared/types.ts";
+import { markDone } from "../components/WelcomeBack.tsx";
+import { DoneMark, useJustDone } from "../themes/justDone.tsx";
+import { useToday } from "./TodayContext.tsx";
+import { lasts, noteFor } from "./words.ts";
+
+/**
+ * One chore on the new first page: its check, its name, one quiet line when there is
+ * something to say, and its minutes. The name opens the chore's card. A second tap on the
+ * check takes back a tick from today.
+ */
+export function Row({
+  chore,
+  why,
+  done = false,
+  rest = false,
+  minutes = true,
+  action,
+}: {
+  chore: Chore;
+  /** Why it is on the list. Left out on somebody else's list. */
+  why?: TonightWhy;
+  done?: boolean;
+  /** It is under "The rest can wait". */
+  rest?: boolean;
+  minutes?: boolean;
+  action?: ReactNode;
+}) {
+  const { evening, open, nameOf, busy, run, change } = useToday();
+  const justDone = useJustDone(chore.id);
+  const note = why && !done ? noteFor(chore, why, { today: evening.date, nameOf, rest }) : "";
+  const tick = () =>
+    done
+      ? change({ method: "DELETE", path: `/chores/${chore.id}/done` })
+      : run(async () => {
+          await markDone(chore.id);
+          return null;
+        });
+  const state = `${done ? " done" : ""}${justDone ? " just-done" : ""}`;
+  return (
+    <li className={`chore slim${state}`}>
+      <button
+        type="button"
+        className="check"
+        onClick={() => void tick()}
+        disabled={busy}
+        aria-pressed={done}
+        aria-label={done ? `"${chore.title}" isn't done after all` : `Mark "${chore.title}" done`}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12.5 9.5 17 19 7.5" />
+        </svg>
+      </button>
+      <DoneMark show={justDone} />
+      <button
+        type="button"
+        className="slim-name"
+        onClick={() => open({ kind: "chore", id: chore.id })}
+      >
+        <span className="chore-title">{chore.title}</span>
+        {note && <span className="slim-note">{note}</span>}
+      </button>
+      <span className="slim-side">
+        {minutes && <span>{lasts(minutesFor(chore))}</span>}
+        {action}
+      </span>
+    </li>
+  );
+}
+
+/** The chores a list names, in its order, without one that has gone meanwhile. */
+export function rowsOf<T extends Pick<TonightChore, "choreId">>(
+  chores: readonly Chore[],
+  list: readonly T[],
+): Array<{ item: T; chore: Chore }> {
+  const byId = new Map(chores.map((c) => [c.id, c]));
+  return list.flatMap((item) => {
+    const chore = byId.get(item.choreId);
+    return chore ? [{ item, chore }] : [];
+  });
+}
