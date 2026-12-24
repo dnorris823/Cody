@@ -1,0 +1,3 @@
+# A database made by measure/seed.mjs.
+*.db
+*.db-*
