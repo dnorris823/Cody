@@ -151,6 +151,7 @@ import { jobStatuses } from "./scheduler.ts";
 import { sessionStarted } from "./sessions.ts";
 import { finishTell, withTellUndo } from "./tell.ts";
 import { UndoError, undo } from "./undo.ts";
+import { week } from "./week.ts";
 
 /** A phone gives up on a connection that stays quiet for about a minute. */
 const WAITING_MS = 15_000;
@@ -1031,6 +1032,7 @@ export function createApp(
     const { from, days } = choreRange.parse(c.req.query());
     return c.json(repo.choresByDay(db, tz, from ?? localDate(new Date(), tz), days, c.var.user.id));
   });
+  app.get("/week", (c) => c.json(week(db, tz, c.var.user.id)));
 
   app.get("/notes", (c) => c.json(listNotes(db)));
   app.post("/notes", async (c) => {

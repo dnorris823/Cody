@@ -11,7 +11,7 @@ now look and work the same until step 9.
 | | Step | What it brings | Status |
 |---|---|---|---|
 | 1 | The plan and the mock | This folder | Done |
-| 2 | The week from the server | One request gives seven days, with events, each person's chores and your own minutes | |
+| 2 | The week from the server | `GET /week` gives seven days, with each person's chores and your own minutes. Events stay on `GET /calendar`, because Google can be slow or down and tonight's chores must not wait for it | Done |
 | 3 | Fit tonight to your time | Usual minutes for each weekday, the list for tonight, and the reason for each chore on it | |
 | 4 | Not tonight, slipping, and turns | The three rules below, the Sunday question, and undo | |
 | 5 | Today, the top half | Tonight, "The rest can wait", done chores that stay, and one line each for a handoff and for what Cody made | |
