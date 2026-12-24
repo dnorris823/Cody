@@ -173,6 +173,9 @@ const STILL: Record<Mode, Mix> = {
   dark: { dawn: 0, day: 0.35, dusk: 0.15, night: 0.5 },
 };
 
+/** The inks each canvas has or is getting, and whether that worked. */
+const printing = new WeakMap<HTMLCanvasElement, { key: string; done: Promise<boolean> }>();
+
 /**
  * Prints every `<canvas data-art="name">` inside `root`. A canvas that already has these
  * inks is left alone. `data-still` layers don't follow the clock: they sit on the page, far
@@ -199,11 +202,14 @@ export async function print(
   for (const c of root.querySelectorAll<HTMLCanvasElement>("canvas[data-art]")) {
     const inks = "still" in c.dataset ? STILL[mode] : now;
     const key = `${theme} ${mode} ${PHASES.map((p) => inks[p].toFixed(2)).join()}`;
-    if (c.dataset.inks === key) continue;
-    c.dataset.inks = key;
+    const started = printing.get(c);
+    if (started?.key === key) {
+      going.push(started.done);
+      continue;
+    }
     const one = load(c.dataset.art ?? "").then(
       (image) => {
-        if (c.dataset.inks !== key) return true;
+        if (printing.get(c)?.key !== key) return true;
         const [a = 0, b = 1] = (c.dataset.cut ?? "0,1").split(",").map(Number);
         const w = Math.round(image.naturalWidth * (b - a));
         if (c.width !== w || c.height !== image.naturalHeight) {
@@ -222,11 +228,12 @@ export async function print(
         return true;
       },
       () => {
-        // Not reachable. The next change of light tries again.
-        delete c.dataset.inks;
+        // Not reachable. The next call tries again.
+        if (printing.get(c)?.key === key) printing.delete(c);
         return false;
       },
     );
+    printing.set(c, { key, done: one });
     going.push(one);
   }
   return (await Promise.all(going)).every(Boolean);
