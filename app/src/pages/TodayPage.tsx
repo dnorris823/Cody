@@ -7,6 +7,7 @@ import type { Summary, Week } from "../../shared/types.ts";
 import { GettingStarted } from "../components/GettingStarted.tsx";
 import { PlanOffers } from "../components/PlanOffers.tsx";
 import { TimerCard } from "../components/TimerCard.tsx";
+import { PausedLine } from "../house/Pause.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
@@ -95,6 +96,7 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
       <div className="today-tidy">
         <TimerCard place="top" />
       </div>
+      <PausedLine today={today} />
       {wide ? (
         <section className="today-now">
           <div {...dropProps({ kind: "who", userId: me.id })}>

@@ -782,6 +782,28 @@ export const MIGRATIONS: Array<string | Rebuild> = [
     archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1))
   );
   `,
+  // Pausing the house (step 10 of docs/redesign/PLAN.md). Both days are inside. who_id is
+  // whose chores stand still, and null means everyone's. pause_chores has the chores that
+  // stand still, so one that somebody adds later carries on. A pause somebody took back
+  // stays as an archived row.
+  //
+  // This only adds, so the version tagged before-redesign still runs on the same data. It
+  // shows the chores as if nobody had paused the house.
+  `
+  CREATE TABLE pauses (
+    id INTEGER PRIMARY KEY,
+    starts_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL CHECK (ends_on >= starts_on),
+    who_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    plan_id INTEGER REFERENCES plans(id) ON DELETE SET NULL,
+    archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1))
+  );
+  CREATE TABLE pause_chores (
+    pause_id INTEGER NOT NULL REFERENCES pauses(id) ON DELETE CASCADE,
+    chore_id INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+    PRIMARY KEY (pause_id, chore_id)
+  );
+  `,
 ];
 
 export function openDb(path: string): Db {

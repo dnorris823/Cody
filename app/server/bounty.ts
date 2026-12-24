@@ -66,6 +66,8 @@ export interface Bountiable extends Partial<ChoreDates> {
   createdAt: string;
   /** The spells it waited for another chore. Nobody earns rescue points for those. */
   waited?: readonly DaySpan[] | undefined;
+  /** The spells the house was paused. The same goes for those. */
+  paused?: readonly DaySpan[] | undefined;
   /** The day someone moved this round to. It changes the day, and never what it pays. */
   movedTo?: string | null;
   /** The plan a task is in. Once that is over, nothing in it is late. */

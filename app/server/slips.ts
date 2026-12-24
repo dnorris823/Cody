@@ -70,8 +70,8 @@ function canLeave(chore: Chore): boolean {
  *
  * An evening is a slip when Cody picked the chore for it and nobody did it, or when its
  * person said not tonight. It starts again once the chore is done, and once someone
- * answered. An evening when somebody else had the chore, or when it waited for another
- * one, doesn't count. One that was due and never picked is asked about after two weeks.
+ * answered. An evening when somebody else had the chore, when it waited for another one, or
+ * when the house was paused doesn't count. One that was due and never picked is asked about after two weeks.
  */
 export function slipAsks(
   db: Db,
@@ -123,7 +123,9 @@ export function slipAsks(
 
     const elsewhere = (date: string) =>
       (handed.get(chore.id) ?? []).some((d) => d.from <= date && date < d.to) ||
-      (chore.waited ?? []).some(([start, until]) => start <= date && date < until);
+      [...(chore.waited ?? []), ...(chore.paused ?? [])].some(
+        ([start, until]) => start <= date && date < until,
+      );
     const slips = evenings.filter(
       (e) =>
         e.userId === whoId &&

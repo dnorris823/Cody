@@ -33,6 +33,7 @@ import { type Db, transaction } from "./db.ts";
 import { taskNudgeDays } from "./evening.ts";
 import { notesForAgent } from "./notes.ts";
 import { offersToTell } from "./offers.ts";
+import { pauseLine } from "./pause.ts";
 import { type Notifier, notifyUser } from "./push.ts";
 import * as repo from "./repo.ts";
 import { lastSlot, zonedInstant } from "./schedule.ts";
@@ -214,6 +215,8 @@ export function briefPrompt(
     `This brief is for ${user.name}. The household: ${people.map((p) => p.name).join(", ")}.`,
     `Today is ${longDate(today)}, in the ${timezone} timezone.`,
   ];
+  const paused = pauseLine(db, timezone, now);
+  if (paused) parts.push(`${paused} Never ask about the chores that wait for that.`);
   if (kind === "morning") {
     // The list the first page shows, so the brief and the page never disagree.
     const evening = tonight(db, timezone, user.id, now);

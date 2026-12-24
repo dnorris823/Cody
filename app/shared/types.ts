@@ -157,6 +157,8 @@ export interface Chore extends ChoreDates {
    * again. Those days never count as late. Left out when there are none.
    */
   waited?: DaySpan[];
+  /** The spells it stands still because the house is paused, like `waited`. */
+  paused?: DaySpan[];
   /**
    * The day someone moved this round to, as YYYY-MM-DD, and the day it had before. "Not
    * tonight" moves it too. Both null once the round is done. `points.dueOn` is the day

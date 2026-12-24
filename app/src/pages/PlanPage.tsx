@@ -20,6 +20,7 @@ import { PlanOver, PlanProgress, PlanTaskRow } from "../components/Plans.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { SaveTemplate } from "../components/Templates.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
+import { GoingAway } from "../house/Pause.tsx";
 import { api, send } from "../lib/api.ts";
 import { todayHere } from "../lib/points.ts";
 import { useShowsPoints } from "../lib/session.tsx";
@@ -107,6 +108,11 @@ function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
             </ul>
           )}
         </Card>
+        {plan.kind === "trip" && !closed && !over && (
+          <Card title="While you're away">
+            <GoingAway today={todayHere()} trip={plan} />
+          </Card>
+        )}
         <MadeNote kind="plan" item={plan} />
         <ErrorNote error={error} />
         {kept && (

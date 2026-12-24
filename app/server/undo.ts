@@ -16,6 +16,7 @@ import { undoAgreedHandoff } from "./handoffs.ts";
 import { archiveListView, restoreListView, updateListView } from "./listViews.ts";
 import { archiveNote, restoreNote, updateNote } from "./notes.ts";
 import { showOffers } from "./offers.ts";
+import { putBackPause } from "./pause.ts";
 import {
   archivePerk,
   offerDetail,
@@ -315,6 +316,13 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
       break;
     case "event_offer:hide":
       showOffers(db, actor, id, parse<unknown>(row.after));
+      break;
+    case "pause:create":
+      putBackPause(db, actor, id, null);
+      break;
+    case "pause:update":
+    case "pause:end":
+      putBackPause(db, actor, id, parse(row.before));
       break;
     case "list_view:create":
       archiveListView(db, actor, id);

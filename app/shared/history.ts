@@ -11,7 +11,7 @@ export const HISTORY_GROUPS = {
   notes: { label: "Notes", entities: ["note"] },
   briefs: { label: "Briefs", entities: ["brief"] },
   perks: { label: "Perks and points", entities: ["perk", "offer", "purchase", "perk_use"] },
-  people: { label: "People and settings", entities: ["user", "setting", "list_view"] },
+  people: { label: "People and settings", entities: ["user", "setting", "list_view", "pause"] },
   timer: { label: "Tidy timer", entities: ["timer"] },
 } as const;
 

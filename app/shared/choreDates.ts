@@ -4,7 +4,7 @@
 // word a date the same way. The due-date rule itself is in server/dates.ts.
 
 import { isYmd } from "./calendarDates.ts";
-import type { Cadence } from "./types.ts";
+import type { Cadence, DaySpan } from "./types.ts";
 
 /**
  * The days a chore runs. Both ends count as inside, and null means no limit.
@@ -105,13 +105,18 @@ export function taskWhenLabel({ startsOn, dueOn }: Pick<ChoreDates, "startsOn" |
  * another year names the year. `today` is YYYY-MM-DD.
  */
 export function closedLabel(
-  chore: Pick<ChoreDates, "startsOn"> & { closed: Closed | null; cadence?: Cadence },
+  chore: Pick<ChoreDates, "startsOn"> & {
+    closed: Closed | null;
+    cadence?: Cadence;
+    paused?: readonly DaySpan[] | undefined;
+  },
   today: string,
 ): string | null {
   if (chore.closed === null) return null;
   const { opensOn } = chore.closed;
   if (opensOn === null) return "Ended";
   const otherYear = chore.startsOn !== null && opensOn.slice(0, 4) !== today.slice(0, 4);
-  const word = chore.cadence === "once" ? "Shows from" : "Starts";
+  const paused = chore.paused?.some(([from, until]) => from <= today && today < until);
+  const word = paused ? "Paused until" : chore.cadence === "once" ? "Shows from" : "Starts";
   return `${word} ${longDay(opensOn, otherYear)}`;
 }

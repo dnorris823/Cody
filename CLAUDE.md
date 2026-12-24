@@ -56,6 +56,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - chores that take turns, or go to whoever gets to them
 - the List, with views people can save, and one Add box that reads a typed line
 - House: who looks after what, the plans, and a link to every other page
+- pausing the house for a trip, with the chores that carry on
 - chores by area, on a daily, every-N-days, weekly or set-weekday schedule
 - tasks, which are done once, with a day to show from and a day they are due by
 - plans, an event with a date and the tasks to do for it
@@ -183,6 +184,7 @@ app/
     tonight.ts       Each person's evening: what Cody picked, and what they changed
     slips.ts         Which chores kept waiting, for the Sunday question
     week.ts          The seven days on Today
+    pause.ts         Pausing the house, and what stands still
     listViews.ts     The views people save on the List
     plans.ts         Plans and their tasks, written through repo.ts
     closePlans.ts    Closing a plan that is over, and the job that does it
