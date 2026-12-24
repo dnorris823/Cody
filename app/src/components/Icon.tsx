@@ -25,6 +25,8 @@ const PATHS = {
   stop: "M7 7h10v10H7z",
   play: "M9 6.5v11l8-5.5z",
   minus: "M6 12h12",
+  search: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20",
+  filter: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5",
   down: "M7 10l5 5 5-5",
   pause: "M8.5 6v12M15.5 6v12",
   talk: "M3 4h11v8H8l-3 3v-3H3zM17 9h4v8h-2v3l-3-3h-6v-2",

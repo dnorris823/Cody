@@ -6,10 +6,11 @@ import { isTask } from "../../shared/tasks.ts";
 import type { Area, Chore, PutOff, WhoDoes } from "../../shared/types.ts";
 import { choreLink } from "../components/ChoreRow.tsx";
 import { StepList } from "../components/ChoreSteps.tsx";
+import { PointsChip } from "../components/PointsChip.tsx";
 import { timeAgo } from "../components/ui.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
 import { api, sendUndoable } from "../lib/api.ts";
-import { useSession } from "../lib/session.tsx";
+import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useOpenSessions } from "../lib/sessions.ts";
 import { useLoad } from "../lib/useLoad.ts";
 import { DayPicker, Stepper, TodaySheet } from "./parts.tsx";
@@ -278,6 +279,7 @@ function WhoDoesIt({ chore }: { chore: Chore }) {
 
 function Facts({ chore }: { chore: Chore }) {
   const { change } = useToday();
+  const showPoints = useShowsPoints();
   const saved = minutesFor(chore);
   const [minutes, setMinutes] = useSettled(saved, (value) =>
     change({
@@ -304,6 +306,14 @@ function Facts({ chore }: { chore: Chore }) {
           )}
         </dd>
       </div>
+      {showPoints && (
+        <div>
+          <dt>Worth</dt>
+          <dd>
+            <PointsChip chore={chore} />
+          </dd>
+        </div>
+      )}
       {chore.lastDoneAt && (
         <div>
           <dt>Last done</dt>

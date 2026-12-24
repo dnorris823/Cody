@@ -124,7 +124,7 @@ export function TodaySheet({
   children: ReactNode;
 }) {
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet title={title} onClose={onClose} side>
       {children}
       <div className="sheet-dock">
         <Toast />

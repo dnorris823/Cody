@@ -612,6 +612,13 @@ body main:where(:has(> .today)) {
   padding-left: var(--today-x);
 }
 
+.day-inside .add-to {
+  margin-left: calc(52px - 8px);
+}
+.ahead-chosen + .day-inside .add-to {
+  margin-left: calc(var(--today-x) - 8px);
+}
+
 /* The strip for a running chore, and what the page just did, sit over the bar. */
 .today-dock {
   position: fixed;
@@ -914,6 +921,10 @@ body main:where(:has(> .today)) {
     font-size: 0.94em;
     line-height: 1.3;
   }
+  .board-day .add-to {
+    margin-left: -12px;
+    color: var(--text-muted);
+  }
   .board-day.on {
     background: color-mix(in srgb, var(--surface) 60%, transparent);
   }
@@ -940,7 +951,7 @@ body main:where(:has(> .today)) {
     overflow-wrap: anywhere;
   }
   .board-chore[data-drag],
-  .slim-name[data-drag] {
+  .front .slim-name[data-drag] {
     cursor: grab;
   }
   .board-chore:hover,
@@ -1019,7 +1030,7 @@ body main:where(:has(> .today)) {
     box-shadow: var(--shadow-float);
   }
   /* A sheet is a panel at the side, so the week stays in view. */
-  .today .event-sheet {
+  :is(.today .event-sheet, .event-sheet.side) {
     width: 430px;
     height: 100dvh;
     max-height: none;
@@ -1027,7 +1038,7 @@ body main:where(:has(> .today)) {
     border-radius: 0;
     box-shadow: var(--shadow-panel);
   }
-  .today .event-sheet::backdrop {
+  :is(.today .event-sheet, .event-sheet.side)::backdrop {
     background: none;
   }
 }

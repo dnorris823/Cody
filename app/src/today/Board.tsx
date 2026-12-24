@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import type { Week } from "../../shared/types.ts";
 import { useSession } from "../lib/session.tsx";
-import { byPerson, roundsByDay } from "./DaysAhead.tsx";
+import { AddTo, byPerson, roundsByDay } from "./DaysAhead.tsx";
 import { type CalendarDays, EventName, OpenEvent } from "./Events.tsx";
 import { Face } from "./parts.tsx";
 import { useToday } from "./TodayContext.tsx";
@@ -69,6 +69,7 @@ export function Board({
                 </div>
               ))
             )}
+            <AddTo date={date} short />
           </section>
         );
       })}

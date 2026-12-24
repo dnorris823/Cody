@@ -17,7 +17,7 @@ now look and work the same until step 9.
 | 5 | Today, the top half | Tonight, "The rest can wait", done chores that stay, and one line each for a handoff and for what Cody made. It is at `/today`, and no menu has it yet | Done |
 | 6 | Today, the line and the days ahead | Seven days, the month, and each theme's own line. **Then Dominic tries it on this PC, with invented data** | Built. Dominic hasn't tried it yet |
 | 7 | Today on a computer | Each day under its part of the line, and a chore can be dragged to another day | Done |
-| 8 | One Add box, and List with views | Mine, low energy, waiting, asking on Sunday, new from Cody, and your own. It also settles where points and perks show for a person who turned them on | |
+| 8 | One Add box, and List with views | Mine, low energy, waiting, asking on Sunday, new from Cody, and your own. It also settles where points and perks show for a person who turned them on | Done |
 | 9 | House, and the switch | The bar becomes Today, List, House and Cody. Settings gets groups. Cody's chat and briefs read tonight's list. The guide says how slips and turns work. **Dominic sees it before it merges** | |
 | 10 | Pause the house | | |
 | 11 | Notifications, the guide, and the numbers | Events first in notifications, new guide pictures, and the mock's measurements taken on the real app | |
@@ -64,6 +64,10 @@ compare them either. The Sunday reset stops counting each person's wins and only
 Your minutes show only to you.
 
 **The days ahead** show only events until you tap a day.
+
+**Points and perks**, for a person who turned them on. Points show beside the minutes on
+their own evening, on the list, and on a chore's card. The balance and the perks are on the
+House page. Nothing puts two people's points side by side.
 
 ## Other themes
 

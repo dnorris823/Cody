@@ -78,6 +78,24 @@ function tools(user = alex, cal = calendar) {
 }
 
 describe("Cody's tools", () => {
+  it("lets a chore take turns, and gives it back to one person", async () => {
+    const call = tools();
+    const { value } = await call("add_chore", {
+      title: "Take out the trash",
+      cadence: "weekly",
+      who_does: "turns",
+    });
+    const chore = value as { id: number; whoDoes: string; turnOrder: number[] };
+    expect(chore).toMatchObject({ whoDoes: "turns" });
+    expect(chore.turnOrder).toHaveLength(2);
+    const back = await call("assign_chore", {
+      chore_id: chore.id,
+      assignee_id: null,
+      who_does: "owner",
+    });
+    expect(back.value).toMatchObject({ whoDoes: "owner", turnOrder: [] });
+  });
+
   it("record changes in history as Cody, working for the person asking", async () => {
     const call = tools();
     const { value } = await call("add_chore", { title: "Water the plants", cadence: "weekly" });

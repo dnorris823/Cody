@@ -1,5 +1,7 @@
 import { type ReactNode, useContext, useState } from "react";
 import type { Chore, Week, WeekDay, WeekRound } from "../../shared/types.ts";
+import { Icon } from "../components/Icon.tsx";
+import { openAdd } from "../lib/addBox.ts";
 import { useSession } from "../lib/session.tsx";
 import { type CalendarDays, EventName, OpenEvent } from "./Events.tsx";
 import { Face } from "./parts.tsx";
@@ -163,6 +165,7 @@ function DayBlock({
         <DayEvents calendar={calendar} date={date} />
         <DayRows rounds={rounds} />
         {rounds.length + events.length === 0 && <p className="days-note">Nothing yet.</p>}
+        <AddTo date={date} />
       </div>
     );
   } else if (names) inside = <WhoLines rounds={rounds} />;
@@ -189,6 +192,22 @@ function DayBlock({
       </button>
       {inside}
     </section>
+  );
+}
+
+/** Opens the Add box with this day filled in. `short` is only the sign, for a narrow column. */
+export function AddTo({ date, short = false }: { date: string; short?: boolean }) {
+  const { weekday, date: long } = dayParts(date);
+  return (
+    <button
+      type="button"
+      className="today-link add-to"
+      aria-label={`Add to ${weekday}, ${long}`}
+      onClick={() => openAdd({ dueOn: date })}
+    >
+      <Icon name="plus" size={18} />
+      {!short && `Add to ${weekday}`}
+    </button>
   );
 }
 
