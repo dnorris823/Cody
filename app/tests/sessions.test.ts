@@ -235,7 +235,7 @@ describe("the start notice", () => {
           message: {
             title: "Sam started a chore",
             body: "Wipe the counters. Join?",
-            url: `/chores?join=${session.id}`,
+            url: `/list?join=${session.id}`,
             tag: `session-${session.id}`,
           },
         },

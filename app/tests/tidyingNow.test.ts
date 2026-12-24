@@ -64,7 +64,7 @@ describe("tidying now", () => {
     await addChore("Empty the dishwasher", kitchen.id, t.alex.id);
     const sams = repo.startSession(t.db, actor(t.sam), tz, counters.id);
 
-    expect((await seenByAlex())[0]?.join).toBe(`/chores?join=${sams.id}`);
+    expect((await seenByAlex())[0]?.join).toBe(`/list?join=${sams.id}`);
   });
 
   it("opens Just one when my due chores are all in other areas", async () => {

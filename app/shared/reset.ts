@@ -67,8 +67,8 @@ export interface ResetAsk extends SlipAsk {
 
 /** What to talk about. */
 export interface ResetAgenda {
-  /** What each person finished in the last 7 days, with a few of the rarer things. */
-  wins: Array<{ userId: number; count: number; titles: string[] }>;
+  /** A few of the rarer things that got done in the last 7 days. */
+  wins: string[];
   /** What Cody asks about, because it kept waiting. Its owner answers. */
   asks: ResetAsk[];
   /**

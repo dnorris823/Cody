@@ -12,7 +12,6 @@ import { changesForTemplate, saveAsTemplate } from "../server/planTemplates.ts";
 import * as repo from "../server/repo.ts";
 import { tick } from "../server/scheduler.ts";
 import { undo } from "../server/undo.ts";
-import { tonight } from "../shared/load.ts";
 import { leftoversLabel, overLabel } from "../shared/plans.ts";
 import { upForGrabs } from "../shared/tasks.ts";
 import type { Chore, Plan } from "../shared/types.ts";
@@ -91,7 +90,7 @@ describe("the day after the event", () => {
     expect(stateClass(after, "2027-06-14")).toBe("later");
     expect(after.points.lines.map((l) => l.kind)).not.toContain("rescue");
     expect(upForGrabs(all())).toEqual([]);
-    expect(tonight(all(), [t.alex.id, t.sam.id], () => false).flatMap((p) => p.due)).toEqual([]);
+    expect(all().filter((c) => c.due)).toEqual([]);
     expect(weekly("2027-06-14")).not.toContain("Pack the games");
     expect(repo.choresByDay(t.db, tz, "2027-06-14", 1, null).days[0]?.chores).toEqual([]);
 

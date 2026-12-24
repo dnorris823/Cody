@@ -1,4 +1,4 @@
-// The "Low battery" toggle on the Chores page (issue 94).
+// The "Only easy ones" button in Just one (issue 94).
 //
 // The toggle is a convenience for one evening, not family data, so it lives
 // in localStorage on this device. The saved value is the day it was turned

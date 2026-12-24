@@ -9,15 +9,22 @@ main:has(> .today) {
 body main:where(:has(> .today)) {
   padding-top: 0;
 }
-.page.today {
+.page.today,
+.today-own {
   --row-h: 52px;
   /* Checks are drawn for a taller row, so they shrink a little here. */
   --check-size: 0.84;
   --today-x: var(--gutter);
+}
+/* These parts on a first page that a theme draws itself. The card has the edges. */
+.today-own {
+  --today-x: 0px;
+}
+.page.today {
   /* Not the grid with gaps that other pages are. */
   display: block;
 }
-.today h3 {
+:is(.today, .today-own) h3 {
   margin: 0;
   font-size: inherit;
   font-weight: 650;
@@ -847,7 +854,7 @@ body main:where(:has(> .today)) {
     --today-x: 26px;
     display: flex;
     flex-direction: column;
-    min-height: 100dvh;
+    min-height: calc(100dvh - var(--topbar-h, 0px));
   }
   /* Themes set their own space between a page's parts. Here the parts touch. */
   .page.today:has(> .today-now) {
@@ -893,6 +900,7 @@ body main:where(:has(> .today)) {
     border-top: 0;
   }
   .days-line {
+    top: var(--topbar-h, 0px);
     bottom: 0;
   }
   .line-days {
@@ -1019,7 +1027,7 @@ body main:where(:has(> .today)) {
     white-space: nowrap;
   }
   .today-dock {
-    inset: auto auto 18px calc(232px + 26px);
+    inset: auto auto 18px 26px;
     width: 420px;
   }
   .today-toast {

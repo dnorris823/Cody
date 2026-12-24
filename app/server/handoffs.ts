@@ -285,7 +285,7 @@ export function handoffAsked(db: Db, notifier: Notifier, h: Handoff): Promise<vo
   return tell(db, notifier, h.toId, {
     title: `${name(db, h.fromId)} asks for a hand`,
     body: `Can you take "${h.choreTitle}" this time?`,
-    url: "/family",
+    url: "/",
     tag: `handoff-${h.id}`,
     actions: [
       { action: "accept", title: "Take it", post: `/api/handoffs/${h.id}/accept`, open: "/" },
@@ -302,28 +302,28 @@ export function handoffAnswered(db: Db, notifier: Notifier, h: Handoff): Promise
       return tell(db, notifier, h.fromId, {
         title: `${name(db, h.toId)} took "${h.choreTitle}"`,
         body: "It's off your list this round.",
-        url: "/family",
+        url: "/",
         tag,
       });
     case "declined":
       return tell(db, notifier, h.fromId, {
         title: `${name(db, h.toId)} can't take "${h.choreTitle}"`,
         body: "It's still yours. Maybe someone else can.",
-        url: "/family",
+        url: "/",
         tag,
       });
     case "returned":
       return tell(db, notifier, h.fromId, {
         title: `${name(db, h.toId)} gave back "${h.choreTitle}"`,
         body: "It's on your list again.",
-        url: "/family",
+        url: "/",
         tag,
       });
     case "cancelled":
       return tell(db, notifier, h.toId, {
         title: `${name(db, h.fromId)} doesn't need a hand now`,
         body: `"${h.choreTitle}" is covered.`,
-        url: "/family",
+        url: "/",
         tag,
       });
     default:

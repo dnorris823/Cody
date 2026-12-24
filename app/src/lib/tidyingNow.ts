@@ -39,7 +39,7 @@ export function tidyingNow(
       return {
         session,
         minutesIn: Math.max(0, Math.floor((now - Date.parse(session.startedAt)) / 60_000)),
-        join: together ? null : nearby ? `/chores?join=${session.id}` : "/one",
+        join: together ? null : nearby ? `/list?join=${session.id}` : "/one",
       };
     });
 }

@@ -445,7 +445,7 @@ main.ja2-page {
   grid-auto-columns: minmax(0, 1fr);
   gap: 3px;
 }
-.ja2-main-keys a {
+.ja2-main-keys :is(a, button) {
   position: relative;
   display: grid;
   place-items: center;
@@ -462,7 +462,7 @@ main.ja2-page {
     0 3px 0 var(--ja2-bar-edge);
 }
 /* A pilot light on each key. */
-.ja2-main-keys a::before {
+.ja2-main-keys :is(a, button)::before {
   content: "";
   position: absolute;
   left: calc(50% - 8px);
@@ -472,7 +472,7 @@ main.ja2-page {
   border-radius: 3px;
   background: var(--ja2-bar-edge);
 }
-.ja2-main-keys a:active,
+.ja2-main-keys :is(a, button):active,
 .ja2-main-keys a.active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--ja2-bar-edge);
@@ -492,7 +492,7 @@ main.ja2-page {
   display: none;
 }
 @media (max-width: 375px) {
-  .ja2-main-keys a {
+  .ja2-main-keys :is(a, button) {
     font-size: 12px;
   }
   .ja2 .page-head h1 {
@@ -604,11 +604,8 @@ main.ja2-page {
   .ja2-main-keys {
     padding-right: 66px;
   }
-  .ja2-main-keys a {
+  .ja2-main-keys :is(a, button) {
     font-size: 14px;
-  }
-  .ja2-more-key {
-    display: none !important;
   }
   .ja2-side-keys {
     display: flex;

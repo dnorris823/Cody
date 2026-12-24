@@ -56,7 +56,7 @@ const CHORE_ACTIONS: Array<(choreId: number) => PushAction> = [
 export function aboutChore(message: PushMessage, choreId: number): PushMessage {
   return {
     ...message,
-    url: `/chores#chore-${choreId}`,
+    url: `/#chore-${choreId}`,
     choreId,
     actions: CHORE_ACTIONS.map((make) => make(choreId)),
   };

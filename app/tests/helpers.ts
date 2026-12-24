@@ -6,7 +6,8 @@ import type { Config } from "../server/config.ts";
 import { type Db, openDb } from "../server/db.ts";
 import { memoryNotifier } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
-import type { User } from "../shared/types.ts";
+import { EVERYTHING, type ListFilters, listed } from "../shared/listView.ts";
+import type { Chore, User } from "../shared/types.ts";
 
 export const testConfig: Config = {
   port: 0,
@@ -64,3 +65,26 @@ export function makeApp() {
 
   return { db, app, alex, sam, notifier, request, json, settle };
 }
+
+/** The titles that are due now and this person's, in the order `listChores` gives them. */
+export const dueFor = (db: Db, user: Pick<User, "id">, timezone: string, at = new Date()) =>
+  repo
+    .listChores(db, timezone, user.id, at)
+    .filter((c) => c.due && c.effectiveAssigneeId === user.id)
+    .map((c) => c.title);
+
+/** The titles on the List page with some filters, on `today`. */
+export const onList = (
+  chores: readonly Chore[],
+  filters: Partial<ListFilters>,
+  today: string,
+  meId = 1,
+): string[] =>
+  listed(chores, { ...EVERYTHING, ...filters }, "", {
+    today,
+    meId,
+    areaName: () => undefined,
+    personName: () => undefined,
+    asking: new Set(),
+    doneToday: () => false,
+  }).map((c) => c.title);

@@ -66,11 +66,10 @@ async function addChore(title: string, assigneeId: number, minimum = false) {
 }
 
 describe("the minimum evening", () => {
-  it("puts minimum chores first and counts them", async () => {
+  it("counts minimum chores", async () => {
     await addChore("Wipe the counters", t.alex.id);
     const bottles = await addChore("Wash bottles", t.alex.id, true);
     let summary = await t.json<Summary>(t.request(t.alex, "/api/summary"));
-    expect(summary.dueForMe.map((c) => c.title)).toEqual(["Wash bottles", "Wipe the counters"]);
     expect(summary.minimum).toEqual({ total: 1, done: 0 });
 
     await t.request(t.alex, `/api/chores/${bottles.id}/done`, "POST");

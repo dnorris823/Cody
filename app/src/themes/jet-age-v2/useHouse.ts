@@ -8,6 +8,7 @@ import type {
   Chore,
   ChoreSession,
   Summary,
+  Tonight,
   WeekDone,
 } from "../../../shared/types.ts";
 import { api, onChanged } from "../../lib/api.ts";
@@ -23,6 +24,7 @@ export interface House {
   areas: AreaWithHealth[];
   chores: Chore[];
   week: WeekDone[];
+  evening: Tonight;
 }
 
 let shared: { at: number; request: Promise<House> } | null = null;
@@ -44,7 +46,14 @@ function loadHouse(): Promise<House> {
     api<AreaWithHealth[]>("/areas"),
     api<Chore[]>("/chores"),
     api<WeekDone[]>("/completions/week"),
-  ]).then(([summary, areas, chores, week]) => ({ summary, areas, chores, week }));
+    api<Tonight>("/tonight"),
+  ]).then(([summary, areas, chores, week, evening]) => ({
+    summary,
+    areas,
+    chores,
+    week,
+    evening,
+  }));
   shared = { at: now, request };
   return request;
 }

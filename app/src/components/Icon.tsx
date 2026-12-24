@@ -3,6 +3,8 @@
 const PATHS = {
   home: "M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z",
   chores: "M5 12.5 9.5 17 19 7.5",
+  today: "M4 6h10M4 11h7M3 16.5q3-2.5 6 0t6 0 6 0",
+  list: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
   checklist: "M4 7l1.5 1.5L8.5 5.5M4 16l1.5 1.5 3-3M12 7h8M12 16h8",
   calendar: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4",
   family:

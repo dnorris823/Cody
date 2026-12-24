@@ -6,11 +6,11 @@ import { matchPath } from "react-router";
 import type { View } from "./globe.ts";
 
 export type Scene =
-  /** Summary: it rests on your next chore. */
+  /** The first page: it rests on your next chore. */
   | "home"
-  /** Chores: it turns to the country you are reading. */
+  /** The list: it turns to the country you are reading. */
   | "list"
-  /** Family: everyone's routes. */
+  /** The crew: everyone's routes. */
   | "crew"
   /** One chore, area or plan. */
   | "detail"
@@ -41,7 +41,7 @@ export function placeOf(path: string): Place {
   const scene: Scene =
     path === "/"
       ? "home"
-      : path === "/chores"
+      : path === "/list"
         ? "list"
         : path === "/family"
           ? "crew"

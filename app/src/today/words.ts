@@ -1,9 +1,11 @@
 // What the new first page says about a chore, and why it is there. The rules are in
 // shared/tonight.ts. This file only words them.
 
-import { addDays } from "../../shared/calendarDates.ts";
 import type { TonightWhy } from "../../shared/tonight.ts";
+import { dayWord, whyWords } from "../../shared/tonightWords.ts";
 import type { Chore } from "../../shared/types.ts";
+
+export { dayWord, whyWords };
 
 /** "30 min", "1 h", "1 h 30 min". */
 export function lasts(minutes: number): string {
@@ -27,37 +29,7 @@ export const shortParts = (ymd: string) => ({
   date: format(ymd, { day: "numeric" }),
 });
 
-/** "today", "tomorrow", "Monday" within six days either way, else "Apr 5". */
-export function dayWord(ymd: string, today: string): string {
-  if (ymd === today) return "today";
-  if (ymd === addDays(today, 1)) return "tomorrow";
-  const near = ymd > addDays(today, -7) && ymd < addDays(today, 7);
-  return near ? format(ymd, { weekday: "long" }) : format(ymd, { month: "short", day: "numeric" });
-}
-
 type NameOf = (id: number | null) => string;
-
-/** Why a chore is on the list, as a line of its own. */
-export function whyWords(why: TonightWhy, today: string, nameOf: NameOf): string {
-  switch (why.kind) {
-    case "minimum":
-      return "On your minimum list";
-    case "first":
-      return `Tagged "${why.tag}", which goes first`;
-    case "date":
-      return why.dueOn < today ? `Was due ${dayWord(why.dueOn, today)}` : "Due today";
-    case "holds":
-      return `"${why.title}" waits on it`;
-    case "since":
-      return `Waiting since ${dayWord(why.dueOn, today)}`;
-    case "today":
-      return "Its day is today";
-    case "added":
-      return "You added it";
-    case "took":
-      return `For ${nameOf(why.fromId)}`;
-  }
-}
 
 /** The reasons that a row on tonight's list says. The rest are only in "Your time tonight". */
 const SAID: ReadonlySet<TonightWhy["kind"]> = new Set(["date", "holds", "added", "took"]);

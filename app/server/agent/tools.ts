@@ -13,6 +13,8 @@ import { split } from "../../shared/load.ts";
 import { NeverStoreError } from "../../shared/neverStore.ts";
 import { cleanSteps, DETAIL_STEPS, MAX_STEPS } from "../../shared/steps.ts";
 import { isFinished, isTask, kindOf } from "../../shared/tasks.ts";
+import { EVENING_MAX, EVENING_MIN } from "../../shared/tonight.ts";
+import { whyWords } from "../../shared/tonightWords.ts";
 import {
   ENERGIES,
   EVERY_DAYS_MAX,
@@ -20,6 +22,8 @@ import {
   PLAN_KINDS,
   type PlanDraft,
   type StepProposal,
+  type Tonight,
+  type TonightChore,
   type User,
   WEEKDAYS,
   WHO_DOES,
@@ -37,6 +41,14 @@ import { listPlans } from "../plans.ts";
 import { planLibrary } from "../planTemplates.ts";
 import type { Notifier } from "../push.ts";
 import * as repo from "../repo.ts";
+import {
+  addToTonight,
+  moveRound,
+  notTonight,
+  setTonightMinutes,
+  TonightError,
+  tonight,
+} from "../tonight.ts";
 
 /** The MCP server name. Tools reach the model as `mcp__cody__<name>`. */
 export const SERVER_NAME = "cody";
@@ -94,6 +106,7 @@ async function guarded(run: () => unknown | Promise<unknown>): Promise<Result> {
     }
     if (error instanceof repo.NotFoundError) return fail(error.message);
     if (error instanceof repo.ChoreInputError) return fail(error.message);
+    if (error instanceof TonightError) return fail(error.message);
     if (error instanceof DraftPlanError) return fail(error.message);
     throw error;
   }
@@ -127,7 +140,7 @@ function lookupTools(
       `The tags a chore can have. ${showPoints ? "points is what each tag adds to a chore's points. " : ""}` +
         "goesFirst means its chores lead the evening nudge and the lists. " +
         "The builtin tag, Minimum, marks what counts as done on a hard day. " +
-        "You can use these tags but not make, change or delete one. A person does that with the Tags button on the Chores page.",
+        "You can use these tags but not make, change or delete one. A person does that on the List page, with the button beside the search box and then Change the tags.",
       {},
       async () => {
         ctx.onTool?.("list_tags");
@@ -172,7 +185,7 @@ function lookupTools(
         "kinds picks which ones come with their tasks. Give the kind of event you are asked about, and a second one only when you can't tell. The rest come by title and kind only. " +
         "In tasks, days_before counts from the event's first day and days_after from its last. waits_for holds the n of other tasks in the same list. " +
         "neverDone names the tasks of a past plan that nobody did. " +
-        "You can only read these. A person makes, changes and removes templates, with the Templates button on the Plans tab of the Chores page.",
+        "You can only read these. A person makes, changes and removes templates, with the Templates button on the House page.",
       { kinds: z.array(z.enum(PLAN_KINDS)).max(2).optional() },
       async (args) => {
         ctx.onTool?.("list_plan_templates");
@@ -195,6 +208,7 @@ export function codyTools(ctx: ToolContext) {
     work.catch((error) => console.error("Notification failed:", error));
   };
   const showPoints = repo.showsPoints(db, user.id);
+  const people = repo.listUsers(db);
 
   return [
     ...lookupTools(ctx, showPoints),
@@ -204,7 +218,7 @@ export function codyTools(ctx: ToolContext) {
         "kind is chore for one that repeats, and task for one done once. " +
         "A task can have showsFrom, the day it first shows, and dueBy, the last day it is on time. Its due is true from the day it shows until someone does it, so say its dueBy day, and call it late only after that day. " +
         "plan is the plan a task belongs to, such as a trip or a birthday, and null for the rest. You can draft a new plan with draft_plan. Only a person can change a plan, on its own page. " +
-        "Once a plan's event is over, what is left in it is not due and not late. Summary asks the family once whether to keep or drop it, so don't bring it up unless asked. " +
+        "Once a plan's event is over, what is left in it is not due and not late. The first page asks the family once whether to keep or drop it, so don't bring it up unless asked. " +
         "Finished tasks are left out. Set include_finished to see them too, with lastDoneAt. " +
         "estimateMinutes is how long it usually takes, in whole minutes, where 0 means under a minute. " +
         "estimateSource says whether that comes from timed sessions (learned) or a person's guess (typed). Both are null with neither. " +
@@ -213,7 +227,7 @@ export function codyTools(ctx: ToolContext) {
         "waiting is true while something there still holds it up. It is then not due and not late, so never suggest it. Name what it waits for instead. " +
         "Only a person can add or remove a wait, on the chore's own page. " +
         "runs says when in the year a repeating chore runs, or Always. notRunning is set while today is outside that, such as 'Starts April 1' or 'Ended', or before a task shows. It is then not due, and not late. " +
-        "freshness is fresh, soon or due. On a tired evening, suggest due chores with low energy. " +
+        "freshness is fresh, soon or due. For what to do tonight, use the tonight tool and not this list. On a tired evening, suggest what is on that list with low energy, or fewer minutes. " +
         "tags are the chore's tag names. A chore tagged Minimum counts as done-enough on a hard day, so mention it first. " +
         (showPoints
           ? "points is what the chore pays the person you are talking to if they do it now, 0 if it already paid this time round. " +
@@ -406,6 +420,55 @@ export function codyTools(ctx: ToolContext) {
         });
       },
     ),
+    tool(
+      "tonight",
+      `${user.name}'s evening: the minutes they have, the chores Cody picked for those minutes and why, ` +
+        "what can wait, and what everyone else has on their list. The first page shows the same list, " +
+        "so answer from this when someone asks what to do now or tonight. minutes and why are only for " +
+        `${user.name}. Never guess how long anyone else has, and never compare people.`,
+      {},
+      async () => {
+        named("tonight");
+        return guarded(() => tonightForChat(tonight(db, tz, user.id), people));
+      },
+    ),
+    tool(
+      "change_tonight",
+      `Change ${user.name}'s evening. minutes sets their time for tonight only, and Cody picks the chores again. ` +
+        "add_chore_id puts a chore on tonight's list. not_tonight_chore_id takes one off, and it comes back " +
+        "tomorrow or on its next set weekday. Send only what the person asked for.",
+      {
+        minutes: z.number().int().min(EVENING_MIN).max(EVENING_MAX).optional(),
+        add_chore_id: id.optional(),
+        not_tonight_chore_id: id.optional(),
+      },
+      async (args) => {
+        named("change_tonight");
+        return guarded(() => {
+          if (args.minutes !== undefined) {
+            setTonightMinutes(db, actor, tz, user.id, args.minutes);
+          }
+          if (args.add_chore_id) addToTonight(db, actor, tz, user.id, args.add_chore_id);
+          if (args.not_tonight_chore_id) {
+            notTonight(db, actor, tz, user.id, args.not_tonight_chore_id);
+          }
+          return tonightForChat(tonight(db, tz, user.id), people);
+        });
+      },
+    ),
+    tool(
+      "move_chore",
+      "Move this round of a chore to another day, or give a task another day it is due by. day is YYYY-MM-DD, " +
+        "from today on. A chore that repeats goes back to its usual days afterwards.",
+      { chore_id: id, day: ymd },
+      async (args) => {
+        named("move_chore");
+        return guarded(() => {
+          moveRound(db, actor, tz, user.id, args.chore_id, args.day);
+          return repo.listChores(db, tz, user.id).find((c) => c.id === args.chore_id);
+        });
+      },
+    ),
     tool("complete_chore", "Mark a chore or a task done now.", { chore_id: id }, async (args) => {
       named("complete_chore");
       return guarded(() => repo.completeChore(db, actor, tz, args.chore_id));
@@ -559,6 +622,29 @@ export function perkTools(ctx: Pick<ToolContext, "db" | "timezone" | "onTool">) 
       },
     ),
   ];
+}
+
+/** An evening in the words the model needs, with names and not ids. */
+function tonightForChat(evening: Tonight, people: readonly User[]) {
+  const titleOf = (id: number) => evening.chores.find((c) => c.id === id)?.title;
+  const nameOf = (id: number | null) => people.find((p) => p.id === id)?.name ?? "someone";
+  const row = (t: TonightChore) => ({
+    id: t.choreId,
+    title: titleOf(t.choreId),
+    why: whyWords(t.why, evening.date, nameOf),
+    done: t.done !== null,
+  });
+  return {
+    date: evening.date,
+    minutes: evening.minutes,
+    list: evening.list.map(row),
+    canWait: evening.rest.map(row),
+    whoeverGetsToIt: evening.anyone.map((t) => ({ id: t.choreId, title: titleOf(t.choreId) })),
+    others: evening.others.map((o) => ({
+      name: nameOf(o.userId),
+      list: o.list.map((t) => ({ title: titleOf(t.choreId), done: t.done })),
+    })),
+  };
 }
 
 /**

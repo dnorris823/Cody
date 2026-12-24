@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { ALWAYS } from "../shared/choreDates.ts";
-import { byJustOneOrder, dueSince, pickNext } from "../shared/pickChore.ts";
+import { byLongestDue, dueSince } from "../shared/pickChore.ts";
 import type { Chore } from "../shared/types.ts";
 import { pointsWorth } from "./pointsFixture.ts";
 import { MINIMUM } from "./tagFixture.ts";
@@ -65,44 +65,21 @@ describe("dueSince", () => {
   });
 });
 
-describe("byJustOneOrder", () => {
+describe("byLongestDue", () => {
   it("puts minimum chores before the longest overdue", () => {
     const oldest = chore(1, { createdAt: "2026-01-01T00:00:00.000Z" });
     const minimum = chore(2, { tags: [MINIMUM], createdAt: "2026-12-05T00:00:00.000Z" });
-    expect([oldest, minimum].sort(byJustOneOrder).map((c) => c.id)).toEqual([2, 1]);
+    expect([oldest, minimum].sort(byLongestDue).map((c) => c.id)).toEqual([2, 1]);
   });
 
   it("orders by how long ago a chore fell due, not when it was last done", () => {
     // Done 9 days ago weekly: due 2 days ago. Done 3 days ago daily: due 2 days ago, a bit earlier.
     const weekly = chore(1, { cadence: "weekly", lastDoneAt: "2026-11-27T20:00:00.000Z" });
     const daily = chore(2, { cadence: "daily", lastDoneAt: "2026-12-03T08:00:00.000Z" });
-    expect([weekly, daily].sort(byJustOneOrder).map((c) => c.id)).toEqual([2, 1]);
+    expect([weekly, daily].sort(byLongestDue).map((c) => c.id)).toEqual([2, 1]);
   });
 
   it("breaks ties by id", () => {
-    expect([chore(3), chore(1), chore(2)].sort(byJustOneOrder).map((c) => c.id)).toEqual([1, 2, 3]);
-  });
-});
-
-describe("pickNext", () => {
-  const due = [
-    chore(1, { createdAt: "2026-11-20T00:00:00.000Z" }),
-    chore(2, { createdAt: "2026-11-10T00:00:00.000Z" }),
-    chore(3, { tags: [MINIMUM], createdAt: "2026-12-05T00:00:00.000Z" }),
-  ];
-
-  it("picks the minimum chore first, then the longest overdue", () => {
-    expect(pickNext(due, new Set())?.id).toBe(3);
-    expect(pickNext(due, new Set([3]))?.id).toBe(2);
-    expect(pickNext(due, new Set([3, 2]))?.id).toBe(1);
-  });
-
-  it("returns null once every chore is skipped", () => {
-    expect(pickNext(due, new Set([1, 2, 3]))).toBeNull();
-    expect(pickNext([], new Set())).toBeNull();
-  });
-
-  it("does not care about the input order", () => {
-    expect(pickNext([...due].reverse(), new Set())?.id).toBe(3);
+    expect([chore(3), chore(1), chore(2)].sort(byLongestDue).map((c) => c.id)).toEqual([1, 2, 3]);
   });
 });

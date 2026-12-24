@@ -1,9 +1,5 @@
-// Which chore the "Just one" view shows next.
-//
-// The view takes any `ChorePicker`, so other ways of choosing can swap in
-// without touching the view. The chore dice pick at random, weighted by how
-// overdue a chore is. The house route steps through the areas in order. Both
-// can reuse `dueSince` and `byJustOneOrder` from here.
+// How "Just one" chooses the next chore. It goes through tonight's list in Cody's order,
+// and the dice pick at random, weighted by how long a chore has waited.
 
 import { byGoesFirst } from "./tags.ts";
 import type { Chore } from "./types.ts";
@@ -58,16 +54,6 @@ export function dueSince(chore: Dated): number {
 }
 
 /** Chores with a "goes first" tag, then the one that fell due longest ago, then by id. */
-export function byJustOneOrder(a: Chore, b: Chore): number {
+export function byLongestDue(a: Chore, b: Chore): number {
   return byGoesFirst(a, b) || dueSince(a) - dueSince(b) || a.id - b.id;
 }
-
-/** The first chore in "Just one" order that is not in `skip`. */
-export const pickNext: ChorePicker = (due, skip) => {
-  let best: Chore | null = null;
-  for (const chore of due) {
-    if (skip.has(chore.id)) continue;
-    if (best === null || byJustOneOrder(chore, best) < 0) best = chore;
-  }
-  return best;
-};

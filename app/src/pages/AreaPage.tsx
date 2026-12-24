@@ -18,7 +18,7 @@ import { useLoad } from "../lib/useLoad.ts";
 import { useSubmit } from "../lib/useSubmit.ts";
 import { TextSetting } from "./ChorePage.tsx";
 
-const BACK = { to: "/chores?tab=areas", label: "Areas" };
+const BACK = { to: "/house", label: "House" };
 
 export function AreaPage() {
   const areaId = Number(useParams().id);

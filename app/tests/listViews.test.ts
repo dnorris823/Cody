@@ -95,6 +95,20 @@ describe("the list", () => {
     expect(titles(all, { who: "nobody" })).toEqual(["Nobody's"]);
   });
 
+  it("narrows by area, tag, energy and kind, with one for none", () => {
+    const tag = { id: 4, name: "Outside", points: 0, goesFirst: false, builtin: false };
+    const all = [
+      chore("Rake", "2027-05-05", { areaId: 7, tags: [tag], energy: "high" }),
+      chore("Call", "2027-05-05", { cadence: "once" }),
+    ];
+    expect(titles(all, { area: 7 })).toEqual(["Rake"]);
+    expect(titles(all, { area: "none" })).toEqual(["Call"]);
+    expect(titles(all, { tag: 4 })).toEqual(["Rake"]);
+    expect(titles(all, { tag: "none" })).toEqual(["Call"]);
+    expect(titles(all, { energy: "high" })).toEqual(["Rake"]);
+    expect(titles(all, { kind: "tasks" })).toEqual(["Call"]);
+  });
+
   it("knows what waits, what is for tonight, and what Cody asks about on Sunday", () => {
     const late = chore("Late", "2027-05-01");
     const all = [

@@ -52,8 +52,7 @@ describe("done this week", () => {
       .prepare("INSERT INTO completions (chore_id, user_id, done_at) VALUES (?, ?, ?)")
       .run(choreId, t.alex.id, iso);
   const countAt = (iso: string) =>
-    repo.summary(t.db, t.alex, tz, new Date(iso)).doneThisWeek.find((w) => w.userId === t.alex.id)
-      ?.count ?? 0;
+    repo.weekDone(t.db, t.alex.id, tz, new Date(iso)).filter((d) => d.userId === t.alex.id).length;
 
   it("counts late Sunday night in that week, and starts again on Monday", () => {
     doneAt("2026-03-09T06:30:00Z"); // 11:30 p.m. Sunday, March 8

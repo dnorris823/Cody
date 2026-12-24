@@ -65,7 +65,7 @@ export function DailyChores({ count }: { count: number }) {
   if (count === 0) return null;
   return (
     <p className="cal-daily">
-      <Link to="/chores">
+      <Link to="/list">
         {count} daily {count === 1 ? "chore" : "chores"} to do
       </Link>
     </p>

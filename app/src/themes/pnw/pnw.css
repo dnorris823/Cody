@@ -34,7 +34,7 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   & .month,
   & .bottombar,
   & .bottombar::before,
-  & .sidebar,
+  & .topbar,
   & .event-sheet,
   & .chat-panel,
   & .chat-head,
@@ -131,7 +131,7 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   }
 
   /* ------------------------------------------------------------ the bars */
-  & :is(.bottombar, .sidebar) {
+  & :is(.bottombar, .topbar) {
     --on: var(--pnw-bar);
     --h: var(--pnw-hush-deep);
     border: 0;
@@ -152,27 +152,25 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
     mask: var(--pnw-edge) 0 100% / var(--pnw-edge-size) repeat-x;
     pointer-events: none;
   }
-  & .bottombar a {
+  & .bottombar :is(a, button) {
     position: relative;
     color: var(--pnw-bar-soft);
   }
-  & :is(.bottombar, .sidebar) a.active {
+  & :is(.bottombar, .topbar) a.active {
     color: var(--pnw-on-bar);
   }
-  & .sidebar :is(a, .signed-in, .signed-in *) {
+  & .topbar a {
     color: var(--pnw-bar-soft);
   }
-  & .sidebar .brand {
+  & .topbar :is(.brand, a:hover) {
     color: var(--pnw-on-bar);
   }
-  & .sidebar ul + ul {
-    border-color: color-mix(in srgb, var(--pnw-on-bar) 22%, transparent);
+  & .topbar a.active::after {
+    background: var(--pnw-sun);
   }
-  & .sidebar a.active {
-    background: color-mix(in srgb, var(--pnw-on-bar) 12%, transparent);
-  }
-  & .sidebar a:hover {
-    background: color-mix(in srgb, var(--pnw-on-bar) 8%, transparent);
+  & .topbar-add {
+    background: color-mix(in oklab, var(--pnw-on-bar) 12%, var(--pnw-bar));
+    color: var(--pnw-bar-soft);
   }
   & .offline {
     --on: var(--bad);
@@ -289,11 +287,11 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
       padding-top: 130px;
     }
     & .pnw-top {
-      left: 232px;
+      top: var(--topbar-h);
       height: 142px;
     }
     & .shell:has(> .pnw-top)::after {
-      inset: 138px 0 auto 232px;
+      inset: calc(var(--topbar-h) + 138px) 0 auto;
       background-position: 0 0;
     }
   }

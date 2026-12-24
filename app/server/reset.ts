@@ -36,8 +36,8 @@ import { answeredOn, lessOften, slipAsks } from "./slips.ts";
 const SUNDAY = 0;
 /** A nudge this late is noise. The scheduler catches up, so skip it. */
 const NUDGE_LATE_MS = 3 * 3600_000;
-/** How many of a person's wins the agenda names. */
-const NAMED_WINS = 3;
+/** How many of last week's wins the agenda names. */
+const NAMED_WINS = 6;
 
 /** An approved change that no longer fits, such as one to a chore someone did meanwhile. */
 export class ResetError extends Error {
@@ -48,19 +48,15 @@ type Row = Record<string, unknown>;
 
 // ---------------------------------------------------------------- what to talk about
 
-/** What each person did since `since`, naming what they do least often first. */
-function winsSince(db: Db, since: Date): ResetAgenda["wins"] {
-  const done = repo.completionsSince(db, since);
-  return repo.listUsers(db).map((user) => {
-    const times = new Map<string, number>();
-    for (const { title } of done.filter((d) => d.userId === user.id)) {
-      times.set(title, (times.get(title) ?? 0) + 1);
-    }
-    const count = [...times.values()].reduce((sum, n) => sum + n, 0);
-    // Everyone unloads the dishwasher. The oven is the one worth a mention.
-    const titles = [...times].sort((a, b) => a[1] - b[1]).map(([title]) => title);
-    return { userId: user.id, count, titles: titles.slice(0, NAMED_WINS) };
-  });
+/** A few things that got done since `since`, the rarest first. It doesn't say who or how many. */
+function winsSince(db: Db, since: Date): string[] {
+  const times = new Map<string, number>();
+  for (const { title } of repo.completionsSince(db, since)) {
+    times.set(title, (times.get(title) ?? 0) + 1);
+  }
+  // Everyone unloads the dishwasher. The oven is the one worth a mention.
+  const titles = [...times].sort((a, b) => a[1] - b[1]).map(([title]) => title);
+  return titles.slice(0, NAMED_WINS);
 }
 
 export async function resetAgenda(
@@ -311,7 +307,7 @@ export async function resetAssigned(
     await notifyUser(db, notifier, to, {
       title: "Your week is planned",
       body: `New for you: ${titles.slice(0, 2).join(", ")}${more > 0 ? ` and ${more} more` : ""}.`,
-      url: "/chores",
+      url: "/list?view=mine",
       tag: "reset",
     });
   }

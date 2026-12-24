@@ -1,66 +1,63 @@
-// Family on the desk: a crew list. Each person has a plane in their colour, what
-// is on their plate tonight, and the minutes it takes. A tap shows only their
-// routes on the globe. It never ranks anyone, and people stay in the family's
-// own order.
+// The crew on the desk: everyone's evening, side by side. Each person has a plane in their
+// colour and the chores on their list, the same list the first page shows them. A tap shows
+// only their routes on the globe. Nothing here counts or compares: no minutes, no totals.
 
 import type { CSSProperties } from "react";
-import { Link } from "react-router";
-import { GUESS_MINUTES, type Plate, split, tonight } from "../../../shared/load.ts";
-import { countChoresAndTasks, upForGrabs } from "../../../shared/tasks.ts";
+import type { Chore } from "../../../shared/types.ts";
+import { ChoreName } from "../../components/ChoreName.tsx";
 import { AskForHand, OpenHandoffs } from "../../components/Handoffs.tsx";
-import { UpForGrabs } from "../../components/UpForGrabs.tsx";
-import { ErrorNote, Page } from "../../components/ui.tsx";
+import { Page } from "../../components/ui.tsx";
 import { todayHere } from "../../lib/points.ts";
 import { useSession } from "../../lib/session.tsx";
-import { SplitCards } from "../../pages/FamilyPage.tsx";
+import { Evening } from "../../today/Frame.tsx";
+import { rowsOf } from "../../today/Row.tsx";
+import { useToday } from "../../today/TodayContext.tsx";
 import { setDesk, useDesk } from "./desk.ts";
-import { Flap } from "./Flap.tsx";
 import { Jet } from "./Instruments.tsx";
 import { useHouse } from "./useHouse.ts";
 
 export function Family() {
-  const { users } = useSession();
-  const { house, error } = useHouse();
-  const ids = users.map((u) => u.id);
-  const plates = house
-    ? tonight(house.chores, ids, (iso) => todayHere(new Date(iso)) === todayHere())
-    : [];
   return (
-    <Page
-      title="Family"
-      intro="What's on each plate tonight, how the week splits, and who owns each area."
-      actions={<AskForHand />}
-    >
-      <ErrorNote error={error} />
+    <Page title="The crew" intro="What everyone has on tonight." actions={<AskForHand />}>
       <OpenHandoffs />
-      <section aria-labelledby="ja2-crew">
-        <h2 id="ja2-crew" className="sr-only">
-          Tonight
-        </h2>
-        <ul className="ja2-crew">
-          {plates.map((plate) => (
-            <Member key={plate.userId ?? "anyone"} plate={plate} />
-          ))}
-        </ul>
-      </section>
-      {house && (
-        <>
-          <UpForGrabs tasks={upForGrabs(house.chores)} areas={house.areas} />
-          <SplitCards areas={house.areas} result={split(house.chores, house.areas, ids)} />
-        </>
-      )}
+      <Evening>
+        <Crew />
+      </Evening>
     </Page>
+  );
+}
+
+function Crew() {
+  const { me, users } = useSession();
+  const { evening } = useToday();
+  const listOf = (userId: number) =>
+    userId === me.id ? evening.list : (evening.others.find((o) => o.userId === userId)?.list ?? []);
+  const rows = (list: ReadonlyArray<{ choreId: number; done?: unknown }>) =>
+    rowsOf(evening.chores, list).map(({ item, chore }) => ({ chore, done: Boolean(item.done) }));
+  const anyone = rows(evening.anyone);
+  return (
+    <ul className="ja2-crew">
+      {users.map((user) => (
+        <Member key={user.id} userId={user.id} stops={rows(listOf(user.id))} />
+      ))}
+      {anyone.length > 0 && <Member userId={null} stops={anyone} />}
+    </ul>
   );
 }
 
 const DAY = new Intl.DateTimeFormat("en-US", { weekday: "long" });
 
-function Member({ plate }: { plate: Plate }) {
+function Member({
+  userId,
+  stops,
+}: {
+  userId: number | null;
+  stops: ReadonlyArray<{ chore: Chore; done: boolean }>;
+}) {
   const { userById } = useSession();
   const { house, sessions, airport, colourOf } = useHouse();
   const { who } = useDesk();
-  const { userId, due } = plate;
-  const user = userId === null ? null : userById(userId);
+  const user = userById(userId);
   const on = sessions.find((s) => s.userId === userId);
   const last = house?.week.filter((d) => d.userId === userId).at(-1);
   const busyWith = on && house?.chores.find((c) => c.id === on.choreId)?.title;
@@ -69,30 +66,16 @@ function Member({ plate }: { plate: Plate }) {
     ? `Now: ${busyWith}`
     : last && when
       ? `${todayHere(when) === todayHere() ? "Today" : DAY.format(when)}: ${last.title}`
-      : due.length === 0
-        ? "Nothing left tonight"
-        : countChoresAndTasks(due);
-  const minutes = String(plate.minutes).padStart(2, " ");
-  const about = `about ${plate.minutes} minutes left tonight${plate.guessed > 0 ? `, counting ${GUESS_MINUTES} for each chore with no time yet` : ""}`;
+      : stops.length === 0
+        ? "Nothing tonight"
+        : "";
 
   const head = (
     <>
       <Jet colour={user?.color ?? "var(--ja2-frame)"} />
       <span className="ja2-name">
-        <b>{user?.name ?? "Anyone"}</b>
-        <small>{user ? line : "Nobody has these yet"}</small>
-      </span>
-      <span className="ja2-minutes" title={about.replace(/^a/, "A")}>
-        <span aria-hidden="true">
-          {[...minutes].map((digit, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: each digit has a fixed place
-            <Flap key={i} slot={`crew-${userId}-${i}`} says={digit} after={i * 40}>
-              {digit}
-            </Flap>
-          ))}
-        </span>
-        <small aria-hidden="true">min left</small>
-        <span className="sr-only">, {about}</span>
+        <b>{user?.name ?? "Whoever gets to it"}</b>
+        <small>{line}</small>
       </span>
     </>
   );
@@ -111,21 +94,20 @@ function Member({ plate }: { plate: Plate }) {
       ) : (
         <div className="ja2-head">{head}</div>
       )}
-      {(due.length > 0 || plate.doneToday > 0) && (
+      {stops.length > 0 && (
         <ul className="ja2-stops">
-          {due.map((c) => (
-            <li key={c.id}>
-              <Link to={`/chores/${c.id}`} style={{ "--at": colourOf(c.areaId) } as CSSProperties}>
-                <i aria-hidden="true">{airport(c.id)?.code}</i>
-                {c.title}
-              </Link>
+          {stops.map(({ chore, done }) => (
+            <li
+              key={chore.id}
+              className={done ? "done" : undefined}
+              style={{ "--at": colourOf(chore.areaId) } as CSSProperties}
+            >
+              <ChoreName id={chore.id}>
+                <i aria-hidden="true">{airport(chore.id)?.code}</i>
+                {chore.title}
+              </ChoreName>
             </li>
           ))}
-          {plate.doneToday > 0 && (
-            <li className="ja2-landed-today">
-              <span className="tag fresh">{plate.doneToday} done today</span>
-            </li>
-          )}
         </ul>
       )}
     </li>

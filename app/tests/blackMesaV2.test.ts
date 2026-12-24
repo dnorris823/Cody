@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from "vitest";
 import type { Chore, Tag } from "../shared/types.ts";
-import { sections } from "../src/themes/black-mesa-v2/AreaRuns.tsx";
 import scene from "../src/themes/black-mesa-v2/assets/scene.json" with { type: "json" };
 import {
   assignRooms,
@@ -156,11 +155,10 @@ describe("where each page goes", () => {
   const none = { tab: null, area: null, bay: null };
   it("has a place for every page, and the lift for one it doesn't know", () => {
     expect(placeFor("/", none)).toEqual({ kind: "whole" });
-    expect(placeFor("/chores", none)).toEqual({ kind: "walk" });
-    expect(placeFor("/chores", { ...none, tab: "plans" })).toEqual({ kind: "silo" });
+    expect(placeFor("/house", none)).toEqual({ kind: "whole" });
     expect(placeFor("/calendar", { ...none, bay: 2 })).toEqual({ kind: "platform", bay: 2 });
-    expect(placeFor("/family", none)).toEqual({ kind: "room", room: "bunks", on: true });
-    expect(placeFor("/something-new", none)).toEqual({ kind: "shaft" });
+    expect(placeFor("/me", none)).toEqual({ kind: "room", room: "bunks", on: true });
+    expect(placeFor("/list", none)).toEqual({ kind: "shaft" });
   });
 
   it("stands a chore in its area's room, with the light as it is", () => {
@@ -252,22 +250,5 @@ describe("a chore as a sentence", () => {
     expect(rowWords(done, { ...facts, doneBy: "Sam" }).rest).toBe("Done by Sam, 7:10 AM");
     expect(whenDone(at(21), NOW)).toBe("yesterday");
     expect(whenDone(at(14), NOW)).toBe("Dec 14");
-  });
-});
-
-describe("the Chores list", () => {
-  it("goes down the building, with chores that have no area last", () => {
-    const home = areas("Bedrooms", "Kitchen", "Yard");
-    const list = [
-      chore({ id: 1, areaId: null }),
-      chore({ id: 2, areaId: 1 }),
-      chore({ id: 3, areaId: 2 }),
-      chore({ id: 4, areaId: 3 }),
-      chore({ id: 5, areaId: 2 }),
-    ];
-    const runs = sections(list, home);
-    expect(runs.map((r) => r.area?.name ?? null)).toEqual(["Yard", "Kitchen", "Bedrooms", null]);
-    // Nothing is lost, and each area keeps the order it was given.
-    expect(runs.flatMap((r) => r.chores.map((c) => c.id))).toEqual([4, 3, 5, 2, 1]);
   });
 });

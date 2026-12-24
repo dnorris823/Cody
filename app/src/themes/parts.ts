@@ -1,7 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
-import type { Area, Chore } from "../../shared/types.ts";
+import type { Chore } from "../../shared/types.ts";
 import type { ChatPartProps } from "../components/ChatParts.tsx";
-import type { SortOrder } from "../lib/choreList.ts";
 
 // The parts of the app a theme may draw its own way. Most themes need none of
 // this: tokens, CSS and the touches in touches.ts are enough. A theme with a
@@ -24,13 +23,6 @@ export interface ChoreRowProps {
   action?: ReactNode;
 }
 
-export interface ChoreListProps {
-  /** The chores to show, already filtered and in order. */
-  chores: readonly Chore[];
-  areas: readonly Area[];
-  sort: SortOrder;
-}
-
 export interface ThemeParts {
   /**
    * Replaces the sidebar, the bottom bar and the frame around the page. It stays
@@ -41,8 +33,6 @@ export interface ThemeParts {
   pages?: Partial<Record<string, ComponentType>>;
   /** One chore in any list. Use `useChoreRow` for what its buttons do. */
   ChoreRow?: ComponentType<ChoreRowProps>;
-  /** The list on the Chores tab, under its filters. */
-  ChoreList?: ComponentType<ChoreListProps>;
   /**
    * The chat with Cody: its button and its panel. It stays mounted, closed or
    * open. Put it together from components/ChatParts.tsx, and leave none out.

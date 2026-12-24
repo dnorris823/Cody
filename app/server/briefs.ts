@@ -37,6 +37,7 @@ import { type Notifier, notifyUser } from "./push.ts";
 import * as repo from "./repo.ts";
 import { lastSlot, zonedInstant } from "./schedule.ts";
 import { daily, type Job, weekly } from "./scheduler.ts";
+import { tonight } from "./tonight.ts";
 
 /**
  * Room for the model's thinking as well as the brief. Thinking counts toward
@@ -166,8 +167,8 @@ export function briefSystemPrompt(kind: BriefKind): string {
     "Write plain text in under 120 words. No greeting, no sign-off, no markdown, no headings.",
     "Put overlapping events first, then what matters most. Mention a chore marked minimum or goes first before the others.",
     kind === "weekly"
-      ? "Cover the week ahead, then a sentence on the week just done. Name what got done, without scoring people against each other."
-      : "Cover today only.",
+      ? "Cover the week ahead, then a sentence on the week just done. Name what got done, and never who did how much."
+      : "Cover today only. The chores are the ones Cody picked for the time they have, so never say there is more to do.",
     "A chore repeats. A task is done once. A task marked with a due day can wait until that day, so name the day and never call it late before then.",
     "Use only the facts you are given. Never invent events, chores or times. If the calendar couldn't be read, say so in one short sentence.",
     'An event titled "Busy" comes from a calendar shared as free and busy only. Call it busy time and never guess what it is.',
@@ -214,19 +215,30 @@ export function briefPrompt(
     `Today is ${longDate(today)}, in the ${timezone} timezone.`,
   ];
   if (kind === "morning") {
-    // The same tasks as tonight's nudge. One due in six weeks isn't news today.
+    // The list the first page shows, so the brief and the page never disagree.
+    const evening = tonight(db, timezone, user.id, now);
+    const quiet = (id: number) => !chores.some((c) => c.id === id);
+    const mine = evening.list
+      .filter((t) => t.done === null && !quiet(t.choreId))
+      .flatMap((t) => evening.chores.find((c) => c.id === t.choreId) ?? [])
+      .map((c) => `- ${c.title}${mark(c)}`);
+    // A task gets named a few days before its day, as in the evening reminder.
     const ahead = taskNudgeDays(db, user.id);
-    const mine = chores
-      .filter((c) => inNudge(c, today, ahead) && c.effectiveAssigneeId === user.id)
+    const soon = chores
+      .filter((c) => isTask(c) && c.dueOn !== null && c.dueOn > today && inNudge(c, today, ahead))
+      .filter((c) => c.effectiveAssigneeId === user.id)
+      .filter((c) => !evening.list.some((t) => t.choreId === c.id))
       .map((c) => `- ${c.title}${mark(c)}`);
     parts.push(
       `Today's events:\n${eventLines(days, false)}`,
-      `${user.name}'s chores and tasks for today:\n${list(mine, "None.")}`,
+      `What fits ${user.name}'s evening of ${evening.minutes} minutes:\n${list(mine, "Nothing.")}`,
+      `Due in the next few days, and not for tonight:\n${list(soon, "Nothing.")}`,
     );
   } else {
     const done = repo
       .completionsSince(db, new Date(now.getTime() - 7 * 86_400_000))
-      .map((c) => `- ${name(c.userId)}: ${c.title}`);
+      // Without who did it, so the brief can't compare anyone.
+      .map((c) => `- ${c.title}`);
     const waiting = chores
       .filter((c) => c.due)
       .map((c) => `- ${c.title}, for ${name(c.effectiveAssigneeId)}${mark(c)}`);

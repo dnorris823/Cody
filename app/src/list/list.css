@@ -174,7 +174,7 @@
   }
   .list-views {
     position: sticky;
-    top: 12px;
+    top: calc(var(--topbar-h, 0px) + 12px);
     flex-direction: column;
     padding: 4px 0;
   }

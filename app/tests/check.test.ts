@@ -24,8 +24,7 @@ import {
   type ToCheck,
 } from "../shared/made.ts";
 import type { Area, Chore, HistoryEntry } from "../shared/types.ts";
-import { DEFAULT_VIEW, viewChores } from "../src/lib/choreList.ts";
-import { makeApp, testConfig } from "./helpers.ts";
+import { makeApp, onList, testConfig } from "./helpers.ts";
 
 const TZ = testConfig.timezone;
 let t: ReturnType<typeof makeApp>;
@@ -241,13 +240,13 @@ describe("the list to check", () => {
     ]);
   });
 
-  it("can be filtered on the Chores page", () => {
+  it("can be filtered on the List page", () => {
     const mine = make("By hand", app);
     const [checked, open] = [make("Kept"), make("Open")];
     repo.updateChore(t.db, app, TZ, checked.id, { title: "Kept" });
     const all = [mine, get(checked.id), open];
     const shown = (made: "all" | "cody" | "unchecked") =>
-      viewChores(all, { ...DEFAULT_VIEW, made }, t.alex.id, () => undefined).map((c) => c.title);
+      onList(all, { made, sort: "name" }, "2027-05-05");
     expect(shown("all")).toHaveLength(3);
     expect(shown("cody")).toEqual(["Kept", "Open"]);
     expect(shown("unchecked")).toEqual(["Open"]);

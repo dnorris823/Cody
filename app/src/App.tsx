@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { Navigate, NavLink, Route, Routes, useLocation } from "react-router";
+import { type ReactNode, useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import { ChatWidget } from "./components/ChatWidget.tsx";
 import { Icon } from "./components/Icon.tsx";
 import { PageBoundary } from "./components/PageBoundary.tsx";
@@ -7,13 +7,15 @@ import { PageLink } from "./components/PageLink.tsx";
 import { Surprise } from "./components/Surprise.tsx";
 import { Page } from "./components/ui.tsx";
 import { WelcomeBack } from "./components/WelcomeBack.tsx";
+import { openAdd } from "./lib/addBox.ts";
 import { startHealthPoll, useOnline } from "./lib/connection.ts";
 import { resetStore } from "./lib/resetSession.ts";
-import { SessionProvider, useSession } from "./lib/session.tsx";
+import { SessionProvider } from "./lib/session.tsx";
 import { tellStore } from "./lib/tellSession.ts";
 import { usePages } from "./lib/usePages.ts";
-import { pages } from "./pages/registry.tsx";
+import { movedAddress, pages } from "./pages/registry.tsx";
 import { LookProvider, useLook } from "./themes/LookProvider.tsx";
+import { useWide } from "./themes/look.ts";
 import type { ShellProps } from "./themes/parts.ts";
 import { AddBox } from "./today/AddBox.tsx";
 
@@ -28,51 +30,52 @@ function OfflineBanner() {
   );
 }
 
-function Sidebar() {
-  const { me } = useSession();
-  const pages = usePages();
+/** The bar on a computer: the pages, a wide Add button, and room for Cody at the end. */
+function TopBar() {
   return (
-    <nav className="sidebar" aria-label="Main">
-      <div className="brand">
-        <img src="/icon.svg" alt="" width={28} height={28} />
-        Cody
-      </div>
-      {(["primary", "secondary"] as const).map((group) => (
-        <ul key={group}>
-          {pages
-            .filter((p) => p.nav === group)
-            .map((p) => (
-              <li key={p.path}>
-                <PageLink page={p}>
-                  <Icon name={p.icon} />
-                  {p.title}
-                </PageLink>
-              </li>
-            ))}
-        </ul>
-      ))}
-      <div className="signed-in">
-        Signed in as <strong>{me.name}</strong>
-      </div>
+    <nav className="topbar" aria-label="Main">
+      <span className="brand">Cody</span>
+      <BarLinks />
+      <button type="button" className="topbar-add" onClick={() => openAdd()}>
+        <Icon name="plus" size={20} />
+        <span>Add anything: buy wipes by Friday for Sam</span>
+      </button>
     </nav>
   );
 }
 
+/** The bar on a phone. The chat button sits in the last column. */
 function BottomBar() {
-  const primary = usePages().filter((p) => p.nav === "primary");
   return (
     <nav className="bottombar" aria-label="Main">
-      {primary.map((p) => (
-        <PageLink key={p.path} page={p}>
-          <Icon name={p.icon} />
-          <span>{p.title}</span>
-        </PageLink>
-      ))}
-      <NavLink to="/more">
-        <Icon name="more" />
-        <span>More</span>
-      </NavLink>
+      <BarLinks
+        add={
+          <button type="button" onClick={() => openAdd()}>
+            <Icon name="plus" />
+            <span>Add</span>
+          </button>
+        }
+      />
     </nav>
+  );
+}
+
+function BarLinks({ add }: { add?: ReactNode }) {
+  const [today, list, ...rest] = usePages()
+    .filter((p) => p.nav === "bar")
+    .map((p) => (
+      <PageLink key={p.path} page={p}>
+        <Icon name={p.icon} />
+        <span>{p.title}</span>
+      </PageLink>
+    ));
+  return (
+    <>
+      {today}
+      {list}
+      {add}
+      {rest}
+    </>
   );
 }
 
@@ -84,15 +87,23 @@ function NotFound() {
   );
 }
 
-/** The app's own frame: the sidebar on a desktop, the bottom bar on a phone. */
+/** The app's own frame: a bar at the top on a computer, and at the bottom on a phone. */
 function StandardShell({ children }: ShellProps) {
+  const wide = useWide();
   return (
     <div className="shell">
-      <Sidebar />
+      {wide && <TopBar />}
       <main>{children}</main>
-      <BottomBar />
+      {!wide && <BottomBar />}
     </div>
   );
+}
+
+/** An address from before goes to its new one. Any other gets a page that says so. */
+function Elsewhere() {
+  const { pathname, search, hash } = useLocation();
+  const to = movedAddress(pathname, search, hash);
+  return to === null ? <NotFound /> : <Navigate to={to} replace />;
 }
 
 /** The page for the address, in the app's frame or the theme's own. */
@@ -115,7 +126,13 @@ export function Screen() {
             const Content = parts.pages?.[p.path] ?? p.component;
             return <Route key={p.path} path={p.path} element={<Content />} />;
           })}
-          <Route path="*" element={<NotFound />} />
+          {/* A page only this theme has. */}
+          {Object.entries(parts.pages ?? {}).map(([path, Own]) =>
+            Own && !pages.some((p) => p.path === path) ? (
+              <Route key={path} path={path} element={<Own />} />
+            ) : null,
+          )}
+          <Route path="*" element={<Elsewhere />} />
         </Routes>
       </PageBoundary>
     </Shell>

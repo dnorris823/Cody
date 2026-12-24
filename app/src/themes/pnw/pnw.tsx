@@ -23,9 +23,6 @@ import "./today.css";
 // scene hangs over the first page only, so no other page gets longer. The
 // plan is docs/themes/pnw/PLAN.md.
 
-/** Summary, and the page that takes its place. */
-const FIRST_PAGES = new Set(["/", "/today"]);
-
 /** The light changes slowly. At dusk the sun moves about one degree in this time. */
 const TICK_MS = 5 * 60_000;
 /** The page and its scene load first. The pictures for later wait this long. */
@@ -123,7 +120,7 @@ function Header({ theme, mode, light }: { theme: PnwTheme; mode: Mode; light: Li
 function PnwAmbient({ mode, theme: id }: AmbientProps) {
   const theme = id as PnwTheme;
   const shell = useHost(".shell");
-  const first = FIRST_PAGES.has(useLocation().pathname);
+  const first = useLocation().pathname === "/";
   const light = useLight();
   const top = useSky(theme, mode, light);
   useEffect(() => {

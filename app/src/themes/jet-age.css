@@ -190,7 +190,7 @@
 }
 @media (min-width: 900px) {
   [data-theme="jet-age"] .ja-roof {
-    left: 232px;
+    top: var(--topbar-h);
   }
 }
 [data-theme="jet-age"] {
@@ -1092,7 +1092,7 @@
 [data-theme="jet-age"] .bottombar {
   background: color-mix(in srgb, var(--surface) 94%, transparent);
 }
-[data-theme="jet-age"] .bottombar a {
+[data-theme="jet-age"] .bottombar :is(a, button) {
   font-weight: 500;
   letter-spacing: 0.02em;
 }

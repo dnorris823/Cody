@@ -15,13 +15,13 @@ import * as repo from "../server/repo.ts";
 import { tick } from "../server/scheduler.ts";
 import { ALWAYS, closedLabel, datesFor, taskWhenLabel } from "../shared/choreDates.ts";
 import { daysOverdue as diceDaysOverdue } from "../shared/choreDice.ts";
-import { pickNext } from "../shared/pickChore.ts";
+import type { ListFilters } from "../shared/listView.ts";
+import { byLongestDue } from "../shared/pickChore.ts";
 import { countChoresAndTasks, dueByLabel, inNudge, isFinished, isTask } from "../shared/tasks.ts";
 import type { CalendarChores, Chore, HistoryEntry } from "../shared/types.ts";
-import { DEFAULT_VIEW, readView, VIEW_KEY, viewChores } from "../src/lib/choreList.ts";
 import { isLate, stateClass } from "../src/lib/late.ts";
 import { pointsChip } from "../src/lib/points.ts";
-import { makeApp } from "./helpers.ts";
+import { dueFor, makeApp, onList } from "./helpers.ts";
 import { minimumId } from "./tagFixture.ts";
 
 const tz = "America/Los_Angeles";
@@ -196,8 +196,7 @@ describe("tasks through the app", () => {
       .run(id, t.alex.id, on(ymd).toISOString());
   }
   const at = (id: number, ymd: string) => repo.getChore(t.db, id, tz, t.alex.id, on(ymd));
-  const tonight = (ymd: string) =>
-    repo.summary(t.db, t.alex, tz, on(ymd)).dueForMe.map((c) => c.title);
+  const tonight = (ymd: string) => dueFor(t.db, t.alex, tz, on(ymd));
   const post = (body: Record<string, unknown>) =>
     t.request(t.alex, "/api/chores", "POST", {
       title: "Buy sunscreen",
@@ -324,12 +323,7 @@ describe("tasks through the app", () => {
     add({ title: "Due in March", dueOn: "2026-03-20" });
     add({ title: "No dates" });
     const due = repo.listChores(t.db, tz, t.alex.id, on("2026-03-12"));
-    const order: string[] = [];
-    const skip = new Set<number>();
-    for (let next = pickNext(due, skip); next; next = pickNext(due, skip)) {
-      order.push(next.title);
-      skip.add(next.id);
-    }
+    const order = [...due].sort(byLongestDue).map((c) => c.title);
     expect(order).toEqual(["No dates", "Due in March", "Due in April"]);
   });
 
@@ -339,8 +333,7 @@ describe("tasks through the app", () => {
     const early = at(id, "2026-03-05");
     expect(early).toMatchObject({ due: false, closed: null });
     expect(stateClass(early, "2026-03-05")).toBe("done");
-    const done = viewChores([early], { ...DEFAULT_VIEW, show: "done" }, t.alex.id, () => "");
-    expect(done).toHaveLength(1);
+    expect(onList([early], { show: "done" }, "2026-03-05")).toHaveLength(1);
   });
 
   it("leaves the main list once done, and Done for now still finds it", () => {
@@ -348,10 +341,7 @@ describe("tasks through the app", () => {
     add({ title: "Mop the hall", cadence: "weekly" });
     doneOn(id, "2026-03-04");
     const chores = repo.listChores(t.db, tz, t.alex.id, on("2026-03-05"));
-    const titles = (view: Partial<typeof DEFAULT_VIEW>) =>
-      viewChores(chores, { ...DEFAULT_VIEW, ...view }, t.alex.id, () => undefined).map(
-        (c) => c.title,
-      );
+    const titles = (filters: Partial<ListFilters>) => onList(chores, filters, "2026-03-05");
     expect(titles({})).toEqual(["Mop the hall"]);
     expect(titles({ show: "done" })).toEqual(["Buy sunscreen"]);
     expect(titles({ kind: "tasks", show: "done" })).toEqual(["Buy sunscreen"]);
@@ -536,85 +526,5 @@ describe("tasks through the app", () => {
     expect(tellPrompt([t.alex], t.alex, "2026-12-12", 0)).toContain(
       "Today is Saturday, 2026-12-12",
     );
-  });
-});
-
-describe("a view saved before the Type filter", () => {
-  it("keeps its other choices", () => {
-    const store = new Map([
-      [
-        VIEW_KEY,
-        JSON.stringify({ who: "mine", area: "all", tag: "all", show: "due", sort: "name" }),
-      ],
-    ]);
-    const before = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
-    Object.defineProperty(globalThis, "localStorage", {
-      configurable: true,
-      value: { getItem: (key: string) => store.get(key) ?? null },
-    });
-    try {
-      expect(readView()).toEqual({
-        kind: "all",
-        who: "mine",
-        area: "all",
-        tag: "all",
-        plan: "usual",
-        made: "all",
-        show: "due",
-        sort: "name",
-      });
-    } finally {
-      if (before) Object.defineProperty(globalThis, "localStorage", before);
-      else Reflect.deleteProperty(globalThis, "localStorage");
-    }
-  });
-});
-
-describe("the migration", () => {
-  const index = MIGRATIONS.findIndex((m) => typeof m === "string" && m.includes("due_on"));
-  type Row = Record<string, unknown>;
-
-  it("turns every one-time chore into a task with nothing lost", () => {
-    const db = new DatabaseSync(":memory:");
-    db.exec("PRAGMA foreign_keys = ON");
-    migrate(db, index);
-    db.exec(`
-      INSERT INTO users (id, name, created_at) VALUES (1, 'Alex', 'x'), (2, 'Sam', 'x');
-      INSERT INTO chores (id, title, assignee_id, cadence, created_at, energy, first_step, estimate_minutes, archived, season_from, season_to, starts_on, ends_on)
-        VALUES (1, 'Fix the shelf', 1, 'once', '2026-03-02T20:00:00.000Z', 'high', 'Find the drill', 45, 0, NULL, NULL, NULL, NULL),
-               (2, 'Sell the old bike', 1, 'once', '2026-02-01T20:00:00.000Z', 'medium', NULL, NULL, 0, NULL, NULL, NULL, NULL),
-               (3, 'Removed one', 1, 'once', '2026-02-01T20:00:00.000Z', 'medium', NULL, NULL, 1, NULL, NULL, NULL, NULL),
-               (4, 'Mow', 1, 'weekly', '2026-02-01T20:00:00.000Z', 'high', NULL, NULL, 0, '04-01', '10-31', NULL, NULL),
-               (5, 'Feed the fish', 1, 'daily', '2026-02-01T20:00:00.000Z', 'low', NULL, NULL, 0, NULL, NULL, '2026-03-01', '2026-03-31');
-      INSERT INTO chore_tags (chore_id, tag_id) VALUES (1, 1);
-      INSERT INTO chore_steps (id, chore_id, position, text) VALUES (1, 1, 0, 'Find the drill');
-      INSERT INTO completions (id, chore_id, user_id, done_at) VALUES (1, 2, 1, '2026-02-10T20:00:00.000Z');
-      INSERT INTO points (id, user_id, amount, reason, completion_id, created_at)
-        VALUES (1, 1, 3, 'bounty', 1, '2026-02-10T20:00:00.000Z');
-      INSERT INTO handoffs (id, chore_id, from_id, to_id, state, asked_at) VALUES (1, 1, 1, 2, 'asked', 'x');
-    `);
-    const tables = ["chore_tags", "chore_steps", "completions", "points", "handoffs"];
-    const all = (table: string) => db.prepare(`SELECT * FROM ${table}`).all() as Row[];
-    const before = all("chores");
-    const others = tables.map(all);
-
-    migrate(db, index + 1);
-
-    expect(all("chores")).toEqual(before.map((row) => ({ ...row, due_on: null })));
-    expect(tables.map(all)).toEqual(others);
-    migrate(db);
-    const tasks = repo.listChores(db, tz, 1, on("2026-03-05")).filter(isTask);
-    expect(tasks.map((c) => [c.title, c.due, isFinished(c)])).toEqual([
-      ["Fix the shelf", true, false],
-      ["Sell the old bike", false, true],
-    ]);
-    // Late since the day after it was added, as it was before.
-    expect(tasks[0]).toMatchObject({ ...ALWAYS, points: { dueOn: "2026-03-02" } });
-    // It can still be changed, and given a due day.
-    expect(repo.updateChore(db, system, tz, 1, { dueOn: "2026-03-20" })).toMatchObject({
-      title: "Fix the shelf",
-      dueOn: "2026-03-20",
-    });
-    db.close();
   });
 });

@@ -1971,7 +1971,7 @@ export function createTag(db: Db, actor: Actor, input: TagInput): Tag {
 /**
  * Change a tag. Its chores pay the new points from now on, and points already
  * earned stay. The built-in tag keeps its name and goes first, because the
- * nudge and the Summary page call it the minimum.
+ * nudge and the first page call it the minimum.
  */
 export function updateTag(db: Db, actor: Actor, id: number, input: Partial<TagInput>): Tag {
   const newName = input.name?.trim();
@@ -2525,27 +2525,18 @@ export function points(db: Db, userId: number, limit = 10): Points {
 
 // ---------------------------------------------------------------- summary
 
-/** How many recent changes the Summary page shows. */
+/** How many recent changes a theme's own first page shows. */
 const SUMMARY_RECENT = 4;
 
-/** Everything on one person's Summary page but its plan cards, which plans.ts adds. */
+/** What the first page shows besides the evening. plans.ts adds the plan cards. */
 export function summary(
   db: Db,
   me: User,
   timezone: string,
   at = new Date(),
 ): Omit<Summary, "plans"> {
-  // The calendar week, Monday to Sunday. A rolling 7 days could drop with
-  // nothing missed, and Cody's totals only go up (see DECISIONS.md).
-  const monday = localMidnight(weekStart(localDate(at, timezone)), timezone).toISOString();
-  const counts = db
-    .prepare(
-      `SELECT user_id, COUNT(*) AS count FROM completions
-       WHERE done_at >= ? AND user_id IS NOT NULL GROUP BY user_id`,
-    )
-    .all(monday) as Row[];
   const chores = listChores(db, timezone, me.id, at);
-  const mine = chores.filter((c) => c.effectiveAssigneeId === me.id && showsIn("yoursTonight", c));
+  const mine = chores.filter((c) => c.effectiveAssigneeId === me.id && showsIn("minimum", c));
   // A chore outside its dates or season, or one that waits for another, is
   // neither left nor done tonight. A finished task never comes back, so it counts only on the day it was done.
   const today = localDate(at, timezone);
@@ -2556,12 +2547,8 @@ export function summary(
   );
   return {
     me,
-    dueForMe: mine
-      .filter((c) => c.due)
-      .sort((a, b) => byGoesFirst(a, b) || a.title.localeCompare(b.title)),
     upForGrabs: upForGrabs(chores.filter((c) => showsIn("upForGrabs", c))),
     minimum: { total: minimum.length, done: minimum.filter((c) => !c.due).length },
-    doneThisWeek: counts.map((r) => ({ userId: r.user_id as number, count: r.count as number })),
     recent: listHistory(db, SUMMARY_RECENT, me.id),
   };
 }

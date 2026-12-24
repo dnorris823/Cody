@@ -191,7 +191,7 @@
 [data-theme="black-mesa"][data-mode="dark"] .bottombar {
   border-top-color: var(--line);
 }
-[data-theme="black-mesa"] .bottombar a {
+[data-theme="black-mesa"] .bottombar :is(a, button) {
   color: var(--bm-nav-ink);
   font-weight: 700;
 }
@@ -210,9 +210,22 @@
   background: var(--bm-amber);
   box-shadow: 0 0 10px rgb(255 182 39 / 0.7);
 }
-[data-theme="black-mesa"] .sidebar a.active {
+[data-theme="black-mesa"] .topbar {
+  border-bottom-color: #0e1214;
   background: var(--bm-glass);
+}
+[data-theme="black-mesa"] .topbar :is(a, .brand) {
+  color: var(--bm-nav-ink);
+}
+[data-theme="black-mesa"] .topbar a.active {
   color: var(--bm-amber);
+}
+[data-theme="black-mesa"] .topbar a.active::after {
+  background: var(--bm-amber);
+}
+[data-theme="black-mesa"] .topbar-add {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--bm-nav-ink);
 }
 /* The chat button is glass with an amber icon, in both modes. */
 [data-theme="black-mesa"] .chat-fab {
@@ -285,19 +298,16 @@
     inset 0 0 0 1px var(--bm-plate-edge),
     0 2px 0 var(--bm-plate-edge);
 }
-/* The sector follows the page through the active tab. Chores is Sector C,
+/* The sector follows the page through the lit link in the bar. The list is Sector C,
    Anomalous Materials, where it all started. */
-[data-theme="black-mesa"]:has(.bottombar a.active[href="/"]) .page-head::after {
+[data-theme="black-mesa"]:has(a.active[href="/"]) .page-head::after {
   content: "D" / "";
 }
-[data-theme="black-mesa"]:has(.bottombar a.active[href="/chores"]) .page-head::after {
+[data-theme="black-mesa"]:has(a.active[href="/list"]) .page-head::after {
   content: "C" / "";
 }
-[data-theme="black-mesa"]:has(.bottombar a.active[href="/calendar"]) .page-head::after {
+[data-theme="black-mesa"]:has(a.active[href="/house"]) .page-head::after {
   content: "B" / "";
-}
-[data-theme="black-mesa"]:has(.bottombar a.active[href="/family"]) .page-head::after {
-  content: "A" / "";
 }
 [data-theme="black-mesa"] .page-head h1,
 [data-theme="black-mesa"] .page-head .intro {
