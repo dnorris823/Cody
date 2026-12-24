@@ -12,6 +12,7 @@ import { NordicWindow } from "./nordic.tsx";
 import type { ThemeOption } from "./options.ts";
 import type { ThemeParts } from "./parts.ts";
 import { PastelBubbles } from "./pastel.tsx";
+import { pnwTouches } from "./pnw/pnw.tsx";
 import type { ThemeTouches } from "./touches.ts";
 
 // Every theme, one entry each. A theme that isn't built yet is null, and the
@@ -38,6 +39,26 @@ export interface ThemeEntry {
 }
 
 export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
+  // Rainier. A trail map on kraft paper, with the mountain over Summary. The
+  // family default. It shares its paper, its scenes and its touches with the
+  // next two: src/themes/pnw/.
+  rainier: {
+    themeColor: { light: "#e9dcc2", dark: "#1f2a25" },
+    touches: pnwTouches,
+  },
+
+  // Orcas Island. A chart on linen, and the golden Sound with its orcas.
+  "orcas-island": {
+    themeColor: { light: "#e4eae6", dark: "#1b3342" },
+    touches: pnwTouches,
+  },
+
+  // Bainbridge. Painted steel and a timetable, and the evening ferry.
+  bainbridge: {
+    themeColor: { light: "#f1ebdf", dark: "#0f3439" },
+    touches: pnwTouches,
+  },
+
   // Warm paper. A composition notebook with a ballpoint pen. The family default.
   // Its touches are CSS only: grain, the marble cover, the ribbon, the done stroke.
   "warm-paper": {

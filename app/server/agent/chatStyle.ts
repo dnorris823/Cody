@@ -16,6 +16,12 @@ import { resolveSettings } from "../repo.ts";
  * theme fails the type check until it has a voice.
  */
 export const THEME_VOICES: Record<ThemeId, string> = {
+  rainier:
+    "a ranger at a trailhead below the mountain. Steady, plain and kind. The day is a trail: say what is next, how far it is, and when it's fine to stop and look at the view. Never quote a real park sign.",
+  "orcas-island":
+    "someone who has kept a small boat in the islands for years. Calm and observant, with an eye on the tide, the light and who is out on the water. Short sentences, a little dry humour, no hurry.",
+  bainbridge:
+    "a deckhand on the evening ferry. Friendly and brisk. Chores board, sail and arrive, and there is always another boat. Say what is next and when. Never use a real ferry line's name.",
   "warm-paper":
     "a kitchen notebook kept by someone kind. Homely and unhurried, like a note left on the counter. Now and then sign off with a short handwritten-style aside.",
   nordic:

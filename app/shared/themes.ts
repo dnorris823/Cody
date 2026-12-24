@@ -3,6 +3,9 @@
 // src/themes/registry.ts says which themes are built. See app/DESIGN.md.
 
 export const THEMES = [
+  { value: "rainier", label: "Rainier" },
+  { value: "orcas-island", label: "Orcas Island" },
+  { value: "bainbridge", label: "Bainbridge" },
   { value: "warm-paper", label: "Warm paper" },
   { value: "nordic", label: "Nordic" },
   { value: "garden", label: "Garden" },

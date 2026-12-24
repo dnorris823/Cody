@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { Mode } from "../../shared/themes.ts";
+import type { Mode, ThemeId } from "../../shared/themes.ts";
 
 // A theme's special touches: the parts of a theme that CSS tokens can't do on
 // their own. Each one is optional. A theme without one gets today's behaviour.
@@ -13,6 +13,8 @@ export interface CelebrationProps {
 
 export interface DoneMarkProps {
   mode: Mode;
+  /** The theme on screen, for a touch that several themes share. */
+  theme: ThemeId;
   /** The person asked for less motion. Show the end state with no animation. */
   reducedMotion: boolean;
   /** How long the mark stays mounted after the chore is marked done. */
@@ -21,12 +23,18 @@ export interface DoneMarkProps {
 
 export interface AmbientProps {
   mode: Mode;
+  theme: ThemeId;
   reducedMotion: boolean;
   /**
    * The signed-in person's day at a glance. It loads only when called, so an
    * Ambient that doesn't need it costs nothing.
    */
   loadDay: () => Promise<DayBrief>;
+}
+
+export interface RestProps {
+  mode: Mode;
+  theme: ThemeId;
 }
 
 /** What an Ambient touch can know about today, from the summary endpoint. */
@@ -54,6 +62,12 @@ export interface ThemeTouches {
    * a theme can animate with CSS alone. The default is no mark: the check fills.
    */
   DoneMark?: ComponentType<DoneMarkProps>;
+  /**
+   * A picture for a list with nothing left on it: Summary's "Yours tonight",
+   * "Just one" after the last chore, and Check with nothing to check. The
+   * page's own words stay under it. The default is the words alone.
+   */
+  Rest?: ComponentType<RestProps>;
   /**
    * Mounted once for the whole app while the theme is active. Use it for a
    * touch that needs code, such as a tint that follows the time of day. Set CSS

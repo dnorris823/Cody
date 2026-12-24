@@ -1,0 +1,279 @@
+/* Rainier. The mountain, and the forest under it. A trail map on kraft paper: a
+   list is the trail, every check is a blaze, and a card's title is a routed sign.
+   The paper, the scenes and everything the three Pacific Northwest themes share are in
+   src/themes/pnw/. The plan is docs/themes/pnw/PLAN.md. */
+
+@import "@fontsource-variable/signika/wght.css";
+
+[data-theme="rainier"] {
+  --canvas: #e9dcc2;
+  --surface: #f4ead5;
+  --surface-sunk: #dccdae;
+  --text: #28302a;
+  --text-muted: #4b4936;
+  --line: #cbb994;
+  --accent: #2c5140;
+  --on-accent: #f7eedb;
+  --accent-soft: #cfd3b2;
+  --cody: #8c3a15;
+  --on-cody: #f4ead5;
+  --cody-soft: #e8c9af;
+  --good: #2f6140;
+  --on-good: #f4ead5;
+  --bad: #8a2f0e;
+  --on-bad: #f4ead5;
+  --on-person: #0a0d0e;
+  --calendar-chores: #2f6140;
+  --celebrate-1: #2c5140;
+  --celebrate-2: #bd5527;
+  --celebrate-3: #2f6140;
+  --celebrate-4: #5b3c22;
+  --celebrate-5: #4b4936;
+  --shadow-pressed: 0 0 0 1px #cbb994;
+  --shadow-float: 0 6px 18px rgb(16 32 32 / 0.22);
+  --shadow-fab: none;
+  --shadow-sheet: 0 -10px 30px rgb(16 32 32 / 0.2);
+  --shadow-dialog: 0 12px 40px rgb(16 32 32 / 0.28);
+  --shadow-panel: -8px 0 24px rgb(16 32 32 / 0.16);
+  --scrim: rgb(16 32 32 / 0.5);
+  --pnw-sun: #bd5527;
+  --pnw-bar: #22372c;
+  --pnw-on-bar: #f8efdc;
+  --pnw-bar-soft: #b4c0a5;
+  --pnw-sign: #5b3c22;
+  --pnw-on-sign: #f8ead0;
+  --pnw-band: #2b4537;
+  --pnw-on-band: #f6ecd6;
+  --font-body: "Signika Variable", "Trebuchet MS", sans-serif;
+  --font-display: var(--font-body);
+  --type-base: 15.6px;
+  --density: 0.86;
+  --pnw-hush: 46%;
+  --pnw-hush-deep: 66%;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --radius-xl: 5px;
+  --radius-pill: 4px;
+  --pnw-on-sun: #fff3e2;
+  /* A sign cut with a knife. A mask would show a seam on something this small. */
+  --pnw-knife: polygon(
+    0% 0.1px,
+    5% 0.7px,
+    15% 0.3px,
+    24% 0.8px,
+    34% 0.9px,
+    42% 0px,
+    52% 0.2px,
+    57% 0.3px,
+    68% 1.7px,
+    80% 1.3px,
+    87% 0.1px,
+    98% 1.4px,
+    100% 0.1px,
+    calc(100% - 1px) 24%,
+    calc(100% - 0.1px) 51%,
+    calc(100% - 0px) 77%,
+    100% calc(100% - 1.1px),
+    98% calc(100% - 1.8px),
+    85% calc(100% - 1.6px),
+    78% calc(100% - 0.4px),
+    68% calc(100% - 0.5px),
+    62% calc(100% - 0.2px),
+    49% calc(100% - 0.1px),
+    43% calc(100% - 0px),
+    34% calc(100% - 0.4px),
+    21% calc(100% - 0.9px),
+    12% calc(100% - 0px),
+    7% calc(100% - 1.1px),
+    0% calc(100% - 0.4px),
+    0.4px 74%,
+    1.4px 48%,
+    0.7px 22%
+  );
+  --pnw-paper: url("./pnw/art/r-paper.webp");
+  --pnw-ink: url("./pnw/art/r-ink.webp");
+  --pnw-lip: url("./pnw/art/r-edge.webp");
+  --pnw-cut: url("./pnw/art/r-cut.webp");
+  --pnw-edge: url("./pnw/art/r-trees.webp");
+  --pnw-edge-size: 156px 17px;
+}
+
+[data-theme="rainier"][data-mode="dark"] {
+  --canvas: #1f2a25;
+  --surface: #2a3730;
+  --surface-sunk: #18211d;
+  --text: #efe3c9;
+  --text-muted: #b4b59c;
+  --line: #3b4a42;
+  --accent: #b9cc9f;
+  --on-accent: #1a261f;
+  --accent-soft: #38493f;
+  --cody: #f0a070;
+  --on-cody: #1f2a25;
+  --cody-soft: #4a3e2e;
+  --good: #9ccf9d;
+  --on-good: #1f2a25;
+  --bad: #f5a988;
+  --on-bad: #1f2a25;
+  --on-person: #0a0d0e;
+  --calendar-chores: #9ccf9d;
+  --celebrate-1: #b9cc9f;
+  --celebrate-2: #bd5527;
+  --celebrate-3: #9ccf9d;
+  --celebrate-4: #b78a56;
+  --celebrate-5: #b4b59c;
+  --shadow-pressed: 0 0 0 1px #3b4a42;
+  --shadow-float: 0 6px 18px rgb(0 0 0 / 0.22);
+  --shadow-fab: none;
+  --shadow-sheet: 0 -10px 30px rgb(0 0 0 / 0.2);
+  --shadow-dialog: 0 12px 40px rgb(0 0 0 / 0.28);
+  --shadow-panel: -8px 0 24px rgb(0 0 0 / 0.16);
+  --scrim: rgb(0 0 0 / 0.5);
+  --pnw-sun: #bd5527;
+  --pnw-bar: #0d1511;
+  --pnw-on-bar: #f8efdc;
+  --pnw-bar-soft: #9dab93;
+  --pnw-sign: #b78a56;
+  --pnw-on-sign: #22150a;
+  --pnw-band: #101914;
+  --pnw-on-band: #f3e7cc;
+  --pnw-hush: 70%;
+  --pnw-hush-deep: 74%;
+}
+
+/* A card's title is a routed trail sign. */
+html[data-theme="rainier"] :is(.card-head > h2:first-child, .card > h2:first-child) {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  padding: 5px 13px;
+  color: var(--pnw-on-sign);
+}
+html[data-theme="rainier"] :is(.card-head, .card) > h2:first-child a {
+  color: inherit;
+}
+html[data-theme="rainier"] .card-head > h2:first-child::before,
+html[data-theme="rainier"] .card > h2:first-child::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    var(--pnw-paper) 0 0 / 192px,
+    var(--pnw-sign);
+  background-blend-mode: soft-light;
+  box-shadow:
+    inset 0 0 0 2px var(--pnw-sign),
+    inset 0 0 0 3px color-mix(in oklab, var(--pnw-on-sign) 45%, var(--pnw-sign));
+  clip-path: var(--pnw-knife);
+}
+/* A check is a blaze, and the trail runs from one to the next. It goes solid behind you. */
+html[data-theme="rainier"] .check::before {
+  background: var(--accent);
+  -webkit-mask: url("./pnw/art/r-blaze.svg") 0 0 / 100% 100%;
+  mask: url("./pnw/art/r-blaze.svg") 0 0 / 100% 100%;
+}
+html[data-theme="rainier"] .check::after {
+  background: var(--surface);
+  -webkit-mask: url("./pnw/art/r-blazed.svg") 0 0 / 100% 100%;
+  mask: url("./pnw/art/r-blazed.svg") 0 0 / 100% 100%;
+  z-index: -1;
+}
+html[data-theme="rainier"] .chore.done .check::after {
+  background: var(--accent);
+}
+html[data-theme="rainier"] .rows {
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+html[data-theme="rainier"] .rows .chore + .chore::before {
+  content: "";
+  position: absolute;
+  left: 21px;
+  /* From one blaze to the next, and not through them. */
+  top: calc(16px - 50%);
+  height: calc(100% - 32px);
+  border-left: 2px dashed var(--line);
+}
+html[data-theme="rainier"] .rows .chore.done + .chore::before {
+  border-left: 2px solid var(--accent);
+}
+/* The sun comes up behind the blaze when its chore is done. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="rainier"] .chore.just-done .check::after {
+    z-index: -1;
+    background: var(--pnw-sun);
+    -webkit-mask-image: url("./pnw/art/sun.webp");
+    mask-image: url("./pnw/art/sun.webp");
+    animation: rainier-sunup 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  html[data-theme="rainier"] .chore.just-done .check::before {
+    -webkit-mask-image: url("./pnw/art/r-blazed.svg");
+    mask-image: url("./pnw/art/r-blazed.svg");
+  }
+}
+@keyframes rainier-sunup {
+  0% {
+    transform: translateY(10px) scale(0.7);
+    opacity: 0;
+  }
+  35%,
+  72% {
+    transform: translateY(-10px) scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(2px) scale(0.8);
+    opacity: 0;
+  }
+}
+/* The main button points the way. */
+html[data-theme="rainier"] .primary:not(.cody-button) {
+  padding-right: 28px;
+}
+html[data-theme="rainier"] .primary:not(.cody-button)::before {
+  clip-path: polygon(
+    calc(0% - 0px) 0.5px,
+    calc(4% - 0.5px) 1.2px,
+    calc(13% - 1.6px) 0.6px,
+    calc(21% - 2.5px) 1.2px,
+    calc(34% - 4.1px) 0.1px,
+    calc(38% - 4.6px) 0.3px,
+    calc(50% - 6px) 0.1px,
+    calc(61% - 7.3px) 0.7px,
+    calc(66% - 7.9px) 1.7px,
+    calc(78% - 9.4px) 0.9px,
+    calc(87% - 10.4px) 1.3px,
+    calc(93% - 11.2px) 0.5px,
+    calc(100% - 12px) 1.3px,
+    100% 50%,
+    calc(100% - 12px) calc(100% - 1.6px),
+    calc(94% - 11.3px) calc(100% - 1.6px),
+    calc(88% - 10.6px) calc(100% - 0px),
+    calc(76% - 9.1px) calc(100% - 0.5px),
+    calc(67% - 8px) calc(100% - 0.7px),
+    calc(58% - 7px) calc(100% - 0px),
+    calc(48% - 5.8px) calc(100% - 0.6px),
+    calc(40% - 4.8px) calc(100% - 1.7px),
+    calc(33% - 4px) calc(100% - 0.1px),
+    calc(24% - 2.9px) calc(100% - 0.9px),
+    calc(12% - 1.4px) calc(100% - 0.1px),
+    calc(2% - 0.2px) calc(100% - 0.9px),
+    calc(0% - 0px) calc(100% - 1.6px),
+    0.2px 74%,
+    0px 48%,
+    0.1px 22%
+  );
+}
+html[data-theme="rainier"] .bottombar a.active::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  background: var(--pnw-sun);
+  box-shadow: 0 0 0 2px var(--pnw-on-bar);
+  transform: rotate(45deg);
+}

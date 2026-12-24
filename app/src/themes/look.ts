@@ -86,6 +86,27 @@ function forced(color: string): Record<Mode, string> {
  * sets both to the same colour, because the tags follow the phone, not Cody.
  */
 function setThemeColor(color: Record<Mode, string>): void {
+  ownColor = color;
+  paintStatusBar();
+}
+
+/** The theme's own colour, and what a touch shows in place of it for now. */
+let ownColor: Record<Mode, string> | null = null;
+let statusBar: string | null = null;
+
+/**
+ * Lets a theme's `Ambient` colour the status bar while something meets the top
+ * of the page, such as a sky. Null gives it back. This file is the only one
+ * that writes the tags, so a change of look can't overwrite the sky.
+ */
+export function setStatusBar(color: string | null): void {
+  statusBar = color;
+  paintStatusBar();
+}
+
+function paintStatusBar(): void {
+  const color = statusBar ? forced(statusBar) : ownColor;
+  if (!color) return;
   for (const mode of ["light", "dark"] as const) {
     const tag = document.querySelector<HTMLMetaElement>(
       `meta[name="theme-color"][media="(prefers-color-scheme: ${mode})"]`,
@@ -104,6 +125,9 @@ function subscribeQuery(query: string) {
 
 const subscribeDark = subscribeQuery(DARK_QUERY);
 const subscribeReducedMotion = subscribeQuery("(prefers-reduced-motion: reduce)");
+/** Where styles.css swaps the bottom bar for the sidebar. */
+const WIDE_QUERY = "(min-width: 900px)";
+const subscribeWide = subscribeQuery(WIDE_QUERY);
 
 /** Whether the phone is in dark mode right now. */
 export function useSystemDark(): boolean {
@@ -115,6 +139,15 @@ export function useReducedMotion(): boolean {
   return useSyncExternalStore(
     subscribeReducedMotion,
     () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+    () => false,
+  );
+}
+
+/** Whether the page has the desktop layout, with the sidebar. */
+export function useWide(): boolean {
+  return useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia?.(WIDE_QUERY).matches ?? false,
     () => false,
   );
 }

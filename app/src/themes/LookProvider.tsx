@@ -97,7 +97,13 @@ export function LookProvider({ children }: { children: ReactNode }) {
     <LookContext.Provider value={active}>
       {children}
       {Ambient && (
-        <Ambient key={theme.id} mode={mode} reducedMotion={reducedMotion} loadDay={loadDayBrief} />
+        <Ambient
+          key={theme.id}
+          theme={theme.id}
+          mode={mode}
+          reducedMotion={reducedMotion}
+          loadDay={loadDayBrief}
+        />
       )}
     </LookContext.Provider>
   );

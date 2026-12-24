@@ -1,0 +1,226 @@
+/* Bainbridge. The evening ferry, with the Olympics behind it. Painted steel and a
+   timetable: cards are deck plates, and every check is a life ring.
+   The paper, the scenes and everything the three Pacific Northwest themes share are in
+   src/themes/pnw/. The plan is docs/themes/pnw/PLAN.md. */
+
+@import "@fontsource/barlow-semi-condensed/latin-400.css";
+@import "@fontsource/barlow-semi-condensed/latin-500.css";
+@import "@fontsource/barlow-semi-condensed/latin-600.css";
+@import "@fontsource/barlow-semi-condensed/latin-700.css";
+
+[data-theme="bainbridge"] {
+  --canvas: #f1ebdf;
+  --surface: #fbf7ee;
+  --surface-sunk: #e2dccf;
+  --text: #10292d;
+  --text-muted: #445150;
+  --line: #cfcabb;
+  --accent: #0f4c52;
+  --on-accent: #fbf3e4;
+  --accent-soft: #cfdfda;
+  --cody: #95370f;
+  --on-cody: #fbf7ee;
+  --cody-soft: #efd3c1;
+  --good: #1f5f4a;
+  --on-good: #fbf7ee;
+  --bad: #99280a;
+  --on-bad: #fbf7ee;
+  --on-person: #0a0d0e;
+  --calendar-chores: #1f5f4a;
+  --celebrate-1: #0f4c52;
+  --celebrate-2: #c35522;
+  --celebrate-3: #1f5f4a;
+  --celebrate-4: #b8481c;
+  --celebrate-5: #445150;
+  --shadow-pressed: 0 0 0 1px #cfcabb;
+  --shadow-float: 0 6px 18px rgb(16 32 32 / 0.22);
+  --shadow-fab: none;
+  --shadow-sheet: 0 -10px 30px rgb(16 32 32 / 0.2);
+  --shadow-dialog: 0 12px 40px rgb(16 32 32 / 0.28);
+  --shadow-panel: -8px 0 24px rgb(16 32 32 / 0.16);
+  --scrim: rgb(16 32 32 / 0.5);
+  --pnw-sun: #c35522;
+  --pnw-bar: #0b3136;
+  --pnw-on-bar: #fff3e0;
+  --pnw-bar-soft: #a7c1be;
+  --pnw-sign: #b8481c;
+  --pnw-on-sign: #fff5e8;
+  --pnw-band: #0f4147;
+  --pnw-on-band: #fbf1df;
+  --font-body: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --font-display: var(--font-body);
+  --type-base: 16.6px;
+  --density: 0.86;
+  --pnw-hush: 42%;
+  --pnw-hush-deep: 66%;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-pill: 4px;
+  --pnw-on-sun: #fbf1df;
+  --pnw-knife: polygon(
+    0% 0px,
+    4% 0.4px,
+    12% 1px,
+    24% 0.1px,
+    29% 0.2px,
+    41% 0.7px,
+    49% 1.2px,
+    57% 0.6px,
+    68% 0.4px,
+    75% 1.3px,
+    86% 0px,
+    93% 1px,
+    100% 0.2px,
+    calc(100% - 0.1px) 24%,
+    calc(100% - 0.1px) 51%,
+    calc(100% - 0.3px) 77%,
+    100% calc(100% - 0.3px),
+    95% calc(100% - 0.6px),
+    87% calc(100% - 0.4px),
+    76% calc(100% - 0.2px),
+    66% calc(100% - 0.9px),
+    57% calc(100% - 0.8px),
+    50% calc(100% - 0.2px),
+    40% calc(100% - 0.6px),
+    33% calc(100% - 0.5px),
+    23% calc(100% - 1.1px),
+    12% calc(100% - 0.8px),
+    6% calc(100% - 0.2px),
+    0% calc(100% - 1.3px),
+    0.1px 74%,
+    0.4px 48%,
+    0.9px 22%
+  );
+  --pnw-paper: url("./pnw/art/b-paper.webp");
+  --pnw-ink: url("./pnw/art/b-ink.webp");
+  --pnw-lip: url("./pnw/art/b-edge.webp");
+  --pnw-cut: url("./pnw/art/b-cut.webp");
+  --pnw-edge: var(--pnw-lip);
+  --pnw-edge-size: 330px 16px;
+}
+
+[data-theme="bainbridge"][data-mode="dark"] {
+  --canvas: #0f3439;
+  --surface: #194449;
+  --surface-sunk: #0a282d;
+  --text: #f8e8d0;
+  --text-muted: #a9c1bc;
+  --line: #275257;
+  --accent: #f3bd92;
+  --on-accent: #2a1206;
+  --accent-soft: #235157;
+  --cody: #ffab80;
+  --on-cody: #0f3439;
+  --cody-soft: #3e4840;
+  --good: #9fd1ab;
+  --on-good: #0f3439;
+  --bad: #ffab8f;
+  --on-bad: #0f3439;
+  --on-person: #0a0d0e;
+  --calendar-chores: #9fd1ab;
+  --celebrate-1: #f3bd92;
+  --celebrate-2: #c35522;
+  --celebrate-3: #9fd1ab;
+  --celebrate-4: #d7622d;
+  --celebrate-5: #a9c1bc;
+  --shadow-pressed: 0 0 0 1px #275257;
+  --shadow-float: 0 6px 18px rgb(0 0 0 / 0.22);
+  --shadow-fab: none;
+  --shadow-sheet: 0 -10px 30px rgb(0 0 0 / 0.2);
+  --shadow-dialog: 0 12px 40px rgb(0 0 0 / 0.28);
+  --shadow-panel: -8px 0 24px rgb(0 0 0 / 0.16);
+  --scrim: rgb(0 0 0 / 0.5);
+  --pnw-sun: #c35522;
+  --pnw-bar: #04171a;
+  --pnw-on-bar: #fff3e0;
+  --pnw-bar-soft: #93aeaa;
+  --pnw-sign: #d7622d;
+  --pnw-on-sign: #1d0a02;
+  --pnw-band: #072024;
+  --pnw-on-band: #fbecd3;
+  --pnw-hush: 70%;
+  --pnw-hush-deep: 74%;
+}
+
+/* A card is painted steel. A dotted route runs from its title to whatever is at the end. */
+html[data-theme="bainbridge"] .card {
+  padding-top: 16px;
+}
+html[data-theme="bainbridge"] .card::before {
+  --wash: linear-gradient(var(--accent) 5px, transparent 5px);
+}
+html[data-theme="bainbridge"] .card-head {
+  flex-wrap: nowrap;
+}
+html[data-theme="bainbridge"] .card-head > h2:first-child {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+}
+html[data-theme="bainbridge"] .card-head > h2:first-child::after {
+  content: "";
+  flex: 1;
+  height: 3px;
+  margin-top: 5px;
+  background:
+    radial-gradient(circle, var(--text-muted) 1px, transparent 1.4px) 0 50% / 6px 3px repeat-x;
+}
+/* A check is a life ring. The middle fills. */
+html[data-theme="bainbridge"] .check::before {
+  -webkit-mask: url("./pnw/art/b-ring.svg") 0 0 / 100% 100%;
+  mask: url("./pnw/art/b-ring.svg") 0 0 / 100% 100%;
+}
+html[data-theme="bainbridge"] .check::after {
+  background: var(--pnw-sun);
+  -webkit-mask: url("./pnw/art/b-bands.svg") 0 0 / 100% 100%;
+  mask: url("./pnw/art/b-bands.svg") 0 0 / 100% 100%;
+}
+html[data-theme="bainbridge"] .chore.done .check {
+  background: radial-gradient(circle, var(--accent) 8px, transparent 8.6px);
+}
+/* Broken lane paint between two rows. */
+html[data-theme="bainbridge"] .rows .chore + .chore::after {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto 56px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--line) 0 16px, transparent 16px 25px);
+}
+/* The main button is a steel plate with two bolts. */
+html[data-theme="bainbridge"] .primary:not(.cody-button) {
+  padding: 0 26px;
+}
+html[data-theme="bainbridge"] .primary:not(.cody-button)::before {
+  --wash:
+    radial-gradient(
+      circle at 10px 50%,
+      color-mix(in oklab, var(--pnw-on-sign) 60%, var(--pnw-sign)) 2px,
+      transparent 2.5px
+    ),
+    radial-gradient(
+      circle at calc(100% - 10px) 50%,
+      color-mix(in oklab, var(--pnw-on-sign) 60%, var(--pnw-sign)) 2px,
+      transparent 2.5px
+    );
+}
+/* Cody's button is a porthole. */
+html[data-theme="bainbridge"] .chat-fab {
+  background: var(--pnw-band);
+  color: var(--pnw-on-band);
+  box-shadow: inset 0 0 0 4px var(--pnw-sun);
+}
+html[data-theme="bainbridge"] .chat-fab::before {
+  display: none;
+}
+/* The stripe on a loading ramp, over the page you are on. */
+html[data-theme="bainbridge"] .bottombar a.active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 42px;
+  height: 5px;
+  background: repeating-linear-gradient(115deg, var(--pnw-sun) 0 7px, var(--pnw-on-bar) 7px 12px);
+}

@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { AmbientProps, CelebrationProps, DoneMarkProps } from "./touches.ts";
+import { useHost } from "./useHost.ts";
 
 // Jet Age's touches. The plan is docs/themes/jet-age.md. Every colour, shape
 // and timing lives in jet-age.css. These components only supply markup that
@@ -214,26 +215,6 @@ export function JetAgeAmbient({ reducedMotion }: AmbientProps) {
       <JetAgeLoungeClocks reducedMotion={reducedMotion} />
     </>
   );
-}
-
-/**
- * The element matching `selector`, followed as the app renders. The shell can
- * mount after the theme does and remount when the session changes, and a
- * page's header comes and goes with the page.
- */
-function useHost(selector: string): Element | null {
-  const [host, setHost] = useState<Element | null>(null);
-  useEffect(() => {
-    const find = () => setHost(document.querySelector(selector));
-    find();
-    const observer = new MutationObserver(find);
-    observer.observe(document.getElementById("root") ?? document.body, {
-      childList: true,
-      subtree: true,
-    });
-    return () => observer.disconnect();
-  }, [selector]);
-  return host;
 }
 
 // ---------------------------------------------------------------- the lounge
