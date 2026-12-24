@@ -22,6 +22,36 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-23 Three Washington themes, and Rainier is the default
+
+Decision: Rainier, Orcas Island and Bainbridge join the themes, and Rainier is the
+default. Warm paper, Ink, Garden, Nordic, Sunny and Pastel retire. Both Jet Age themes and
+both Black Mesa themes stay. A setting saved with a retired theme stays in the database as
+it is, and shows Rainier.
+
+Reason: Dominic chose the three from pictures of Washington and approved them on this day.
+Leaving the saved settings alone means the tag `before-redesign` still works on the same
+data, with everyone's theme as it was.
+
+## 2026-12-23 An image model on Dominic's computer paints theme art
+
+Decision: the pictures in the three Washington themes came from FLUX.2 [klein] 4B, which is
+under Apache 2.0. It ran on Dominic's computer and got only words.
+`docs/themes/pnw/PROMPTS.md` has every prompt and seed. The model and its tools are not in
+this repo, and the app never needs them.
+
+Reason: Dominic asked for the texture of a printed poster, and flat drawings didn't have it.
+The repo is public, so the pictures Dominic sent can't be in it or be copied.
+
+## 2026-12-23 Phones keep the built files, and the service worker still keeps nothing
+
+Decision: the server tells a phone to keep every file in `/assets/` for good. The page and
+the API stay uncached, and so does the service worker.
+
+Reason: Vite names those files after their contents, so a kept one is never out of date. A
+theme's pictures and fonts then load once. The page itself must come from Cody each time,
+so nobody reads old chores as if they were today's.
+
 ## 2026-12-23 Tell Cody is the session that sets up the house
 
 Decision: the long talk that sets up the house and the old Tell Cody box are one thing,

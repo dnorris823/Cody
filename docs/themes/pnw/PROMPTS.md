@@ -1,8 +1,9 @@
 # How the layers were made
 
-The land, sky, water, animals and plants in this folder were painted by an image model that
-ran on Dominic's own computer. Nothing was sent anywhere. His three pictures were not given
-to it. The prompts describe the qualities he liked in words. Every picture is a new one.
+An image model painted the land, sky, water, animals and plants in
+`app/src/themes/pnw/art/`. It ran on Dominic's own computer, and nothing was sent anywhere.
+It never got Dominic's three pictures. The prompts describe their qualities in words. Every
+picture is a new one.
 
 | | |
 |---|---|
