@@ -16,6 +16,7 @@ import type {
   ChatModelOption,
   Chore,
   PlanDraft,
+  SlipAsk,
 } from "./types.ts";
 import { weekdayName } from "./types.ts";
 
@@ -55,11 +56,25 @@ export function weekName(weekOf: string): string {
   });
 }
 
+/** A chore or task that keeps waiting, with what its card needs. */
+export interface ResetAsk extends SlipAsk {
+  title: string;
+  /** True for a task, which gets a day instead of coming round less often. */
+  task: boolean;
+  /** Days between rounds after "Do it less often". Null when it can't get rarer. */
+  lessOften: number | null;
+}
+
 /** What to talk about. */
 export interface ResetAgenda {
   /** What each person finished in the last 7 days, with a few of the rarer things. */
   wins: Array<{ userId: number; count: number; titles: string[] }>;
-  /** Chores and tasks that fell due on an earlier day and still wait. */
+  /** What Cody asks about, because it kept waiting. Its owner answers. */
+  asks: ResetAsk[];
+  /**
+   * The other chores and tasks that fell due on an earlier day and still wait. One that
+   * somebody answered about today is settled, and isn't here.
+   */
   waiting: Array<Pick<Chore, "id" | "title" | "effectiveAssigneeId">>;
   calendar: CalendarResponse;
 }

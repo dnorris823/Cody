@@ -22,6 +22,18 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-23 Slips and turns are worked out, not counted
+
+Decision: no column holds a number of slips or whose turn it is. `app/server/slips.ts`
+reads slips from the lists Cody kept for past evenings, and `turnOrders` in
+`app/server/repo.ts` reads the turn from who did the chore. "Not tonight" stores the day a
+round moved to in `chores.moved_to`, and doing the chore ends the move. A moved round pays
+the same points and keeps the same freshness.
+
+Reason: a counter has to be corrected by every undo, late tick, handoff and edit, and one
+missed case would send a chore to Sunday for nothing. Worked out this way, undoing a
+completion brings back the slips, the turn and the moved day by itself.
+
 ## 2026-12-23 Tonight's list is picked by rules, once, on the server
 
 Decision: `app/shared/tonight.ts` picks each person's evening from their minutes. The server

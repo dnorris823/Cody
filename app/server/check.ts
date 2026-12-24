@@ -10,13 +10,13 @@ import {
   type Actor,
   archiveArea,
   archiveChore,
-  inBatch,
   listAreas,
   listChores,
   markChecked,
   markUnchecked,
   NotFoundError,
   recordChange,
+  withUndo,
 } from "./repo.ts";
 
 /** Everything to check. A plan stands for its tasks, and a finished task is settled. */
@@ -60,17 +60,6 @@ function nameOf(db: Db, timezone: string, { kind, id }: CheckItem): string {
   }
 }
 
-/** Run a change, and say which history line undoes it. Null when it changed nothing. */
-function undoable(db: Db, run: () => void): { undoId: number | null } {
-  const last = () =>
-    (db.prepare("SELECT COALESCE(MAX(id), 0) AS id FROM history").get() as { id: number }).id;
-  return inBatch(db, () => {
-    const before = last();
-    run();
-    return { undoId: last() > before ? before + 1 : null };
-  });
-}
-
 /**
  * Keep things as Cody made them. All of them are one line in the history, with one
  * undo. Something a person checked meanwhile is left alone.
@@ -81,7 +70,7 @@ export function keepMade(
   timezone: string,
   items: readonly CheckItem[],
 ): { undoId: number | null } {
-  return undoable(db, () => {
+  return withUndo(db, () => {
     const at = new Date().toISOString();
     const named = items.map((item) => ({ ...item, name: nameOf(db, timezone, item) }));
     const kept = named.filter(({ kind, id }) => markChecked(db, actor, kind, id, at));
@@ -108,7 +97,7 @@ export function removeMade(
   timezone: string,
   { kind, id }: CheckItem,
 ): { undoId: number | null } {
-  return undoable(db, () => {
+  return withUndo(db, () => {
     switch (kind) {
       case "area":
         return archiveArea(db, actor, timezone, id);

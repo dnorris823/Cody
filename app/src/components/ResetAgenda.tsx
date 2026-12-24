@@ -3,6 +3,7 @@
 
 import type { ResetAgenda as Agenda } from "../../shared/reset.ts";
 import { useSession } from "../lib/session.tsx";
+import { SlipQuestions } from "./SlipQuestions.tsx";
 import { Card, Person } from "./ui.tsx";
 
 const longDay = (ymd: string) =>
@@ -22,7 +23,7 @@ const NO_CALENDAR = {
 export function ResetAgenda({ agenda }: { agenda: Agenda | undefined }) {
   const { userById } = useSession();
   if (!agenda) return <Card title="Talk about">{null}</Card>;
-  const { wins, waiting, calendar } = agenda;
+  const { wins, asks, waiting, calendar } = agenda;
   const won = wins.filter((w) => w.count > 0);
   const days = calendar.status === "ok" ? calendar.days.filter((d) => d.events.length > 0) : [];
   return (
@@ -40,7 +41,10 @@ export function ResetAgenda({ agenda }: { agenda: Agenda | undefined }) {
         ))}
       </ul>
       <h3 className="sheet-subhead">What slipped</h3>
-      {waiting.length === 0 && <p className="muted">Nothing. Everything is up to date.</p>}
+      <SlipQuestions asks={asks} />
+      {asks.length + waiting.length === 0 && (
+        <p className="muted">Nothing. Everything is up to date.</p>
+      )}
       <ul className="reset-agenda">
         {waiting.map((c) => (
           <li key={c.id}>

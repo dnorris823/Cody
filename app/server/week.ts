@@ -16,11 +16,20 @@ import { minutesLeft } from "./tonight.ts";
 export const WEEK_DAYS = 7;
 
 /**
- * Who does one round. A handoff is for the round that is next, so whoever took it does
- * that one. The rounds after it go back to who usually does them.
+ * Who does each round of a chore, one call for each round in order. A handoff is for the
+ * round that is next, so whoever took it does that one. The rounds after it go back to who
+ * usually does them, or to the next person when the chore takes turns.
  */
-function whoDoes(chore: Chore, isNext: boolean, areas: readonly Area[]): number | null {
-  return isNext ? chore.effectiveAssigneeId : standingCarrier(chore, areas);
+function inTurn(chore: Chore, areas: readonly Area[]): () => number | null {
+  let next = true;
+  let order = chore.turnOrder;
+  return () => {
+    const who = next ? chore.effectiveAssigneeId : (order[0] ?? standingCarrier(chore, areas));
+    next = false;
+    // Whoever does it goes to the back of the line.
+    if (who !== null && order.length > 0) order = [...order.filter((id) => id !== who), who];
+    return who;
+  };
 }
 
 /**
@@ -36,15 +45,18 @@ export function week(db: Db, timezone: string, meId: number, at = new Date()): W
   // What is left of a plan that is over is on no day. The plan's card asks about it.
   const chores = listChores(db, timezone, meId, at).filter((c) => !isLeftover(c, today));
   const daily = chores.filter((c) => c.cadence === "daily");
+  const byId = new Map(chores.map((c) => [c.id, c]));
+  const turns = new Map(chores.map((c) => [c.id, inTurn(c, areas)]));
+  const whoIsNext = (id: number) => turns.get(id)?.() ?? null;
   const seen = new Set<number>();
+  const minutesOf = (list: readonly Chore[]) => list.reduce((sum, c) => sum + minutesFor(c), 0);
 
   const days = projectDue(chores, today, WEEK_DAYS, at, timezone).map(({ date, due }, n) => {
     const rounds: WeekRound[] = due.map(({ item, overdue }) => {
-      const isNext = !seen.has(item.id);
       seen.add(item.id);
       return {
         choreId: item.id,
-        whoId: whoDoes(item, isNext, areas),
+        whoId: whoIsNext(item.id),
         overdue: overdue && !item.waiting,
       };
     });
@@ -52,27 +64,17 @@ export function week(db: Db, timezone: string, meId: number, at = new Date()): W
       for (const c of daily) {
         if (!c.due && !c.waiting) continue;
         seen.add(c.id);
-        rounds.push({ choreId: c.id, whoId: c.effectiveAssigneeId, overdue: false });
+        rounds.push({ choreId: c.id, whoId: whoIsNext(c.id), overdue: false });
       }
+      return { date, rounds, minutes: minutesLeft(db, timezone, meId, at) };
     }
-    return { date, rounds };
+    const every = daily.filter((c) => {
+      const { dueOn } = c.points;
+      return isOpen(c, date) && dueOn !== null && dueOn <= date && whoIsNext(c.id) === meId;
+    });
+    const mine = rounds.flatMap((r) => (r.whoId === meId ? (byId.get(r.choreId) ?? []) : []));
+    return { date, rounds, minutes: minutesOf(mine) + minutesOf(every) };
   });
 
-  const byId = new Map(chores.map((c) => [c.id, c]));
-  const mine = ({ choreId, whoId }: WeekRound) => {
-    const chore = byId.get(choreId);
-    return whoId === meId && chore ? minutesFor(chore) : 0;
-  };
-  return {
-    today,
-    chores: chores.filter((c) => seen.has(c.id)),
-    days: days.map(({ date, rounds }, n) => {
-      if (n === 0) return { date, rounds, minutes: minutesLeft(db, timezone, meId, chores, today) };
-      const every = daily.filter((c) => isOpen(c, date) && standingCarrier(c, areas) === meId);
-      const minutes =
-        rounds.reduce((sum, r) => sum + mine(r), 0) +
-        every.reduce((sum, c) => sum + minutesFor(c), 0);
-      return { date, rounds, minutes };
-    }),
-  };
+  return { today, chores: chores.filter((c) => seen.has(c.id)), days };
 }

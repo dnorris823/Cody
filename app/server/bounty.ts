@@ -66,6 +66,8 @@ export interface Bountiable extends Partial<ChoreDates> {
   createdAt: string;
   /** The spells it waited for another chore. Nobody earns rescue points for those. */
   waited?: readonly DaySpan[] | undefined;
+  /** The day someone moved this round to. It changes the day, and never what it pays. */
+  movedTo?: string | null;
   /** The plan a task is in. Once that is over, nothing in it is late. */
   plan?: Pick<ChorePlan, "endsOn"> | null;
   /**
@@ -96,10 +98,11 @@ export interface CompletionExtras {
 /**
  * The day a chore fell due or falls due next, as YYYY-MM-DD in the family's
  * timezone. Null for a task that is done, and for a chore that has ended. See
- * `nextDueOn`, which also handles a set weekday, dates, seasons and tasks.
+ * `nextDueOn`, which also handles a set weekday, dates, seasons and tasks. A round
+ * someone moved still counts from its own day, so putting a chore off is never on time.
  */
 export function fellDueOn(chore: Bountiable, timezone: string, now: Date): string | null {
-  return nextDueOn(chore, timezone, now);
+  return nextDueOn({ ...chore, movedTo: null }, timezone, now);
 }
 
 /** Whole days a chore has been overdue at `now`. 0 on the day it falls due. */
@@ -253,7 +256,7 @@ export function pointsInfo(
     cap: POINTS_CAP,
     paid: paidOn === null || chore.lastPaid === null ? null : { ...chore.lastPaid },
     paysAgainOn: paidOn === null ? null : nextWindowStart(chore, paidOn),
-    dueOn: fellDueOn(chore, timezone, now),
+    dueOn: nextDueOn(chore, timezone, now),
   };
 }
 

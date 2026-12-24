@@ -48,7 +48,9 @@ import {
   updateTag,
   type WaitLink,
 } from "./repo.ts";
+import { takeBackAnswer } from "./slips.ts";
 import { redoTell, type TellIds, undoTell } from "./tell.ts";
+import { putRoundBack, type RoundPlace } from "./tonight.ts";
 
 export class UndoError extends Error {
   override name = "UndoError";
@@ -207,6 +209,8 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
         title: before.title,
         areaId: before.areaId,
         assigneeId: before.assigneeId,
+        // Entries from before turns carry none. Leave it alone.
+        ...(before.whoDoes === undefined ? {} : { whoDoes: before.whoDoes }),
         cadence: before.cadence,
         // Entries from before issue 95 carry neither. Leave them alone.
         ...(before.everyDays === undefined ? {} : { everyDays: before.everyDays }),
@@ -230,6 +234,7 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
       // Entries from before issue 200 carry no waits. A new due day then starts
       // the count of late days again, as it does for any change.
       updateChore(db, actor, timezone, id, change, {
+        keepTurns: true,
         ...(before.waitsFor === undefined
           ? {}
           : { lateDays: Object.fromEntries(before.waitsFor.map((w) => [w.id, w.lateDays])) }),
@@ -238,6 +243,12 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
     }
     case "chore:wait":
       removeWait(db, actor, timezone, id, parse<WaitLink>(row.after).waitsForId);
+      break;
+    case "chore:move":
+      putRoundBack(db, actor, timezone, id, parse<RoundPlace>(row.before));
+      break;
+    case "chore:answer":
+      takeBackAnswer(db, actor, id, parse<{ answerId: number }>(row.after).answerId);
       break;
     case "chore:unwait": {
       const { waitsForId, ...was } = parse<WaitLink>(row.before);

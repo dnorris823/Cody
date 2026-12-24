@@ -52,8 +52,11 @@ import {
   type Me,
   PERK_SPANS,
   PLAN_KINDS,
+  type PutOff,
+  SLIP_ANSWERS,
   type Summary,
   type User,
+  WHO_DOES,
 } from "../shared/types.ts";
 import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
 import { answer, type ChatDeps, defaultChoice, isBusy, type QueryFn } from "./agent/chat.ts";
@@ -150,9 +153,11 @@ import * as repo from "./repo.ts";
 import { finishReset, lastReset, ResetError, resetAgenda, resetAssigned } from "./reset.ts";
 import { jobStatuses } from "./scheduler.ts";
 import { sessionStarted } from "./sessions.ts";
+import { answerSlip, SlipError } from "./slips.ts";
 import { finishTell, withTellUndo } from "./tell.ts";
 import {
   addToTonight,
+  notTonight,
   setTonightMinutes,
   setUsualEvenings,
   TonightError,
@@ -190,6 +195,7 @@ const choreCreate = z.object({
   title: text,
   areaId: nullableId,
   assigneeId: nullableId,
+  whoDoes: z.enum(WHO_DOES).optional(),
   cadence,
   // Required with cadence "every". repo.ts checks the pair, since a PATCH
   // can change one without the other.
@@ -429,6 +435,11 @@ const tellFinish = z.object({
 const minutesTonight = z.number().int().min(EVENING_MIN).max(EVENING_MAX);
 const eveningMinutes = z.object({ minutes: minutesTonight });
 /** Sunday first. */
+const slipAnswer = z.object({
+  answer: z.enum(SLIP_ANSWERS),
+  dueOn: ymd.optional(),
+  toId: z.number().int().positive().optional(),
+});
 const usualWeek = z.object({ usual: z.array(minutesTonight).length(7) });
 const checkItem = z.object({ kind: z.enum(MADE_KINDS), id: z.number().int().positive() });
 const checkKeep = z.object({ items: z.array(checkItem).min(1).max(500) });
@@ -514,6 +525,7 @@ export function createApp(
     if (error instanceof PerkError) return c.json({ error: error.message }, 409);
     if (error instanceof HandoffError) return c.json({ error: error.message }, 409);
     if (error instanceof TonightError) return c.json({ error: error.message }, 409);
+    if (error instanceof SlipError) return c.json({ error: error.message }, 409);
     if (error instanceof QuestionnaireError) return c.json({ error: error.message }, 409);
     if (error instanceof AttachmentError || error instanceof DocxError) {
       return c.json({ error: error.message }, 422);
@@ -748,6 +760,14 @@ export function createApp(
       defaults: defaultChoice(db, c.var.user.id),
     };
     return c.json(state);
+  });
+  // What its owner says about a chore that keeps waiting (docs/redesign/PLAN.md).
+  app.post("/chores/:id/slip", async (c) => {
+    const body = slipAnswer.parse(await c.req.json());
+    const choreId = id.parse(c.req.param("id"));
+    const { undoId, handoff } = answerSlip(db, c.var.actor, tz, choreId, body);
+    if (handoff) later(handoffAsked(db, notifier, handoff));
+    return c.json({ undoId });
   });
   /** One step of a long talk, as a stream. The reset and Tell Cody share it. */
   const talkStream = <Step>(
@@ -1064,6 +1084,12 @@ export function createApp(
   app.put("/tonight/chores/:id", (c) => {
     addToTonight(db, c.var.actor, tz, c.var.user.id, id.parse(c.req.param("id")));
     return c.json(evening(c.var.user.id));
+  });
+  // "Not tonight". It says when the chore is back, and which history line undoes it.
+  app.post("/tonight/chores/:id/later", (c) => {
+    const { user, actor } = c.var;
+    const moved = notTonight(db, actor, tz, user.id, id.parse(c.req.param("id")));
+    return c.json({ ...moved, evening: evening(user.id) } satisfies PutOff);
   });
   app.delete("/tonight/chores/:id", (c) => {
     takeOffTonight(db, c.var.actor, tz, c.var.user.id, id.parse(c.req.param("id")));

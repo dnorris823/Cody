@@ -52,6 +52,8 @@ export interface Repeatable extends Partial<ChoreDates> {
   createdAt: string;
   /** The spells it waited for another chore (issue 200). Those days never count as late. */
   waited?: readonly DaySpan[] | undefined;
+  /** The day someone moved this round to. Only for a round nobody has done yet. */
+  movedTo?: string | null;
 }
 
 /** The day of the week of a YYYY-MM-DD date, 0 for Sunday. */
@@ -168,6 +170,15 @@ function dueDayFrom(chore: Repeatable, ymd: string): string | null {
   return null;
 }
 
+/**
+ * The next day after `today` that a chore put off tonight comes back: tomorrow, or its next
+ * set weekday. One that ends or closes before then still says tomorrow, and never shows.
+ */
+export function backAfter(chore: Repeatable, today: string): string {
+  const tomorrow = addDays(today, 1);
+  return dueDayFrom(chore, tomorrow) ?? tomorrow;
+}
+
 /** The day a chore done on `ymd` comes round again, before its window counts. */
 function roundAfter(chore: Repeatable, ymd: string): string | null {
   if (setWeekday(chore) !== null) return onSetWeekday(chore, addDays(ymd, 1));
@@ -201,9 +212,14 @@ function roundAfter(chore: Repeatable, ymd: string): string | null {
  * A task falls due on its "Due by" day, whether it shows yet or not (issue
  * 197). Without one it falls due the day it first shows: its "Show from" day,
  * or the day it was added.
+ *
+ * A round that someone moved falls due on the day they picked, whatever the rules
+ * above say, unless the chore doesn't run then.
  */
 export function nextDueOn(chore: Repeatable, timezone: string, now: Date): string | null {
-  if (chore.cadence === "once" && chore.lastDoneAt === null && chore.dueOn) return chore.dueOn;
+  if (chore.cadence === "once" && chore.lastDoneAt === null && chore.dueOn) {
+    return chore.movedTo ?? chore.dueOn;
+  }
   const round =
     chore.lastDoneAt === null
       ? onSetWeekday(chore, localDate(new Date(chore.createdAt), timezone))
@@ -213,7 +229,9 @@ export function nextDueOn(chore: Repeatable, timezone: string, now: Date): strin
   const closed = closedNow(chore, now, timezone);
   if (closed !== null && closed.opensOn === null) return null;
   const opens = closed === null ? openedOn(chore, today) : closed.opensOn;
-  const day = dueDayFrom(chore, opens !== null && round < opens ? opens : round);
+  const moved = chore.movedTo ?? null;
+  const runs = moved !== null && isOpen(chore, moved) && (opens === null || moved >= opens);
+  const day = runs ? moved : dueDayFrom(chore, opens !== null && round < opens ? opens : round);
   return day === null ? null : pastWaits(day, chore.waited ?? []);
 }
 
@@ -225,8 +243,9 @@ export function nextDueOn(chore: Repeatable, timezone: string, now: Date): strin
 export function dueNow(chore: Repeatable, now: Date, timezone: string): boolean {
   const today = localDate(now, timezone);
   if (!isOpen(chore, today)) return false;
-  // Like `isDue`, a chore never done is due, unless it waits for its weekday.
-  if (chore.lastDoneAt === null && setWeekday(chore) === null) return true;
+  // Like `isDue`, a chore never done is due, unless it waits for its weekday or for the
+  // day someone moved it to.
+  if (chore.lastDoneAt === null && setWeekday(chore) === null && !chore.movedTo) return true;
   const dueOn = nextDueOn(chore, timezone, now);
   return dueOn !== null && dueOn <= today;
 }
@@ -253,12 +272,12 @@ export function intervalDays(chore: Pick<Repeatable, "cadence" | "everyDays">): 
  * dates or season. 0 for a chore that ends before it comes round again.
  *
  * A chore never done has been due since it was added, so it counts from one
- * interval before that.
+ * interval before that. Moving a round to another day cleans nothing, so it never counts.
  */
 export function intervalsSinceDone(chore: Repeatable, now: Date, timezone: string): number | null {
   const interval = intervalDays(chore);
   if (interval === null || closedNow(chore, now, timezone) !== null) return null;
-  const dueOn = nextDueOn(chore, timezone, now);
+  const dueOn = nextDueOn({ ...chore, movedTo: null }, timezone, now);
   if (dueOn === null) return 0;
   return 1 + daysBetween(dueOn, localDate(now, timezone)) / interval;
 }

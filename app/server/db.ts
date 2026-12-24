@@ -741,6 +741,33 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   );
   CREATE INDEX evening_chores_chore ON evening_chores(chore_id, date);
   `,
+  // Turns, "Not tonight" and the Sunday question (step 4 of docs/redesign/PLAN.md).
+  //
+  // who_does says who each round of a chore belongs to. With 'turns', turns_at is when the
+  // turns began: until someone does the chore after that, it is still with the person who
+  // had it. moved_to is the day someone moved this round to, and moved_at is when they did.
+  // Doing the chore ends the round, so an older move no longer counts.
+  //
+  // slip_answers keeps what a person answered when Cody asked about a chore that kept
+  // waiting. The evenings before that day no longer count.
+  //
+  // This only adds, so the version tagged before-redesign still runs on the same data. It
+  // shows such a chore to its owner, on the day it would have had.
+  `
+  ALTER TABLE chores ADD COLUMN who_does TEXT NOT NULL DEFAULT 'owner'
+    CHECK (who_does IN ('owner', 'turns', 'either'));
+  ALTER TABLE chores ADD COLUMN turns_at TEXT;
+  ALTER TABLE chores ADD COLUMN moved_to TEXT;
+  ALTER TABLE chores ADD COLUMN moved_at TEXT;
+  CREATE TABLE slip_answers (
+    id INTEGER PRIMARY KEY,
+    chore_id INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    answered_on TEXT NOT NULL,
+    answer TEXT NOT NULL CHECK (answer IN ('keep', 'less', 'date', 'ask', 'drop'))
+  );
+  CREATE INDEX slip_answers_chore ON slip_answers(chore_id, answered_on);
+  `,
 ];
 
 export function openDb(path: string): Db {

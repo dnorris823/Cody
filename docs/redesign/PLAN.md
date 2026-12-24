@@ -13,12 +13,12 @@ now look and work the same until step 9.
 | 1 | The plan and the mock | This folder | Done |
 | 2 | The week from the server | `GET /week` gives seven days, with each person's chores and your own minutes. Events stay on `GET /calendar`, because Google can be slow or down and tonight's chores must not wait for it | Done |
 | 3 | Fit tonight to your time | `GET /tonight` gives the list and the reason for each chore on it. Usual minutes for each weekday, and another number for one evening | Done |
-| 4 | Not tonight, slipping, and turns | The three rules below, the Sunday question, and undo | |
+| 4 | Not tonight, slipping, and turns | The three rules below, the Sunday question on the reset page, and undo | Done |
 | 5 | Today, the top half | Tonight, "The rest can wait", done chores that stay, and one line each for a handoff and for what Cody made | |
 | 6 | Today, the line and the days ahead | Seven days, the month, and each theme's own line. **Then Dominic tries it on this PC, with invented data** | |
 | 7 | Today on a computer | Each day under its part of the line, and a chore can be dragged to another day | |
 | 8 | One Add box, and List with views | Mine, low energy, waiting, asking on Sunday, new from Cody, and your own. It also settles where points and perks show for a person who turned them on | |
-| 9 | House, and the switch | The bar becomes Today, List, House and Cody. Settings gets groups. **Dominic sees it before it merges** | |
+| 9 | House, and the switch | The bar becomes Today, List, House and Cody. Settings gets groups. Cody's chat and briefs read tonight's list. The guide says how slips and turns work. **Dominic sees it before it merges** | |
 | 10 | Pause the house | | |
 | 11 | Notifications, the guide, and the numbers | Events first in notifications, new guide pictures, and the mock's measurements taken on the real app | |
 
@@ -33,23 +33,35 @@ is set once an evening, so ticking one off never brings another. Two people who 
 same evening see the same chores, in every theme.
 
 **A slip.** An evening counts as a slip when Cody picked the chore for it and the chore was
-still not done at the end. "Not tonight" is a slip too. These don't count:
+still not done at the end. "Not tonight" is a slip too, and the chore comes back the next
+day, or on its next set weekday. These don't count:
 
 - a chore under "The rest can wait", because Cody left it out
 - an evening when the house was paused
-- a chore that was handed to someone, or was waiting on another one
+- a chore that was handed to someone, or was waiting on another one. An evening when they
+  still had to answer counts as handed
+- a chore the person put on the list themselves
 
 After three slips in a row the chore leaves the nightly list, and Cody asks its owner about
 it once on Sunday. Daily chores, minimum chores and anything with a due date never leave.
 
 **A chore that never fits.** One that has been due for two weeks and was never picked gets a
 question on Sunday as well. Otherwise a long chore could wait forever and nobody would hear.
+It stays under "The rest can wait". The two weeks start with the first evening list, so
+nobody gets a page of questions on the first Sunday.
+
+**The answers.** Keep it, do it half as often, ask someone else, or drop it. A task gets a
+day instead of coming round less often. After an answer the count starts again.
 
 **Turns.** One owner stays the default. A chore can take turns, or go to whoever gets to it.
+A turn goes to whoever did the chore longest ago. So doing it for someone never costs you
+your turn, and whoever has the chore when turns begin goes first. A chore for whoever gets
+to it is on both evenings, on nobody's list, until one of them takes it.
 
 **No split.** Nothing compares the two people: no percentages, bars or totals. "Done this
 week" and "The split" go no later than step 9, in every theme. Cody's chat and briefs don't
-compare them either. Your minutes show only to you.
+compare them either. The Sunday reset stops counting each person's wins and only names some.
+Your minutes show only to you.
 
 **The days ahead** show only events until you tap a day.
 
