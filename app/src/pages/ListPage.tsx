@@ -2,7 +2,7 @@
 // filters. The rules for what shows are in shared/listView.ts.
 
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import {
   changedFrom,
   EVERYTHING,
@@ -31,8 +31,7 @@ import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { SaveView } from "../list/SaveView.tsx";
 import { type Tab, tabsFor } from "../list/views.ts";
-import { useWide } from "../themes/look.ts";
-import { Frame, REFRESH_MS } from "../today/Frame.tsx";
+import { Frame, REFRESH_MS, useRoomy } from "../today/Frame.tsx";
 import { useToday } from "../today/TodayContext.tsx";
 
 interface ListData {
@@ -71,15 +70,14 @@ const doneToday = (chore: Chore): boolean =>
 
 function List({ data: { areas, chores, tags, plans, views } }: { data: ListData }) {
   const { me, users, userById } = useSession();
-  const { evening, change, open } = useToday();
+  const { evening, change } = useToday();
   const showPoints = useShowsPoints();
-  const wide = useWide();
+  const wide = useRoomy();
   const [kept, keep] = useKept(me.id);
   const [search, setSearch] = useState("");
   const [panel, setPanel] = useState(false);
   const [sheet, setSheet] = useState<"tags" | "save" | null>(null);
   const [params, setParams] = useSearchParams();
-  const { hash } = useLocation();
 
   const tabs = tabsFor({
     others: users.filter((u) => u.id !== me.id),
@@ -118,11 +116,6 @@ function List({ data: { areas, chores, tags, plans, views } }: { data: ListData 
       { replace: true },
     );
   }, [asked]);
-  // A notification about a chore opens its card.
-  useEffect(() => {
-    const id = Number(hash.replace("#chore-", ""));
-    if (hash.startsWith("#chore-") && id) open({ kind: "chore", id });
-  }, [hash, open]);
   // The tab in use can be out of view on a phone.
   const tabRow = useRef<HTMLElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: when the tab changes

@@ -45,7 +45,7 @@ import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
 import { useLoad } from "../lib/useLoad.ts";
 import { DoneMark, useJustDone } from "../themes/justDone.tsx";
 
-const BACK = { to: "/chores", label: "Chores" };
+const BACK = { to: "/list", label: "List" };
 
 export function ChorePage() {
   const choreId = Number(useParams().id);

@@ -8,21 +8,14 @@ import { isFinished, isUnowned } from "./tasks.ts";
 import type { Chore, Plan, PlanCard, PlanKind } from "./types.ts";
 
 /**
- * Where a plan's tasks show, apart from the plan's own page and its card on
- * Summary. This layout is a first try, so every such choice sits here. Turn one
- * on and that list treats a plan's tasks like any other task. A place that isn't
- * listed always shows them: the evening nudge, the briefs, the Family page with its
- * own "Up for grabs", the Calendar page, Me and an area's page.
+ * Where a plan's tasks show besides the plan's own page and line. A place that isn't
+ * listed always shows them, such as tonight's list on the day they are due.
  */
 export const PLAN_TASKS_SHOW = {
-  /** "Yours tonight" on Summary, and the minimum count at its top. */
-  yoursTonight: false,
-  /** "Up for grabs" on Summary. The card has the same button. */
+  /** The count of tonight's minimum chores. */
+  minimum: false,
+  /** "Nobody has these yet". The plan's page has the same button. */
   upForGrabs: false,
-  /** Just one, which walks through the same list. */
-  justOne: false,
-  /** The Chores list as it opens. Its Plan filter can always ask for them. */
-  choresList: false,
 } as const satisfies Record<string, boolean>;
 
 /** Whether `place` shows this chore. Anything outside a plan always shows. */
@@ -44,7 +37,7 @@ export const SHOW_DAYS_DEFAULT = 7;
 /** The furthest a plan's task can be from the event, and the earliest it can show. */
 export const PLAN_DAYS_MAX = 366;
 
-/** How many tasks the Summary card names. The plan's page has the rest. */
+/** How many tasks a plan's card names. The plan's page has the rest. */
 export const CARD_TASKS = 3;
 /** With nothing ready, the card still shows this many days before the event. */
 export const CARD_DAYS = 7;
@@ -165,7 +158,7 @@ export function byPlanOrder(a: Chore, b: Chore): number {
 }
 
 /**
- * The plan's card on one person's Summary page. Null while it hides: the plan is
+ * The plan's card for one person. Null while it hides: the plan is
  * closed, or nothing in it is ready for this person or for anyone, and the event
  * is over a week away. `tasks` can hold other chores too.
  *

@@ -42,24 +42,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ja2-minutes {
-  display: grid;
-  justify-items: end;
-}
-.ja2-minutes > span:first-child {
-  display: flex;
-  gap: 2px;
-}
-.ja2-minutes .ja2-flap {
-  width: 26px;
-  height: 36px;
-  font: 400 27px / 37px var(--ja2-narrow);
-  text-align: center;
-}
-.ja2-minutes small {
-  color: var(--text-muted);
-  font-size: 13.5px;
-}
 .ja2-stops {
   list-style: none;
   margin: 0;
@@ -69,7 +51,7 @@
   align-items: center;
   gap: 0 8px;
 }
-.ja2-stops a {
+.ja2-stops :is(a, button) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -79,7 +61,7 @@
   font-size: 15px;
   text-decoration: none;
 }
-.ja2-stops a:hover {
+.ja2-stops :is(a, button):hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -92,9 +74,9 @@
   font: 400 22px / 32px var(--ja2-narrow);
   box-shadow: inset 0 0 0 1px rgb(1 44 74 / 0.22);
 }
-.ja2-stops .ja2-landed-today {
-  flex-basis: 100%;
-  padding-top: 4px;
+.ja2-stops .done :is(a, button) {
+  color: var(--text-muted);
+  text-decoration: line-through;
 }
 @media (min-width: 640px) {
   .ja2-stops {

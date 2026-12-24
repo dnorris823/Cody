@@ -1,15 +1,14 @@
 // One chore on a screen of its own, so nobody has to choose from a list
-// before they start. Opened by the "Just one" buttons on the Chores and
-// Summary pages.
+// before they start. It goes through tonight's list in Cody's order, and then what can
+// wait. "Your time tonight" opens it, and so does Start on a chore's notification.
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { formatDuration } from "../../shared/bestTime.ts";
 import { diceButton, rollDice, rollsAfter } from "../../shared/choreDice.ts";
 import { estimateLabel } from "../../shared/estimate.ts";
-import { type ChorePicker, pickNext } from "../../shared/pickChore.ts";
-import { showsIn } from "../../shared/plans.ts";
-import type { Chore } from "../../shared/types.ts";
+import type { ChorePicker } from "../../shared/pickChore.ts";
+import type { Chore, Tonight } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
 import { PointsChip } from "../components/PointsChip.tsx";
 import { Stopwatch } from "../components/Stopwatch.tsx";
@@ -47,10 +46,6 @@ export function JustOneLink() {
   );
 }
 
-export function JustOnePage() {
-  return <JustOne pick={pickNext} />;
-}
-
 function prefersReducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
@@ -60,15 +55,20 @@ function kindLine(count: number): string {
   return `${count} chores done. That's plenty for now.`;
 }
 
-/**
- * The view itself. `pick` chooses which chore comes next, so another way of
- * choosing can reuse the view.
- */
-export function JustOne({ pick }: { pick: ChorePicker }) {
+/** The first one that nobody skipped. They come in Cody's order already. */
+const pick: ChorePicker = (left, skip) => left.find((c) => !skip.has(c.id)) ?? null;
+
+export function JustOnePage() {
   const { me } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
-  const { data, error: loadError } = useLoad(() => api<Chore[]>("/chores"));
+  const { data, error: loadError } = useLoad(async () => {
+    const [evening, chores] = await Promise.all([
+      api<Tonight>("/tonight"),
+      api<Chore[]>("/chores"),
+    ]);
+    return { evening, chores };
+  });
   const lowBattery = useLowBattery();
   const { data: sessions } = useOpenSessions();
   const { data: bests } = useMyBests();
@@ -89,16 +89,19 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
   const [rolling, setRolling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // My due chores, only the low-energy ones with low battery on. A chore just
-  // marked done stays out even before the reload lands. A plan's tasks stay with
-  // their plan, unless a notification opened this one.
-  const left = lowBatteryChores(data ?? [], lowBattery.on).filter(
-    (c) =>
-      c.due &&
-      c.effectiveAssigneeId === me.id &&
-      !doneIds.has(c.id) &&
-      (c.id === namedId || showsIn("justOne", c)),
+  // Tonight's list, then what can wait. A chore just marked done stays out even before the
+  // reload lands. One that a notification opened comes first, wherever it is.
+  const inOrder = [
+    ...(data?.evening.list.filter((t) => t.done === null) ?? []),
+    ...(data?.evening.rest ?? []),
+  ].map((t) => t.choreId);
+  const named = data?.chores.find(
+    (c) => c.id === namedId && c.due && c.effectiveAssigneeId === me.id,
   );
+  const queue = [...new Set([...(named ? [named.id] : []), ...inOrder])].flatMap(
+    (id) => data?.chores.find((c) => c.id === id) ?? [],
+  );
+  const left = lowBatteryChores(queue, lowBattery.on).filter((c) => !doneIds.has(c.id));
   // Keep showing the same chore while it is still due. Once every chore has
   // been skipped, start again from the top.
   const current =
@@ -311,6 +314,17 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
   return (
     <section className="one" aria-label="Just one chore">
       <div className="one-top">
+        {phase === "chore" && (
+          <button
+            type="button"
+            className={`pill${lowBattery.on ? " on" : ""}`}
+            aria-pressed={lowBattery.on}
+            onClick={lowBattery.toggle}
+            title="Show only low-energy chores. It turns off at midnight."
+          >
+            Only easy ones
+          </button>
+        )}
         <button type="button" className="ghost" onClick={close} aria-label="Close">
           <Icon name="close" />
         </button>

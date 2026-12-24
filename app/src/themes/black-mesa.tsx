@@ -5,13 +5,6 @@ import type { AmbientProps, CelebrationProps, DayBrief, DoneMarkProps } from "./
 // and shape lives in black-mesa.css except the cascade, which draws on a
 // canvas and so keeps its colours here.
 
-// ---------------------------------------------------------------- greeting
-
-/** "Rise and shine" before 9 in the morning. Otherwise the app's own. */
-export function blackMesaGreeting(hour: number): string | null {
-  return hour >= 4 && hour < 9 ? "Rise and shine" : null;
-}
-
 // ---------------------------------------------------------------- crowbar
 
 /**

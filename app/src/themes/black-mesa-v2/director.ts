@@ -47,8 +47,6 @@ export interface DirectorOptions {
   afternoon: boolean;
   soft: boolean;
   calm: boolean;
-  /** The room the Chores page is walking through. */
-  onHere: (room: Room | null) => void;
   /** The phone took the picture away. Build a new one. */
   onLost: () => void;
 }
@@ -104,7 +102,6 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
 
   // ------------------------------------------------------------------- state
   let place: Place = { kind: "whole" };
-  let here: Room | null = null;
   let busy = false;
   /** The camera is on its way back to the whole mountain. */
   let opening = false;
@@ -188,8 +185,6 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
     switch (place.kind) {
       case "whole":
         return over(h);
-      case "walk":
-        return inRoom(here ?? "topside", h);
       case "platform":
         return platform(place.bay, h);
       case "room":
@@ -331,42 +326,6 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
     void scene.look(target());
   }
 
-  // -------------------------------------------------------------------- walk
-  /** On Chores, the camera walks down the building as the list scrolls. */
-  function follow() {
-    if (place.kind !== "walk") return;
-    const areas = [...document.querySelectorAll<HTMLElement>(".bm-area[data-room]")];
-    const first = areas[0];
-    if (!first) {
-      if (here !== null) opts.onHere(null);
-      here = null;
-      if (!busy) void scene.look(inRoom("topside", heightNow()));
-      return;
-    }
-    const line = (wide ? 0 : small) + (wide ? 90 : 60);
-    const tops = areas.map((el) => el.getBoundingClientRect().top);
-    let i = 0;
-    while (i < areas.length - 1 && (tops[i + 1] ?? 0) <= line) i++;
-    const now = areas[i]?.dataset.room as Room;
-    if (now !== here) {
-      here = now;
-      opts.onHere(now);
-    }
-    if (busy) return;
-    const a = inRoom(now, heightNow());
-    const next = areas[i + 1];
-    const away = (tops[i + 1] ?? Number.POSITIVE_INFINITY) - line;
-    // A short list turns late, so its own room gets the screen first.
-    const run = Math.min(170, ((tops[i + 1] ?? 0) - (tops[i] ?? 0)) * 0.42);
-    if (!next || opts.calm || away >= run) {
-      void scene.look(a);
-      return;
-    }
-    const t = Math.min(1, Math.max(0, (run - away) / run));
-    const b = inRoom(next.dataset.room as Room, heightNow());
-    void scene.look(between(a, b, t * t * (3 - 2 * t)));
-  }
-
   // --------------------------------------------------------------------- api
   const api = {
     /** Go to a page's place. */
@@ -377,10 +336,6 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
       opening = to.kind === "whole" && (wide || tallPage()) && !first && !opts.calm;
       root.classList.remove("bm-inside");
       root.classList.remove("bm-parked");
-      if (to.kind !== "walk") {
-        here = null;
-        opts.onHere(null);
-      }
       if (wide) {
         across = view.clientWidth;
         root.classList.toggle("bm-tight", across < 640);
@@ -397,11 +352,6 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
         void scene.tramTo(bayX(park), ms);
       }
       bay = park;
-      if (to.kind === "walk") {
-        // Where the list is now, so the camera goes straight to the right room.
-        busy = true;
-        follow();
-      }
       busy = true;
       await scene.look(target(), first ? 0 : go(900));
       if (mine !== errand) return;
@@ -410,7 +360,6 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
         opening = false;
         frame();
       }
-      follow();
     },
     /** The tram goes to another day. */
     toBay(i: number) {
@@ -473,18 +422,12 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
       if (mine === errand) busy = false;
     },
     scroll() {
-      if (place.kind === "walk") {
-        follow();
-        return;
-      }
       if (place.kind === "whole" && !wide) {
         frame();
         if (!busy) void scene.look(over(heightNow()));
       }
       if (place.kind === "shaft" && !busy) void scene.look(inShaft(heightNow()));
     },
-    /** The list changed under the camera. */
-    follow,
     measure,
     async cascade() {
       if (opts.calm) return;

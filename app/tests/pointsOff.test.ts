@@ -15,7 +15,6 @@ import * as repo from "../server/repo.ts";
 import { withoutPoints } from "../shared/history.ts";
 import type { ResolvedSetting } from "../shared/settings.ts";
 import type { Chore, ChoreDone, HistoryEntry, Me, Points, User } from "../shared/types.ts";
-import { sortsFor } from "../src/lib/choreList.ts";
 import type { ThemeParts } from "../src/themes/parts.ts";
 import { makeApp, showPoints, testConfig } from "./helpers.ts";
 
@@ -37,6 +36,7 @@ vi.mock("../src/lib/session.tsx", () => ({
   SessionProvider: ({ children }: { children: ReactNode }) => children,
 }));
 const { Screen } = await import("../src/App.tsx");
+const { usePages } = await import("../src/lib/usePages.ts");
 const { PointsChip } = await import("../src/components/PointsChip.tsx");
 const { tagRules } = await import("../src/components/Tags.tsx");
 
@@ -219,12 +219,22 @@ describe("the screen with points off", () => {
   };
   beforeEach(() => shown(false));
 
+  /** The pages this person has. The House page lists them. */
+  const listed = () =>
+    renderToStaticMarkup(
+      createElement(() =>
+        usePages()
+          .map((p) => p.path)
+          .join(" "),
+      ),
+    );
+
   it("has no Perks link, and no Perks page", () => {
     look.parts = {} satisfies ThemeParts;
-    expect(draw("/more")).not.toContain("Perks");
+    expect(listed()).not.toContain("/perks");
     expect(draw("/perks")).not.toContain("<h1>");
     shown(true);
-    expect(draw("/more")).toContain('href="/perks"');
+    expect(listed()).toContain("/perks");
     expect(draw("/perks")).toContain("<h1>Perks</h1>");
   });
 
@@ -237,7 +247,6 @@ describe("the screen with points off", () => {
     expect(tagRules({ points: 2, goesFirst: true }, false)).toBe("Goes first");
     expect(tagRules({ points: 2, goesFirst: false }, false)).toBe("Just a label");
     expect(tagRules({ points: 2, goesFirst: true }, true)).toBe("Adds 2 points, goes first");
-    expect(sortsFor(false)).not.toContain("points");
   });
 
   // A theme can bring its own bars and its own chore row, so look at the source.
@@ -259,7 +268,7 @@ describe("the screen with points off", () => {
     // Everything that reads what a chore pays, or a person's balance.
     for (const f of using(/\bpoints\.(now|lines|paid|tomorrow|cap)\b|api<Points>/)) {
       // The Perks page is behind the route, and points.ts only words what it is given.
-      if (["pages/PerksPage.tsx", "lib/points.ts", "lib/choreList.ts"].includes(f)) continue;
+      if (["pages/PerksPage.tsx", "lib/points.ts"].includes(f)) continue;
       expect(readFileSync(join(src, f), "utf8"), f).toMatch(/[uU]seShowsPoints|me\.showsPoints/);
     }
   });

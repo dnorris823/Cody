@@ -60,23 +60,28 @@ html[data-theme="jet-age-v2"] .card:is(.ja2-board, :has(> .rows > .ja2-row)) {
   border-radius: 8px;
   box-shadow: none;
 }
-html[data-theme="jet-age-v2"]
-  .card:is(.ja2-board, :has(> .rows > .ja2-row))
-  :is(.muted, .empty, .ja2-count) {
+html[data-theme="jet-age-v2"] .card:is(.ja2-board, :has(> .rows > .ja2-row)) :is(.muted, .empty) {
   color: var(--ja2-letters-low);
 }
 html[data-theme="jet-age-v2"] .card:is(.ja2-board, :has(> .rows > .ja2-row)) > :is(.card-head, p) {
   margin: 0;
   padding: 0 4px 9px;
 }
+/* The app's own lines on the board take the board's letters. */
+html[data-theme="jet-age-v2"] .ja2-board .today-own {
+  --canvas: var(--ja2-board);
+  --surface: var(--ja2-board);
+  --text: var(--ja2-letters);
+  --text-muted: var(--ja2-letters-low);
+  --accent: var(--ja2-letters);
+  --line: color-mix(in srgb, var(--ja2-letters) 30%, transparent);
+  color: var(--ja2-letters);
+}
 html[data-theme="jet-age-v2"] .ja2-board .win {
   margin: 0;
   padding: 0 4px 9px;
   background: none;
   color: var(--ja2-go);
-}
-.ja2-count {
-  font-size: 15px;
 }
 
 .ja2-row {

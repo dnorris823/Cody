@@ -1,4 +1,4 @@
-// Tasks nobody owns (issue 198). Summary and the Family page list the ones that
+// Tasks nobody owns (issue 198). A theme's own first page lists the ones that
 // are ready, and anyone can take one. `TakeButton` works on its own, so another
 // card that lists tasks can use it.
 

@@ -9,7 +9,7 @@ import { MIGRATIONS, migrate } from "../server/db.ts";
 import { nudgeMessage } from "../server/evening.ts";
 import * as repo from "../server/repo.ts";
 import { diceWeight } from "../shared/choreDice.ts";
-import { byJustOneOrder } from "../shared/pickChore.ts";
+import { byLongestDue } from "../shared/pickChore.ts";
 import { TAG_COLORS } from "../shared/tags.ts";
 import type { Chore, ChoreDone, HistoryEntry, Points, Summary, Tag } from "../shared/types.ts";
 import { makeApp, showPoints } from "./helpers.ts";
@@ -228,9 +228,9 @@ describe("goes first", () => {
     expect(diceWeight(chore(1, "Dishes", [MINIMUM, pets]), at)).toBe(2);
   });
 
-  it("leads the Just one order", () => {
+  it("leads the ones that are due", () => {
     const due = [chore(1, "Dishes", []), chore(2, "Feed the fish", [pets])];
-    expect(due.sort(byJustOneOrder).map((c) => c.id)).toEqual([2, 1]);
+    expect(due.sort(byLongestDue).map((c) => c.id)).toEqual([2, 1]);
   });
 
   it("gets named in the nudge after the minimum, and only the rest can wait", () => {
@@ -362,17 +362,12 @@ describe("tags over the API", () => {
     expect(await balance()).toBe(10);
   });
 
-  it("puts goes-first chores on top of Summary, and counts only Minimum ones", async () => {
+  it("counts only Minimum chores as the minimum", async () => {
     const pets = await addTag("Pets", { goesFirst: true });
     await addChore("Air the rooms");
     await addChore("Wash bottles", [minimumId(t.db)]);
     await addChore("Feed the fish", [pets.id]);
     const summary = await t.json<Summary>(t.request(t.alex, "/api/summary"));
-    expect(summary.dueForMe.map((c) => c.title)).toEqual([
-      "Feed the fish",
-      "Wash bottles",
-      "Air the rooms",
-    ]);
     expect(summary.minimum).toEqual({ total: 1, done: 0 });
   });
 

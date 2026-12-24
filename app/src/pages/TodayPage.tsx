@@ -1,11 +1,12 @@
 // The new first page (docs/redesign/README.md). The top half is tonight: the events, the
 // chores that fit your time, and what everyone else has. A line of seven days follows, and
-// what is coming is under it. It isn't in the menu yet.
+// what is coming is under it.
 
 import { useState } from "react";
 import type { Summary, Week } from "../../shared/types.ts";
 import { GettingStarted } from "../components/GettingStarted.tsx";
 import { PlanOffers } from "../components/PlanOffers.tsx";
+import { TimerCard } from "../components/TimerCard.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
@@ -22,7 +23,7 @@ import { AskLines, MadeLine, OtherColumns, OtherEvenings } from "../today/Lines.
 import { Month } from "../today/Month.tsx";
 import { Heading } from "../today/parts.tsx";
 import { useToday } from "../today/TodayContext.tsx";
-import { TonightList } from "../today/TonightList.tsx";
+import { RestColumn, TonightList } from "../today/TonightList.tsx";
 import { dropProps, useDrag } from "../today/useDrag.ts";
 import { dayParts } from "../today/words.ts";
 
@@ -38,7 +39,8 @@ export function TodayPage() {
 }
 
 function Front({ week, summary }: { week: Week | undefined; summary: Summary | undefined }) {
-  const { me } = useSession();
+  const { me, users } = useSession();
+  const alone = users.length === 1;
   const value = useToday();
   const today = value.evening.date;
   const calendar = useCalendarDays(today, 7);
@@ -90,14 +92,17 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
           <b>{weekday}</b>, {date}
         </h1>
       </header>
+      <div className="today-tidy">
+        <TimerCard place="top" />
+      </div>
       {wide ? (
         <section className="today-now">
           <div {...dropProps({ kind: "who", userId: me.id })}>
             <TonightEvents calendar={calendar} date={today} />
-            <TonightList />
+            <TonightList restApart={alone} />
           </div>
           <div>
-            <OtherColumns />
+            {alone ? <RestColumn /> : <OtherColumns />}
             <AskLines />
             <PlanOffers lines />
             <MadeLine />

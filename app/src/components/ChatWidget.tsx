@@ -13,6 +13,7 @@
 import { useEffect, useRef } from "react";
 import { useChat } from "../lib/useChat.ts";
 import { useLook } from "../themes/LookProvider.tsx";
+import { ChatBriefs } from "./BriefCards.tsx";
 import {
   ChatComposer,
   ChatDrafts,
@@ -62,6 +63,7 @@ function StandardChat({ chat }: ChatPartProps) {
   return (
     <section className="chat-panel" aria-label="Chat with Cody" {...dropFiles(chat)}>
       <ChatHead chat={chat} />
+      <ChatBriefs open={chat.forBrief} />
       <div className="chat-log" aria-live="polite">
         <ChatIntro chat={chat} />
         <ChatMessages chat={chat} />

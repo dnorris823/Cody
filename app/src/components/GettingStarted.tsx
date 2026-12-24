@@ -1,10 +1,12 @@
 // The first things a new person does on their phone: put Cody on the Home
 // Screen, turn on notifications, and answer Cody's questions. The card sits
-// at the top of the Summary page until every step is done or the person
+// on Today until every step is done or the person
 // hides it. Home Screen and notifications belong to the device, so "hide"
 // is kept per device too.
 
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { openAdd } from "../lib/addBox.ts";
 import { api } from "../lib/api.ts";
 import { isStandalone, type PushState, pushState, turnOn } from "../lib/push.ts";
 import { useSession } from "../lib/session.tsx";
@@ -40,11 +42,31 @@ function readHidden(userId: number): boolean {
 export function GettingStarted() {
   const { me } = useSession();
   const [hidden, setHidden] = useState(() => readHidden(me.id));
+  if (hidden) return null;
+  function hide() {
+    try {
+      localStorage.setItem(hiddenKey(me.id), "1");
+    } catch {
+      // Private browsing. It hides for this visit only.
+    }
+    setHidden(true);
+  }
+  return <Steps onHide={hide} />;
+}
+
+/** Whether the house has anything in it yet. */
+async function hasHouse(): Promise<boolean> {
+  if ((await api<unknown[]>("/areas")).length > 0) return true;
+  return (await api<unknown[]>("/chores")).length > 0;
+}
+
+function Steps({ onHide }: { onHide: () => void }) {
   const [push, setPush] = useState<PushState | null>(null);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { data: questions } = useLoad(() => api<{ done: boolean }>("/questionnaire"));
+  const { data: house } = useLoad(hasHouse);
   const device = phone();
   const installed = isStandalone();
 
@@ -54,9 +76,10 @@ export function GettingStarted() {
       .catch(() => setPush("unsupported"));
   }, []);
 
-  if (hidden || push === null || questions === undefined) return null;
+  if (push === null || questions === undefined || house === undefined) return null;
 
   const steps = [
+    { key: "house", done: house, title: "Tell Cody about the house" },
     ...(device ? [{ key: "install", done: installed, title: "Add Cody to your Home Screen" }] : []),
     ...(push === "unsupported"
       ? []
@@ -64,15 +87,6 @@ export function GettingStarted() {
     { key: "questions", done: questions.done, title: "Answer Cody's questions" },
   ];
   if (steps.every((s) => s.done)) return null;
-
-  function hide() {
-    try {
-      localStorage.setItem(hiddenKey(me.id), "1");
-    } catch {
-      // Private browsing. It hides for this visit only.
-    }
-    setHidden(true);
-  }
 
   async function enablePush() {
     setBusy(true);
@@ -87,6 +101,25 @@ export function GettingStarted() {
   }
 
   function detail(key: string) {
+    if (key === "house") {
+      if (house) return null;
+      return (
+        <>
+          <p className="muted small">
+            Say what needs doing, and Cody makes the areas and the chores. You check them before
+            anything is saved.
+          </p>
+          <div className="getting-started-ways">
+            <Link className="primary reset-link" to="/tell">
+              Tell Cody
+            </Link>
+            <button type="button" className="secondary" onClick={() => openAdd()}>
+              Add a chore
+            </button>
+          </div>
+        </>
+      );
+    }
     if (key === "install") {
       if (installed || !device) return null;
       return <p className="muted small">{HOW_TO_INSTALL[device]}</p>;
@@ -136,7 +169,7 @@ export function GettingStarted() {
     <Card
       title="Getting started"
       aside={
-        <button type="button" className="ghost small" onClick={hide}>
+        <button type="button" className="ghost small" onClick={onHide}>
           Hide
         </button>
       }

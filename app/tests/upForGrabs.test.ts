@@ -7,10 +7,9 @@ import { LATER_MS, sendDueLater } from "../server/later.ts";
 import type { PushMessage } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
 import { tick } from "../server/scheduler.ts";
-import { tonight } from "../shared/load.ts";
 import { isUnowned, upForGrabs } from "../shared/tasks.ts";
 import type { Chore, HistoryEntry, Summary, User } from "../shared/types.ts";
-import { makeApp } from "./helpers.ts";
+import { dueFor, makeApp } from "./helpers.ts";
 
 const tz = "America/Los_Angeles";
 /** Midday in Los Angeles on a date. */
@@ -60,23 +59,19 @@ describe("a task nobody owns", () => {
     ]);
   });
 
-  it("sits on nobody's plate on the Family page", () => {
+  it("is on nobody's list", () => {
     add();
     add({ title: "Sweep the porch", cadence: "daily" });
     add({ title: "Wash the car", assigneeId: t.sam.id });
-    const plates = tonight(repo.listChores(t.db, tz, null), [t.alex.id, t.sam.id], () => false);
-    expect(plates.map((p) => [p.userId, titles(p.due)])).toEqual([
-      [t.alex.id, []],
-      [t.sam.id, ["Wash the car"]],
-      [null, ["Sweep the porch"]],
-    ]);
+    expect(dueFor(t.db, t.alex, tz)).toEqual([]);
+    expect(dueFor(t.db, t.sam, tz)).toEqual(["Wash the car"]);
   });
 });
 
 describe("Summary", () => {
   const seen = (user: User, ymd: string) => {
-    const { dueForMe, upForGrabs: free } = repo.summary(t.db, user, tz, on(ymd));
-    return { mine: titles(dueForMe), free: titles(free) };
+    const { upForGrabs: free } = repo.summary(t.db, user, tz, on(ymd));
+    return { mine: dueFor(t.db, user, tz, on(ymd)), free: titles(free) };
   };
 
   it("shows the task to everyone from its first day, then only to who took it", () => {

@@ -1,0 +1,136 @@
+/* The House page. Its headings, plans and lines are the ones of the first page. */
+
+.today.house {
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+  padding-bottom: 24px;
+}
+.house-columns .today-head {
+  min-height: 48px;
+  margin-top: 6px;
+}
+.today.house .house-sort {
+  width: auto;
+  min-height: 44px;
+  padding: 0 6px;
+  field-sizing: content;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: calc(var(--type-base) * 0.88);
+}
+.house-note {
+  margin: 0;
+  padding: 4px var(--today-x) 8px;
+  color: var(--text-muted);
+}
+.house-note b {
+  color: var(--text);
+  font-weight: 600;
+}
+.areas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.areas li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 50px;
+  padding-right: var(--today-x);
+}
+/* The phone's own picker lies over the face, clear. */
+.area-who {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 48px;
+}
+.house .area-who select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.area-who:focus-within .face {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.area-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 48px;
+  color: inherit;
+  text-decoration: none;
+  line-height: 1.24;
+}
+.area-name b,
+.house-links b {
+  font-weight: 600;
+}
+.area-name small,
+.house-links small {
+  color: var(--text-muted);
+  font-size: calc(var(--type-base) * 0.85);
+}
+.area-fresh {
+  padding-left: 8px;
+  color: var(--text-muted);
+  font-size: calc(var(--type-base) * 0.88);
+}
+.house-add {
+  margin-left: 44px;
+}
+.house-row {
+  display: flex;
+  padding: 0 calc(var(--today-x) - 8px) 6px 44px;
+}
+.house .plan-line {
+  border-top: 0;
+}
+.house-card > .card {
+  margin: 4px var(--today-x) 12px;
+}
+.house-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.house-links a {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  min-height: 50px;
+  padding-right: var(--today-x);
+  color: inherit;
+  text-decoration: none;
+  line-height: 1.24;
+}
+.house-links svg {
+  justify-self: center;
+  color: var(--text-muted);
+}
+.house-links small {
+  display: block;
+}
+
+/* On a page with room for columns. See useRoomy in today/Frame.tsx. */
+.roomy .house-columns {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 10px 50px;
+  max-width: 1180px;
+  padding: 6px var(--today-x);
+}
+.roomy .house-columns > section {
+  --today-x: 0px;
+}
+.areas li:hover,
+.house-links a:hover {
+  background: var(--surface-sunk);
+}

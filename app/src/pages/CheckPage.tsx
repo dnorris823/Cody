@@ -19,7 +19,7 @@ import { ChoreFields } from "../components/ChoreFields.tsx";
 import { choreLink } from "../components/ChoreRow.tsx";
 import { planLink } from "../components/Plans.tsx";
 import { Sheet } from "../components/Sheet.tsx";
-import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
+import { Card, Empty, ErrorNote, Page, TO_HOUSE } from "../components/ui.tsx";
 import { useSession } from "../lib/session.tsx";
 import { useCheck } from "../lib/useCheck.ts";
 import { Rest } from "../themes/Rest.tsx";
@@ -35,6 +35,7 @@ export function CheckPage() {
   return (
     <Page
       title="Check what Cody made"
+      back={TO_HOUSE}
       intro="Keep what is right, and fix or remove the rest. Every tap saves, so stop whenever you like."
     >
       <ErrorNote error={check.error} />

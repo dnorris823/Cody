@@ -8,7 +8,7 @@ export interface Desk {
   sill: number | null;
   /** A row someone opened on the board. The globe turns to it. */
   open: number | null;
-  /** One person's routes, on the Family page. */
+  /** One person's routes, on the crew page. */
   who: number | null;
   /** The latest thing Cody said, so the globe can turn to the chore it names. */
   said: string | null;

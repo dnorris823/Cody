@@ -4,7 +4,7 @@
 
 import { addDays, isYmd } from "./calendarDates.ts";
 import type { ChoreDates } from "./choreDates.ts";
-import { byJustOneOrder } from "./pickChore.ts";
+import { byLongestDue } from "./pickChore.ts";
 import type { Chore } from "./types.ts";
 
 /** Whether this is done once, and not on a schedule. */
@@ -39,7 +39,7 @@ export function isUnowned(chore: Pick<Chore, "cadence" | "effectiveAssigneeId">)
 
 /** The tasks nobody owns that are ready to do, the soonest due first. */
 export function upForGrabs(chores: readonly Chore[]): Chore[] {
-  return chores.filter((c) => c.due && isUnowned(c)).sort(byJustOneOrder);
+  return chores.filter((c) => c.due && isUnowned(c)).sort(byLongestDue);
 }
 
 /**

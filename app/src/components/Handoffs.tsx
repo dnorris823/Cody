@@ -1,6 +1,6 @@
 // Handoffs (issue 177): asking someone to take one chore for one round, and
-// answering. The Family page lists every open one. The Summary page shows
-// only the asks waiting on you, so nobody misses one without notifications.
+// answering. Today shows the asks waiting on you, so nobody misses
+// one without notifications.
 
 import { type FormEvent, type ReactNode, useState } from "react";
 import { isFinished, isTask } from "../../shared/tasks.ts";

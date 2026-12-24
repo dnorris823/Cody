@@ -14,13 +14,12 @@ import { archivePlan, createPlan, planCards } from "../server/plans.ts";
 import * as repo from "../server/repo.ts";
 import { tick } from "../server/scheduler.ts";
 import { undo } from "../server/undo.ts";
-import { tonight } from "../shared/load.ts";
 import { upForGrabs } from "../shared/tasks.ts";
 import type { Chore, Summary } from "../shared/types.ts";
 import { waitEndLabel, waitingLabel } from "../shared/waits.ts";
-import { DEFAULT_VIEW, viewChores } from "../src/lib/choreList.ts";
 import { stateClass } from "../src/lib/late.ts";
 import { pointsChip } from "../src/lib/points.ts";
+import { dueFor, onList } from "./helpers.ts";
 import { minimumId } from "./tagFixture.ts";
 import { on, titles, tz, waitsFixture } from "./waitsFixture.ts";
 
@@ -422,10 +421,11 @@ describe("where a waiting chore shows", () => {
     const { t, sam } = f;
     const { wash } = pair({ tagIds: [minimumId(t.db)] });
     const summary = () => t.json<Summary>(t.request(t.alex, "/api/summary"));
-    expect(await summary()).toMatchObject({ dueForMe: [], minimum: { total: 0, done: 0 } });
+    expect(await summary()).toMatchObject({ minimum: { total: 0, done: 0 } });
+    expect(dueFor(t.db, t.alex, tz)).toEqual([]);
     f.done(wash, sam);
     const after = await summary();
-    expect(titles(after.dueForMe)).toEqual(["Fold"]);
+    expect(dueFor(t.db, t.alex, tz)).toEqual(["Fold"]);
     expect(after.minimum).toEqual({ total: 1, done: 0 });
   });
 
@@ -458,8 +458,8 @@ describe("where a waiting chore shows", () => {
     expect(brief("weekly")).toContain("Wash, for Sam");
 
     expect(upForGrabs(f.chores())).toEqual([]);
-    const plates = tonight(f.chores(), [t.alex.id, t.sam.id], () => false);
-    expect(plates.map((p) => titles(p.due))).toEqual([[], ["Pick the dates", "Wash"]]);
+    expect(dueFor(t.db, t.alex, tz)).toEqual([]);
+    expect(dueFor(t.db, t.sam, tz)).toEqual(["Pick the dates", "Wash"]);
   });
 
   it("drops a reminder for a chore that waits by the time it is sent", async () => {
@@ -474,12 +474,10 @@ describe("where a waiting chore shows", () => {
 
   it("stays on the Chores list, as neither due nor done", () => {
     const { fold } = pair();
-    const show = (value: "all" | "due" | "done") =>
-      titles(
-        viewChores(f.chores(), { ...DEFAULT_VIEW, show: value }, f.t.alex.id, () => undefined),
-      );
-    expect(show("all")).toEqual(["Wash", "Fold"]);
-    expect(show("due")).toEqual(["Wash"]);
+    const show = (value: "all" | "tonight" | "done") =>
+      onList(f.chores(), { show: value }, "2027-05-05");
+    expect(show("all")).toContain("Fold");
+    expect(show("tonight")).toEqual(["Wash"]);
     expect(show("done")).toEqual([]);
     expect(stateClass(f.get(fold), "2027-05-05")).toBe("later");
   });

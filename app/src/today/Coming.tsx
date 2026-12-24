@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { dueByLabel } from "../../shared/tasks.ts";
-import type { Chore, PlanCard } from "../../shared/types.ts";
+import type { Chore, Plan, PlanCard } from "../../shared/types.ts";
 import { PlanCards, planLink } from "../components/Plans.tsx";
 import { Row } from "./Row.tsx";
 import { useToday } from "./TodayContext.tsx";
@@ -15,34 +15,51 @@ export function PlanLines({ plans }: { plans: readonly PlanCard[] }) {
       <PlanCards cards={plans.filter((p) => p.over)} />
       {plans
         .filter((p) => !p.over)
-        .map(({ plan, ready, more }) => {
-          const { date } = shortParts(plan.eventOn);
-          const month = new Date(`${plan.eventOn}T12:00:00Z`).toLocaleDateString("en-US", {
-            month: "short",
-            timeZone: "UTC",
-          });
-          const now = ready.length + more;
-          return (
-            <Link key={plan.id} to={planLink(plan.id)} className="plan-line">
-              <span className="day-name">
-                <b>{month}</b>
-                <small>{date}</small>
-              </span>
-              <span>
-                <b>{plan.title}</b>
-                <small>
-                  {plan.tasks === 0
-                    ? "No tasks yet"
-                    : `${plan.done} of ${plan.tasks} done${now > 0 ? `, ${now} for you now` : ""}`}
-                </small>
-              </span>
-              <span className="plan-bar" aria-hidden="true">
-                <i style={{ transform: `scaleX(${plan.tasks ? plan.done / plan.tasks : 0})` }} />
-              </span>
-            </Link>
-          );
-        })}
+        .map(({ plan, ready, more }) => (
+          <PlanLine
+            key={plan.id}
+            plan={plan}
+            to={planLink(plan.id)}
+            now={ready.length + more || undefined}
+          />
+        ))}
     </>
+  );
+}
+
+/** A plan's day, its name, and how far along it is. `now` is how many tasks you can do. */
+export function PlanLine({
+  plan,
+  to,
+  now,
+}: {
+  plan: Pick<Plan, "title" | "eventOn" | "tasks" | "done" | "closedAt">;
+  to: string;
+  now?: number | undefined;
+}) {
+  const { date } = shortParts(plan.eventOn);
+  const month = new Date(`${plan.eventOn}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    timeZone: "UTC",
+  });
+  const so =
+    plan.tasks === 0
+      ? "No tasks yet"
+      : `${plan.done} of ${plan.tasks} done${now ? `, ${now} for you now` : ""}`;
+  return (
+    <Link to={to} className="plan-line">
+      <span className="day-name">
+        <b>{month}</b>
+        <small>{date}</small>
+      </span>
+      <span>
+        <b>{plan.title}</b>
+        <small>{plan.closedAt === null ? so : `Closed. ${so}`}</small>
+      </span>
+      <span className="plan-bar" aria-hidden="true">
+        <i style={{ transform: `scaleX(${plan.tasks ? plan.done / plan.tasks : 0})` }} />
+      </span>
+    </Link>
   );
 }
 

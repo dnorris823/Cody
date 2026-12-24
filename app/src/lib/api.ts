@@ -81,7 +81,13 @@ export const sendUndoable = <T>(method: string, path: string, body?: unknown) =>
 // Mutations announce themselves so every loaded view refreshes, not only the
 // one that made the change.
 const CHANGED = "cody:changed";
-export const notifyChanged = () => window.dispatchEvent(new Event(CHANGED));
+let changes = 0;
+/** How often something has changed since the page opened. An answer from before is old. */
+export const changeCount = (): number => changes;
+export const notifyChanged = () => {
+  changes++;
+  window.dispatchEvent(new Event(CHANGED));
+};
 export const onChanged = (fn: () => void) => {
   window.addEventListener(CHANGED, fn);
   return () => window.removeEventListener(CHANGED, fn);

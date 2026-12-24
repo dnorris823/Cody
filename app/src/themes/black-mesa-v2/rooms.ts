@@ -4,7 +4,7 @@ import type { Area, Chore } from "../../../shared/types.ts";
 // where the camera stands for each page. No drawing happens here, so all of it
 // can be tested.
 
-/** From the top of the building down, the way the Chores page walks it. */
+/** From the top of the building down. */
 export const ROOMS = [
   "topside",
   "control",
@@ -182,8 +182,6 @@ export function roomEye(at: Layout, room: Room, wide: boolean): Eye {
 export type Place =
   /** The whole mountain. */
   | { kind: "whole" }
-  /** Down the building, room by room, as the list scrolls. */
-  | { kind: "walk" }
   /** The tram platform, at one of its seven bays, or the whole line. */
   | { kind: "platform"; bay: number | null }
   /** `on` lights the room whatever is left to do there: the page is a place, not a list. */
@@ -201,13 +199,9 @@ export type Place =
  */
 export function placeFor(
   path: string,
-  { tab, area, bay }: { tab: string | null; area: Room | null; bay: number | null },
+  { area, bay }: { area: Room | null; bay: number | null },
 ): Place {
-  if (path === "/") return { kind: "whole" };
-  if (path === "/chores") {
-    if (tab === "areas") return { kind: "whole" };
-    return tab === "plans" ? { kind: "silo" } : { kind: "walk" };
-  }
+  if (path === "/" || path === "/house") return { kind: "whole" };
   if (path === "/calendar") return { kind: "platform", bay };
   if (path === "/one") return { kind: "alone", room: area ?? "control" };
   if (path.startsWith("/chores/")) {
@@ -219,7 +213,6 @@ export function placeFor(
 }
 
 const PLACES: Record<string, Room> = {
-  "/family": "bunks",
   "/me": "bunks",
   "/perks": "archive",
   "/notes": "control",

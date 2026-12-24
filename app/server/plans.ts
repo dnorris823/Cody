@@ -81,7 +81,7 @@ export function tasksIn(db: Db, actor: Actor, timezone: string, planId: number):
   return listChores(db, timezone, actor.userId).filter((c) => c.plan?.id === planId);
 }
 
-/** The plan cards on one person's Summary page, soonest event first. */
+/** The plan cards one person sees, soonest event first. */
 export function planCards(db: Db, me: User, timezone: string, at = new Date()): PlanCard[] {
   const plans = listPlans(db).filter((p) => p.closedAt === null);
   if (plans.length === 0) return [];

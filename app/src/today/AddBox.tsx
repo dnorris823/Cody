@@ -155,8 +155,7 @@ function AddForm({ preset }: { preset: AddPreset }) {
             e.preventDefault();
             void add();
           }}
-          // biome-ignore lint/a11y/noAutofocus: the box is why the sheet opened
-          autoFocus
+          data-first
         />
       </div>
       {lines > 1 ? (

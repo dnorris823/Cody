@@ -5,7 +5,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { StaticRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { pages } from "../src/pages/registry.tsx";
+import { movedAddress, pages } from "../src/pages/registry.tsx";
 import { announceChoreDone, onChoreDone } from "../src/themes/justDone.tsx";
 import { optionKey, readThemeOption, writeThemeOption } from "../src/themes/options.ts";
 import { loadParts, NO_PARTS, type ThemeParts } from "../src/themes/parts.ts";
@@ -26,7 +26,7 @@ vi.mock("../src/lib/session.tsx", () => ({
 
 const { Screen } = await import("../src/App.tsx");
 
-function draw(parts: ThemeParts | null, path = "/more"): string {
+function draw(parts: ThemeParts | null, path = "/house"): string {
   look.parts = parts;
   return renderToStaticMarkup(
     createElement(StaticRouter, { location: path }, createElement(Screen)),
@@ -35,26 +35,29 @@ function draw(parts: ThemeParts | null, path = "/more"): string {
 
 const OwnShell = ({ children }: { children: ReactNode }) =>
   createElement("div", { className: "own-shell" }, children);
-const OwnMore = () => createElement("p", null, "The theme's own page");
+const OwnPage = () => createElement("p", null, "The theme's own page");
+
+/** The House page before anything has loaded. */
+const HOUSE = 'class="page today house"';
 
 describe("the frame around a page", () => {
   it("is the app's own for a theme with no parts", () => {
     const html = draw(NO_PARTS);
     expect(html).toContain('class="shell"');
-    expect(html).toContain('class="sidebar"');
     expect(html).toContain('class="bottombar"');
-    // Every page in the bars, and the page itself.
-    for (const p of pages.filter((p) => p.nav !== "hidden")) {
+    // Every page in the bar, the Add button, and the page itself.
+    for (const p of pages.filter((p) => p.nav === "bar")) {
       expect(html).toContain(`href="${p.path}"`);
     }
-    expect(html).toContain("<h1>More</h1>");
+    expect(html).toContain("<span>Add</span>");
+    expect(html).toContain(HOUSE);
   });
 
   it("is the theme's own when it brings one, around the same page", () => {
     const html = draw({ Shell: OwnShell });
     expect(html).toContain('class="own-shell"');
-    expect(html).not.toContain('class="sidebar"');
-    expect(html).toContain("<h1>More</h1>");
+    expect(html).not.toContain('class="bottombar"');
+    expect(html).toContain(HOUSE);
   });
 
   it("is empty while a theme loads, so no other layout flashes past", () => {
@@ -64,10 +67,33 @@ describe("the frame around a page", () => {
 
 describe("a page a theme draws itself", () => {
   it("takes the place of the app's page at that path only", () => {
-    const parts = { pages: { "/more": OwnMore } };
+    const parts = { pages: { "/house": OwnPage } };
     expect(draw(parts)).toContain("The theme&#x27;s own page");
     expect(draw(parts, "/nowhere")).toContain("That page doesn&#x27;t exist.");
-    expect(draw({ pages: { "/me": OwnMore } })).toContain("<h1>More</h1>");
+    expect(draw({ pages: { "/me": OwnPage } })).toContain(HOUSE);
+    // A page that only the theme has.
+    expect(draw({ pages: { "/crew": OwnPage } }, "/crew")).toContain("The theme&#x27;s own page");
+  });
+});
+
+describe("an address from before", () => {
+  it.each([
+    ["/today", "", "", "/"],
+    ["/family", "", "", "/"],
+    ["/more", "", "", "/house"],
+    ["/chores", "", "", "/list"],
+    ["/chores", "?tab=areas", "", "/house"],
+    ["/chores", "?tab=plans", "", "/house#plans"],
+    ["/chores", "?join=4", "", "/list?join=4"],
+    ["/chores", "", "#chore-12", "/list#chore-12"],
+  ])("goes on from %s%s%s", (path, search, hash, to) => {
+    expect(movedAddress(path, search, hash)).toBe(to);
+  });
+
+  it("leaves the pages that stayed, and the ones that never were", () => {
+    for (const path of [...pages.map((p) => p.path), "/nowhere"]) {
+      expect(movedAddress(path, "", ""), path).toBeNull();
+    }
   });
 });
 
@@ -97,7 +123,10 @@ describe("the themes in the registry", () => {
     const paths = pages.map((p) => p.path);
     for (const theme of builtThemes()) {
       const parts = (await theme.parts?.()) ?? NO_PARTS;
-      for (const path of Object.keys(parts.pages ?? {})) expect(paths).toContain(path);
+      for (const path of Object.keys(parts.pages ?? {})) {
+        // An address that moved in the app may still be a page in a theme.
+        expect(paths.includes(path) || movedAddress(path, "", "") !== null, path).toBe(true);
+      }
       const keys = (theme.options ?? []).map((o) => o.key);
       expect(new Set(keys).size).toBe(keys.length);
     }

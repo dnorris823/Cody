@@ -3,9 +3,10 @@ import { Link } from "react-router";
 import { minutesFor } from "../../shared/load.ts";
 import { oftenLabel } from "../../shared/reset.ts";
 import { isTask } from "../../shared/tasks.ts";
-import type { Area, Chore, PutOff, WhoDoes } from "../../shared/types.ts";
+import type { Area, Chore, HistoryEntry, PutOff, WhoDoes } from "../../shared/types.ts";
 import { choreLink } from "../components/ChoreRow.tsx";
 import { StepList } from "../components/ChoreSteps.tsx";
+import { HighFiveButton } from "../components/HighFive.tsx";
 import { PointsChip } from "../components/PointsChip.tsx";
 import { timeAgo } from "../components/ui.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
@@ -44,6 +45,24 @@ export function ChoreCard({ id, onClose }: { id: number; onClose: () => void }) 
   );
 }
 
+/** A high five for whoever did it. On your own chore it says how many you got. */
+function Thanks({ choreId }: { choreId: number }) {
+  const { data } = useLoad(() =>
+    api<HistoryEntry[]>(`/history?entity=chore&entityId=${choreId}&limit=5`),
+  );
+  const { me } = useSession();
+  const last = data?.find((e) => e.highFives && !e.undone);
+  if (!last?.highFives || (last.highFives.doerId === me.id && last.highFives.count === 0)) {
+    return null;
+  }
+  return (
+    <p className="card-thanks">
+      {last.summary}
+      <HighFiveButton highFives={last.highFives} />
+    </p>
+  );
+}
+
 function Card({
   chore,
   place,
@@ -59,7 +78,9 @@ function Card({
   const { date: today } = evening;
   const { handoff } = chore;
   const on = evening.list.find((t) => t.choreId === chore.id);
-  const done = Boolean(on?.done);
+  // Somebody else's evening counts too, so a chore they did isn't offered again.
+  const theirs = evening.others.flatMap((o) => o.list).find((t) => t.choreId === chore.id);
+  const done = Boolean((on ?? theirs)?.done);
   const who = chore.effectiveAssigneeId;
   const mine = who === me.id;
   const running = sessions?.find((s) => s.choreId === chore.id && s.userId === me.id);
@@ -150,6 +171,7 @@ function Card({
             post(`/tonight/chores/${chore.id}/instead`, `${title} is yours. ${nameOf(who)} knows.`),
           )}
       </div>
+      {done && <Thanks choreId={chore.id} />}
       <WhoDoesIt chore={chore} />
       {chore.steps.length > 0 && (
         <section>
@@ -208,6 +230,9 @@ function useWhy(chore: Chore): string {
   const held = chore.waitsFor.find((w) => w.holding);
   const on = list.find((t) => t.choreId === chore.id);
   if (on?.done) return `Done ${timeAgo(on.done.at)}.`;
+  if (evening.others.some((o) => o.list.some((t) => t.choreId === chore.id && t.done))) {
+    return "Done today.";
+  }
   if (chore.waiting && held) return `Waits for "${held.title}".`;
   if (handoff?.state === "asked" && handoff.fromId === me.id) {
     return `You asked ${nameOf(handoff.toId)} to take it.`;

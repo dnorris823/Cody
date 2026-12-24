@@ -1,16 +1,27 @@
-import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link, NavLink, useLocation, useNavigate, useNavigationType } from "react-router";
+import {
+  type CSSProperties,
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 import { addDays, isYmd, viewRange } from "../../../shared/calendarDates.ts";
 import { daysLeftLabel } from "../../../shared/plans.ts";
-import type { Area, CalendarResponse, Summary, User } from "../../../shared/types.ts";
+import { isMinimum } from "../../../shared/tags.ts";
+import type { Area, CalendarResponse, Tonight, User } from "../../../shared/types.ts";
 import { PageLink } from "../../components/PageLink.tsx";
 import { planLink } from "../../components/Plans.tsx";
+import { openAdd } from "../../lib/addBox.ts";
 import { api } from "../../lib/api.ts";
 import { todayHere } from "../../lib/points.ts";
 import { useSession } from "../../lib/session.tsx";
 import { useOpenSessions } from "../../lib/sessions.ts";
 import { useLoad } from "../../lib/useLoad.ts";
 import { usePages } from "../../lib/usePages.ts";
+import { rowsOf } from "../../today/Row.tsx";
 import { CASCADE_EVENT } from "../black-mesa-v2.tsx";
 import { onChoreDone } from "../justDone.tsx";
 import { useLook } from "../LookProvider.tsx";
@@ -29,7 +40,7 @@ import { statusLine } from "./words.ts";
 // so going to another page is a camera move.
 
 /** Pages with wide tables or two columns. On a desktop their sheet is wider. */
-const ROOMY = /^\/(settings|notes|history|perks|reset|me|family)$/;
+const ROOMY = /^\/(settings|notes|history|perks|reset|me|house)$/;
 
 const hourOf = () => new Date().getHours();
 
@@ -59,9 +70,8 @@ export function Facility({ children }: ShellProps) {
 
   const week = useWeek(pathname, params);
   const area = roomInView(pathname, building, staged);
-  const tab = params.get("tab");
   const bay = week ? week.bay : null;
-  const place = useMemo(() => placeFor(pathname, { tab, area, bay: null }), [pathname, tab, area]);
+  const place = useMemo(() => placeFor(pathname, { area, bay: null }), [pathname, area]);
 
   // -------------------------------------------------------------- the picture
   const root = useRef<HTMLDivElement>(null);
@@ -70,7 +80,6 @@ export function Facility({ children }: ShellProps) {
   const screen = useRef<HTMLDivElement>(null);
   const [director, setDirector] = useState<Director | null>(null);
   const [life, setLife] = useState(0);
-  const [here, setHere] = useState<Room | null>(null);
   // What a new picture starts with. Changes after that go through the effects below.
   const start = useRef({ mode, afternoon, soft });
   start.current = { mode, afternoon, soft };
@@ -99,7 +108,6 @@ export function Facility({ children }: ShellProps) {
         afternoon: start.current.afternoon,
         soft: start.current.soft,
         calm,
-        onHere: setHere,
         onLost: again,
       },
     ).then((d) => {
@@ -156,17 +164,12 @@ export function Facility({ children }: ShellProps) {
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("resize", size);
     window.addEventListener("pointerdown", touch, { passive: true });
-    // The list may grow or shrink under the camera.
-    const sheet = root.current?.querySelector(".bm-sheet");
-    const grown = new ResizeObserver(() => director.follow());
-    if (sheet) grown.observe(sheet);
     const seen = new IntersectionObserver(([e]) => e && director.show(e.isIntersecting));
     if (view.current) seen.observe(view.current);
     return () => {
       window.removeEventListener("scroll", scroll);
       window.removeEventListener("resize", size);
       window.removeEventListener("pointerdown", touch);
-      grown.disconnect();
       seen.disconnect();
     };
   }, [director]);
@@ -229,10 +232,7 @@ export function Facility({ children }: ShellProps) {
         {whole && <Hello director={director} />}
         {!whole && place.kind !== "platform" && place.kind !== "alone" && building && (
           <Link to="/" className="bm-map" aria-label="See the whole place">
-            <MiniMap
-              building={building}
-              here={here ?? (place.kind === "room" ? place.room : null)}
-            />
+            <MiniMap building={building} here={place.kind === "room" ? place.room : null} />
           </Link>
         )}
       </div>
@@ -242,13 +242,17 @@ export function Facility({ children }: ShellProps) {
       </main>
       <nav className="bm-bar" aria-label="Main">
         {pages
-          .filter((p) => p.nav === "primary")
+          .filter((p) => p.nav === "bar")
           .map((p) => (
-            <PageLink key={p.path} page={p}>
-              {p.title}
-            </PageLink>
+            <Fragment key={p.path}>
+              <PageLink page={p}>{p.title}</PageLink>
+              {p.path === "/list" && (
+                <button type="button" onClick={() => openAdd()}>
+                  Add
+                </button>
+              )}
+            </Fragment>
           ))}
-        <NavLink to="/more">More</NavLink>
       </nav>
     </div>
   );
@@ -259,8 +263,11 @@ export function Facility({ children }: ShellProps) {
 /** The greeting on the sky, and how much of the night is left. */
 function Hello({ director }: { director: Director | null }) {
   const { me } = useSession();
-  const { data } = useLoad(() => api<Summary>("/summary"));
-  const left = data?.dueForMe.length;
+  const { data } = useLoad(() => api<Tonight>("/tonight"));
+  const list = data ? rowsOf(data.chores, data.list) : [];
+  const undone = list.filter(({ item }) => !item.done);
+  const minimum = list.filter(({ chore }) => isMinimum(chore));
+  const left = data ? undone.length : undefined;
   useEffect(() => {
     if (left !== undefined) void director?.setAllDone(left === 0);
   }, [director, left]);
@@ -271,7 +278,14 @@ function Hello({ director }: { director: Director | null }) {
       <h1>
         {hello}, {me.name}
       </h1>
-      <p role="status">{data ? statusLine(data.dueForMe.length, data.minimum) : " "}</p>
+      <p role="status">
+        {data
+          ? statusLine(undone.length, {
+              total: minimum.length,
+              done: minimum.filter(({ item }) => item.done).length,
+            })
+          : "\u00a0"}
+      </p>
     </div>
   );
 }
@@ -319,7 +333,7 @@ function Names({ building }: { building: Building }) {
             className="bm-room"
             data-room={room}
             aria-label={`${area.name}${more}, ${left > 0 ? `${left} to do` : "all done"}${on}`}
-            onClick={() => navigate("/chores", { state: { area: area.id || "none" } })}
+            onClick={() => navigate(area.id ? `/list?area=${area.id}` : "/list")}
           >
             <span className="bm-name">
               {area.name}

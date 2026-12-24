@@ -16,11 +16,11 @@ function mmss(ms: number): string {
 /**
  * The shared tidy. One person starts 15 minutes, everyone else gets a
  * notification, and when it ends you're all off duty. A clear end point
- * makes it easier to start. The Summary page places it twice, once at the
+ * makes it easier to start. A page places it twice, once at the
  * top and once below, and only one of the two shows.
  */
 export function TimerCard({ place }: { place: "top" | "below" }) {
-  const { userById } = useSession();
+  const { users, userById } = useSession();
   const { data: timer } = useLoad(() => api<Timer | null>("/timer"));
   const [now, setNow] = useState(Date.now());
   const [error, setError] = useState<string | null>(null);
@@ -102,7 +102,9 @@ export function TimerCard({ place }: { place: "top" | "below" }) {
           <p className="muted small">
             {justDone
               ? "Start another if you've got it in you. No pressure."
-              : "Start a timer together. When it ends, you're both done for the night."}
+              : users.length > 1
+                ? "Start a timer together. When it ends, you're both done for the night."
+                : "Start a timer. When it ends, you're done for the night."}
           </p>
         </div>
         <button

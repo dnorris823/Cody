@@ -4,7 +4,7 @@
 import type { ResetAgenda as Agenda } from "../../shared/reset.ts";
 import { useSession } from "../lib/session.tsx";
 import { SlipQuestions } from "./SlipQuestions.tsx";
-import { Card, Person } from "./ui.tsx";
+import { Card } from "./ui.tsx";
 
 const longDay = (ymd: string) =>
   new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", {
@@ -24,22 +24,13 @@ export function ResetAgenda({ agenda }: { agenda: Agenda | undefined }) {
   const { userById } = useSession();
   if (!agenda) return <Card title="Talk about">{null}</Card>;
   const { wins, asks, waiting, calendar } = agenda;
-  const won = wins.filter((w) => w.count > 0);
   const days = calendar.status === "ok" ? calendar.days.filter((d) => d.events.length > 0) : [];
   return (
     <Card title="Talk about">
       <h3 className="sheet-subhead">Last week's wins</h3>
-      {won.length === 0 && <p className="muted">Nothing marked done yet. What went well?</p>}
-      <ul className="reset-agenda">
-        {won.map((w) => (
-          <li key={w.userId}>
-            <Person user={userById(w.userId)} size="sm" />
-            <span>
-              {w.count} done, with {w.titles.join(", ")}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <p className={wins.length === 0 ? "muted" : undefined}>
+        {wins.length === 0 ? "Nothing marked done yet. What went well?" : `${wins.join(", ")}.`}
+      </p>
       <h3 className="sheet-subhead">What slipped</h3>
       <SlipQuestions asks={asks} />
       {asks.length + waiting.length === 0 && (

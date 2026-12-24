@@ -9,15 +9,22 @@ main:has(> .today) {
 body main:where(:has(> .today)) {
   padding-top: 0;
 }
-.page.today {
+.page.today,
+.today-own {
   --row-h: 52px;
   /* Checks are drawn for a taller row, so they shrink a little here. */
   --check-size: 0.84;
   --today-x: var(--gutter);
+}
+/* These parts on a first page that a theme draws itself. The card has the edges. */
+.today-own {
+  --today-x: 0px;
+}
+.page.today {
   /* Not the grid with gaps that other pages are. */
   display: block;
 }
-.today h3 {
+:is(.today, .today-own) h3 {
   margin: 0;
   font-size: inherit;
   font-weight: 650;
@@ -329,6 +336,8 @@ body main:where(:has(> .today)) {
   font-weight: 400;
 }
 .line-days small {
+  display: block;
+  min-height: 1.22em;
   color: var(--band-soft);
   font-size: calc(var(--type-base) * 0.78);
   font-variant-numeric: tabular-nums;
@@ -685,6 +694,19 @@ body main:where(:has(> .today)) {
   margin-top: -16px;
   color: var(--text-muted);
 }
+.card-thanks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-muted);
+}
+.card-thanks button {
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
+}
 .today-acts,
 .choices {
   display: flex;
@@ -838,16 +860,19 @@ body main:where(:has(> .today)) {
 /* ------------------------------------------------------- on a computer
    Three columns over the line, and each day under its part of it. */
 @media (min-width: 900px) {
-  main:has(> .today) {
+  /* A theme that puts the page beside its picture says where the page goes. */
+  body main:where(:has(> .today)) {
     max-width: none;
     margin: 0;
+  }
+  main:has(> .today) {
     padding-bottom: 0;
   }
   .page.today {
     --today-x: 26px;
     display: flex;
     flex-direction: column;
-    min-height: 100dvh;
+    min-height: calc(100dvh - var(--topbar-h, 0px));
   }
   /* Themes set their own space between a page's parts. Here the parts touch. */
   .page.today:has(> .today-now) {
@@ -881,6 +906,9 @@ body main:where(:has(> .today)) {
   .today-now .slim > .check {
     margin-left: -8px;
   }
+  .today-now .slim.chore {
+    --trail-x: 13px;
+  }
   .today-now .today-ask {
     margin: 6px 0;
     padding-left: 12px;
@@ -893,6 +921,7 @@ body main:where(:has(> .today)) {
     border-top: 0;
   }
   .days-line {
+    top: var(--topbar-h, 0px);
     bottom: 0;
   }
   .line-days {
@@ -1019,7 +1048,7 @@ body main:where(:has(> .today)) {
     white-space: nowrap;
   }
   .today-dock {
-    inset: auto auto 18px calc(232px + 26px);
+    inset: auto auto 18px 26px;
     width: 420px;
   }
   .today-toast {
@@ -1041,4 +1070,21 @@ body main:where(:has(> .today)) {
   :is(.today .event-sheet, .event-sheet.side)::backdrop {
     background: none;
   }
+}
+
+/* A tidy that is running, or that just ended, leads the page. */
+.today-tidy:empty {
+  display: none;
+}
+.today-tidy > .card {
+  margin: 4px var(--today-x) 12px;
+}
+.time-one {
+  display: grid;
+  place-items: center;
+  margin-top: 10px;
+  text-decoration: none;
+}
+.rest-more {
+  margin-left: 44px;
 }

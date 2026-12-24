@@ -18,6 +18,7 @@ import { estimateLabel, minutesLabel } from "../../../shared/estimate.ts";
 import { dueByLabel, isTask } from "../../../shared/tasks.ts";
 import type { WeekDone } from "../../../shared/types.ts";
 import { waitingLabel } from "../../../shared/waits.ts";
+import { ChoreName } from "../../components/ChoreName.tsx";
 import { choreLink, LastDone } from "../../components/ChoreRow.tsx";
 import { handoffTag } from "../../components/Handoffs.tsx";
 import { FRESHNESS_LABEL, freshnessTag, howOftenLabel } from "../../components/HowOften.tsx";
@@ -257,13 +258,9 @@ export function BoardRow({ chore, compact = false, areaName, action }: ChoreRowP
               </button>
             )}
             {action}
-            <Link
-              to={choreLink(chore.id)}
-              className="secondary"
-              aria-label={`Details for "${chore.title}"`}
-            >
+            <ChoreName id={chore.id} className="secondary" label={`Details for "${chore.title}"`}>
               Details
-            </Link>
+            </ChoreName>
           </div>
         </div>
       )}

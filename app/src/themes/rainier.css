@@ -204,7 +204,7 @@ html[data-theme="rainier"] .rows {
 html[data-theme="rainier"] .rows .chore + .chore::before {
   content: "";
   position: absolute;
-  left: 21px;
+  left: var(--trail-x, 21px);
   /* From one blaze to the next, and not through them. */
   top: calc(16px - 50%);
   height: calc(100% - 32px);

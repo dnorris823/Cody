@@ -1,9 +1,7 @@
 import { Link } from "react-router";
-import { isFinished } from "../../shared/tasks.ts";
-import type { Area, Chore, DoneTotals, Points } from "../../shared/types.ts";
-import { ChoreRow } from "../components/ChoreRow.tsx";
+import type { Area, DoneTotals, Points } from "../../shared/types.ts";
 import { OwnedPerks } from "../components/OwnedPerks.tsx";
-import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
+import { Card, Empty, ErrorNote, Page, Person, TO_HOUSE, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
@@ -12,20 +10,17 @@ export function MePage() {
   const { me } = useSession();
   const showPoints = useShowsPoints();
   const { data, error } = useLoad(async () => {
-    const [areas, chores, totals, highFives] = await Promise.all([
+    const [areas, totals, highFives] = await Promise.all([
       api<Area[]>("/areas"),
-      api<Chore[]>("/chores"),
       api<DoneTotals>("/me/done"),
       api<{ thisWeek: number }>("/me/high-fives"),
     ]);
-    return { areas, chores, totals, highFives };
+    return { areas, totals, highFives };
   });
   const myAreas = data?.areas.filter((a) => a.ownerId === me.id) ?? [];
-  const myChores =
-    data?.chores.filter((c) => c.effectiveAssigneeId === me.id && !isFinished(c)) ?? [];
 
   return (
-    <Page title="Me">
+    <Page title="You" back={TO_HOUSE}>
       <ErrorNote error={error} />
       {/* Two columns that stack on their own, so no card stretches to match the
           one beside it: who you are and what you do on the left, your points
@@ -53,7 +48,7 @@ export function MePage() {
           </Card>
           <Card title="My totals">
             {/* Totals that only go up. Never a streak or a missed count (see DECISIONS.md).
-                High fives count since Monday, like "Done this week" on the summary page. */}
+                High fives count since Monday, like every week in the app. */}
             <dl className="totals">
               <div>
                 <dt>Done this month</dt>
@@ -69,14 +64,9 @@ export function MePage() {
               </div>
             </dl>
           </Card>
-          <Card title="All my chores and tasks">
-            {data && myChores.length === 0 && <Empty>Nothing to do yet.</Empty>}
-            <ul className="rows">
-              {myChores.map((chore) => (
-                <ChoreRow key={chore.id} chore={chore} compact />
-              ))}
-            </ul>
-          </Card>
+          <Link to="/list?view=mine" className="secondary reset-link">
+            Your chores and tasks
+          </Link>
         </div>
         {showPoints && <MyPoints />}
       </div>

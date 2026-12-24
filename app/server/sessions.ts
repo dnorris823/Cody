@@ -33,7 +33,7 @@ export async function sessionStarted(
     await notifyUser(db, notifier, user.id, {
       title,
       body: `${session.choreTitle}. Join?`,
-      url: `/chores?join=${session.id}`,
+      url: `/list?join=${session.id}`,
       tag: `session-${groupId}`,
     });
   }

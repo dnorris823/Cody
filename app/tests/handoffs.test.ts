@@ -2,7 +2,7 @@
 // and chores.
 
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Chore, Handoff, HistoryEntry, Summary, User } from "../shared/types.ts";
+import type { Chore, Handoff, HistoryEntry, Tonight, User } from "../shared/types.ts";
 import { makeApp } from "./helpers.ts";
 
 let t: ReturnType<typeof makeApp>;
@@ -104,10 +104,10 @@ describe("answering", () => {
     const c = await chore(t.sam);
     expect(c.effectiveAssigneeId).toBe(t.sam.id);
     expect(c.assigneeId).toBe(t.alex.id);
-    const samSummary = await t.json<Summary>(t.request(t.sam, "/api/summary"));
-    expect(samSummary.dueForMe.map((d) => d.id)).toContain(dishes.id);
-    const alexSummary = await t.json<Summary>(t.request(t.alex, "/api/summary"));
-    expect(alexSummary.dueForMe.map((d) => d.id)).not.toContain(dishes.id);
+    const evening = async (user: User) =>
+      (await t.json<Tonight>(t.request(user, "/api/tonight"))).list.map((x) => x.choreId);
+    expect(await evening(t.sam)).toContain(dishes.id);
+    expect(await evening(t.alex)).not.toContain(dishes.id);
     expect((await latest()).summary).toBe('Sam took "Do the dishes" for Alex');
   });
 

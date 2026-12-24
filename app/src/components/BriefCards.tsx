@@ -84,3 +84,28 @@ export function BriefCards() {
     </>
   );
 }
+
+/**
+ * The briefs over the talk with Cody. The one that is there now is a line, with its first
+ * words, until someone opens it. A brief's notification opens it at once.
+ */
+export function ChatBriefs({ open }: { open: boolean }) {
+  const { data } = useLoad(() => api<BriefsResponse>("/briefs"));
+  if (!data?.enabled) return null;
+  const kinds = (["morning", "weekly"] as const).filter((k) => data[k].mode !== "off");
+  if (kinds.length === 0) return null;
+  const latest = kinds
+    .flatMap((k) => (data[k].latest ? [data[k].latest] : []))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  return (
+    <details className="chat-briefs" open={open}>
+      <summary>
+        <b>{latest ? TITLE[latest.kind] : "Briefs"}</b>
+        <span>{latest?.body ?? "What Cody writes in the morning and on Sunday."}</span>
+      </summary>
+      {kinds.map((kind) => (
+        <BriefCard key={kind} kind={kind} slot={data[kind]} />
+      ))}
+    </details>
+  );
+}

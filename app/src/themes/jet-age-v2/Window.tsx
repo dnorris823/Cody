@@ -144,7 +144,7 @@ export function Window({ desktop }: { desktop: boolean }) {
 
   const at = (choreId: number) => world?.airports.get(choreId)?.at;
   const colour = (userId: number) => userById(userId)?.color ?? "#8ba6c1";
-  const nextUp = house?.summary.dueForMe[0]?.id ?? null;
+  const nextUp = house?.evening.list.find((t) => !t.done)?.choreId ?? null;
   // On a plan's page it rests on the next task.
   const stops = (house?.chores ?? [])
     .filter((c) => place.plan !== null && c.plan?.id === place.plan)

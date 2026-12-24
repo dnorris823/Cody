@@ -60,6 +60,20 @@ const heading = (c: Chore, filters: Partial<ListFilters> = {}) =>
   headingOf(c, { ...EVERYTHING, ...filters }, world);
 
 describe("the list", () => {
+  it("puts what a finished plan left behind under its own heading, and never tonight", () => {
+    const left = chore("Pack the tent", "2027-05-01", {
+      cadence: "once",
+      dueOn: "2027-05-01",
+      due: false,
+      plan: { id: 3, title: "Lake weekend", eventOn: "2027-05-02", endsOn: "2027-05-03" },
+    });
+    const all = [left, chore("Today", "2027-05-05"), chore("Tomorrow", "2027-05-06")];
+    expect(titles(all)).toEqual(["Today", "Pack the tent", "Tomorrow"]);
+    expect(heading(left)).toBe("Left over from a plan");
+    expect(titles(all, { show: "tonight" })).toEqual(["Today"]);
+    expect(titles(all, {}, "tonight")).toEqual(["Today"]);
+  });
+
   it("goes by day, with a heading for each", () => {
     const all = [
       chore("Next month", "2027-06-05"),
@@ -93,6 +107,20 @@ describe("the list", () => {
     expect(titles(all, { who: "mine" })).toEqual(["Mine"]);
     expect(titles(all, { who: 2 })).toEqual(["Sam's"]);
     expect(titles(all, { who: "nobody" })).toEqual(["Nobody's"]);
+  });
+
+  it("narrows by area, tag, energy and kind, with one for none", () => {
+    const tag = { id: 4, name: "Outside", points: 0, goesFirst: false, builtin: false };
+    const all = [
+      chore("Rake", "2027-05-05", { areaId: 7, tags: [tag], energy: "high" }),
+      chore("Call", "2027-05-05", { cadence: "once" }),
+    ];
+    expect(titles(all, { area: 7 })).toEqual(["Rake"]);
+    expect(titles(all, { area: "none" })).toEqual(["Call"]);
+    expect(titles(all, { tag: 4 })).toEqual(["Rake"]);
+    expect(titles(all, { tag: "none" })).toEqual(["Call"]);
+    expect(titles(all, { energy: "high" })).toEqual(["Rake"]);
+    expect(titles(all, { kind: "tasks" })).toEqual(["Call"]);
   });
 
   it("knows what waits, what is for tonight, and what Cody asks about on Sunday", () => {

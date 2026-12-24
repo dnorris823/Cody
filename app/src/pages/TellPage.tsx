@@ -13,7 +13,7 @@ import { Doing, TalkSteps } from "../components/TalkFrame.tsx";
 import { TalkQuestions } from "../components/TalkQuestions.tsx";
 import { TalkStep } from "../components/TalkStep.tsx";
 import { TellFound } from "../components/TellFound.tsx";
-import { Card, ErrorNote, Page } from "../components/ui.tsx";
+import { Card, ErrorNote, Page, TO_HOUSE } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { type TellSession, tellStore } from "../lib/tellSession.ts";
 import { useLoad } from "../lib/useLoad.ts";
@@ -50,6 +50,7 @@ export function TellPage() {
   return (
     <Page
       title="Tell Cody"
+      back={TO_HOUSE}
       intro="Say everything on your mind about running the house. Cody turns it into areas, chores, tasks, plans and notes."
       actions={<TalkSteps steps={STEPS} now={session.step} />}
     >
@@ -142,7 +143,7 @@ function Saved({ saved, onMore }: { saved: TellSaved; onMore: () => void }) {
   const [undone, setUndone] = useState(false);
   const { undoId, skipped } = saved;
   return (
-    <Page title="Tell Cody">
+    <Page title="Tell Cody" back={TO_HOUSE}>
       <Card title={undone ? "Undone" : `Saved ${tellCount(saved)}`}>
         {undone ? (
           <p>Everything Cody made is gone again.</p>

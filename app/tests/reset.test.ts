@@ -209,11 +209,8 @@ describe("what to talk about", () => {
     });
     const state = await t.json<ResetState>(appWith(fakeQuery({}))("/reset"));
     expect(state).toMatchObject({ enabled: true, weekOf: "2027-01-11", done: null });
-    expect(state.agenda.wins).toContainEqual({
-      userId: t.sam.id,
-      count: 1,
-      titles: ["Mop the floor"],
-    });
+    // Named, and not counted or put to anyone's name.
+    expect(state.agenda.wins).toEqual(["Mop the floor"]);
     expect(state.agenda.waiting).toEqual([
       { id: late.id, title: "Call the dentist", effectiveAssigneeId: null },
     ]);

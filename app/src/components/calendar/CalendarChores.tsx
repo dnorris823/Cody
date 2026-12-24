@@ -24,7 +24,7 @@ export interface LoadedChores {
 
 /**
  * Chores for `days` days from `from`, or from today. Loads again after any
- * change in Cody, such as a chore marked done here or on the Chores page.
+ * change in Cody, such as a chore marked done here or on Today.
  */
 export function useCalendarChores(days: number, from?: string): LoadedChores {
   const path = `/calendar/chores?days=${days}${from ? `&from=${from}` : ""}`;
@@ -60,19 +60,19 @@ export function DayChores({ chores }: { chores: CalendarChore[] }) {
   );
 }
 
-/** Today's daily chores, as one line that opens the Chores page. */
+/** Today's daily chores, as one line that opens the List. */
 export function DailyChores({ count }: { count: number }) {
   if (count === 0) return null;
   return (
     <p className="cal-daily">
-      <Link to="/chores">
+      <Link to="/list">
         {count} daily {count === 1 ? "chore" : "chores"} to do
       </Link>
     </p>
   );
 }
 
-/** One chore. Tapping it marks it done, the same way the Chores page does. */
+/** One chore. Tapping it marks it done, the same way the List does. */
 function CalendarChoreRow({ item }: { item: CalendarChore }) {
   const { chore, overdue } = item;
   const { userById } = useSession();

@@ -78,11 +78,11 @@ describe("chores by area", () => {
     expect(chore.effectiveAssigneeId).toBe(alex.id);
 
     await app.request(`/api/areas/${kitchen.id}`, as(alex, "PATCH", { ownerId: sam.id }));
-    const summary = await json<Summary>(app.request("/api/summary", as(sam)));
-    expect(summary.dueForMe.map((c) => c.title)).toEqual(["Dishes"]);
+    const chores = await json<Chore[]>(app.request("/api/chores", as(sam)));
+    expect(chores).toMatchObject([{ title: "Dishes", effectiveAssigneeId: sam.id, due: true }]);
   });
 
-  it("marks a chore done and counts it as a win", async () => {
+  it("marks a chore done, and keeps no count of who did what", async () => {
     const chore = await json<Chore>(
       app.request(
         "/api/chores",
@@ -94,7 +94,7 @@ describe("chores by area", () => {
     expect(done.lastDoneBy).toBe(alex.id);
 
     const summary = await json<Summary>(app.request("/api/summary", as(alex)));
-    expect(summary.doneThisWeek).toEqual([{ userId: alex.id, count: 1 }]);
+    expect(summary).not.toHaveProperty("doneThisWeek");
   });
 
   it("refuses to store a secret and writes nothing", async () => {

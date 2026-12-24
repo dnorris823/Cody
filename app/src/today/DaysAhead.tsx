@@ -101,7 +101,7 @@ export function DaysAhead({
   open: ReadonlySet<string>;
   onFold: (date: string) => void;
 }) {
-  const { me } = useSession();
+  const { me, users } = useSession();
   const [showAll, setShowAll] = useShowChores(me.id);
   const rounds = roundsByDay(week);
   const connected = calendar.status === "ok" || calendar.status === null;
@@ -132,7 +132,9 @@ export function DaysAhead({
           className="today-link days-switch"
           onClick={() => setShowAll(!showAll)}
         >
-          {showAll ? "Show only events" : "Show everyone's chores too"}
+          {showAll
+            ? "Show only events"
+            : `Show ${users.length > 1 ? "everyone's" : "your"} chores too`}
         </button>
       )}
     </>

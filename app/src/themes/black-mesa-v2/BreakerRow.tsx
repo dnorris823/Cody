@@ -1,9 +1,8 @@
 import type { MouseEvent } from "react";
-import { Link } from "react-router";
 import { formatDuration } from "../../../shared/bestTime.ts";
 import { isDoneForNow, isFinished } from "../../../shared/tasks.ts";
 import type { Chore, HistoryEntry } from "../../../shared/types.ts";
-import { choreLink } from "../../components/ChoreRow.tsx";
+import { ChoreName } from "../../components/ChoreName.tsx";
 import { handoffTag } from "../../components/Handoffs.tsx";
 import { PointsChip } from "../../components/PointsChip.tsx";
 import { Stopwatch } from "../../components/Stopwatch.tsx";
@@ -97,9 +96,9 @@ export function BreakerRow({ chore, compact = false, areaName, action }: ChoreRo
       className={`chore bm-row ${done ? "done" : stateClass(chore, todayHere())}${justDone ? " just-done" : ""}`}
     >
       <div className="chore-main">
-        <Link to={choreLink(chore.id)} className="chore-title row-link">
+        <ChoreName id={chore.id} className="chore-title row-link">
           {chore.title}
-        </Link>
+        </ChoreName>
         <span className="chore-meta">
           {lead && <b>{lead} </b>}
           {rest}

@@ -14,7 +14,7 @@ import { ResetChanges } from "../components/ResetChanges.tsx";
 import { Doing, TalkSteps } from "../components/TalkFrame.tsx";
 import { TalkQuestions } from "../components/TalkQuestions.tsx";
 import { TalkStep } from "../components/TalkStep.tsx";
-import { Card, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
+import { Card, ErrorNote, Page, TO_HOUSE, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { type ResetSession, resetStore, rowsFor } from "../lib/resetSession.ts";
 import { useSession } from "../lib/session.tsx";
@@ -48,7 +48,7 @@ export function ResetPage() {
 
   if (saved) {
     return (
-      <Page title="Sunday reset">
+      <Page title="Sunday reset" back={TO_HOUSE}>
         <Card title={`The week of ${weekName(saved.weekOf)} is planned`}>
           <p>
             {savedText(saved)} What you said is deleted from this device, and it was never saved
@@ -64,7 +64,7 @@ export function ResetPage() {
             )}
           </p>
           <Link to="/" className="primary reset-link">
-            Back to Summary
+            Back to Today
           </Link>
         </Card>
       </Page>
@@ -76,6 +76,7 @@ export function ResetPage() {
   return (
     <Page
       title="Sunday reset"
+      back={TO_HOUSE}
       intro={state ? `Plan the week of ${weekName(state.weekOf)} together.` : undefined}
       actions={<TalkSteps steps={STEPS} now={session.step} />}
     >

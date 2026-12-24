@@ -5,6 +5,9 @@ import { useSession } from "../lib/session.tsx";
 import { Icon } from "./Icon.tsx";
 
 /** The frame every page sits in: a title, optional actions, then content. */
+/** The way back from a page the House lists. */
+export const TO_HOUSE = { to: "/house", label: "House" };
+
 export function Page({
   title,
   intro,

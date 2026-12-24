@@ -48,7 +48,7 @@ export function choreAssigned(
 ): Promise<void> {
   if (before && before.effectiveAssigneeId === after.effectiveAssigneeId) return Promise.resolve();
   if (staysQuiet(after)) return Promise.resolve();
-  return tell(db, notifier, actor, after.effectiveAssigneeId, after.title, "/chores", after);
+  return tell(db, notifier, actor, after.effectiveAssigneeId, after.title, "/list", after);
 }
 
 /**
@@ -89,5 +89,5 @@ export function areaAssigned(
   after: Area,
 ): Promise<void> {
   if (before.ownerId === after.ownerId) return Promise.resolve();
-  return tell(db, notifier, actor, after.ownerId, `The ${after.name} is yours now.`, "/chores");
+  return tell(db, notifier, actor, after.ownerId, `The ${after.name} is yours now.`, "/house");
 }

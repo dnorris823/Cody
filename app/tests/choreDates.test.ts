@@ -23,9 +23,8 @@ import { ALWAYS, closedLabel, isMonthDay, whenLabel } from "../shared/choreDates
 import { daysOverdue as diceDaysOverdue } from "../shared/choreDice.ts";
 import { split } from "../shared/load.ts";
 import type { AreaWithHealth, CalendarChores, Chore, HistoryEntry } from "../shared/types.ts";
-import { viewChores } from "../src/lib/choreList.ts";
 import { isLate } from "../src/lib/late.ts";
-import { makeApp } from "./helpers.ts";
+import { dueFor, makeApp, onList } from "./helpers.ts";
 import { minimumId } from "./tagFixture.ts";
 
 const tz = "America/Los_Angeles";
@@ -364,9 +363,9 @@ describe("chores with dates through the app", () => {
     });
     expect(isLate(january, "2027-01-15")).toBe(false);
     expect(health("2027-01-15")?.health).toBeNull();
-    const { minimum, dueForMe } = repo.summary(t.db, t.alex, tz, on("2027-01-15"));
+    const { minimum } = repo.summary(t.db, t.alex, tz, on("2027-01-15"));
     expect(minimum).toEqual({ total: 0, done: 0 });
-    expect(dueForMe).toEqual([]);
+    expect(dueFor(t.db, t.alex, tz, on("2027-01-15"))).toEqual([]);
 
     const april = at("2027-04-01");
     expect(april).toMatchObject({ due: true, freshness: "due", closed: null });
@@ -382,18 +381,9 @@ describe("chores with dates through the app", () => {
     doneInOctober(id);
     const on15 = repo.listChores(t.db, tz, null, on("2027-01-15"));
     expect(split(on15, [], [t.alex.id]).totalMinutes).toBe(0);
-    const view = {
-      kind: "all",
-      who: "everyone",
-      area: "all",
-      tag: "all",
-      plan: "usual",
-      made: "all",
-      sort: "due",
-    } as const;
-    const list = (show: "all" | "due" | "done") =>
-      viewChores(on15, { ...view, show }, t.alex.id, () => undefined).length;
-    expect([list("all"), list("due"), list("done")]).toEqual([1, 0, 0]);
+    const list = (show: "all" | "tonight" | "waiting" | "done") =>
+      onList(on15, { show }, "2027-01-15").length;
+    expect([list("all"), list("tonight"), list("waiting"), list("done")]).toEqual([1, 0, 0, 0]);
     const inMay = repo.listChores(t.db, tz, null, on("2027-05-15"));
     expect(split(inMay, [], [t.alex.id]).totalMinutes).toBe(10);
   });

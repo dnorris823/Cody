@@ -310,7 +310,7 @@ export interface ChorePlan {
   showDays: number;
 }
 
-/** A plan's card on one person's Summary page. */
+/** A plan's card, for the person who sees it. */
 export interface PlanCard {
   plan: Plan;
   /** The event's last day has passed, so the card asks what to do with the tasks left. */
@@ -630,16 +630,12 @@ export interface Note {
 
 export interface Summary {
   me: User;
-  /** Due chores for me, those with a "goes first" tag on top. */
-  dueForMe: Chore[];
   /** Tasks nobody owns that are ready to do. Everyone sees the same ones. */
   upForGrabs: Chore[];
   /** My minimum-evening chores, and how many are done for now. */
   minimum: { total: number; done: number };
   /** A card for each open plan with something to say, soonest first. */
   plans: PlanCard[];
-  /** Chores each person has done since Monday, in the family's timezone. */
-  doneThisWeek: Array<{ userId: number; count: number }>;
   /** The latest few changes. The History page has the rest. */
   recent: HistoryEntry[];
 }
@@ -1076,7 +1072,7 @@ export interface Brief {
   createdAt: string;
 }
 
-/** One kind of brief as the summary page shows it. */
+/** One kind of brief as the chat shows it. */
 export interface BriefSlot {
   /** The person's setting for this kind of brief. */
   mode: "scheduled" | "on-demand" | "off";

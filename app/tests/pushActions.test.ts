@@ -54,8 +54,8 @@ describe("chore notifications", () => {
     const chore = await choreForAlex();
     expect(lastPush()).toMatchObject({
       choreId: chore.id,
-      url: `/chores#chore-${chore.id}`,
-      tag: "/chores",
+      url: `/#chore-${chore.id}`,
+      tag: "/list",
       actions: [
         {
           action: "start",
@@ -80,7 +80,7 @@ describe("chore notifications", () => {
       (c) => ({ ...c, title: `Chore ${c.id}`, tags: [] as Chore["tags"] }) as Chore,
     );
     expect(nudgeMessage(two)?.actions).toBeUndefined();
-    expect(nudgeMessage(two.slice(0, 1))).toMatchObject({ choreId: 1, url: "/chores#chore-1" });
+    expect(nudgeMessage(two.slice(0, 1))).toMatchObject({ choreId: 1, url: "/#chore-1" });
   });
 });
 

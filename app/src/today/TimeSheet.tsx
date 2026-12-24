@@ -1,10 +1,12 @@
+import { Link } from "react-router";
 import { minutesFor } from "../../shared/load.ts";
 import { EVENING_MAX, EVENING_MIN } from "../../shared/tonight.ts";
 import { Icon } from "../components/Icon.tsx";
+import { OPENED } from "../pages/JustOnePage.tsx";
 import { Stepper, TodaySheet } from "./parts.tsx";
-import { Row, rowsOf } from "./Row.tsx";
+import { rowsOf } from "./Row.tsx";
 import { useToday } from "./TodayContext.tsx";
-import { AddTonight } from "./TonightList.tsx";
+import { RestRows } from "./TonightList.tsx";
 import { useSettled } from "./useSettled.ts";
 import { dayParts, lasts, stepMinutes, whyWords } from "./words.ts";
 
@@ -49,22 +51,15 @@ export function TimeSheet({ onClose }: { onClose: () => void }) {
             Cody fills your time in this order: your minimum list, then what has a date, then what
             something else waits on, then what has waited longest. There is always at least one.
           </p>
+          <Link className="secondary time-one" to="/one" state={OPENED}>
+            Show me just one at a time
+          </Link>
         </section>
       )}
       {rest.length > 0 && (
         <section>
           <h3>Can wait</h3>
-          <ul className="rows quiet">
-            {rowsOf(chores, rest).map(({ item, chore }) => (
-              <Row
-                key={chore.id}
-                chore={chore}
-                why={item.why}
-                rest
-                action={<AddTonight id={chore.id} />}
-              />
-            ))}
-          </ul>
+          <RestRows />
         </section>
       )}
       {slipped.length > 0 && (

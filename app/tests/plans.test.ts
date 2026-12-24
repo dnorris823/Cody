@@ -11,13 +11,12 @@ import { createPlan, listPlans, planCards, updatePlan } from "../server/plans.ts
 import * as repo from "../server/repo.ts";
 import { tick } from "../server/scheduler.ts";
 import { undo } from "../server/undo.ts";
-import { tonight } from "../shared/load.ts";
+import type { ListFilters } from "../shared/listView.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
 import { daysLeftLabel, offsetLabel, planDates, removePlanQuestion } from "../shared/plans.ts";
 import { upForGrabs } from "../shared/tasks.ts";
 import type { Chore, HistoryEntry, Plan, Summary } from "../shared/types.ts";
-import { DEFAULT_VIEW, viewChores } from "../src/lib/choreList.ts";
-import { makeApp, showPoints } from "./helpers.ts";
+import { dueFor, makeApp, onList, showPoints } from "./helpers.ts";
 import { minimumId } from "./tagFixture.ts";
 
 const tz = "America/Los_Angeles";
@@ -421,7 +420,7 @@ describe("where a plan's tasks show", () => {
     expect(card("2027-06-20")).toBeUndefined();
   });
 
-  it("stays out of Yours tonight, the minimum and the Chores list", async () => {
+  it("stays out of the minimum until its day, and the List has a filter for it", async () => {
     vi.setSystemTime(on("2027-05-14"));
     const { plan, train } = beachTrip();
     repo.updateChore(t.db, alex, tz, train.id, {
@@ -429,19 +428,17 @@ describe("where a plan's tasks show", () => {
       tagIds: [minimumId(t.db)],
     });
     const summary = await t.json<Summary>(t.request(t.alex, "/api/summary"));
-    expect(summary.dueForMe).toEqual([]);
     expect(summary.minimum).toEqual({ total: 0, done: 0 });
     expect(summary.plans).toMatchObject([{ plan: { title: "Beach trip" } }]);
 
-    const list = (patch: Partial<typeof DEFAULT_VIEW>) =>
-      viewChores(chores(), { ...DEFAULT_VIEW, ...patch }, t.alex.id, () => undefined);
-    expect(list({})).toEqual([]);
-    expect(list({ plan: "all" })).toHaveLength(4);
-    expect(list({ plan: plan.id })).toHaveLength(4);
-    expect(list({ plan: plan.id + 1 })).toEqual([]);
+    const list = (plan: ListFilters["plan"]) => onList(chores(), { plan }, "2027-05-14");
+    expect(list("all")).toHaveLength(4);
+    expect(list("none")).toEqual([]);
+    expect(list(plan.id)).toHaveLength(4);
+    expect(list(plan.id + 1)).toEqual([]);
   });
 
-  it("is taken from the card, and never shows under Up for grabs on Summary", async () => {
+  it("is taken from the card, and never shows among what nobody has", async () => {
     vi.setSystemTime(on("2027-05-14"));
     const { train } = beachTrip();
     const summary = (user = t.alex) => t.json<Summary>(t.request(user, "/api/summary"));
@@ -474,12 +471,7 @@ describe("where a plan's tasks show", () => {
     await tick(jobs, { db: t.db, timezone: tz, now: night });
     expect(t.notifier.sent.map((s) => s.message.body)).toEqual(["Book the train."]);
 
-    const plates = tonight(
-      repo.listChores(t.db, tz, t.alex.id, night),
-      [t.alex.id, t.sam.id],
-      () => false,
-    );
-    expect(titles(plates[0]?.due ?? [])).toEqual(["Book the train"]);
+    expect(dueFor(t.db, t.alex, tz, night)).toEqual(["Book the train"]);
   });
 
   it("tells the chat which plan a task is in", async () => {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  choiceLabel,
   type ResolvedSetting,
   SETTING_GROUPS,
   SETTINGS,
@@ -8,8 +9,9 @@ import {
   type SettingValue,
 } from "../../shared/settings.ts";
 import type { AgentSpend } from "../../shared/types.ts";
+import { Icon } from "../components/Icon.tsx";
 import { NotificationsCard } from "../components/NotificationsCard.tsx";
-import { Card, CodyLegend, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
+import { Card, CodyLegend, Empty, ErrorNote, Page, TO_HOUSE, timeAgo } from "../components/ui.tsx";
 import { api, notifyChanged, send, setDevUser } from "../lib/api.ts";
 import { useDevMode } from "../lib/connection.ts";
 import { useSession, useShowsPoints } from "../lib/session.tsx";
@@ -21,14 +23,11 @@ function Control({
   value,
   onChange,
   id,
-  label,
 }: {
   setting: ResolvedSetting;
   value: SettingValue;
   onChange: (value: SettingValue) => void;
   id: string;
-  /** What a screen reader calls it. */
-  label?: string;
 }) {
   const def = SETTINGS[setting.key];
   if (def.kind === "boolean") {
@@ -36,7 +35,6 @@ function Control({
       <input
         id={id}
         type="checkbox"
-        aria-label={label}
         checked={value === true}
         onChange={(e) => onChange(e.target.checked)}
       />
@@ -101,12 +99,19 @@ function NumberControl({
   );
 }
 
+/** Whose choice the page changes: only yours, or the default for everyone. */
+export type Scope = "mine" | "family";
+export type SaveSetting = (key: string, scope: Scope, value: SettingValue | null) => void;
+
 export function SettingsPage() {
+  const { users } = useSession();
   const showPoints = useShowsPoints();
   const { data, error } = useLoad(() => api<ResolvedSetting[]>("/settings"));
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [scope, setScope] = useState<Scope>("mine");
+  const alone = users.length === 1;
 
-  async function save(key: string, scope: "family" | "mine", value: SettingValue | null) {
+  const save: SaveSetting = async (key, scope, value) => {
     setSaveError(null);
     try {
       await send("PUT", `/settings/${key}`, { scope, value });
@@ -114,124 +119,111 @@ export function SettingsPage() {
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : String(e));
     }
-  }
+  };
 
   const inGroup = (group: SettingGroup) =>
     data?.filter(({ key }) => {
       const def: SettingDef<SettingValue> = SETTINGS[key];
       return def.group === group && (showPoints || !def.needsPoints);
-    });
-  const [notifications, ...rest] = SETTING_GROUPS;
+    }) ?? [];
 
   return (
-    <Page
-      title="Settings"
-      intro="The family sets a default. Anyone can override it for themselves."
-    >
+    <Page title="Settings" back={TO_HOUSE}>
       <ErrorNote error={error ?? saveError} />
-      <NotificationsCard />
-      {notifications && (
-        <SettingsCard
-          title={notifications.title}
-          settings={inGroup(notifications.group)}
-          save={save}
-        />
+      {!alone && (
+        <div className="settings-scope">
+          <fieldset className="segmented" aria-label="Whose settings">
+            <button type="button" aria-pressed={scope === "mine"} onClick={() => setScope("mine")}>
+              For me
+            </button>
+            <button
+              type="button"
+              aria-pressed={scope === "family"}
+              onClick={() => setScope("family")}
+            >
+              For the family
+            </button>
+          </fieldset>
+          <p className="muted small">
+            {scope === "mine"
+              ? "What you change here is only for you."
+              : "What you change here is for everyone who hasn't set their own."}
+          </p>
+        </div>
       )}
-      {data && <LookCard settings={data} save={save} />}
-      {rest.map(({ group, title }) => (
-        <SettingsCard key={group} title={title} settings={inGroup(group)} save={save} />
-      ))}
-      {/* Costs, models and scheduled jobs matter to whoever runs Cody, not to
-          everyone, so they start closed. */}
-      <details className="admin-section">
-        <summary>For whoever runs Cody</summary>
-        <SettingsCard title="Chat model" settings={inGroup("admin")} save={save} />
-        <SpendCard />
-        <JobsCard />
-      </details>
+      <div className="setting-groups">
+        {data &&
+          SETTING_GROUPS.map(({ group, title, about }) => (
+            <details key={group} className="setting-group">
+              <summary>
+                <span>
+                  <b>{title}</b>
+                  <small>{about}</small>
+                </span>
+                <Icon name="down" />
+              </summary>
+              {group === "notifications" && <NotificationsCard />}
+              {group === "look" ? (
+                <LookCard settings={data} scope={scope} save={save} />
+              ) : (
+                <SettingsCard settings={inGroup(group)} scope={scope} save={save} />
+              )}
+              {group === "admin" && (
+                <>
+                  <SpendCard />
+                  <JobsCard />
+                </>
+              )}
+            </details>
+          ))}
+      </div>
       <DevSwitcher />
     </Page>
   );
 }
 
-/** One section of settings, each with its family default and a personal override. */
+/** One group's settings. Each has one control, and a line when yours isn't the family's. */
 function SettingsCard({
-  title,
   settings,
+  scope,
   save,
 }: {
-  title: string;
-  settings: ResolvedSetting[] | undefined;
-  save: (key: string, scope: "family" | "mine", value: SettingValue | null) => void;
+  settings: ResolvedSetting[];
+  scope: Scope;
+  save: SaveSetting;
 }) {
-  if (!settings || settings.length === 0) return null;
+  if (settings.length === 0) return null;
   return (
-    <Card title={title}>
+    <Card>
       <div className="settings">
-        <div className="settings-head" aria-hidden="true">
-          <span />
-          <span>Family default</span>
-          <span>Just me</span>
-        </div>
         {settings.map((setting) => {
           const def: SettingDef<SettingValue> = SETTINGS[setting.key];
-          const overridden = setting.mine !== null;
-          if (def.personal) {
-            return (
-              <div className="setting" key={setting.key}>
-                <div>
-                  <strong>{def.label}</strong>
-                  <p className="muted small">{def.help}</p>
-                </div>
-                <div className="setting-cell personal">
-                  <span className="cell-label">Just me</span>
-                  <Control
-                    id={`mine-${setting.key}`}
-                    label={def.label}
-                    setting={setting}
-                    value={setting.effective}
-                    onChange={(v) => save(setting.key, "mine", v)}
-                  />
-                </div>
-              </div>
-            );
-          }
+          const forAll = scope === "family";
+          // Nothing for the family to choose. Each person sets it for themselves.
+          if (def.personal && forAll) return null;
           return (
             <div className="setting" key={setting.key}>
               <div>
-                <strong>{def.label}</strong>
-                <p className="muted small">{def.help}</p>
-              </div>
-              <div className="setting-cell">
-                <span className="cell-label">Family default</span>
-                <Control
-                  id={`family-${setting.key}`}
-                  setting={setting}
-                  value={setting.family}
-                  onChange={(v) => save(setting.key, "family", v)}
-                />
-              </div>
-              <div className="setting-cell">
-                <span className="cell-label">Just me</span>
-                <label className="inline">
-                  <input
-                    id={`override-${setting.key}`}
-                    type="checkbox"
-                    checked={overridden}
-                    onChange={(e) =>
-                      save(setting.key, "mine", e.target.checked ? setting.family : null)
-                    }
-                  />
-                  Override
+                <label htmlFor={`setting-${setting.key}`}>
+                  <strong>{def.label}</strong>
                 </label>
-                {overridden && (
-                  <Control
-                    id={`mine-${setting.key}`}
-                    setting={setting}
-                    value={setting.mine as SettingValue}
-                    onChange={(v) => save(setting.key, "mine", v)}
-                  />
-                )}
+                <p className="muted small">{def.help}</p>
+                <Differs setting={setting} scope={scope} save={save} />
+              </div>
+              <div className="setting-cell">
+                <Control
+                  id={`setting-${setting.key}`}
+                  setting={setting}
+                  value={forAll ? setting.family : setting.effective}
+                  // The family's own value is no choice of mine, so mine goes.
+                  onChange={(value) =>
+                    save(
+                      setting.key,
+                      scope,
+                      !forAll && !def.personal && value === setting.family ? null : value,
+                    )
+                  }
+                />
               </div>
             </div>
           );
@@ -239,6 +231,44 @@ function SettingsCard({
       </div>
     </Card>
   );
+}
+
+/** Says so when yours isn't the family's, and offers the family's. */
+export function Differs({
+  setting,
+  scope,
+  save,
+}: {
+  setting: ResolvedSetting;
+  scope: Scope;
+  save: SaveSetting;
+}) {
+  const def: SettingDef<SettingValue> = SETTINGS[setting.key];
+  if (def.personal || setting.mine === null) return null;
+  if (scope === "family") {
+    return (
+      <p className="setting-differs">You have your own: {shownValue(setting, setting.mine)}.</p>
+    );
+  }
+  return (
+    <p className="setting-differs">
+      Only for you. The family has {shownValue(setting, setting.family)}.
+      <button type="button" className="today-link" onClick={() => save(setting.key, "mine", null)}>
+        Use the family's
+      </button>
+    </p>
+  );
+}
+
+/** "8:00 PM", "off", "Draft a plan". */
+function shownValue({ key }: ResolvedSetting, value: SettingValue): string {
+  const def: SettingDef<SettingValue> = SETTINGS[key];
+  if (def.kind !== "time") return choiceLabel(key, value);
+  const [hours = 0, minutes = 0] = String(value).split(":").map(Number);
+  return new Date(2027, 0, 1, hours, minutes).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 /** Development only: act as a different person without a second device. */

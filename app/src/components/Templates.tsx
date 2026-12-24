@@ -1,4 +1,4 @@
-// Plan templates on screen (issue 203): the sheet behind the Plans tab's Templates
+// Plan templates on screen (issue 203): the sheet behind the House's Templates
 // button, the form for one, and saving a plan back as a template. New plan's own
 // buttons for them are in PlanDraft.tsx.
 
@@ -20,7 +20,7 @@ import { DraftTasks, usePlanTemplates } from "./PlanDraft.tsx";
 import { Sheet } from "./Sheet.tsx";
 import { Empty, ErrorNote } from "./ui.tsx";
 
-/** The Plans tab's Templates sheet: every template, and the form for one at a time. */
+/** The House's Templates sheet: every template, and the form for one at a time. */
 export function TemplatesSheet({ onClose }: { onClose: () => void }) {
   const { data: templates, error } = usePlanTemplates();
   const [editing, setEditing] = useState<PlanTemplate | null>(null);

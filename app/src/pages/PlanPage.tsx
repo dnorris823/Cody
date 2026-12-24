@@ -26,7 +26,7 @@ import { useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { useSubmit } from "../lib/useSubmit.ts";
 
-const BACK = { to: "/chores?tab=plans", label: "Plans" };
+const BACK = { to: "/house#plans", label: "House" };
 
 export function PlanPage() {
   const planId = Number(useParams().id);

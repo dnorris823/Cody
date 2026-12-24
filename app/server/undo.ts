@@ -154,7 +154,13 @@ function keptWith(db: Db, historyId: number): Chore[] {
  * is undone the same way: it takes back what nobody has touched. Any other batch is
  * undone entry by entry, the last one first.
  */
-export function undo(db: Db, actor: Actor, timezone: string, historyId: number): void {
+export function undo(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  historyId: number,
+  { evenIfNewer = false }: { evenIfNewer?: boolean } = {},
+): void {
   inBatch(db, () => {
     const row = db.prepare("SELECT * FROM history WHERE id = ?").get(historyId) as
       | HistoryRow
@@ -178,7 +184,8 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
         "SELECT MAX(id) AS id FROM history WHERE entity = ? AND entity_id = ? AND batch_id IS NOT ?",
       )
       .get(row.entity, row.entity_id, row.id) as { id: number | null };
-    if ((newest.id ?? 0) > row.id || (entries.length > 1 && batchTouched(db, row.id))) {
+    const changed = !evenIfNewer && (newest.id ?? 0) > row.id;
+    if (changed || (entries.length > 1 && batchTouched(db, row.id))) {
       throw new UndoError("It changed again since. Undo the newer change first.");
     }
 
@@ -195,20 +202,24 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
   });
 }
 
-/** Marks a chore not done after all, if somebody did it today. */
+/**
+ * Marks a chore not done after all, if somebody did it today. When two phones ticked it at
+ * the same time, both ticks go. It works after another change to the chore too, such as a
+ * new time for it, because taking a tick back touches nothing else.
+ */
 export function notDone(db: Db, actor: Actor, timezone: string, choreId: number): void {
-  const { title, lastDoneAt } = getChore(db, choreId, timezone, actor.userId);
+  const { title } = getChore(db, choreId, timezone, actor.userId);
   const today = localDate(new Date(), timezone);
-  const line = db
-    .prepare(
-      `SELECT id FROM history WHERE entity = 'chore' AND entity_id = ? AND action = 'complete'
-       AND undone_by IS NULL ORDER BY id DESC LIMIT 1`,
-    )
-    .get(choreId) as { id: number } | undefined;
-  if (!line || lastDoneAt === null || localDate(new Date(lastDoneAt), timezone) !== today) {
-    throw new UndoError(`Nobody did "${title}" today.`);
-  }
-  undo(db, actor, timezone, line.id);
+  const ticks = (
+    db
+      .prepare(
+        `SELECT id, at FROM history WHERE entity = 'chore' AND entity_id = ?
+         AND action = 'complete' AND undone_by IS NULL ORDER BY id DESC`,
+      )
+      .all(choreId) as Array<{ id: number; at: string }>
+  ).filter((line) => localDate(new Date(line.at), timezone) === today);
+  if (ticks.length === 0) throw new UndoError(`Nobody did "${title}" today.`);
+  for (const { id } of ticks) undo(db, actor, timezone, id, { evenIfNewer: true });
 }
 
 /** Replay the ordinary write that puts one entry's change back. */

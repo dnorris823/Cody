@@ -152,6 +152,7 @@ describe("what goes in", () => {
       assigneeId: t.sam.id,
       cadence: "weekly",
     });
+    t.db.exec("UPDATE chores SET created_at = '2026-01-10T20:00:00Z'");
     deps.calendar = calendarWith([
       event("Dentist", "2026-01-15T17:00:00Z", "2026-01-15T18:00:00Z"),
       event("School run", "2026-01-15T17:30:00Z", "2026-01-15T18:30:00Z"),
