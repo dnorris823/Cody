@@ -55,6 +55,7 @@ import {
   type PutOff,
   SLIP_ANSWERS,
   type Summary,
+  UNDO_HEADER,
   type User,
   WHO_DOES,
 } from "../shared/types.ts";
@@ -157,6 +158,8 @@ import { answerSlip, SlipError } from "./slips.ts";
 import { finishTell, withTellUndo } from "./tell.ts";
 import {
   addToTonight,
+  doInstead,
+  moveRound,
   notTonight,
   setTonightMinutes,
   setUsualEvenings,
@@ -164,7 +167,7 @@ import {
   takeOffTonight,
   tonight,
 } from "./tonight.ts";
-import { UndoError, undo } from "./undo.ts";
+import { notDone, UndoError, undo } from "./undo.ts";
 import { week } from "./week.ts";
 
 /** A phone gives up on a connection that stays quiet for about a minute. */
@@ -435,6 +438,7 @@ const tellFinish = z.object({
 const minutesTonight = z.number().int().min(EVENING_MIN).max(EVENING_MAX);
 const eveningMinutes = z.object({ minutes: minutesTonight });
 /** Sunday first. */
+const roundDay = z.object({ day: ymd });
 const slipAnswer = z.object({
   answer: z.enum(SLIP_ANSWERS),
   dueOn: ymd.optional(),
@@ -552,8 +556,12 @@ export function createApp(
       );
     }
     c.set("user", user);
-    c.set("actor", { userId: user.id, via: "app" });
+    const actor: repo.Actor = { userId: user.id, via: "app" };
+    c.set("actor", actor);
     await next();
+    // So any page can offer an undo at once, without asking History for the line.
+    const undoId = repo.undoFor(db, actor);
+    if (undoId !== null) c.res.headers.set(UNDO_HEADER, String(undoId));
   });
 
   app.get("/me", (c) => {
@@ -695,6 +703,18 @@ export function createApp(
         : null,
     };
     return c.json(done);
+  });
+  // "Not done after all", for a chore somebody did today.
+  app.delete("/chores/:id/done", (c) => {
+    notDone(db, c.var.actor, tz, id.parse(c.req.param("id")));
+    return c.body(null, 204);
+  });
+  // This round on another day.
+  app.put("/chores/:id/day", async (c) => {
+    const { day } = roundDay.parse(await c.req.json());
+    const choreId = id.parse(c.req.param("id"));
+    moveRound(db, c.var.actor, tz, c.var.user.id, choreId, day);
+    return c.json(repo.getChore(db, choreId, tz, c.var.user.id));
   });
   app.post("/chores/:id/start", async (c) => {
     const { joinSessionId } = z
@@ -1085,11 +1105,18 @@ export function createApp(
     addToTonight(db, c.var.actor, tz, c.var.user.id, id.parse(c.req.param("id")));
     return c.json(evening(c.var.user.id));
   });
-  // "Not tonight". It says when the chore is back, and which history line undoes it.
+  // "Not tonight". It says when the chore is back.
   app.post("/tonight/chores/:id/later", (c) => {
     const { user, actor } = c.var;
-    const moved = notTonight(db, actor, tz, user.id, id.parse(c.req.param("id")));
-    return c.json({ ...moved, evening: evening(user.id) } satisfies PutOff);
+    const backOn = notTonight(db, actor, tz, user.id, id.parse(c.req.param("id")));
+    return c.json({ backOn, evening: evening(user.id) } satisfies PutOff);
+  });
+  // Doing somebody else's chore for them, and telling them so.
+  app.post("/tonight/chores/:id/instead", (c) => {
+    const { user, actor } = c.var;
+    const handoff = doInstead(db, actor, tz, user.id, id.parse(c.req.param("id")));
+    if (handoff) later(handoffAnswered(db, notifier, handoff));
+    return c.json(evening(user.id));
   });
   app.delete("/tonight/chores/:id", (c) => {
     takeOffTonight(db, c.var.actor, tz, c.var.user.id, id.parse(c.req.param("id")));

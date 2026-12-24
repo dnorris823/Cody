@@ -9,6 +9,7 @@ import type { MadeKind } from "../shared/made.ts";
 import type { Area, Chore, Note, Perk, Plan, PlanTemplate, Tag } from "../shared/types.ts";
 import { uncheck } from "./check.ts";
 import { reopenPlan } from "./closePlans.ts";
+import { localDate } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { undoAgreedHandoff } from "./handoffs.ts";
 import { archiveNote, restoreNote, updateNote } from "./notes.ts";
@@ -190,6 +191,22 @@ export function undo(db: Db, actor: Actor, timezone: string, historyId: number):
     const link = db.prepare("UPDATE history SET undone_by = ? WHERE id = ?");
     for (const entry of entries) link.run(undoId, entry.id);
   });
+}
+
+/** Marks a chore not done after all, if somebody did it today. */
+export function notDone(db: Db, actor: Actor, timezone: string, choreId: number): void {
+  const { title, lastDoneAt } = getChore(db, choreId, timezone, actor.userId);
+  const today = localDate(new Date(), timezone);
+  const line = db
+    .prepare(
+      `SELECT id FROM history WHERE entity = 'chore' AND entity_id = ? AND action = 'complete'
+       AND undone_by IS NULL ORDER BY id DESC LIMIT 1`,
+    )
+    .get(choreId) as { id: number } | undefined;
+  if (!line || lastDoneAt === null || localDate(new Date(lastDoneAt), timezone) !== today) {
+    throw new UndoError(`Nobody did "${title}" today.`);
+  }
+  undo(db, actor, timezone, line.id);
 }
 
 /** Replay the ordinary write that puts one entry's change back. */

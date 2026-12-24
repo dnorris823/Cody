@@ -471,6 +471,19 @@
   & .chore:not(.bm-row) > .check {
     order: 5;
   }
+  & .slim.chore:not(.bm-row) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0 12px;
+    min-height: 60px;
+  }
+  /* The switch is on the right, so the name starts where the headings do. */
+  & .today-now .rows {
+    padding-left: var(--today-x);
+  }
+  & .slim > .check {
+    height: 56px;
+    transform: none;
+  }
   & .chore:not(.bm-row) .chore-main {
     padding: 11px 0 12px;
   }

@@ -1,0 +1,123 @@
+/* The new first page in Rainier, Orcas Island and Bainbridge. Its layout is in
+   src/today/today.css. */
+
+html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bainbridge"]) {
+  /* The date is written on the sky, and the page starts where the picture runs out. */
+  & .shell:has(> .pnw-top) main:has(> .today) {
+    padding-top: 0;
+  }
+  & .page.today {
+    --row-h: 46px;
+    --check-size: 1;
+    --today-top: 100px;
+    --today-on-top: var(--pnw-on-sky);
+  }
+  & .today-now .rows {
+    --surface: var(--canvas);
+  }
+  /* A band of the sheet that was printed darker, or a scrap laid over it. */
+  & :is(.today-ask, .running, .today-toast) {
+    --h: var(--pnw-hush);
+    background:
+      linear-gradient(
+        color-mix(in srgb, var(--on) var(--h), transparent),
+        color-mix(in srgb, var(--on) var(--h), transparent)
+      ),
+      var(--pnw-paper) 0 0 / 192px,
+      var(--pnw-ink) 0 0 / 380px 260px,
+      var(--on);
+  }
+  & .today-ask {
+    --on: var(--surface-sunk);
+  }
+  & .running {
+    --on: var(--accent-soft);
+  }
+  & .today-toast {
+    --on: var(--text);
+    --h: var(--pnw-hush-deep);
+  }
+  & .today-toast.failed {
+    --on: var(--bad);
+  }
+  /* The picture for a finished evening runs from edge to edge. */
+  & .today-over .pnw-rest {
+    height: 216px;
+    margin: 0;
+    --fade-on: var(--canvas);
+  }
+  & .today-time::before {
+    clip-path: var(--pnw-knife);
+  }
+  & .face:not(.none) {
+    box-shadow: 0 0 0 1.5px var(--surface);
+  }
+  @media (min-width: 900px) {
+    & .page.today {
+      --today-top: 130px;
+    }
+    & .today-top h1 {
+      font-size: calc(var(--type-base) * 1.8);
+    }
+  }
+}
+
+/* Rainier: the time is a routed sign, and the trail has dots. */
+html[data-theme="rainier"] .today-time {
+  color: var(--pnw-on-sign);
+}
+html[data-theme="rainier"] .today-time::before {
+  background:
+    var(--pnw-paper) 0 0 / 192px,
+    var(--pnw-sign);
+  background-blend-mode: soft-light;
+  box-shadow:
+    inset 0 0 0 2px var(--pnw-sign),
+    inset 0 0 0 3px color-mix(in oklab, var(--pnw-on-sign) 45%, var(--pnw-sign));
+}
+html[data-theme="rainier"] .today-fold .rule {
+  height: 8px;
+  background:
+    radial-gradient(circle, var(--line) 1.3px, transparent 1.7px) 0 50% / 9px 8px repeat-x;
+}
+
+/* Orcas Island: a double ring, and the swell. */
+html[data-theme="orcas-island"] .today-now h2 {
+  font-style: italic;
+}
+html[data-theme="orcas-island"] .today-top h1 {
+  font-style: italic;
+}
+html[data-theme="orcas-island"] .today-time {
+  color: var(--text);
+}
+html[data-theme="orcas-island"] .today-time::before {
+  inset: 9px 3px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--text-muted),
+    0 0 0 3px var(--canvas),
+    0 0 0 4px var(--line);
+  clip-path: none;
+}
+html[data-theme="orcas-island"] .today-fold .rule {
+  height: 5px;
+  background: var(--text-muted);
+  opacity: 0.6;
+  -webkit-mask: var(--pnw-swell) 0 50% / 22px 5px repeat-x;
+  mask: var(--pnw-swell) 0 50% / 22px 5px repeat-x;
+}
+
+/* Bainbridge: a timetable, with dots to the time, and dashes. */
+html[data-theme="bainbridge"] .today-head .lead {
+  height: 3px;
+  margin-top: 5px;
+  background:
+    radial-gradient(circle, var(--text-muted) 1px, transparent 1.4px) 0 50% / 6px 3px repeat-x;
+}
+html[data-theme="bainbridge"] .today-fold .rule {
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--text-muted) 0 16px, transparent 16px 25px);
+  opacity: 0.7;
+}

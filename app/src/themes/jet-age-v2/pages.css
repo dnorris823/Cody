@@ -329,3 +329,8 @@ html[data-theme="jet-age-v2"] .one-timer {
   background: var(--ja2-go);
   color: var(--ja2-on-go);
 }
+
+/* The page has a margin of its own here, so the rows need less. */
+.ja2 .page.today {
+  --today-x: 8px;
+}

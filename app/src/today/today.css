@@ -1,0 +1,489 @@
+/* The new first page. Tonight is a page of its own, not a stack of cards: it runs from
+   edge to edge, and a chore is a row of one or two lines. Colors come from the theme. */
+
+main:has(> .today) {
+  padding-inline: 0;
+}
+/* A theme with a picture over every page makes room for it, and that rule wins. */
+body main:where(:has(> .today)) {
+  padding-top: 0;
+}
+.page.today {
+  --row-h: 52px;
+  /* Checks are drawn for a taller row, so they shrink a little here. */
+  --check-size: 0.84;
+  --today-x: var(--gutter);
+  /* Not the grid with gaps that other pages are. */
+  display: block;
+}
+.today h3 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 650;
+}
+
+.today-top {
+  display: flex;
+  align-items: flex-start;
+  min-height: var(--today-top, 0px);
+  padding: calc(12px + env(safe-area-inset-top, 0px)) var(--today-x) 4px;
+}
+.today-top h1 {
+  font-size: calc(var(--type-base) * 1.5);
+  font-weight: 400;
+  color: var(--today-on-top, var(--text));
+}
+.today-now {
+  padding-bottom: 10px;
+}
+.today-now > .card {
+  margin: 12px var(--today-x) 0;
+}
+.today-now > h3 {
+  padding: 10px var(--today-x) 0;
+}
+
+.today-events {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  padding: 0 var(--today-x);
+}
+.today-events button {
+  min-height: 44px;
+  padding: 0;
+  text-align: left;
+}
+.today-events b {
+  margin-right: 0.3em;
+  border-bottom: 2px solid;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.today-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 var(--today-x);
+}
+.today-head .lead {
+  flex: 1;
+}
+.today-head h2 {
+  font-size: calc(var(--type-base) * 1.14);
+}
+.today-time {
+  position: relative;
+  isolation: isolate;
+  min-width: 68px;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--on-accent);
+  font-size: calc(var(--type-base) * 0.94);
+  font-weight: 600;
+}
+.today-time::before {
+  content: "";
+  position: absolute;
+  inset: 7px 0;
+  z-index: -1;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+/* ---------------------------------------------------------------- a row */
+.slim.chore {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 0 6px;
+  align-items: center;
+  min-height: var(--row-h);
+  padding: 0;
+  border-top: 0;
+}
+.today-now .rows {
+  padding: 0 var(--today-x) 0 calc(var(--today-x) - 7px);
+}
+.slim > .check {
+  transform: scale(var(--check-size));
+}
+.slim-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: var(--row-h);
+  padding: 4px 4px 4px 0;
+  text-align: left;
+  line-height: 1.28;
+}
+.slim .chore-title {
+  overflow-wrap: anywhere;
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0 1.5px;
+  font-weight: 500;
+}
+.slim-note {
+  color: var(--text-muted);
+  font-size: calc(var(--type-base) * 0.85);
+  line-height: 1.25;
+}
+.slim-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: calc(var(--type-base) * 0.88);
+  white-space: nowrap;
+}
+.slim.done .chore-title {
+  background-size: 100% 1.5px;
+}
+.slim.just-done .chore-title {
+  animation: today-strike 0.5s 0.45s linear both;
+}
+@keyframes today-strike {
+  from {
+    background-size: 0 1.5px;
+  }
+  to {
+    background-size: 100% 1.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slim.just-done .chore-title {
+    animation: none;
+  }
+}
+.rows.quiet .chore-title {
+  font-weight: 400;
+}
+
+.today-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--accent);
+  font-size: var(--type-base);
+  font-weight: 620;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.slim-side .today-link {
+  margin-right: -8px;
+}
+
+.today-fold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--today-x);
+  color: var(--text-muted);
+}
+.today-fold .rule {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.today-fold svg {
+  flex: none;
+  transition: transform var(--duration-short) var(--ease-standard);
+}
+.today-fold[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.today-over > p {
+  margin: 0;
+  padding: 10px var(--today-x);
+  color: var(--text-muted);
+}
+.today-over .today-fold {
+  justify-content: space-between;
+}
+
+/* --------------------------------------------------- one line each */
+.face {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-round);
+  color: var(--on-person);
+  font-size: var(--type-md);
+  font-weight: 700;
+}
+.face.small {
+  width: 22px;
+  height: 22px;
+  font-size: var(--type-xs);
+}
+.face.none {
+  color: inherit;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.today-ask,
+.today-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 2px 8px 2px var(--today-x);
+  line-height: 1.25;
+}
+.today-ask {
+  background: var(--surface-sunk);
+}
+.today-ask > span:not(.face),
+.today-line > span {
+  flex: 1;
+}
+.today-theirs {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px var(--today-x) 6px;
+  text-align: left;
+  line-height: 1.32;
+}
+.today-theirs .word.done {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* The strip for a running chore, and what the page just did, sit over the bar. */
+.today-dock {
+  position: fixed;
+  inset: auto 0 calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
+  z-index: 9;
+}
+.running {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 8px 14px var(--today-x);
+  background: var(--accent-soft);
+}
+.running > span:not(.face) {
+  flex: 1;
+  line-height: 1.2;
+}
+.running small {
+  display: block;
+  color: var(--text-muted);
+}
+.today-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0 12px 22px;
+  padding: 4px 6px 4px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--text);
+  color: var(--canvas);
+  line-height: 1.25;
+}
+.today-toast.failed {
+  background: var(--bad);
+  color: var(--on-bad);
+}
+.today-toast button {
+  min-height: 44px;
+  padding: 0 12px;
+  font-weight: 660;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sheet-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+.sheet-dock .today-toast {
+  margin: 0;
+}
+
+/* --------------------------------------------------------------- sheets */
+.today .event-sheet section > h3 {
+  margin-bottom: 4px;
+}
+.today .event-sheet p {
+  margin: 0;
+}
+.today .event-sheet .card-under {
+  margin-top: -16px;
+  color: var(--text-muted);
+}
+.today-acts,
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choices button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.choices button[aria-pressed="true"],
+.day-picker button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 620;
+}
+.choices + p {
+  padding-top: 6px;
+}
+.day-picker {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.day-picker button {
+  min-height: 48px;
+  padding: 2px 0;
+  border-radius: var(--radius-md);
+  text-align: center;
+  line-height: 1.2;
+}
+.day-picker b {
+  display: block;
+  font-weight: 600;
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+}
+.stepper button,
+.usual button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.stepper output {
+  min-width: 4.4em;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.card-facts {
+  margin: 0;
+}
+.card-facts > div {
+  display: grid;
+  grid-template-columns: 7.4em minmax(0, 1fr);
+  align-items: center;
+  min-height: 40px;
+}
+.card-facts dt {
+  color: var(--text-muted);
+}
+.card-facts dd {
+  margin: 0;
+}
+.card-facts .stepper {
+  margin-left: -10px;
+}
+.card-foot {
+  display: flex;
+  gap: 8px;
+  margin: 0 -8px;
+  border-top: 1px solid var(--line);
+}
+.time-big {
+  display: grid;
+  justify-items: center;
+  font-size: calc(var(--type-base) * 1.7);
+}
+.whys {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.whys li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  padding: 5px 0;
+  line-height: 1.28;
+}
+.whys b {
+  font-weight: 560;
+}
+.whys span {
+  grid-row: 2;
+  color: var(--text-muted);
+  font-size: calc(var(--type-base) * 0.88);
+}
+.whys em {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  color: var(--text-muted);
+  font-style: normal;
+}
+.whys .done b {
+  text-decoration: line-through;
+}
+.usual {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.usual > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.usual-bar {
+  width: 26px;
+  height: 54px;
+  background: var(--surface-sunk);
+}
+.usual-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: 0 100%;
+  transition: transform var(--duration-short) var(--ease-standard);
+}
+.usual output {
+  padding-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.usual b {
+  order: 9;
+  color: var(--text-muted);
+  font-size: calc(var(--type-base) * 0.88);
+  font-weight: 500;
+}
+.usual .on b {
+  color: var(--text);
+  font-weight: 660;
+}
+
+/* One column for now on a computer. */
+@media (min-width: 900px) {
+  .page.today {
+    --today-x: 26px;
+    max-width: 640px;
+  }
+  .today-dock {
+    left: 232px;
+    bottom: 0;
+    max-width: 640px;
+  }
+}
