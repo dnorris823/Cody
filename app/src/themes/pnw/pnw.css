@@ -178,6 +178,10 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
     --on: var(--bad);
     --h: 62%;
   }
+  /* Green words on green need an even ground, so no fibers show through. */
+  & :is(.tag.fresh, .points-chip:not(.muted), .win) {
+    background: color-mix(in srgb, var(--good) 11%, var(--surface));
+  }
   /* These faces run wider than most, and a phone's selects sit two to a row. */
   & select {
     padding-inline: 10px 2px;
