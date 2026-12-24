@@ -189,6 +189,12 @@
  },
  "built": {
   "asks": {
+   "now": {
+    "taps": 0,
+    "first": 0,
+    "down": 0,
+    "missing": []
+   },
    "events": {
     "taps": 0,
     "first": 0,
@@ -196,12 +202,6 @@
     "missing": []
    },
    "them": {
-    "taps": 0,
-    "first": 0,
-    "down": 0,
-    "missing": []
-   },
-   "now": {
     "taps": 0,
     "first": 0,
     "down": 0,
@@ -215,7 +215,7 @@
    },
    "trip": {
     "taps": 1,
-    "first": 0,
+    "first": 0.4,
     "down": 0.5,
     "missing": []
    },

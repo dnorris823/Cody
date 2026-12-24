@@ -112,6 +112,8 @@ const SUBJECTS = {
   built: {
     open: (view) => SUBJECTS.today.open(view),
     tap: (p, sel) => SUBJECTS.today.tap(p, sel),
+    // Another page starts at its top, so this looks before the tap.
+    under: (p, sel) => p.locator(sel).first().evaluate((el) => { const room = innerHeight - document.querySelector(".bottombar").offsetHeight; return Math.max(0, el.getBoundingClientRect().bottom - room) / room; }),
     list: ['.bottombar a:has-text("List")'],
     paths: { now: [], events: [], thursday: [".line-days button:nth-child(3)"], waiting: ['.bottombar a:has-text("List")', '.list-views button:has-text("Waiting")'], them: [], trip: ['.plan-line:has-text("Beach trip")'] },
   },
@@ -151,6 +153,7 @@ await Promise.all(Object.entries(SUBJECTS).filter(([id]) => (id === "built") ===
     await p.waitForTimeout(200);
     let before = 0;
     for (const t of taps) {
+      if (s.under && !t.startsWith(".bottombar")) before += await s.under(p, t);
       await s.tap(p, t);
       before += await p.evaluate(() => { const el = document.querySelector(".dev .scroll") ?? document.scrollingElement; return el.scrollTop / (el === document.scrollingElement ? innerHeight : el.clientHeight); });
       await p.waitForTimeout(250);

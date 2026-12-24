@@ -457,7 +457,7 @@ describe("where a plan's tasks show", () => {
     expect((await summary(t.sam)).plans[0]?.ready).toHaveLength(2);
   });
 
-  it("still counts in the nudge and on the Family page", async () => {
+  it("still counts in the nudge and among what is due", async () => {
     const { train } = beachTrip();
     repo.updateChore(t.db, alex, tz, train.id, { assigneeId: t.alex.id });
     t.db.exec(
@@ -469,7 +469,9 @@ describe("where a plan's tasks show", () => {
     const jobs = nudgeJobs(t.db, t.notifier, tz);
     await tick(jobs, { db: t.db, timezone: tz, now: new Date("2027-05-07T02:00:00Z") });
     await tick(jobs, { db: t.db, timezone: tz, now: night });
-    expect(t.notifier.sent.map((s) => s.message.body)).toEqual(["Book the train."]);
+    expect(t.notifier.sent.map((s) => s.message.body)).toEqual([
+      "Due soon: Book the train, Saturday.",
+    ]);
 
     expect(dueFor(t.db, t.alex, tz, night)).toEqual(["Book the train"]);
   });

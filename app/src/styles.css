@@ -2608,6 +2608,14 @@ textarea {
 .getting-started p {
   margin: 0;
 }
+.getting-started-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.getting-started-line > span {
+  flex: 1;
+}
 .getting-started-ways {
   display: flex;
   flex-wrap: wrap;

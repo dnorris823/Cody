@@ -130,18 +130,19 @@ const longDay = (date: string) =>
 const LAST = "\uffff";
 
 /**
- * By the day each one counts for. After today's come tasks with no day, what a plan that is
- * over left behind, and what is done.
+ * By the day each one counts for, in the order of the headings. After today's come tasks
+ * with no day, what a plan that is over left behind, and what is done. A flexible chore from
+ * yesterday isn't late, so it counts for today.
  */
 function byDay(a: Chore, b: Chore, { today, doneToday }: ListWorld): number {
-  const day = (c: Chore) =>
-    doneToday(c)
-      ? `${today}~~~`
-      : isLeftover(c, today)
-        ? `${today}~~`
-        : isAnyDay(c)
-          ? `${today}~`
-          : (c.points.dueOn ?? LAST);
+  const day = (c: Chore) => {
+    if (doneToday(c)) return `${today}~~~`;
+    if (isLeftover(c, today)) return `${today}~~`;
+    if (isAnyDay(c)) return `${today}~`;
+    const { dueOn } = c.points;
+    if (dueOn === null) return LAST;
+    return dueOn < today && !isWaiting(c, today) ? today : dueOn;
+  };
   return (
     (day(a) < day(b) ? -1 : day(a) > day(b) ? 1 : 0) ||
     byGoesFirst(a, b) ||

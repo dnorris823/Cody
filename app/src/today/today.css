@@ -887,7 +887,8 @@ body main:where(:has(> .today)) {
   .today-now > div {
     --today-x: 0px;
   }
-  .today-now > div:not(:first-child) {
+  /* Tonight's events are over the first column, so the others start level with its list. */
+  .today-now:has(> div > .today-events) > div:not(:first-child) {
     padding-top: 34px;
   }
   .today-now .today-events {

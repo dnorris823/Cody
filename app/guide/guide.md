@@ -85,7 +85,8 @@ Cody opens on Today. A card called Getting started ticks off each step as you do
 - **Answer Cody's questions.** About two minutes. See
   [Cody's questions](#codys-questions).
 
-The card goes away once every step is done. Tap Hide to put it away sooner.
+Once there is something in Cody, the card is one line. Tap Show to open it. It goes away
+once every step is done, and Hide puts it away sooner.
 
 ### On Android
 
