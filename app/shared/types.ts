@@ -431,6 +431,7 @@ export type PointsKind =
   | "rescue"
   | "together"
   | "tag"
+  | "list_view"
   | "welcome_back";
 
 /** One line of a chore's points receipt, such as "High effort 3". */

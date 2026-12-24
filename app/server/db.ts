@@ -768,6 +768,20 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   );
   CREATE INDEX slip_answers_chore ON slip_answers(chore_id, answered_on);
   `,
+  // The list's own views (docs/redesign). user_id is who a view is for, and null means
+  // everyone. filters is JSON with only what differs from the whole list. A deleted view
+  // stays as an archived row, so undo can bring it back.
+  //
+  // This only adds, so the version tagged before-redesign still runs on the same data.
+  `
+  CREATE TABLE list_views (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    filters TEXT NOT NULL,
+    archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1))
+  );
+  `,
 ];
 
 export function openDb(path: string): Db {

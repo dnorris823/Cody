@@ -5,6 +5,7 @@
 // history like any other change, and can itself be undone. Several writes in one
 // undo are one batch, so they show as one line too.
 
+import type { ListView } from "../shared/listView.ts";
 import type { MadeKind } from "../shared/made.ts";
 import type { Area, Chore, Note, Perk, Plan, PlanTemplate, Tag } from "../shared/types.ts";
 import { uncheck } from "./check.ts";
@@ -12,6 +13,7 @@ import { reopenPlan } from "./closePlans.ts";
 import { localDate } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { undoAgreedHandoff } from "./handoffs.ts";
+import { archiveListView, restoreListView, updateListView } from "./listViews.ts";
 import { archiveNote, restoreNote, updateNote } from "./notes.ts";
 import { showOffers } from "./offers.ts";
 import {
@@ -303,6 +305,17 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
     case "event_offer:hide":
       showOffers(db, actor, id, parse<unknown>(row.after));
       break;
+    case "list_view:create":
+      archiveListView(db, actor, id);
+      break;
+    case "list_view:archive":
+      restoreListView(db, actor, id);
+      break;
+    case "list_view:update": {
+      const { name, filters } = parse<ListView>(row.before);
+      updateListView(db, actor, id, { name, filters });
+      break;
+    }
     case "tag:create":
       archiveTag(db, actor, id);
       break;

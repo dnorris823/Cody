@@ -17,6 +17,13 @@ import {
 } from "../shared/chatModels.ts";
 import { TYPED_MAX } from "../shared/estimate.ts";
 import { HISTORY_GROUPS, HISTORY_MAX, WHEN_DAYS } from "../shared/history.ts";
+import {
+  LIST_ENERGIES,
+  LIST_KINDS,
+  LIST_MADE,
+  LIST_SHOWS,
+  LIST_SORTS,
+} from "../shared/listView.ts";
 import { GUESSES, MADE_KINDS } from "../shared/made.ts";
 import { guardWrite, NeverStoreError } from "../shared/neverStore.ts";
 import { MAX_NEW_PLAN_TASKS } from "../shared/planDraft.ts";
@@ -107,6 +114,7 @@ import {
 } from "./handoffs.ts";
 import { highFived } from "./highFives.ts";
 import { remindLater } from "./later.ts";
+import { archiveListView, createListView, listViews, updateListView } from "./listViews.ts";
 import { archiveNote, createNote, listNotes, updateNote } from "./notes.ts";
 import { draftOffer } from "./offerJob.ts";
 import {
@@ -231,6 +239,24 @@ const choreUpdate = choreCreate.partial().extend({
   // With a new due day: move every task that waits for this one by as many days.
   moveWaiting: z.boolean().optional(),
 });
+const oneOf = <T extends string>(...words: T[]) =>
+  z.union([z.enum(words as [T, ...T[]]), z.number().int().positive()]);
+const viewFilters = z
+  .object({
+    who: oneOf("everyone", "mine", "nobody"),
+    area: oneOf("all", "none"),
+    tag: oneOf("all", "none"),
+    plan: oneOf("all", "none"),
+    kind: z.enum(LIST_KINDS),
+    made: z.enum(LIST_MADE),
+    show: z.enum(LIST_SHOWS),
+    energy: z.enum(LIST_ENERGIES),
+    sort: z.enum(LIST_SORTS),
+  })
+  .partial();
+const viewName = z.string().trim().min(1).max(40);
+const viewCreate = z.object({ name: viewName, filters: viewFilters, forAll: z.boolean() });
+const viewUpdate = z.object({ name: viewName, filters: viewFilters }).partial();
 const waitAdd = z.object({ waitsForId: z.number().int().positive() });
 const planCreate = z.object({
   title: text,
@@ -639,6 +665,20 @@ export function createApp(
   });
   app.delete("/tags/:id", (c) => {
     repo.archiveTag(db, c.var.actor, id.parse(c.req.param("id")));
+    return c.body(null, 204);
+  });
+
+  // The views people save on the list.
+  app.get("/views", (c) => c.json(listViews(db, c.var.user.id)));
+  app.post("/views", async (c) =>
+    c.json(createListView(db, c.var.actor, viewCreate.parse(await c.req.json())), 201),
+  );
+  app.patch("/views/:id", async (c) => {
+    const body = viewUpdate.parse(await c.req.json());
+    return c.json(updateListView(db, c.var.actor, id.parse(c.req.param("id")), body));
+  });
+  app.delete("/views/:id", (c) => {
+    archiveListView(db, c.var.actor, id.parse(c.req.param("id")));
     return c.body(null, 204);
   });
 
