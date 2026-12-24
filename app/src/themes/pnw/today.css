@@ -111,6 +111,19 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
     box-shadow: 0 0 0 1.5px var(--surface);
   }
   @media (min-width: 900px) {
+    & .today .event-sheet {
+      -webkit-mask-box-image: none;
+      border-left: 5px solid var(--pnw-band);
+    }
+    & .drag-ghost {
+      --on: var(--surface);
+      background:
+        var(--pnw-paper) 0 0 / 192px,
+        var(--on);
+    }
+    & .today-now .today-over .pnw-rest {
+      height: 190px;
+    }
     & .page.today {
       --today-top: 130px;
     }

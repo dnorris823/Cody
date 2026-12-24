@@ -30,8 +30,9 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
  * The card, two events at most. Nothing at all when Cody has nothing to offer.
  * It holds the lists, so closing the sheet loses nothing while the page is open.
  * The offer itself stays until a plan is saved or the person says no.
+ * With `lines`, each offer is one line of the first page and there is no card.
  */
-export function PlanOffers() {
+export function PlanOffers({ lines = false }: { lines?: boolean }) {
   const { data } = useLoad(() => api<PlanOffer[]>("/plans/offers"));
   const navigate = useNavigate();
   const [lists, setLists] = useState<Record<number, OfferList>>({});
@@ -67,21 +68,27 @@ export function PlanOffers() {
     setOpenId(null);
   }
 
+  const Row = lines ? OfferLine : OfferRow;
+  const rows = data?.map((offer) => (
+    <Row
+      key={offer.id}
+      offer={offer}
+      started={lists[offer.id] !== undefined}
+      onLook={() => look(offer)}
+    />
+  ));
   return (
     <>
-      {data && data.length > 0 && (
-        <Card title="Coming up">
-          <ul className="rows">
-            {data.map((offer) => (
-              <OfferRow
-                key={offer.id}
-                offer={offer}
-                started={lists[offer.id] !== undefined}
-                onLook={() => look(offer)}
-              />
-            ))}
-          </ul>
-        </Card>
+      {rows && rows.length > 0 && (
+        <>
+          {lines ? (
+            rows
+          ) : (
+            <Card title="Coming up">
+              <ul className="rows">{rows}</ul>
+            </Card>
+          )}
+        </>
       )}
       {open && (
         <Sheet title="New plan" onClose={() => setOpenId(null)}>
@@ -124,16 +131,52 @@ function emptyReview({ title, kind, eventOn, endsOn }: PlanOffer): PlanReview {
   );
 }
 
-function OfferRow({
-  offer,
-  started,
-  onLook,
-}: {
+interface OfferProps {
   offer: PlanOffer;
   /** Its list is written, or on its way, so opening it costs nothing more. */
   started: boolean;
   onLook: () => void;
-}) {
+}
+
+/** The offer in one line, with a yes and a no. */
+function OfferLine({ offer, started, onLook }: OfferProps) {
+  const { error, busy, submit } = useSubmit();
+  const written = offer.draft !== null || started;
+  return (
+    <div className="today-line">
+      <span>
+        <b>{offer.title}</b> is {howSoon(todayHere(), offer.eventOn)}.{" "}
+        {written ? "Cody wrote a list to get ready." : "Shall Cody list what to do before it?"}
+        {error && <span className="error small"> {error}</span>}
+      </span>
+      {written ? (
+        <button
+          type="button"
+          className="today-link"
+          aria-label={`Look at the list for ${offer.title}`}
+          onClick={onLook}
+        >
+          Look
+        </button>
+      ) : (
+        <CodyButton kind="small" label={`Yes, make a plan for ${offer.title}`} onClick={onLook}>
+          Yes
+        </CodyButton>
+      )}
+      <button
+        type="button"
+        className="today-link"
+        disabled={busy}
+        aria-label={`No plan for ${offer.title}`}
+        onClick={() => submit(() => send("POST", `/plans/offers/${offer.id}/hide`))}
+      >
+        No
+      </button>
+    </div>
+  );
+}
+
+function OfferRow({ offer, started, onLook }: OfferProps) {
   const { error, busy, submit } = useSubmit();
   const ready = offer.draft !== null;
   const when = howSoon(todayHere(), offer.eventOn);

@@ -22,11 +22,14 @@ export function Month({
   chosen,
   onPick,
   plans,
+  titles = false,
 }: {
   today: string;
   chosen: string;
   onPick: (date: string) => void;
   plans: readonly PlanCard[];
+  /** Name the events in each day, where there is room for it. */
+  titles?: boolean;
 }) {
   const [ahead, setAhead] = useState(0);
   const first = monthStart(today, ahead);
@@ -40,7 +43,7 @@ export function Month({
   const events = calendar.on(chosen);
   return (
     <>
-      <div className="ahead-month">
+      <div className={titles ? "ahead-month with-titles" : "ahead-month"}>
         <div className="ahead-title">
           <button
             type="button"
@@ -93,11 +96,22 @@ export function Month({
                 onClick={() => onPick(date)}
               >
                 <b>{Number(date.slice(8))}</b>
-                <span className="dots" aria-hidden="true">
-                  {own.slice(0, 3).map((e) => (
-                    <i key={e.key} style={{ background: e.color }} />
-                  ))}
-                </span>
+                {titles ? (
+                  <span className="titles" aria-hidden="true">
+                    {own.slice(0, own.length > 3 ? 2 : 3).map((e) => (
+                      <span key={e.key} style={{ borderColor: e.color }}>
+                        {e.title}
+                      </span>
+                    ))}
+                    {own.length > 3 && <span>{own.length - 2} more</span>}
+                  </span>
+                ) : (
+                  <span className="dots" aria-hidden="true">
+                    {own.slice(0, 3).map((e) => (
+                      <i key={e.key} style={{ background: e.color }} />
+                    ))}
+                  </span>
+                )}
               </button>
             );
           })}

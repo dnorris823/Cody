@@ -5,6 +5,7 @@ import type { Chore, TonightChore } from "../../shared/types.ts";
 import { markDone } from "../components/WelcomeBack.tsx";
 import { DoneMark, useJustDone } from "../themes/justDone.tsx";
 import { useToday } from "./TodayContext.tsx";
+import { dragProps } from "./useDrag.ts";
 import { lasts, noteFor } from "./words.ts";
 
 /**
@@ -62,6 +63,7 @@ export function Row({
         type="button"
         className="slim-name"
         onClick={() => open({ kind: "chore", id: chore.id })}
+        {...(done || later ? {} : { ...dragProps(chore.id), "data-drag-name": chore.title })}
       >
         <span className="chore-title">{chore.title}</span>
         {note && <span className="slim-note">{note}</span>}
