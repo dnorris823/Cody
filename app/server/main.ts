@@ -1,12 +1,12 @@
 import { existsSync } from "node:fs";
 import { serve } from "@hono/node-server";
-import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { createApp } from "./app.ts";
 import { anthropicWriter } from "./briefs.ts";
 import { calendarFor } from "./calendar.ts";
 import { loadConfig } from "./config.ts";
 import { openDb } from "./db.ts";
+import { frontend } from "./frontend.ts";
 import { googleFor, tokenPath } from "./google.ts";
 import { allJobs } from "./jobs.ts";
 import { webPushNotifier } from "./push.ts";
@@ -42,10 +42,7 @@ const root = new Hono();
 root.route("/", createApp(db, config, notifier, calendar, undefined, briefWriter));
 
 // The built frontend, when there is one. In development Vite serves it instead.
-if (existsSync("./dist/index.html")) {
-  root.use("/*", serveStatic({ root: "./dist" }));
-  root.get("*", serveStatic({ path: "./dist/index.html" }));
-}
+if (existsSync("./dist/index.html")) root.route("/", frontend("./dist"));
 
 // 127.0.0.1 only. `tailscale serve` is the one thing that should reach this.
 serve({ fetch: root.fetch, hostname: "127.0.0.1", port: config.port }, (info) => {

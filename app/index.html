@@ -28,11 +28,23 @@
           (appearance === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
         const mode = dark ? "dark" : "light";
         const root = document.documentElement;
-        root.setAttribute("data-theme", look.theme || "warm-paper");
+        // The ids in shared/themes.ts. A theme that has retired since the last
+        // visit shows the default, as it does once the app loads.
+        const themes = [
+          "rainier",
+          "orcas-island",
+          "bainbridge",
+          "black-mesa",
+          "black-mesa-v2",
+          "jet-age",
+          "jet-age-v2",
+        ];
+        const known = themes.includes(look.theme);
+        root.setAttribute("data-theme", known ? look.theme : "rainier");
         root.setAttribute("data-appearance", appearance);
         root.setAttribute("data-mode", mode);
         const color = look.themeColor;
-        if (!color) return;
+        if (!known || !color) return;
         for (const m of ["light", "dark"]) {
           const tag = document.querySelector(
             `meta[name="theme-color"][media="(prefers-color-scheme: ${m})"]`,

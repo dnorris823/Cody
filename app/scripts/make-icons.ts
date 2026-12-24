@@ -6,8 +6,9 @@
 import { writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 
-const ACCENT = [0xe4, 0x57, 0x2e];
-const WHITE = [0xff, 0xff, 0xff];
+// Rainier's sun, and the paper on it.
+const SUN = [0xbd, 0x55, 0x27];
+const PAPER = [0xff, 0xf3, 0xe2];
 
 // The "C" in icon.svg, in its 64-unit box: an arc of radius 14 around
 // (32.2, 32), open on the right between (42, 22) and (42, 42).
@@ -54,7 +55,7 @@ function render(size: number, corner: number, glyphScale = 1): Buffer {
       const mix = fg / Math.max(bg, 1);
       const o = 1 + px * 4;
       for (let c = 0; c < 3; c++) {
-        row[o + c] = Math.round((ACCENT[c] ?? 0) * (1 - mix) + (WHITE[c] ?? 0) * mix);
+        row[o + c] = Math.round((SUN[c] ?? 0) * (1 - mix) + (PAPER[c] ?? 0) * mix);
       }
       row[o + 3] = Math.round((bg / total) * 255);
     }

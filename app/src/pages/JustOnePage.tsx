@@ -22,6 +22,7 @@ import { lowBatteryChores, useLowBattery } from "../lib/lowBattery.ts";
 import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
 import { useLoad } from "../lib/useLoad.ts";
+import { Rest } from "../themes/Rest.tsx";
 import { useStage } from "../themes/stage.ts";
 
 /** How long "Done" shows before "One more?". */
@@ -213,6 +214,7 @@ export function JustOne({ pick }: { pick: ChorePicker }) {
   } else if (current === null) {
     body = (
       <div className="one-card" key="empty">
+        <Rest />
         <h1 className="one-title">
           {doneIds.size > 0
             ? "That was the last one on your list."

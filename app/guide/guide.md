@@ -1286,8 +1286,8 @@ each has a light and a dark version.
 
 ![The theme choices](images/themes.webp)
 
-- **Themes.** Warm paper, Ink, Garden, Nordic, Sunny, Pastel, Black Mesa,
-  Black Mesa v2, Jet Age and Jet Age v2.
+- **Themes.** Rainier, Orcas Island, Bainbridge, Black Mesa, Black Mesa v2, Jet Age
+  and Jet Age v2.
 - **Light or dark.** Auto follows your phone.
 - **The theme's own switches.** Black Mesa v2 has two, for sounds and for smoother
   graphics. Jet Age v2 has one, for sounds. They start off, and each one is for this
@@ -1295,6 +1295,17 @@ each has a light and a dark version.
 
 Your choice is yours alone. The card also offers to use the family default, or
 to make your choice the family default.
+
+### Rainier, Orcas Island and Bainbridge
+
+Three themes from Washington, printed on paper. Rainier is the one you start with.
+
+- **The picture on your Summary page follows the sun** over Puget Sound. It goes from
+  morning to night with the real sky, whichever of Light or Dark you use.
+- **Finish a chore** and something crosses it: the trail, an orca or the ferry.
+- **Finish your whole list** and you get a picture in its place.
+
+If you had a theme that is gone, you see Rainier now. Your other settings are as they were.
 
 ### Black Mesa v2
 

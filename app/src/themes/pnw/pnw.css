@@ -1,0 +1,780 @@
+/* What Rainier, Orcas Island and Bainbridge share: the paper, the ink, the ragged
+   edges, and how the scenes move. Each theme's own colors, fonts and shapes are in
+   src/themes/<id>.css. The plan is docs/themes/pnw/PLAN.md. */
+
+/* ---------------------------------------------------------- paper and ink
+   A surface is its color, ink that took unevenly, then the fibers of the sheet, with
+   the color laid back over them so they stay quiet behind words. `--on` is the color
+   and `--h` is how much of it lies on top. Edges are cut by a mask, and only on a
+   layer behind the words.
+
+   The `:where` keeps these rules weaker than each theme's own and stronger than
+   styles.css, whichever order the build puts the three in. */
+html[data-theme]:where(
+  [data-theme="rainier"],
+  [data-theme="orcas-island"],
+  [data-theme="bainbridge"]
+) {
+  --on: var(--canvas);
+  --h: var(--pnw-hush);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--on) var(--h), transparent),
+      color-mix(in srgb, var(--on) var(--h), transparent)
+    ),
+    var(--pnw-paper) 0 0 / 192px,
+    var(--pnw-ink) 0 0 / 380px 260px,
+    var(--on);
+}
+html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bainbridge"]) {
+  & body {
+    background: none;
+  }
+  & .card::before,
+  & .month,
+  & .bottombar,
+  & .bottombar::before,
+  & .sidebar,
+  & .event-sheet,
+  & .chat-panel,
+  & .chat-head,
+  & .chat-composer,
+  & .bubble.assistant,
+  & .one,
+  & .offline,
+  & .welcome-back,
+  & .surprise,
+  & .check-last,
+  & .primary:not(.cody-button)::before,
+  & .shell:has(> .pnw-top)::after {
+    --h: var(--pnw-hush);
+    --wash: linear-gradient(transparent, transparent);
+    background:
+      var(--wash),
+      linear-gradient(
+        color-mix(in srgb, var(--on) var(--h), transparent),
+        color-mix(in srgb, var(--on) var(--h), transparent)
+      ),
+      var(--pnw-paper) 0 0 / 192px,
+      var(--pnw-ink) 0 0 / 380px 260px,
+      var(--on);
+  }
+  & .card::before,
+  & .month,
+  & .event-sheet,
+  & .chat-head,
+  & .chat-composer,
+  & .bubble.assistant,
+  & .welcome-back,
+  & .surprise {
+    --on: var(--surface);
+  }
+  & .chat-panel,
+  & .one,
+  & .check-last {
+    --on: var(--canvas);
+  }
+
+  /* A card is a cut sheet on the page. */
+  & .card {
+    position: relative;
+    isolation: isolate;
+    background: none;
+    border-color: transparent;
+  }
+  & .card::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    -webkit-mask-box-image: var(--pnw-cut) 72 fill / 24px round;
+  }
+
+  /* The main button. Cody's keeps the app's own flat tint, so it can't pass for one. */
+  & .primary:not(.cody-button) {
+    position: relative;
+    isolation: isolate;
+    background: none;
+    color: var(--pnw-on-sign);
+  }
+  & .primary:not(.cody-button)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    --on: var(--pnw-sign);
+    --h: 62%;
+    border-radius: inherit;
+    clip-path: var(--pnw-knife);
+  }
+
+  /* A sheet from below is torn along its top. In the middle of a desktop it is cut out. */
+  & .event-sheet {
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-mask:
+      var(--pnw-lip) 0 0 / 427px 20px repeat-x,
+      linear-gradient(#000, #000) 0 19px / 100% 100% no-repeat;
+    mask:
+      var(--pnw-lip) 0 0 / 427px 20px repeat-x,
+      linear-gradient(#000, #000) 0 19px / 100% 100% no-repeat;
+  }
+  & .event-sheet-body {
+    padding-top: 26px;
+  }
+  @media (min-width: 720px) {
+    & .event-sheet {
+      -webkit-mask: none;
+      mask: none;
+      -webkit-mask-box-image: var(--pnw-cut) 72 fill / 24px round;
+    }
+  }
+
+  /* ------------------------------------------------------------ the bars */
+  & :is(.bottombar, .sidebar) {
+    --on: var(--pnw-bar);
+    --h: var(--pnw-hush-deep);
+    border: 0;
+    color: var(--pnw-on-bar);
+  }
+  & .bottombar {
+    backdrop-filter: none;
+  }
+  & .bottombar::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 calc(100% - 1px);
+    height: 16px;
+    --on: var(--pnw-bar);
+    --h: var(--pnw-hush-deep);
+    background-position: 0 100%;
+    -webkit-mask: var(--pnw-edge) 0 100% / var(--pnw-edge-size) repeat-x;
+    mask: var(--pnw-edge) 0 100% / var(--pnw-edge-size) repeat-x;
+    pointer-events: none;
+  }
+  & .bottombar a {
+    position: relative;
+    color: var(--pnw-bar-soft);
+  }
+  & :is(.bottombar, .sidebar) a.active {
+    color: var(--pnw-on-bar);
+  }
+  & .sidebar :is(a, .signed-in, .signed-in *) {
+    color: var(--pnw-bar-soft);
+  }
+  & .sidebar .brand {
+    color: var(--pnw-on-bar);
+  }
+  & .sidebar ul + ul {
+    border-color: color-mix(in srgb, var(--pnw-on-bar) 22%, transparent);
+  }
+  & .sidebar a.active {
+    background: color-mix(in srgb, var(--pnw-on-bar) 12%, transparent);
+  }
+  & .sidebar a:hover {
+    background: color-mix(in srgb, var(--pnw-on-bar) 8%, transparent);
+  }
+  & .offline {
+    --on: var(--bad);
+    --h: 62%;
+  }
+  /* Green words on green need an even ground, so no fibers show through. */
+  & :is(.tag.fresh, .points-chip:not(.muted), .win) {
+    background: color-mix(in srgb, var(--good) 11%, var(--surface));
+  }
+  /* These faces run wider than most, and a phone's selects sit two to a row. */
+  & select {
+    padding-inline: 10px 2px;
+  }
+  /* Cody's button is the sun. */
+  & .chat-fab {
+    isolation: isolate;
+    background: none;
+    color: var(--pnw-on-sun);
+  }
+  & .chat-fab::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--pnw-sun);
+    -webkit-mask: url("./art/sun.webp") 0 0 / 100% 100%;
+    mask: url("./art/sun.webp") 0 0 / 100% 100%;
+  }
+
+  /* ------------------------------------------------------------ the rows */
+  /* What a chore says about itself is one quiet sentence, not a row of tags. */
+  & .chore-meta {
+    gap: 0 0.3em;
+  }
+  & .chore-meta .tag {
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 400;
+  }
+  & .chore-meta > :not(:last-child)::after {
+    content: ",";
+  }
+  & .chore-meta .tag-dot {
+    display: none;
+  }
+  & .rows .chore {
+    border-top: 0;
+  }
+  /* A check is cut by hand. Each theme sets its shapes. */
+  & .check {
+    position: relative;
+    z-index: 1;
+    border: 0;
+    background: none;
+  }
+  & .check::before,
+  & .check::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    background: var(--accent);
+  }
+  & .check svg {
+    position: relative;
+    z-index: 1;
+    width: 17px;
+    height: 17px;
+    stroke-width: 3.2;
+  }
+  & .chore.done .check {
+    background: none;
+  }
+  & .chore.done .check svg {
+    stroke: var(--on-accent);
+  }
+
+  /* ------------------------------------------------ the scene over Summary */
+  & .shell {
+    position: relative;
+  }
+  & .shell:has(> .pnw-top) main {
+    padding-top: 108px;
+  }
+  & .pnw-top {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 116px;
+    pointer-events: none;
+  }
+  /* A screen that isn't a whole number of dots tall leaves a hairline under the picture. */
+  & .shell:has(> .pnw-top)::after {
+    content: "";
+    position: absolute;
+    inset: 112px 0 auto;
+    z-index: -1;
+    height: 6px;
+    --on: var(--canvas);
+    background-position:
+      0 0,
+      0 0,
+      0 -112px,
+      0 -112px,
+      0 0;
+    pointer-events: none;
+  }
+  @media (min-width: 900px) {
+    & .shell:has(> .pnw-top) main {
+      padding-top: 130px;
+    }
+    & .pnw-top {
+      left: 232px;
+      height: 142px;
+    }
+    & .shell:has(> .pnw-top)::after {
+      inset: 138px 0 auto 232px;
+      background-position: 0 0;
+    }
+  }
+  /* The picture for a finished list. */
+  & .pnw-rest {
+    height: 208px;
+    margin: 2px calc(var(--space-card-x) * -1) 6px;
+    --fade-on: var(--surface);
+    -webkit-mask:
+      var(--pnw-lip) 0 0 / 427px 20px repeat-x,
+      linear-gradient(#000, #000) 0 19px / 100% 100% no-repeat;
+    mask:
+      var(--pnw-lip) 0 0 / 427px 20px repeat-x,
+      linear-gradient(#000, #000) 0 19px / 100% 100% no-repeat;
+  }
+  & .one .pnw-rest {
+    margin: 0 0 14px;
+    --fade-on: var(--canvas);
+  }
+}
+
+/* ------------------------------------------------------------- the scenes
+   One box for each thing that moves, and only transform and opacity change. */
+.pnw-scene {
+  position: relative;
+  overflow: hidden;
+  contain: strict;
+  container-type: size;
+  background: linear-gradient(var(--pnw-sky, var(--canvas)), var(--pnw-sky2, var(--canvas)) 82%);
+  opacity: 0;
+  transition: opacity var(--duration-medium) var(--ease-out);
+}
+.pnw-scene.ready {
+  opacity: 1;
+}
+.pnw-layer {
+  position: absolute;
+  inset: 0;
+}
+.pnw-scene canvas {
+  position: absolute;
+  display: block;
+  height: auto;
+}
+/* The paper lies still over all of it, so the ink moves and the grain does not. */
+.pnw-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    var(--pnw-paper) 0 0 / 192px,
+    var(--pnw-ink) 0 0 / 420px 300px;
+  opacity: 0.5;
+}
+/* At the foot the picture runs out into the page, the way a print does. The fibers line
+   up with the page's own, because both start at the top of the page. */
+.pnw-scene::after {
+  --on: var(--fade-on, var(--canvas));
+  --from: calc(42px - 100cqh);
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  z-index: 3;
+  height: 43px;
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--on) var(--pnw-hush), transparent),
+      color-mix(in srgb, var(--on) var(--pnw-hush), transparent)
+    ),
+    var(--pnw-paper) 0 var(--from) / 192px,
+    var(--pnw-ink) 0 var(--from) / 380px 260px,
+    var(--on);
+  -webkit-mask:
+    url("./art/fade.webp") 0 0 / 300px 40px repeat-x,
+    linear-gradient(#000, #000) 0 39px / 100% 9px no-repeat;
+  mask:
+    url("./art/fade.webp") 0 0 / 300px 40px repeat-x,
+    linear-gradient(#000, #000) 0 39px / 100% 9px no-repeat;
+}
+.pnw-disc i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: calc(var(--r) * 200cqh);
+  aspect-ratio: 1;
+  background: var(--pnw-disc);
+  -webkit-mask: url("./art/sun.webp") 0 0 / 100% 100%;
+  mask: url("./art/sun.webp") 0 0 / 100% 100%;
+  transform: translate(-50%, -50%)
+    translate(calc(var(--pnw-dx) * 100cqw), calc((1 - var(--pnw-dy)) * 100cqh));
+}
+.pnw-layer > b {
+  position: absolute;
+  left: 0;
+  display: block;
+}
+.pnw-layer > b canvas {
+  position: static;
+  width: 100%;
+}
+.pnw-fly > b {
+  top: 24%;
+  width: 30px;
+  animation: pnw-fly 74s linear infinite;
+}
+.pnw-pod > b {
+  display: flex;
+  bottom: var(--b);
+  width: calc(var(--size) * 2.3);
+  height: calc(var(--size) * 0.48);
+  overflow: hidden;
+  animation: pnw-swim 96s linear infinite;
+}
+.pnw-pod i {
+  flex: none;
+  width: var(--size);
+  animation: pnw-surface 9s ease-in-out infinite;
+}
+.pnw-pod .o2 {
+  width: calc(var(--size) * 0.72);
+  margin: calc(var(--size) * 0.135) 0 0 calc(var(--size) * -0.1);
+  animation-delay: -3s;
+}
+.pnw-pod .o3 {
+  width: calc(var(--size) * 0.52);
+  margin: calc(var(--size) * 0.23) 0 0 calc(var(--size) * -0.06);
+  animation-delay: -5.5s;
+}
+.pnw-ferry > b {
+  bottom: var(--b);
+  width: var(--size);
+  animation: pnw-cross 150s linear infinite;
+}
+.pnw-ferry > b .lit {
+  position: absolute;
+  inset: 0;
+  opacity: var(--pnw-lit, 0);
+}
+.pnw-ferry.rest > b {
+  left: 48cqw;
+  animation: pnw-bob 6s ease-in-out infinite alternate;
+}
+.pnw-lamp {
+  inset: auto;
+  width: 0;
+  height: 0;
+}
+.pnw-lamp i {
+  position: absolute;
+  right: 0;
+  top: -22px;
+  width: 190px;
+  height: 44px;
+  background: linear-gradient(270deg, #ffe6a0, transparent 88%);
+  clip-path: polygon(100% 46%, 0 0, 0 100%, 100% 54%);
+  opacity: 0;
+  transform-origin: 100% 50%;
+  animation: pnw-lamp 11s ease-in-out infinite;
+}
+.pnw-lamp::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  background: radial-gradient(circle, #fff0bc 12%, rgb(255 214 120 / 0.55) 30%, transparent 68%);
+  opacity: var(--pnw-lit, 0);
+}
+.pnw-stars {
+  opacity: var(--pnw-night, 0);
+}
+.pnw-stars svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: #f4ecd4;
+}
+.pnw-rays i {
+  position: absolute;
+  inset: -20% 10% 10% 20%;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    #f4ecd0 26%,
+    transparent 36% 48%,
+    #f4ecd0 53%,
+    transparent 66%
+  );
+  -webkit-mask: linear-gradient(#000, transparent 74%);
+  mask: linear-gradient(#000, transparent 74%);
+  opacity: calc(0.2 - var(--pnw-night, 0) * 0.12);
+  animation: pnw-rays 13s ease-in-out infinite alternate;
+}
+.pnw-layer.drift {
+  animation: pnw-drift 80s ease-in-out infinite alternate;
+}
+.pnw-layer.drift.b {
+  animation-duration: 110s;
+  animation-direction: alternate-reverse;
+}
+.pnw-layer.drift.c {
+  animation-duration: 64s;
+}
+.pnw-layer.shimmer {
+  animation: pnw-shimmer 7s ease-in-out infinite alternate;
+}
+.pnw-layer.shimmer.b {
+  animation-duration: 9s;
+  animation-delay: -4s;
+  animation-direction: alternate-reverse;
+}
+.pnw-layer.swim {
+  animation: pnw-school 26s ease-in-out infinite alternate;
+}
+.pnw-layer.swim.s2 {
+  animation-duration: 34s;
+  animation-delay: -11s;
+}
+.pnw-layer.swim.s3 {
+  animation-duration: 30s;
+  animation-delay: -21s;
+}
+.pnw-layer.leafy {
+  transform-origin: 100% 100%;
+  animation: pnw-leafy 11s ease-in-out infinite alternate;
+}
+.pnw-layer.leafy.low {
+  transform-origin: 20% 110%;
+  animation-duration: 14s;
+}
+/* The birds keep to the right, clear of the greeting. */
+@keyframes pnw-fly {
+  from {
+    transform: translate(103cqw, 14px);
+  }
+  30% {
+    transform: translate(86cqw, -3px);
+  }
+  66% {
+    transform: translate(66cqw, 7px);
+  }
+  to {
+    transform: translate(52cqw, -50px);
+  }
+}
+@keyframes pnw-swim {
+  from {
+    transform: translateX(-80px);
+  }
+  to {
+    transform: translateX(calc(100cqw + 10px));
+  }
+}
+@keyframes pnw-surface {
+  0%,
+  100% {
+    transform: translateY(1px);
+  }
+  40% {
+    transform: translateY(2px);
+  }
+  66%,
+  78% {
+    transform: translateY(110%);
+  }
+}
+@keyframes pnw-cross {
+  from {
+    transform: translateX(105cqw);
+  }
+  to {
+    transform: translateX(-180px);
+  }
+}
+@keyframes pnw-bob {
+  from {
+    transform: translateY(-0.6px);
+  }
+  to {
+    transform: translateY(1px);
+  }
+}
+@keyframes pnw-drift {
+  from {
+    transform: translateX(-6cqw);
+  }
+  to {
+    transform: translateX(7cqw);
+  }
+}
+@keyframes pnw-school {
+  from {
+    transform: translate(-7cqw, 2px);
+  }
+  to {
+    transform: translate(9cqw, -3px);
+  }
+}
+@keyframes pnw-shimmer {
+  from {
+    transform: translateX(-6px);
+    opacity: 0.75;
+  }
+  to {
+    transform: translateX(7px);
+    opacity: 0.1;
+  }
+}
+@keyframes pnw-leafy {
+  from {
+    transform: rotate(-0.9deg);
+  }
+  to {
+    transform: rotate(1.3deg);
+  }
+}
+@keyframes pnw-rays {
+  from {
+    transform: translateX(-14px);
+  }
+  to {
+    transform: translateX(18px);
+  }
+}
+@keyframes pnw-lamp {
+  0%,
+  38%,
+  66%,
+  100% {
+    transform: scaleX(0.05);
+    opacity: 0;
+  }
+  47%,
+  57% {
+    transform: scaleX(0.6);
+    opacity: calc(var(--pnw-night, 0) * 0.4);
+  }
+  52% {
+    transform: scaleX(1);
+    opacity: calc(var(--pnw-night, 0) * 0.6);
+  }
+}
+/* It stops when it has scrolled away, and when the device asks for less motion. */
+.pnw-scene.off * {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* It has to win over every rule above, whatever its weight. */
+  .pnw-scene * {
+    animation: none !important;
+  }
+  .pnw-ferry:not(.rest) > b,
+  .pnw-pod > b {
+    transform: translateX(22cqw);
+  }
+  .pnw-fly > b {
+    transform: translate(60cqw, -8px);
+  }
+}
+
+/* ------------------------------------------------ the moment a chore is done */
+.pnw-done {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.pnw-done canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pnw-trail {
+  position: absolute;
+  inset: auto 16px 3px 56px;
+  height: 3px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--pnw-sun) 0 9px, transparent 9px 15px);
+  transform-origin: 0 50%;
+  animation: pnw-trail 1.6s ease-out both;
+}
+.pnw-trail.wake {
+  height: 4px;
+  background: repeating-linear-gradient(90deg, var(--pnw-sun) 0 13px, transparent 13px 18px);
+}
+.pnw-leap {
+  position: absolute;
+  left: 40px;
+  top: 50%;
+  width: 62px;
+  animation: pnw-across 1.45s linear both;
+}
+.pnw-leap b {
+  display: block;
+  margin-top: -20px;
+  animation: pnw-leap 1.45s cubic-bezier(0.35, 0.1, 0.6, 0.9) both;
+}
+.pnw-splash {
+  position: absolute;
+  right: 34px;
+  bottom: 4px;
+  width: 40px;
+  height: 14px;
+  background:
+    radial-gradient(
+      circle at 50% 100%,
+      transparent 5px,
+      var(--pnw-sun) 6px 7.5px,
+      transparent 8.5px
+    ),
+    radial-gradient(circle at 20% 60%, var(--pnw-sun) 2px, transparent 2.5px),
+    radial-gradient(circle at 80% 40%, var(--pnw-sun) 2px, transparent 2.5px);
+  animation: pnw-splash 0.5s 1.1s ease-out both;
+}
+.pnw-sail {
+  position: absolute;
+  left: 34px;
+  bottom: 9px;
+  width: 62px;
+  animation:
+    pnw-across 1.55s cubic-bezier(0.3, 0.1, 0.5, 1) both,
+    pnw-gone 1.6s linear both;
+}
+@keyframes pnw-trail {
+  0% {
+    transform: scaleX(0);
+  }
+  55%,
+  78% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+@keyframes pnw-across {
+  to {
+    transform: translateX(248px);
+  }
+}
+@keyframes pnw-leap {
+  0% {
+    transform: translateY(26px) rotate(-34deg);
+    opacity: 0;
+  }
+  14%,
+  86% {
+    opacity: 1;
+  }
+  48% {
+    transform: translateY(-20px) rotate(0deg);
+  }
+  100% {
+    transform: translateY(28px) rotate(38deg);
+    opacity: 0;
+  }
+}
+@keyframes pnw-splash {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.25, 1);
+    opacity: 0;
+  }
+}
+@keyframes pnw-gone {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  84% {
+    opacity: 1;
+  }
+}

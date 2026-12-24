@@ -62,7 +62,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - tags on chores, with optional points. "Minimum" is the built-in one
 - points and perks, off for each person until they turn them on
 - a history log of every change, with undo
-- family and per-person settings
+- family and per-person settings, with seven themes. Rainier is the default
 - push notifications for the evening nudge, assignments and handoffs
 - the read-only Google Calendar page
 - chat with Cody

@@ -3,7 +3,7 @@
 Read this before any UI work. It holds the token contract, how to add a theme,
 the ban list and the theme briefs. The issue
 [Six themes, each with light and dark](https://github.com/dnorris823/Cody/issues/150)
-explains why.
+explains why themes exist. Those six have retired since.
 
 ## Rules for components
 
@@ -30,11 +30,11 @@ ids are in `shared/themes.ts`.
 
 `src/themes/look.ts` puts three attributes on `<html>`:
 
-| Attribute         | Values                                                                                                             | Meaning                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `data-theme`      | `warm-paper`, `nordic`, `garden`, `ink`, `sunny`, `pastel`, `black-mesa`, `black-mesa-v2`, `jet-age`, `jet-age-v2` | The theme on screen. An unbuilt theme shows the default.                                            |
-| `data-appearance` | `auto`, `light`, `dark`                                                                                            | The person's setting.                                                                               |
-| `data-mode`       | `light`, `dark`                                                                                                    | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
+| Attribute         | Values                                                                                          | Meaning                                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `data-theme`      | `rainier`, `orcas-island`, `bainbridge`, `black-mesa`, `black-mesa-v2`, `jet-age`, `jet-age-v2` | The theme on screen. An unbuilt theme, or one that has retired, shows the default.                  |
+| `data-appearance` | `auto`, `light`, `dark`                                                                         | The person's setting.                                                                               |
+| `data-mode`       | `light`, `dark`                                                                                 | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
 
 Theme CSS keys on `data-mode`, so each theme writes its dark values once. The
 theme picker draws previews by putting `data-theme` and `data-mode` on a small
@@ -42,10 +42,14 @@ element, so theme rules must never be tied to `:root` or `html`.
 
 `look.ts` also keeps a copy in `localStorage` under `cody.look`. The inline
 script in `index.html` reads it before the first paint, so the page never
-flashes the wrong theme. The server's settings stay the source of truth.
+flashes the wrong theme. The script holds its own list of theme ids, and a test
+checks that it matches. The server's settings stay the source of truth.
 `LookProvider` loads them and applies any change.
 
 The two `<meta name="theme-color">` tags take their colours from the registry.
+A theme with a sky at the top of the page calls `setStatusBar` in `look.ts` to
+colour the status bar by the hour. It passes `null` to give the bar back. Nothing
+else writes those tags.
 `public/manifest.webmanifest` carries the default theme's colours, and a test
 checks they match.
 
@@ -111,8 +115,8 @@ for every theme. A state change still shows, at once.
 
 ## Add a theme
 
-A theme pull request touches only its own lines. Six of them can merge in any
-order without a conflict, apart from `package.json` (see Fonts).
+A theme pull request touches only its own lines. Several can merge in any order
+without a conflict, apart from `package.json` (see Fonts).
 
 1. Write the design plan from the method below. Check it against the ban list.
 2. Create `src/themes/<id>.css`:
@@ -135,18 +139,18 @@ order without a conflict, apart from `package.json` (see Fonts).
 
    `src/main.tsx` loads every file in `src/themes/` by glob, so nothing else
    imports it.
-3. In `src/themes/registry.ts`, replace the theme's `null` with its entry. Keep
-   the blank line and comment around it. They keep the six pull requests from
-   touching the same lines.
+3. Add the id to `shared/themes.ts` and to the list in `index.html`. Then add its
+   entry to `src/themes/registry.ts`. Keep the blank line and comment around it.
+   They keep two theme pull requests from touching the same lines.
 
    ```ts
-   nordic: {
+   "jet-age": {
      themeColor: { light: "#…", dark: "#…" },
-     touches: { Celebration: NordicCelebration },
+     touches: { Celebration: JetAgeCelebration },
    },
    ```
 
-   A non-null entry is what shows the theme in the picker.
+   A `null` entry keeps the theme out of the picker until it is built.
 4. Give the theme a chat voice in `THEME_VOICES` in
    `server/agent/chatStyle.ts`. The chat style "Match my theme" uses it. The
    type check fails until the theme has one.
@@ -156,8 +160,16 @@ order without a conflict, apart from `package.json` (see Fonts).
    light and dark. Compare against the plan and references, fix, and stop
    after three rounds.
 
-The Warm paper pull request also updates `public/manifest.webmanifest`, and
-empties `KNOWN_FAILURES` in `tests/themes.test.ts`.
+A new default also changes `DEFAULT_THEME`, `index.html`,
+`public/manifest.webmanifest`, `public/icon.svg` and `scripts/make-icons.ts`.
+
+## Retire a theme
+
+Take its id out of `shared/themes.ts`, `index.html` and the registry, and delete its
+CSS, code, fonts, voice and docs. Leave the saved settings alone. A saved id that no
+theme has shows the default everywhere: the first paint, the app, and Cody's voice.
+So going back to an older Cody finds everyone's theme as it was. Never give a new
+theme an old id. `tests/look.test.ts` lists them.
 
 ## Fonts
 
@@ -186,11 +198,15 @@ A theme's special touch is code only when CSS can't do it. Plug it in through
 the components in `src/themes/<id>.tsx`. Each touch is optional, and the
 default is today's behaviour.
 
-| Touch         | When                                                                                                                                                                                                                                                                  | Default                                        |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `Celebration` | A chore's surprise is a celebration. Gets `mode` and `durationMs`.                                                                                                                                                                                                    | Confetti in `--celebrate-1` to `--celebrate-5` |
-| `DoneMark`    | Mounted in the chore row, and on the chore's page, for 1.6 seconds after it's marked done. Gets `mode`, `reducedMotion` and `durationMs`.                                                                                                                             | Nothing. The check fills.                      |
-| `Ambient`     | Mounted once while the theme is active. Gets `mode`, `reducedMotion` and `loadDay`. For a touch like Nordic's time-of-day tint. Set CSS variables on `document.documentElement` and remove them on unmount. It may also render an overlay, as Black Mesa's boot does. | Nothing                                        |
+| Touch         | When                                                                                                                                                                                                                                                                             | Default                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `Celebration` | A chore's surprise is a celebration. Gets `mode` and `durationMs`.                                                                                                                                                                                                               | Confetti in `--celebrate-1` to `--celebrate-5` |
+| `DoneMark`    | Mounted in the chore row, and on the chore's page, for 1.6 seconds after it's marked done. Gets `theme`, `mode`, `reducedMotion` and `durationMs`. On Summary the row leaves when the list loads again, which can be sooner.                                                     | Nothing. The check fills.                      |
+| `Rest`        | A list with nothing left on it: Summary's "Yours tonight", "Just one" and "Check what Cody made". A picture over the page's own words. Gets `theme` and `mode`.                                                                                                                  | The words alone                                |
+| `Ambient`     | Mounted once while the theme is active. Gets `theme`, `mode`, `reducedMotion` and `loadDay`. For a touch like Rainier's light by the hour. Set CSS variables on `document.documentElement` and remove them on unmount. It may also render an overlay, as Black Mesa's boot does. | Nothing                                        |
+
+`theme` is there for a touch that several themes share, as Rainier, Orcas Island and
+Bainbridge do.
 
 For the same 1.6 seconds the row carries the class `just-done`, so a done
 animation can be pure CSS. `.chore` is `position: relative`, so a mark can sit
@@ -290,9 +306,11 @@ one looks and behaves exactly as it would without it.
   about 0.02.
 - Every colour token is set, and every token the components use exists.
 
-The colours Cody had before themes failed eight of these pairs. Warm paper
-replaced them, so `KNOWN_FAILURES` is empty. No theme may add to it, and the
-test fails if a listed pair starts to pass.
+`KNOWN_FAILURES` is empty. No theme may add to it, and the test fails if a listed
+pair starts to pass.
+
+The test reads flat colours. A theme with a texture must also be checked as pixels,
+with the texture under the words.
 
 ## How to build each theme
 
@@ -302,7 +320,7 @@ loop do.
 1. Write a design plan before any code. Give four to six named hex values per
    mode, the type pair and its roles, the radius and density, the motion and
    the special touch.
-2. Check the plan against the ban list and the other five themes. If the plan
+2. Check the plan against the ban list and the other themes. If the plan
    matches what Claude would produce with no brief, change it and say what
    changed.
 3. Collect three to five reference images for the subject and describe what
@@ -338,107 +356,64 @@ These are the signs of a generated page. Check every theme against them.
 - A picture that stops at a straight line, with the page starting below it.
 - A different novelty object on each page, in place of one idea.
 
-A theme may use one item on the list if its brief asks for it by name. Ink's
-brief, for example, asks for print rules.
-
-The look Cody had before themes broke the first and fourth items and used
-`system-ui` as its only face. Warm paper replaced it.
+A theme may use one item on the list if its brief asks for it by name.
 
 ## The themes
 
-Each brief names a real thing to copy, so the design comes from the subject
-and not from defaults. Font names are candidates. The design pass picks the
-final pair from fonts with an open licence that Fontsource packages. Build
-order: Warm paper, Ink, Garden, Nordic, Sunny, Pastel. Black Mesa came later,
-as a seventh, Jet Age as an eighth, Black Mesa v2 as a ninth, and Jet Age v2 as a
-tenth.
+Each brief names a real thing to copy, so the design comes from the subject and
+not from defaults. There are seven themes. Warm paper, Ink, Garden, Nordic, Sunny and
+Pastel were the first six. They retired on 2026-12-23, and the git tag
+`before-redesign` has the last Cody with them.
 
 Every theme has its own Cody tint, which must never match or sit close to the
 theme's main accent.
 
-### Warm paper (default)
+### Rainier (default)
 
-A kitchen notebook with a ballpoint pen. Today's look moves away from cream and
-terracotta.
+The mountain, and the forest under it. A trail map on kraft paper, printed from
+blocks. Your list is the trail.
 
-- Colour: off-white paper with a faint blue rule. The accent is ballpoint blue,
-  not terracotta. Dark is a lamp-lit desk: warm brown-black, paper-coloured
-  text.
-- Type: a text serif such as Newsreader or Literata. A handwriting face such as
-  Kalam for small notes only.
-- Shape: soft radius, thin ruled lines between list rows.
-- Motion: a finished chore gets a pen stroke drawn through its title.
-- Special touch: a light paper grain from an inline SVG noise filter.
+- Colour: kraft paper, fir green, and one rust sun. Dark is the forest at night.
+- Type: Signika, in one family.
+- Shape: a card is a map sheet, and its title is a routed wooden sign. Every check is a
+  trail blaze, and a dashed trail joins them. The bottom bar is a row of firs.
+- Motion: clouds drift over the mountain. A finished chore draws the trail under it, and
+  the sun comes up behind its blaze.
+- Special touch: the mountain over Summary, in the light of the hour.
 
-Built. The plan, references and contrast ratios are in
-`docs/themes/warm-paper.md`. The Cody tint is a yellow highlighter, because the
-old indigo sat too close to ballpoint blue.
+### Orcas Island
 
-### Nordic
+The San Juan Islands, as a chart shows them.
 
-A fjord town in winter. Birch, slate and long light.
+- Colour: pale chart water, deep blue and kelp gold. Dark is under the surface.
+- Type: Piazzolla. Headings are italic, as a chart names water.
+- Shape: a card is land with depth lines around it. Every check is a sand dollar. The main
+  button is a gold float.
+- Motion: orcas surface in the scene. One leaps along a finished chore.
+- Special touch: the golden Sound over Summary, in the light of the hour.
 
-- Colour: cool grey-white, slate blue, birch grey. Dark is polar night: deep
-  blue-grey, never black.
-- Type: a plain grotesque with Nordic roots, such as Schibsted Grotesk.
-- Shape: square-ish radius, generous white space, low density.
-- Motion: slow and quiet. Long ease-out, no overshoot.
-- Special touch: the header tint follows the time of day in the family's
-  timezone. Morning is pale, afternoon is clear, evening is blue.
+### Bainbridge
 
-### Garden
+The evening ferry across the Sound. No real ferry line's name, logo or livery.
 
-A vegetable bed and a clay pot. Sage, moss, clay and linen.
+- Colour: cream, deep teal and madrona rust. Dark is dusk on the water.
+- Type: Barlow Semi Condensed, after road and terminal signs.
+- Shape: a card is painted steel, and a dotted route runs from its title. Every check is a
+  life ring. The main button is a plate with two bolts.
+- Motion: the ferry crosses the scene. It crosses a finished chore too, with its wake.
+- Special touch: the Olympics over Summary, in the light of the hour, and the ferry's
+  windows lit at night.
 
-- Colour: linen background, moss green accent, clay for warnings. Dark is a
-  night garden: deep green-black with warm lamp light.
-- Type: an organic pair such as Alegreya and Alegreya Sans.
-- Shape: round, uneven radius. Areas look like beds.
-- Motion: a finished chore grows a small sprout. Progress bars grow like stems.
-- Special touch: the celebration drops leaves in light mode and fireflies in
-  dark mode.
+Rainier, Orcas Island and Bainbridge are built, and they share one folder,
+`src/themes/pnw/`. Three things to know before changing them:
 
-### Ink
+- Every surface is paper: its color, uneven ink, fibers, and its color again. Words go
+  over that, never under it. `--pnw-hush` sets how much fiber shows.
+- One image serves every hour. `print.ts` changes its inks on the phone. Never add a
+  second image for the night.
+- Move a box, never the picture in it.
 
-A family bulletin from a letterpress. This theme uses the broadsheet look on
-purpose, so it must earn it with real print details.
-
-- Colour: newsprint and black ink, with one spot colour printed slightly off
-  register. Dark is the night edition: white ink on dark grey paper, not
-  `#111`.
-- Type: a newspaper pair such as Libre Franklin and Libre Caslon. No monospace
-  labels.
-- Shape: print rules between sections only. Zero radius.
-- Motion: a finished chore gets a rubber stamp, "Done", pressed at a slight
-  angle.
-- Special touch: the accent colour sits a pixel or two off its outline, like
-  misregistered ink.
-
-### Sunny
-
-A playground and a box of crayons. Built for the kids.
-
-- Colour: warm yellow, sky blue and grass green on white. Dark is a night
-  light: navy with warm yellow.
-- Type: a round, very legible face such as Baloo 2 or Lexend. Bigger base
-  size.
-- Shape: chunky radius, thick outlines, solid offset shadows like stickers.
-- Motion: squash and stretch on the done check. This is the one place bounce is
-  allowed.
-- Special touch: points and high fives show as stickers. The confetti stays.
-
-### Pastel
-
-A stationery shop. Sticky notes and washi tape.
-
-- Colour: peach, mint and butter yellow on cream. No lavender, because it lands
-  on the AI purple and next to the Cody tint. Dark is a desk at night: muted
-  pastels on charcoal.
-- Type: an informal face such as Shantell Sans, with a calm body face.
-- Shape: chores as sticky notes with a slight random tilt. Washi tape strips on
-  section headers.
-- Motion: a sticky note peels off when its chore is done.
-- Special touch: the celebration lets loose soap bubbles.
+The plan, how the art was made and its license are in `docs/themes/pnw/`.
 
 ### Black Mesa
 

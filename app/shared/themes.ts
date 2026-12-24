@@ -1,14 +1,16 @@
-// The ten themes and the three appearances, by id. Both sides use these: the
-// server checks a saved setting against them, and the frontend's registry in
-// src/themes/registry.ts says which themes are built. See app/DESIGN.md.
+// The seven themes and the three appearances, by id. Both sides use these: the
+// server checks a new setting against them, and the frontend's registry in
+// src/themes/registry.ts says which themes are built. index.html holds the same
+// ids, for the first paint. See app/DESIGN.md.
+//
+// Six themes retired on 2026-12-23: warm-paper, nordic, garden, ink, sunny and
+// pastel. A setting saved with one of them stays as it is, and everything that
+// reads it shows the default. Don't give a new theme one of those ids.
 
 export const THEMES = [
-  { value: "warm-paper", label: "Warm paper" },
-  { value: "nordic", label: "Nordic" },
-  { value: "garden", label: "Garden" },
-  { value: "ink", label: "Ink" },
-  { value: "sunny", label: "Sunny" },
-  { value: "pastel", label: "Pastel" },
+  { value: "rainier", label: "Rainier" },
+  { value: "orcas-island", label: "Orcas Island" },
+  { value: "bainbridge", label: "Bainbridge" },
   { value: "black-mesa", label: "Black Mesa" },
   { value: "black-mesa-v2", label: "Black Mesa v2" },
   { value: "jet-age", label: "Jet Age" },
@@ -17,7 +19,7 @@ export const THEMES = [
 
 export type ThemeId = (typeof THEMES)[number]["value"];
 
-export const DEFAULT_THEME: ThemeId = "warm-paper";
+export const DEFAULT_THEME: ThemeId = "rainier";
 
 /** Auto follows the phone. Light and Dark ignore it. */
 export const APPEARANCES = [

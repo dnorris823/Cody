@@ -320,8 +320,8 @@ describe("the agent's options", () => {
       set("chatStyle", "theme");
       set("theme", "jet-age");
       expect(prompt()).toContain(THEME_VOICES["jet-age"]);
-      set("theme", "ink");
-      expect(prompt()).toContain(THEME_VOICES.ink);
+      set("theme", "bainbridge");
+      expect(prompt()).toContain(THEME_VOICES.bainbridge);
       expect(prompt()).not.toContain(THEME_VOICES["jet-age"]);
     });
 

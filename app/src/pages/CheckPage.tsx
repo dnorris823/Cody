@@ -22,6 +22,7 @@ import { Sheet } from "../components/Sheet.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { useSession } from "../lib/session.tsx";
 import { useCheck } from "../lib/useCheck.ts";
+import { Rest } from "../themes/Rest.tsx";
 
 export function CheckPage() {
   const { users } = useSession();
@@ -60,6 +61,7 @@ export function CheckPage() {
       </div>
       {list && count === 0 && (
         <Card>
+          <Rest />
           <Empty>
             Nothing to check. <Link to="/tell">Tell Cody</Link> more about the house whenever you
             like.

@@ -1,0 +1,195 @@
+/* Orcas Island. The golden Sound, above the water and below it. A chart on linen:
+   cards are land with depth lines around them, and every check is a sand dollar.
+   The paper, the scenes and everything the three Pacific Northwest themes share are in
+   src/themes/pnw/. The plan is docs/themes/pnw/PLAN.md. */
+
+@import "@fontsource-variable/piazzolla/wght.css";
+@import "@fontsource-variable/piazzolla/wght-italic.css";
+
+[data-theme="orcas-island"] {
+  --canvas: #e4eae6;
+  --surface: #f6edcf;
+  --surface-sunk: #d3ddda;
+  --text: #1b2f3b;
+  --text-muted: #3f525c;
+  --line: #bccbca;
+  --accent: #23506c;
+  --on-accent: #f7f0d8;
+  --accent-soft: #c9dade;
+  --cody: #6f5000;
+  --on-cody: #f6edcf;
+  --cody-soft: #f0ddae;
+  --good: #2f5f45;
+  --on-good: #f6edcf;
+  --bad: #8b1a5c;
+  --on-bad: #f6edcf;
+  --on-person: #0a0d0e;
+  --calendar-chores: #2f5f45;
+  --celebrate-1: #23506c;
+  --celebrate-2: #d9a43a;
+  --celebrate-3: #2f5f45;
+  --celebrate-4: #e0b04a;
+  --celebrate-5: #3f525c;
+  --shadow-pressed: 0 0 0 1px #bccbca;
+  --shadow-float: 0 6px 18px rgb(16 32 32 / 0.22);
+  --shadow-fab: none;
+  --shadow-sheet: 0 -10px 30px rgb(16 32 32 / 0.2);
+  --shadow-dialog: 0 12px 40px rgb(16 32 32 / 0.28);
+  --shadow-panel: -8px 0 24px rgb(16 32 32 / 0.16);
+  --scrim: rgb(16 32 32 / 0.5);
+  --pnw-sun: #d9a43a;
+  --pnw-bar: #122a37;
+  --pnw-on-bar: #fdf3d2;
+  --pnw-bar-soft: #a3b9bf;
+  --pnw-sign: #e0b04a;
+  --pnw-on-sign: #1d2a30;
+  --pnw-band: #2b5468;
+  --pnw-on-band: #f7f0d8;
+  --font-body: "Piazzolla Variable", Georgia, serif;
+  --font-display: var(--font-body);
+  --type-base: 15.4px;
+  --density: 0.86;
+  --pnw-hush: 34%;
+  --pnw-hush-deep: 66%;
+  --radius-sm: 16px;
+  --radius-md: 22px;
+  --radius-lg: 22px;
+  --radius-xl: 20px;
+  --radius-pill: 22px;
+  --pnw-on-sun: #1d2a30;
+  --pnw-knife: none;
+  --pnw-paper: url("./pnw/art/o-paper.webp");
+  --pnw-ink: url("./pnw/art/o-ink.webp");
+  --pnw-lip: url("./pnw/art/o-edge.webp");
+  --pnw-cut: url("./pnw/art/o-cut.webp");
+  --pnw-edge: var(--pnw-lip);
+  --pnw-edge-size: 330px 16px;
+  --pnw-swell: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 5'%3E%3Cpath d='M0 2.5q5.5-3 11 0t11 0' fill='none' stroke='%23000' stroke-width='1.3'/%3E%3C/svg%3E");
+}
+
+[data-theme="orcas-island"][data-mode="dark"] {
+  --canvas: #1b3342;
+  --surface: #25414f;
+  --surface-sunk: #152936;
+  --text: #eee7cd;
+  --text-muted: #a9bdc3;
+  --line: #36525f;
+  --accent: #a5d0dc;
+  --on-accent: #10242f;
+  --accent-soft: #2f5062;
+  --cody: #efcb74;
+  --on-cody: #1b3342;
+  --cody-soft: #4d574a;
+  --good: #a3cf9a;
+  --on-good: #1b3342;
+  --bad: #f3a3cb;
+  --on-bad: #1b3342;
+  --on-person: #0a0d0e;
+  --calendar-chores: #a3cf9a;
+  --celebrate-1: #a5d0dc;
+  --celebrate-2: #d9a43a;
+  --celebrate-3: #a3cf9a;
+  --celebrate-4: #e0b04a;
+  --celebrate-5: #a9bdc3;
+  --shadow-pressed: 0 0 0 1px #36525f;
+  --shadow-float: 0 6px 18px rgb(0 0 0 / 0.22);
+  --shadow-fab: none;
+  --shadow-sheet: 0 -10px 30px rgb(0 0 0 / 0.2);
+  --shadow-dialog: 0 12px 40px rgb(0 0 0 / 0.28);
+  --shadow-panel: -8px 0 24px rgb(0 0 0 / 0.16);
+  --scrim: rgb(0 0 0 / 0.5);
+  --pnw-sun: #d9a43a;
+  --pnw-bar: #091620;
+  --pnw-on-bar: #fdf3d2;
+  --pnw-bar-soft: #93a8b0;
+  --pnw-sign: #e0b04a;
+  --pnw-on-sign: #1f1805;
+  --pnw-band: #142836;
+  --pnw-on-band: #f3ebd0;
+  --pnw-hush: 70%;
+  --pnw-hush-deep: 74%;
+}
+
+html[data-theme="orcas-island"] :is(h1, h2) {
+  font-style: italic;
+}
+/* A card is land on a chart, with depth lines around it. */
+html[data-theme="orcas-island"] .page {
+  gap: 30px;
+}
+html[data-theme="orcas-island"] .card {
+  margin: 0 6px;
+}
+html[data-theme="orcas-island"] .card::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+  z-index: -1;
+  background: var(--line);
+  -webkit-mask-box-image: url("./pnw/art/o-rings.webp") 108 / 36px round;
+  pointer-events: none;
+}
+/* The main button is a gold float with an inner ring. */
+html[data-theme="orcas-island"] .primary:not(.cody-button)::before {
+  border-radius: 23px 26px 22px 27px / 26px 22px 27px 23px;
+  box-shadow:
+    inset 0 0 0 3px var(--pnw-sign),
+    inset 0 0 0 4px color-mix(in oklab, var(--pnw-on-sign) 26%, var(--pnw-sign));
+}
+/* A check is a sand dollar. Its petals fill in. */
+html[data-theme="orcas-island"] .check::before {
+  -webkit-mask: url("./pnw/art/o-dollar.svg") 0 0 / 100% 100%;
+  mask: url("./pnw/art/o-dollar.svg") 0 0 / 100% 100%;
+}
+html[data-theme="orcas-island"] .check::after {
+  background: var(--pnw-sun);
+  -webkit-mask: url("./pnw/art/o-petals.svg") 0 0 / 100% 100%;
+  mask: url("./pnw/art/o-petals.svg") 0 0 / 100% 100%;
+  z-index: -1;
+  opacity: 0;
+}
+html[data-theme="orcas-island"] .chore.done .check::after {
+  opacity: 1;
+}
+html[data-theme="orcas-island"] .check svg {
+  display: none;
+}
+/* A swell between two rows. */
+html[data-theme="orcas-island"] .rows .chore + .chore::after {
+  content: "";
+  position: absolute;
+  inset: -2px 0 auto 56px;
+  height: 5px;
+  background: var(--line);
+  -webkit-mask: var(--pnw-swell) 0 0 / 22px 5px repeat-x;
+  mask: var(--pnw-swell) 0 0 / 22px 5px repeat-x;
+}
+/* The chat is deeper water as you read down. */
+html[data-theme="orcas-island"] .chat-panel {
+  --wash: linear-gradient(transparent, var(--accent-soft) 92%);
+}
+/* A float bobs over the page you are on. */
+html[data-theme="orcas-island"] .bottombar a.active::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--pnw-sun);
+  box-shadow: 0 0 0 2px var(--pnw-bar);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="orcas-island"] .bottombar a.active::before {
+    animation: orcas-bob 4s ease-in-out infinite alternate;
+  }
+}
+@keyframes orcas-bob {
+  from {
+    transform: translateY(1.5px);
+  }
+  to {
+    transform: translateY(-1.5px);
+  }
+}

@@ -20,6 +20,7 @@ import { useSession } from "../lib/session.tsx";
 import { hasStarted } from "../lib/talkSession.ts";
 import { useLoad } from "../lib/useLoad.ts";
 import { useLook } from "../themes/LookProvider.tsx";
+import { Rest } from "../themes/Rest.tsx";
 import { JustOneLink } from "./JustOnePage.tsx";
 
 function greeting(hour: number): string {
@@ -71,7 +72,10 @@ export function SummaryPage() {
             <p className="win">Minimum done. The rest can wait.</p>
           )}
           {data && data.dueForMe.length === 0 && (
-            <Empty>Nothing on your list. Enjoy the couch.</Empty>
+            <>
+              <Rest />
+              <Empty>Nothing on your list. Enjoy the couch.</Empty>
+            </>
           )}
           <ul className="rows">
             {data?.dueForMe.map((chore) => (
