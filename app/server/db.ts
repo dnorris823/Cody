@@ -712,8 +712,8 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   //
   // evenings has one row for a person's list on one day. picked is 1 once Cody has filled
   // it, and changed is 1 when they set the time for that evening by hand. evening_chores
-  // is the list. how is 'picked' by Cody or 'added' by the person, and place keeps the
-  // order.
+  // is the list. how is 'picked' by Cody, 'added' by the person, or 'put_off' once they
+  // said not tonight. place keeps the order.
   //
   // This only adds, so the version tagged before-redesign still runs on the same data.
   `
@@ -735,7 +735,7 @@ export const MIGRATIONS: Array<string | Rebuild> = [
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     date TEXT NOT NULL,
     chore_id INTEGER NOT NULL REFERENCES chores(id) ON DELETE CASCADE,
-    how TEXT NOT NULL CHECK (how IN ('picked', 'added')),
+    how TEXT NOT NULL CHECK (how IN ('picked', 'added', 'put_off')),
     place INTEGER NOT NULL,
     PRIMARY KEY (user_id, date, chore_id)
   );
