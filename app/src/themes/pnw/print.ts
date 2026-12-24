@@ -130,11 +130,12 @@ export function recolor(d: Uint8ClampedArray, { out, gain }: Table): void {
 
 // ---------------------------------------------------------------- the images
 
-// Paper, inks and edges belong to the CSS. These are the pictures.
-const FILES = import.meta.glob<string>(
-  ["./art/*.webp", "!./art/{fade,sun}.webp", "!./art/*-{paper,ink,edge,trees,cut,rings}.webp"],
-  { eager: true, query: "?url", import: "default" },
-);
+// Every picture but the smallest, which the build puts inside the CSS.
+const FILES = import.meta.glob<string>(["./art/*.webp", "!./art/*-{ink,edge,cut}.webp"], {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
 const urlOf = (art: string) => FILES[`./art/${art}.webp`];
 
 const loaded = new Map<string, Promise<HTMLImageElement>>();
@@ -150,16 +151,19 @@ function load(art: string): Promise<HTMLImageElement> {
   return ready;
 }
 const LETTER: Record<PnwTheme, string> = { rainier: "r", "orcas-island": "o", bainbridge: "b" };
-const SHARED = ["gull", "isles"];
+/** The sun behind the chat button and the soft edge of a picture. All three use them. */
+const SHARED = ["sun", "fade"];
+const AT_SEA = ["gull", "isles"];
 /**
- * Fetches every picture of one theme. A finished evening then has its picture when the
- * connection is gone by the time the last chore is done.
+ * Fetches every picture of one theme, the CSS's too. A finished evening then has its
+ * picture when the connection is gone by the time the last chore is done.
  */
 export function loadAll(theme: PnwTheme): void {
   for (const file of Object.keys(FILES)) {
     const art = file.slice("./art/".length, -".webp".length);
     const mine = art.startsWith(`${LETTER[theme]}-`);
-    if (mine || (theme !== "rainier" && SHARED.includes(art))) load(art).catch(() => {});
+    const shared = SHARED.includes(art) || (theme !== "rainier" && AT_SEA.includes(art));
+    if (mine || shared) load(art).catch(() => {});
   }
 }
 

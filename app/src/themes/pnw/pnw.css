@@ -178,6 +178,10 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
     --on: var(--bad);
     --h: 62%;
   }
+  /* These faces run wider than most, and a phone's selects sit two to a row. */
+  & select {
+    padding-inline: 10px 2px;
+  }
   /* Cody's button is the sun. */
   & .chat-fab {
     isolation: isolate;
