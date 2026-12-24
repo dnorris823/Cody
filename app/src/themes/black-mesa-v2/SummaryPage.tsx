@@ -12,6 +12,7 @@ import { TimerCard } from "../../components/TimerCard.tsx";
 import { ToCheckCard } from "../../components/ToCheckCard.tsx";
 import { UpForGrabs } from "../../components/UpForGrabs.tsx";
 import { Card, ChangedBy, Empty, ErrorNote, timeAgo } from "../../components/ui.tsx";
+import { PausedLine } from "../../house/Pause.tsx";
 import { api } from "../../lib/api.ts";
 import { resetStore } from "../../lib/resetSession.ts";
 import { useSession } from "../../lib/session.tsx";
@@ -49,6 +50,9 @@ function Tonight() {
     <>
       <ErrorNote error={error} />
       <TimerCard place="top" />
+      <div className="today-own">
+        <PausedLine today={evening.date} />
+      </div>
       <AsksForMe />
       <Card title="Yours tonight" aside={<TimeButton />}>
         {mine.length === 0 && <Empty>Nothing on your list. Enjoy the couch.</Empty>}

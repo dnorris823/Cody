@@ -681,6 +681,28 @@ its chores and tasks, and add one straight into it.
 Cody never adds up who does more. There are no percentages, bars or totals that compare
 us.
 
+### Going away
+
+Pause the house for a trip, and nothing piles up while you're gone. Tap Pause the house on
+House, or "Choose what carries on" on a trip's own page.
+
+![Pausing the house](images/pause.webp)
+
+1. Pick the first and the last day.
+2. Pick all of us, or only you. "Only me" stops your chores and leaves everyone else's.
+3. Tick what somebody still does, such as feeding the cat. The list has every chore that
+   would come round in those days.
+4. Tap Pause it.
+
+While the house is paused, its chores are on no evening, in no reminder and on no calendar.
+A task with a day keeps its day. A chore you add meanwhile carries on.
+
+When you're back, the chores return over a week and not all on one day. Those days never
+count as waiting, so nothing is late and Cody asks about nothing on Sunday.
+
+Today says when the house is paused. Tap Change there to pick other days, or "We're back" to
+end it early. Undo is on the [History](#history-and-undo) page.
+
 ## Plans
 
 A plan is something that is coming up, and everything to do before it. A trip, a
@@ -1077,6 +1099,7 @@ Do these yourself in the app:
 - Make, change or remove a [template](#templates).
 - Say that one chore [waits for another](#when-one-thing-waits-for-another).
 - Ask for a hand, or answer someone's ask.
+- [Pause the house](#going-away). Cody knows when it is paused.
 - Buy, add or use perks.
 - Change settings.
 - Change the calendar. Cody only reads it.
@@ -1252,6 +1275,7 @@ Tap Undo next to a change to reverse it. You can undo:
 - saving what you told Cody, all of it at once
 - keeping something Cody made
 - changing an area, or removing one
+- pausing the house, changing the pause, or ending it
 - adding, changing or deleting a note
 - adding, changing or retiring a perk, and putting one on sale
 - buying a perk, and using one

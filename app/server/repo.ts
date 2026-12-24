@@ -674,6 +674,7 @@ function toChore(
   steps: StepRow[],
   tags: Tag[],
   waited: readonly DaySpan[],
+  paused: readonly DaySpan[],
   turnOrder: number[],
 ): Chore {
   const assigneeId = (row.assignee_id as number | null) ?? null;
@@ -693,6 +694,7 @@ function toChore(
   const ruled = {
     ...{ cadence, everyDays, weekday, lastDoneAt, createdAt, ...dates },
     ...(waited.length > 0 ? { waited: [...waited] } : {}),
+    ...(paused.length > 0 ? { paused: [...paused] } : {}),
   };
   const movedTo = movedDay(row);
   const dated = { ...ruled, movedTo };
@@ -761,12 +763,13 @@ function toChore(
     due,
     waiting: false,
     ...(ruled.waited ? { waited: ruled.waited } : {}),
+    ...(ruled.paused ? { paused: ruled.paused } : {}),
     movedTo,
     movedFrom: movedTo === null ? null : nextDueOn(ruled, timezone, at),
     waitsFor: [],
     holdsUp: [],
     // Someone can finish a task before its first day. Then it waits for nothing.
-    closed: isFinished(dated) ? null : closedNow(dates, at, timezone),
+    closed: isFinished(dated) ? null : closedNow(ruled, at, timezone),
     freshness: freshnessOf(ruled, at, timezone),
     createdAt,
     points: pointsInfo(
@@ -802,6 +805,7 @@ export function listChores(
   const tags = choreTags(db);
   const learned = learnedEstimates(db);
   const waited = waitedSpans(db, timezone, at);
+  const paused = pausedSpans(db);
   const turns = turnOrders(db);
   const chores = (
     db.prepare(`${CHORE_WITH_PAID} WHERE w.archived = 0 ORDER BY w.title`).all() as Row[]
@@ -815,6 +819,7 @@ export function listChores(
       steps.get(row.id as number) ?? [],
       tags.get(row.id as number) ?? [],
       waited.get(row.id as number) ?? [],
+      paused.get(row.id as number) ?? [],
       turns.get(row.id as number) ?? [],
     ),
   );
@@ -862,6 +867,7 @@ export function getChore(
     | undefined;
   if (!row) throw new NotFoundError(`No chore ${id}`);
   const waited = waitedSpans(db, timezone, at);
+  const paused = pausedSpans(db);
   const chore = toChore(
     row,
     at,
@@ -871,6 +877,7 @@ export function getChore(
     stepRows(db, id).get(id) ?? [],
     choreTags(db, id).get(id) ?? [],
     waited.get(id) ?? [],
+    paused.get(id) ?? [],
     turnOrders(db, id).get(id) ?? [],
   );
   const links = waitRows(db, id);
@@ -889,8 +896,10 @@ export function getChore(
       rows.map((r) => {
         const otherId = r.id as number;
         const spans = waited.get(otherId) ?? [];
+        const still = paused.get(otherId) ?? [];
         const order = turns.get(otherId) ?? [];
-        return [otherId, toChore(r, at, timezone, viewerId, null, [], [], spans, order)] as const;
+        const other = toChore(r, at, timezone, viewerId, null, [], [], spans, still, order);
+        return [otherId, other] as const;
       }),
     ),
   );
@@ -911,6 +920,23 @@ function waitRows(db: Db, choreId?: number): WaitRow[] {
     : db
         .prepare(`${sql} WHERE chore_id = ? OR waits_for_id = ?`)
         .all(choreId, choreId)) as unknown as WaitRow[];
+}
+
+/** The spells each chore stood still, or will, because the house is paused. */
+function pausedSpans(db: Db): Map<number, DaySpan[]> {
+  const out = new Map<number, DaySpan[]>();
+  const rows = db
+    .prepare(
+      `SELECT c.chore_id, p.starts_on, p.ends_on FROM pause_chores c
+       JOIN pauses p ON p.id = c.pause_id WHERE p.archived = 0`,
+    )
+    .all() as Row[];
+  for (const row of rows) {
+    const span: DaySpan = [row.starts_on as string, addDays(row.ends_on as string, 1)];
+    const id = row.chore_id as number;
+    out.set(id, [...(out.get(id) ?? []), span]);
+  }
+  return out;
 }
 
 /**
@@ -935,7 +961,7 @@ function waitedSpans(db: Db, timezone: string, at: Date): Map<number, DaySpan[]>
          SELECT l.*, (SELECT MAX(done_at) FROM completions WHERE chore_id = l.chore_id) AS last_done
          FROM links l JOIN chores c ON c.id = l.chore_id AND c.archived = 0
        )
-       SELECT r.chore_id, r.created_at, r.off_at,
+       SELECT r.chore_id, r.waits_for_id, r.created_at, r.off_at,
               f.cadence, f.starts_on, f.ends_on, f.season_from, f.season_to,
               (SELECT MIN(k.done_at) FROM completions k WHERE k.chore_id = f.id AND (
                  f.cadence = 'once' OR k.done_at > r.last_done
@@ -948,6 +974,7 @@ function waitedSpans(db: Db, timezone: string, at: Date): Map<number, DaySpan[]>
     )
     .all() as Row[];
   const today = localDate(at, timezone);
+  const paused = pausedSpans(db);
   const out = new Map<number, DaySpan[]>();
   for (const row of rows) {
     const from = localDate(new Date(row.created_at as string), timezone);
@@ -959,6 +986,7 @@ function waitedSpans(db: Db, timezone: string, at: Date): Map<number, DaySpan[]>
       endsOn: row.ends_on as string | null,
       seasonFrom: row.season_from as string | null,
       seasonTo: row.season_to as string | null,
+      paused: paused.get(row.waits_for_id as number),
     };
     // A task that only doesn't show yet still holds things up.
     if (row.cadence !== "once" && !isOpen(runs, today)) ends.push(closedSince(runs, today) ?? from);
@@ -2363,6 +2391,9 @@ const UNDOABLE = new Set([
   "plan_template:create",
   "plan_template:update",
   "plan_template:archive",
+  "pause:create",
+  "pause:update",
+  "pause:end",
   "list_view:create",
   "list_view:archive",
   "list_view:update",

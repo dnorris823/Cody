@@ -22,6 +22,17 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-24 A pause is one more reason a chore doesn't run
+
+Decision: `pauses` holds the days, and `pause_chores` holds the chores that stand still.
+`server/dates.ts` treats those days like the days outside a season. A chore that somebody adds
+during a pause carries on. A task with a due day can't be paused. There is one pause at a time,
+and undo puts the whole pause back.
+
+Reason: every list, reminder and point already asks whether a chore runs that day, so none of
+them needed a rule of its own. Naming what stands still, and not what carries on, means a new
+chore is never hidden by a pause from last week.
+
 ## 2026-12-24 The evening nudge reads out tonight's list, events first
 
 Decision: the nudge has the weekday as its title. Then come the events still to start tonight,

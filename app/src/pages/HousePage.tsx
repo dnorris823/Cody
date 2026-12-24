@@ -14,6 +14,7 @@ import { TimerCard } from "../components/TimerCard.tsx";
 import { ErrorNote } from "../components/ui.tsx";
 import { Areas } from "../house/Areas.tsx";
 import "../house/house.css";
+import { GoingAway } from "../house/Pause.tsx";
 import { api } from "../lib/api.ts";
 import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
@@ -21,6 +22,7 @@ import { usePages } from "../lib/usePages.ts";
 import { PlanLine } from "../today/Coming.tsx";
 import { Frame } from "../today/Frame.tsx";
 import { Heading } from "../today/parts.tsx";
+import { useToday } from "../today/TodayContext.tsx";
 
 interface HouseData {
   areas: AreaWithHealth[];
@@ -48,6 +50,7 @@ export function HousePage() {
 
 function House({ data: { areas, chores, plans } }: { data: HouseData }) {
   const { me } = useSession();
+  const { evening } = useToday();
   const navigate = useNavigate();
   const drafting = usePlanDrafting();
   const { hash } = useLocation();
@@ -103,6 +106,8 @@ function House({ data: { areas, chores, plans } }: { data: HouseData }) {
               )}
             </div>
           </div>
+          <Heading>Going away</Heading>
+          <GoingAway today={evening.date} />
           <div className="house-card">
             <TimerCard place="top" />
             <TimerCard place="below" />

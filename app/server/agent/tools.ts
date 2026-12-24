@@ -36,6 +36,7 @@ import type { Db } from "../db.ts";
 import { findEvents, MAX_FOUND } from "../findEvents.ts";
 import { guideForAgent } from "../guide.ts";
 import { createNote, notesForAgent, updateNote } from "../notes.ts";
+import { pauseLine } from "../pause.ts";
 import { perkLibrary, pointsPace } from "../perks.ts";
 import { listPlans } from "../plans.ts";
 import { planLibrary } from "../planTemplates.ts";
@@ -429,7 +430,7 @@ export function codyTools(ctx: ToolContext) {
       {},
       async () => {
         named("tonight");
-        return guarded(() => tonightForChat(tonight(db, tz, user.id), people));
+        return guarded(() => tonightForChat(tonight(db, tz, user.id), people, pauseLine(db, tz)));
       },
     ),
     tool(
@@ -452,7 +453,7 @@ export function codyTools(ctx: ToolContext) {
           if (args.not_tonight_chore_id) {
             notTonight(db, actor, tz, user.id, args.not_tonight_chore_id);
           }
-          return tonightForChat(tonight(db, tz, user.id), people);
+          return tonightForChat(tonight(db, tz, user.id), people, pauseLine(db, tz));
         });
       },
     ),
@@ -625,7 +626,7 @@ export function perkTools(ctx: Pick<ToolContext, "db" | "timezone" | "onTool">) 
 }
 
 /** An evening in the words the model needs, with names and not ids. */
-function tonightForChat(evening: Tonight, people: readonly User[]) {
+function tonightForChat(evening: Tonight, people: readonly User[], paused: string | null) {
   const titleOf = (id: number) => evening.chores.find((c) => c.id === id)?.title;
   const nameOf = (id: number | null) => people.find((p) => p.id === id)?.name ?? "someone";
   const row = (t: TonightChore) => ({
@@ -636,6 +637,8 @@ function tonightForChat(evening: Tonight, people: readonly User[]) {
   });
   return {
     date: evening.date,
+    // The chores that stand still aren't on any list, so say why.
+    ...(paused === null ? {} : { paused }),
     minutes: evening.minutes,
     list: evening.list.map(row),
     canWait: evening.rest.map(row),

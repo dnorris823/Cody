@@ -1,0 +1,54 @@
+/* Going away: the line on the House and on a trip, and the sheet that pauses the house. */
+
+.away {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.house .away {
+  padding: 4px var(--today-x) 12px;
+}
+.away > p {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+.pause {
+  display: grid;
+  gap: 14px;
+}
+.pause p {
+  margin: 0;
+}
+.pause-days {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pause-days label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 600;
+}
+.pause-days input {
+  width: 100%;
+  min-width: 0;
+}
+.pause fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pause legend {
+  padding: 0;
+  font-weight: 650;
+}
+.pause fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}

@@ -126,6 +126,7 @@ import {
   offersFor,
   settleOffer,
 } from "./offers.ts";
+import { createPause, currentPause, endPause, PauseError, updatePause } from "./pause.ts";
 import {
   archivePerk,
   buyPerk,
@@ -465,6 +466,13 @@ const minutesTonight = z.number().int().min(EVENING_MIN).max(EVENING_MAX);
 const eveningMinutes = z.object({ minutes: minutesTonight });
 /** Sunday first. */
 const roundDay = z.object({ day: ymd });
+const pauseBody = z.object({
+  startsOn: ymd,
+  endsOn: ymd,
+  onlyMe: z.boolean(),
+  carryOn: z.array(z.number().int().positive()).max(1000),
+  planId: z.number().int().positive().nullable(),
+});
 const slipAnswer = z.object({
   answer: z.enum(SLIP_ANSWERS),
   dueOn: ymd.optional(),
@@ -554,6 +562,7 @@ export function createApp(
     if (error instanceof repo.HighFiveError) return c.json({ error: error.message }, 409);
     if (error instanceof PerkError) return c.json({ error: error.message }, 409);
     if (error instanceof HandoffError) return c.json({ error: error.message }, 409);
+    if (error instanceof PauseError) return c.json({ error: error.message }, 409);
     if (error instanceof TonightError) return c.json({ error: error.message }, 409);
     if (error instanceof SlipError) return c.json({ error: error.message }, 409);
     if (error instanceof QuestionnaireError) return c.json({ error: error.message }, 409);
@@ -669,6 +678,18 @@ export function createApp(
   });
 
   // The views people save on the list.
+  app.get("/pause", (c) => c.json(currentPause(db, tz)));
+  app.post("/pause", async (c) =>
+    c.json(createPause(db, c.var.actor, tz, pauseBody.parse(await c.req.json())), 201),
+  );
+  app.put("/pause/:id", async (c) => {
+    const body = pauseBody.parse(await c.req.json());
+    return c.json(updatePause(db, c.var.actor, tz, id.parse(c.req.param("id")), body));
+  });
+  app.delete("/pause/:id", (c) => {
+    endPause(db, c.var.actor, tz, id.parse(c.req.param("id")));
+    return c.body(null, 204);
+  });
   app.get("/views", (c) => c.json(listViews(db, c.var.user.id)));
   app.post("/views", async (c) =>
     c.json(createListView(db, c.var.actor, viewCreate.parse(await c.req.json())), 201),

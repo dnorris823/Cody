@@ -19,7 +19,7 @@ now look and work the same until step 9.
 | 7 | Today on a computer | Each day under its part of the line, and a chore can be dragged to another day | Done |
 | 8 | One Add box, and List with views | Mine, low energy, waiting, asking on Sunday, new from Cody, and your own. It also settles where points and perks show for a person who turned them on | Done |
 | 9 | House, and the switch | The bar becomes Today, List, House and Cody. Settings gets groups. Cody's chat and briefs read tonight's list. The guide says how slips and turns work. **Dominic sees it before it merges** | Merged on December 24. Dominic hasn't seen it yet |
-| 10 | Pause the house | | |
+| 10 | Pause the house | From House or from a trip. You pick the days, whose chores stop, and what carries on | Done |
 | 11 | Notifications, the guide, and the numbers | Events first in notifications, new guide pictures, and the mock's measurements taken on the real app | Done |
 
 Dominic sees the finished layout at step 9 with the same measurements as the mock, taken on
@@ -64,6 +64,13 @@ compare them either. The Sunday reset stops counting each person's wins and only
 Your minutes show only to you.
 
 **The days ahead** show only events until you tap a day.
+
+**A pause.** The chores you don't tick stand still from the first day to the last. They are on
+no evening and in no reminder, and none of it counts as waiting or as a slip. A chore that
+would have come round while you were away comes back as many days after you as it fell after
+you left, within a week. One that was already waiting comes back on the first day. A chore
+with a set weekday comes back on that day. A task with a due day never stops. There is one
+pause at a time.
 
 **Points and perks**, for a person who turned them on. Points show beside the minutes on
 their own evening, on the list, and on a chore's card. The balance and the perks are on the

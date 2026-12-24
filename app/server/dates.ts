@@ -52,6 +52,8 @@ export interface Repeatable extends Partial<ChoreDates> {
   createdAt: string;
   /** The spells it waited for another chore (issue 200). Those days never count as late. */
   waited?: readonly DaySpan[] | undefined;
+  /** The spells it stands still because the house is paused. */
+  paused?: readonly DaySpan[] | undefined;
   /** The day someone moved this round to. Only for a round nobody has done yet. */
   movedTo?: string | null;
 }
@@ -61,8 +63,21 @@ export function dayOfWeek(ymd: string): number {
   return new Date(`${ymd}T12:00:00Z`).getUTCDay();
 }
 
-/** Whether a chore runs on `ymd`. Both ends of its dates or season are inside. */
-export function isOpen(dates: Partial<ChoreDates>, ymd: string): boolean {
+/** When a chore runs: its own dates or season, less the days the house is paused. */
+interface Runs extends Partial<ChoreDates> {
+  paused?: readonly DaySpan[] | undefined;
+}
+
+const pauseOn = (dates: Runs, ymd: string): DaySpan | undefined =>
+  dates.paused?.find(([from, until]) => from <= ymd && ymd < until);
+
+/** Whether a chore runs on `ymd`. A pause stops it, and so do its dates and its season. */
+export function isOpen(dates: Runs, ymd: string): boolean {
+  return inWindow(dates, ymd) && !pauseOn(dates, ymd);
+}
+
+/** Whether `ymd` is in a chore's own dates or season. Both ends are inside. */
+function inWindow(dates: Partial<ChoreDates>, ymd: string): boolean {
   const { startsOn, endsOn, seasonFrom, seasonTo } = dates;
   if (startsOn && ymd < startsOn) return false;
   if (endsOn && ymd > endsOn) return false;
@@ -83,15 +98,24 @@ function inYear(year: number, monthDay: string): string {
 }
 
 /** The first day on or after `ymd` that a chore runs. Null when it has ended. */
-function nextOpenDay(dates: Partial<ChoreDates>, ymd: string): string | null {
-  if (isOpen(dates, ymd)) return ymd;
+function nextOpenDay(dates: Runs, ymd: string): string | null {
+  let day = nextInWindow(dates, ymd);
+  for (let pause = day && pauseOn(dates, day); pause; pause = day && pauseOn(dates, day)) {
+    day = nextInWindow(dates, pause[1]);
+  }
+  return day;
+}
+
+/** The same, for a chore's own dates alone. */
+function nextInWindow(dates: Partial<ChoreDates>, ymd: string): string | null {
+  if (inWindow(dates, ymd)) return ymd;
   if (dates.startsOn && ymd < dates.startsOn) return dates.startsOn;
   if (!dates.seasonFrom) return null;
   const year = Number(ymd.slice(0, 4));
   // A season of February 29 alone can wait 8 years, across 2100.
   for (let y = year; y <= year + 8; y++) {
     const opens = inYear(y, dates.seasonFrom);
-    if (opens >= ymd && isOpen(dates, opens)) return opens;
+    if (opens >= ymd && inWindow(dates, opens)) return opens;
   }
   return null;
 }
@@ -105,11 +129,11 @@ function openedOn(dates: Partial<ChoreDates>, ymd: string): string | null {
   const year = Number(ymd.slice(0, 4));
   const thisYear = inYear(year, dates.seasonFrom);
   const opened = thisYear <= ymd ? thisYear : inYear(year - 1, dates.seasonFrom);
-  return isOpen(dates, addDays(opened, -1)) ? null : opened;
+  return inWindow(dates, addDays(opened, -1)) ? null : opened;
 }
 
 /** Null while a chore runs. Outside its window, the next day it runs again. */
-export function closedNow(dates: Partial<ChoreDates>, now: Date, timezone: string): Closed | null {
+export function closedNow(dates: Runs, now: Date, timezone: string): Closed | null {
   const today = localDate(now, timezone);
   return isOpen(dates, today) ? null : { opensOn: nextOpenDay(dates, today) };
 }
@@ -118,8 +142,10 @@ export function closedNow(dates: Partial<ChoreDates>, now: Date, timezone: strin
  * The first day of the stretch without a run that holds `ymd`. Null on a day it runs,
  * and for a chore that never ran before `ymd`.
  */
-export function closedSince(dates: Partial<ChoreDates>, ymd: string): string | null {
+export function closedSince(dates: Runs, ymd: string): string | null {
   if (isOpen(dates, ymd)) return null;
+  const pause = pauseOn(dates, ymd);
+  if (pause && inWindow(dates, ymd)) return pause[0];
   const { startsOn, endsOn } = dates;
   if (endsOn && ymd > endsOn) return addDays(endsOn, 1);
   if (startsOn && ymd < startsOn) return null;
@@ -127,7 +153,7 @@ export function closedSince(dates: Partial<ChoreDates>, ymd: string): string | n
   // A season of February 29 alone can be closed for 8 years, across 2100.
   for (let i = 0; i < 8 * 366; i++) {
     const before = addDays(day, -1);
-    if (isOpen(dates, before)) return day;
+    if (inWindow(dates, before)) return day;
     day = before;
   }
   return null;
@@ -144,6 +170,22 @@ function pastWaits(day: string, waited: readonly DaySpan[]): string {
     from = until;
   }
   return addDays(day, days);
+}
+
+/**
+ * Where a round goes when the house was paused around it. One that fell due while you were
+ * away comes back as many days after you as it fell after you left, within a week. So the
+ * chores return over a week, and not all on one day. One that was already due comes back on
+ * the first day. Neither was late meanwhile. A pause that hasn't begun moves only the rounds
+ * inside it.
+ */
+function pastPauses(chore: Repeatable, round: string, today: string): string {
+  let day = round;
+  for (const [from, until] of [...(chore.paused ?? [])].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (day >= until || (day < from && today < from)) continue;
+    day = day < from ? until : addDays(until, daysBetween(from, day) % 7);
+  }
+  return day;
 }
 
 /** The set weekday of a weekly chore, or null for a chore that counts days. */
@@ -213,6 +255,8 @@ function roundAfter(chore: Repeatable, ymd: string): string | null {
  * 197). Without one it falls due the day it first shows: its "Show from" day,
  * or the day it was added.
  *
+ * While the house is paused a chore doesn't run either. `pastPauses` says when it comes back.
+ *
  * A round that someone moved falls due on the day they picked, whatever the rules
  * above say, unless the chore doesn't run then.
  */
@@ -220,12 +264,13 @@ export function nextDueOn(chore: Repeatable, timezone: string, now: Date): strin
   if (chore.cadence === "once" && chore.lastDoneAt === null && chore.dueOn) {
     return chore.movedTo ?? chore.dueOn;
   }
-  const round =
+  const first =
     chore.lastDoneAt === null
       ? onSetWeekday(chore, localDate(new Date(chore.createdAt), timezone))
       : roundAfter(chore, localDate(new Date(chore.lastDoneAt), timezone));
-  if (round === null) return null;
+  if (first === null) return null;
   const today = localDate(now, timezone);
+  const round = pastPauses(chore, first, today);
   const closed = closedNow(chore, now, timezone);
   if (closed !== null && closed.opensOn === null) return null;
   const opens = closed === null ? openedOn(chore, today) : closed.opensOn;
@@ -244,8 +289,15 @@ export function dueNow(chore: Repeatable, now: Date, timezone: string): boolean 
   const today = localDate(now, timezone);
   if (!isOpen(chore, today)) return false;
   // Like `isDue`, a chore never done is due, unless it waits for its weekday or for the
-  // day someone moved it to.
-  if (chore.lastDoneAt === null && setWeekday(chore) === null && !chore.movedTo) return true;
+  // day someone moved it to, or comes back from a pause.
+  if (
+    chore.lastDoneAt === null &&
+    setWeekday(chore) === null &&
+    !chore.movedTo &&
+    !chore.paused?.length
+  ) {
+    return true;
+  }
   const dueOn = nextDueOn(chore, timezone, now);
   return dueOn !== null && dueOn <= today;
 }
@@ -410,7 +462,7 @@ export function projectDue<T extends Projectable>(
     put(date, item, late && !item.flexible);
     while (date !== null && date <= last) {
       const round = roundAfter(item, date);
-      date = round === null ? null : dueDayFrom(item, round);
+      date = round === null ? null : dueDayFrom(item, pastPauses(item, round, today));
       if (date !== null) put(date, item, false);
     }
   }

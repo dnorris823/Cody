@@ -269,6 +269,13 @@ screen agrees.
 the evening, the sheets and the strip. A theme with a first page of its own uses it too.
 Any name of a chore opens its card through `ChoreName`.
 
+## Pausing the house
+
+- `shared/pause.ts` says what a pause can stop, and `server/pause.ts` saves it.
+- `pausedSpans` in `repo.ts` gives each chore the days it stands still, as `paused`. `isOpen` and
+  `pastPauses` in `dates.ts` do the rest, so nothing else asks about a pause.
+- `pastPauses` brings chores back over a week.
+
 ## The List and its views
 
 - `shared/listView.ts` holds the filters, the order and the headings. The page and the tests
