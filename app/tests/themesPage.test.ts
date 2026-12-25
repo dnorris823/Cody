@@ -47,7 +47,8 @@ async function opened(kept: Record<string, string>) {
   const scene = await import("../src/themes/sceneWeather.ts");
   const { WeatherWords } = await import("../src/themes/WeatherWords.tsx");
   return {
-    ...scene,
+    holdWeather: scene.pickedWeather.hold,
+    tryWeather: scene.pickedWeather.tryOut,
     kept,
     picture: () => renderToStaticMarkup(createElement(Picture, { read: scene.useSceneWeather })),
     words: () => renderToStaticMarkup(createElement(WeatherWords)),

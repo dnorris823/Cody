@@ -1369,6 +1369,10 @@ These are under the themes, or beside them on a computer. Each theme shows only 
   then move the slider to the hour you like. The light stays there, in every season.
   Everything else in the picture still moves. Rainier, Orcas Island, Bainbridge and Black
   Mesa v2 have it.
+- **Holidays.** Rainier, Orcas Island and Bainbridge dress up for a holiday. At Christmas there
+  are lights on the firs, the ferry, the lighthouse and even the kelp. "Follow the calendar"
+  shows each one on its days. "Pick one" shows it on any day, and "None" turns them off.
+  Christmas is the first, from December 1 to 26. More come through the year.
 - **Weather.** The picture in Rainier, Orcas Island and Bainbridge follows the weather
   outside. To have another, tap "Pick one" and choose a kind, such as snow. Only your picture
   changes. The words by the date always say the real weather. It works with a held hour, and
@@ -1396,6 +1400,7 @@ Three themes from Washington, printed on paper. Rainier is the one you start wit
   again every 15 minutes. When it can't find out, the picture is as it was before. Cody never
   uses where your phone is. You can also
   [pick the weather](#what-you-can-change-about-a-theme) for the picture yourself.
+- **It dresses up for a holiday.** See [Holidays](#what-you-can-change-about-a-theme).
 - **Finish a chore** and something crosses it: the trail, an orca or the ferry.
 - **The line of days** is a ridge in Rainier, the waterline in Orcas Island, and a queue of
   cars for the ferry in Bainbridge. A higher ridge, deeper water or more cars is a fuller
@@ -1403,6 +1408,8 @@ Three themes from Washington, printed on paper. Rainier is the one you start wit
 - **Finish your whole list** and you get a picture in its place.
 
 ![Today in Rainier, on a rainy evening](images/weather.webp)
+
+![Rainier on a Christmas night](images/christmas.webp)
 
 If you had a theme that is gone, you see Rainier now. Your other settings are as they were.
 

@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import {
   isPictureWeather,
   type PictureWeather as Kind,
@@ -7,7 +6,7 @@ import {
   pictureLike,
 } from "../../shared/weather.ts";
 import { useWeather } from "../lib/weather.ts";
-import { tryWeather, usePickedWeather } from "./sceneWeather.ts";
+import { pickedWeather } from "./sceneWeather.ts";
 
 const KINDS = Object.entries(PICTURE_WEATHER) as Array<[Kind, { label: string }]>;
 
@@ -16,13 +15,12 @@ const KINDS = Object.entries(PICTURE_WEATHER) as Array<[Kind, { label: string }]
  * this page and behind it. The words about the weather stay as they are.
  */
 export function PictureWeather({ save }: { save: (value: string) => Promise<boolean> }) {
-  const picked = usePickedWeather();
+  const picked = pickedWeather.use();
   const outside = useWeather();
-  useEffect(() => () => tryWeather(null), []);
 
   const pick = async (value: string) => {
-    tryWeather(value);
-    if (!(await save(value))) tryWeather(null);
+    pickedWeather.tryOut(value);
+    if (!(await save(value))) pickedWeather.tryOut(null);
   };
   const own = isPictureWeather(picked) ? picked : null;
   return (

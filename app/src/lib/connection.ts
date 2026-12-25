@@ -5,6 +5,24 @@ import { useSyncExternalStore } from "react";
 
 let online = true;
 let dev = false;
+
+/** The family's timezone. The last visit's is here until the server says it again. */
+const ZONE_KEY = "cody.zone";
+let zone: string | undefined;
+try {
+  zone = localStorage.getItem(ZONE_KEY) ?? undefined;
+} catch {
+  // Private browsing. The phone's own timezone counts for a moment.
+}
+/** Undefined until the first health check on a new phone. */
+export const familyZone = (): string | undefined => zone;
+function keepZone(name: string | undefined) {
+  if (!name || name === zone) return;
+  zone = name;
+  try {
+    localStorage.setItem(ZONE_KEY, name);
+  } catch {}
+}
 const listeners = new Set<() => void>();
 
 function set(value: boolean) {
@@ -36,7 +54,8 @@ export async function checkHealth(): Promise<void> {
   try {
     const res = await fetch("/api/health", { cache: "no-store" });
     if (!res.ok) throw new Error(String(res.status));
-    const body = (await res.json()) as { ok: boolean; dev?: boolean };
+    const body = (await res.json()) as { ok: boolean; dev?: boolean; timezone?: string };
+    keepZone(body.timezone);
     if (body.dev !== undefined && body.dev !== dev) {
       dev = body.dev;
       for (const listener of listeners) listener();

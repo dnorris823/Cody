@@ -266,3 +266,23 @@ All 768 by 640, *alone*, with the ground taken out. I painted two of each. Their
 | `bp-thermos` | One green steel thermos and its cup with steam. |
 | `bp-bike` | One old bicycle with a wicker basket, side view. |
 | `bp-berry` | One madrona twig with red berries and glossy leaves. |
+
+## The holidays
+
+The same model and the same shared words, with Rainier's paper, *alone*. All three themes use
+one set, printed in their own inks. The files start with `h-`.
+
+### Christmas
+
+Made on 2026-12-25.
+
+| File | Seed | Size | Prompt |
+|---|---|---|---|
+| `h-tree` | 702 | 832 by 1152 | One young Douglas fir decorated for Christmas, full and slightly uneven, dark fir green ragged boughs, small round glass ornaments in brick red, mustard gold and cream, a thin rope of red berries wound around it, one simple mustard gold star at the top, a short trunk at the bottom. Seen straight from the front, the whole tree from star to trunk. |
+| `h-wreath` | 701 | 1024 by 1024 | One round Christmas wreath of fir boughs and cedar with small pine cones, red berries and one loose brick red ribbon bow at the bottom. Seen straight from the front. |
+| `h-ornament` | 712 | 1024 by 1024 | One round glass Christmas ornament in brick red with a mustard gold band, a small gold cap, hanging from a short sprig of dark green fir. Seen from the side. |
+
+The lights are numbers, not a picture. My script read the outline of each tree in the layers
+above. It hung swags from edge to edge, one under the other, and put a bulb every 14 to 34
+pixels. The ropes on the ferry, the dock, the boats, the cabin, the lighthouse and the kelp go
+between points I chose. `holidays/bulbs.ts` has the result.

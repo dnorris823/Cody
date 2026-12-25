@@ -61,12 +61,23 @@ const PRINTS: Record<
   },
 };
 
-/** The print in a page's header. */
-export const headPrint = (theme: PnwTheme, name: Exclude<PrintName, "day">): string =>
-  PRINTS[theme][name];
+type Page = Exclude<PrintName, "day">;
+/** A holiday's prints take turns, so pages next to each other in the menu differ. */
+const inTurn = (prints: readonly string[], n: number) => prints[n % prints.length] as string;
+const turnOf = (theme: PnwTheme, name: Page) => Object.keys(PRINTS[theme]).indexOf(name);
+
+/** The print in a page's header. `festive` are the holiday's, while there is one. */
+export const headPrint = (theme: PnwTheme, name: Page, festive?: readonly string[]): string =>
+  festive ? inTurn(festive, turnOf(theme, name)) : PRINTS[theme][name];
 
 /** The print for an empty list. It is never the one in the header over it. */
-export function emptyPrint(theme: PnwTheme, name: PrintName, n = 0): string {
+export function emptyPrint(
+  theme: PnwTheme,
+  name: PrintName,
+  n = 0,
+  festive?: readonly string[],
+): string {
+  if (festive) return inTurn(festive, name === "day" ? n : turnOf(theme, name) + 1);
   const { day, ...pages } = PRINTS[theme];
   if (name === "day") return day[n % day.length] as string;
   // "Just one" has no header, so it shows its own.

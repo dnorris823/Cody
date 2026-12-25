@@ -444,6 +444,70 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   background: radial-gradient(circle, #fff0bc 12%, rgb(255 214 120 / 0.55) 30%, transparent 68%);
   opacity: var(--pnw-lit, 0);
 }
+/* A holiday's things on a picture, in its place and at its size. */
+.pnw-over {
+  position: absolute;
+  animation: pnw-over-in 0.9s ease-out both;
+}
+.pnw-over > div {
+  position: absolute;
+  inset-block: 0;
+}
+/* As wide as the picture at the foot is before the page crops it. */
+.pnw-over.view {
+  bottom: 0;
+  left: var(--pnw-low-at, 50%);
+  width: max(100cqw, calc(100cqh * var(--pnw-low-shape)));
+  translate: calc(-1 * var(--pnw-low-at, 50%));
+}
+/* Something that stands in the picture. */
+.pnw-thing {
+  position: absolute;
+}
+.pnw-scene .pnw-thing canvas {
+  position: static;
+  width: 100%;
+}
+.pnw-ferry > b .pnw-over {
+  inset: 0;
+}
+.pnw-lights {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+}
+.pnw-lights .glow {
+  opacity: calc(var(--pnw-lit, 0) * 0.3);
+}
+.pnw-lights .glow + .glow {
+  opacity: calc(var(--pnw-lit, 0) * 0.5);
+}
+.pnw-lights.g0 {
+  animation: pnw-breathe 5.5s ease-in-out infinite alternate;
+}
+.pnw-lights.g1 {
+  animation: pnw-breathe 7.3s -2s ease-in-out infinite alternate;
+}
+.pnw-lights.g2 {
+  animation: pnw-breathe 9.1s -5s ease-in-out infinite alternate;
+}
+@keyframes pnw-breathe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.5;
+  }
+}
+@keyframes pnw-over-in {
+  from {
+    opacity: 0;
+  }
+}
 .pnw-stars {
   opacity: calc(var(--pnw-night, 0) * var(--pnw-see, 1));
 }
