@@ -1,7 +1,8 @@
-import { type ReactNode, useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { ChatWidget } from "./components/ChatWidget.tsx";
 import { Icon } from "./components/Icon.tsx";
+import { MenuButton, SideMenu, SkipLink } from "./components/Menu.tsx";
 import { PageBoundary } from "./components/PageBoundary.tsx";
 import { PageLink } from "./components/PageLink.tsx";
 import { Surprise } from "./components/Surprise.tsx";
@@ -30,52 +31,24 @@ function OfflineBanner() {
   );
 }
 
-/** The bar on a computer: the pages, a wide Add button, and room for Cody at the end. */
-function TopBar() {
-  return (
-    <nav className="topbar" aria-label="Main">
-      <span className="brand">Cody</span>
-      <BarLinks />
-      <button type="button" className="topbar-add" onClick={() => openAdd()}>
-        <Icon name="plus" size={20} />
-        <span>Add anything: buy wipes by Friday for Sam</span>
-      </button>
-    </nav>
-  );
-}
-
 /** The bar on a phone. The chat button sits in the last column. */
 function BottomBar() {
   return (
     <nav className="bottombar" aria-label="Main">
-      <BarLinks
-        add={
-          <button type="button" onClick={() => openAdd()}>
-            <Icon name="plus" />
-            <span>Add</span>
-          </button>
-        }
-      />
+      {usePages()
+        .filter((p) => p.nav === "bar")
+        .map((p) => (
+          <PageLink key={p.path} page={p}>
+            <Icon name={p.icon} />
+            <span>{p.title}</span>
+          </PageLink>
+        ))}
+      <button type="button" onClick={() => openAdd()}>
+        <Icon name="plus" />
+        <span>Add</span>
+      </button>
+      <MenuButton icon />
     </nav>
-  );
-}
-
-function BarLinks({ add }: { add?: ReactNode }) {
-  const [today, list, ...rest] = usePages()
-    .filter((p) => p.nav === "bar")
-    .map((p) => (
-      <PageLink key={p.path} page={p}>
-        <Icon name={p.icon} />
-        <span>{p.title}</span>
-      </PageLink>
-    ));
-  return (
-    <>
-      {today}
-      {list}
-      {add}
-      {rest}
-    </>
   );
 }
 
@@ -87,13 +60,17 @@ function NotFound() {
   );
 }
 
-/** The app's own frame: a bar at the top on a computer, and at the bottom on a phone. */
+/** The app's own frame: the menu down the left on a computer, and a bar at the foot of a phone. */
 function StandardShell({ children }: ShellProps) {
   const wide = useWide();
+  const main = useRef<HTMLElement>(null);
   return (
     <div className="shell">
-      {wide && <TopBar />}
-      <main>{children}</main>
+      {wide && <SkipLink to={main} />}
+      {wide && <SideMenu />}
+      <main ref={main} tabIndex={-1}>
+        {children}
+      </main>
       {!wide && <BottomBar />}
     </div>
   );

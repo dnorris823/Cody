@@ -14,7 +14,7 @@ body main:where(:has(> .today)) {
   --row-h: 52px;
   /* Checks are drawn for a taller row, so they shrink a little here. */
   --check-size: 0.84;
-  --today-x: var(--gutter);
+  --today-x: var(--page-x, var(--gutter));
 }
 /* These parts on a first page that a theme draws itself. The card has the edges. */
 .today-own {
@@ -24,14 +24,22 @@ body main:where(:has(> .today)) {
   /* Not the grid with gaps that other pages are. */
   display: block;
 }
+/* The rows go to the edge of the page, and keep their words on its grid. */
+.page.today > .page-body {
+  display: block;
+  padding-inline: 0;
+}
+.page.today > .page-head {
+  align-items: center;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) var(--today-x) 4px;
+}
 :is(.today, .today-own) h3 {
   margin: 0;
   font-size: inherit;
   font-weight: 650;
 }
 
-.today-top {
-  display: flex;
+.page.today > .today-top {
   align-items: flex-start;
   min-height: var(--today-top, 0px);
   padding: calc(12px + env(safe-area-inset-top, 0px)) var(--today-x) 4px;
@@ -857,26 +865,43 @@ body main:where(:has(> .today)) {
   font-weight: 660;
 }
 
+/* On a tablet held upright, the rows that start with a day or a face keep to the page's grid
+   too. They have a narrow column of their own at the start. */
+@media (min-width: 720px) and (max-width: 899px) {
+  .shell .page.front .today-next,
+  .shell .page.today:is(.areas, .plans) > .page-body {
+    --today-x: var(--gutter);
+    padding-inline: calc(var(--page-x) - var(--gutter));
+  }
+}
+
 /* ------------------------------------------------------- on a computer
    Three columns over the line, and each day under its part of it. */
 @media (min-width: 900px) {
-  /* A theme that puts the page beside its picture says where the page goes. */
-  body main:where(:has(> .today)) {
-    max-width: none;
-    margin: 0;
-  }
   main:has(> .today) {
     padding-bottom: 0;
   }
   .page.today {
-    --today-x: 26px;
+    --today-x: var(--page-x, 26px);
+  }
+  .page.today > .page-head {
+    padding-block: 22px 14px;
+  }
+  /* The first page fills the screen, so the picture at its foot is at the foot. */
+  .page.front,
+  .page.front > .page-body {
     display: flex;
     flex-direction: column;
-    min-height: calc(100dvh - var(--topbar-h, 0px));
   }
-  /* Themes set their own space between a page's parts. Here the parts touch. */
-  .page.today:has(> .today-now) {
+  .page.front,
+  .page.front > .page-body {
     gap: 0;
+  }
+  .page.front {
+    min-height: 100dvh;
+  }
+  .page.front > .page-body {
+    flex: 1;
   }
   .today-now {
     display: grid;
@@ -917,19 +942,29 @@ body main:where(:has(> .today)) {
   .today-now .plan-line {
     border-top: 0;
   }
+  /* The words say it too, and they need the room. */
+  @media (max-width: 1200px) {
+    .today-now .plan-line {
+      grid-template-columns: 52px minmax(0, 1fr);
+    }
+    .today-now .plan-bar {
+      display: none;
+    }
+  }
   .today-now .nobody-has {
     padding-top: 8px;
     border-top: 0;
   }
   .days-line {
-    top: var(--topbar-h, 0px);
     bottom: 0;
   }
   .line-days {
     grid-template-columns: repeat(7, minmax(0, 1fr)) 60px;
+    padding-inline: var(--today-x);
   }
   .day-mark {
-    width: calc((100% - 60px) / 7);
+    left: var(--today-x);
+    width: calc((100% - 60px - 2 * var(--today-x)) / 7);
   }
   .line-days b {
     font-size: var(--type-base);
@@ -943,7 +978,7 @@ body main:where(:has(> .today)) {
     grid-template-columns: repeat(7, minmax(0, 1fr));
     min-height: 220px;
     /* The month's button has no day under it. */
-    padding-right: 60px;
+    padding: 0 calc(var(--today-x) + 60px) 0 var(--today-x);
   }
   .board-day {
     padding: 8px 8px 14px 10px;
@@ -1014,7 +1049,7 @@ body main:where(:has(> .today)) {
     margin-top: 1px;
   }
   .ahead-month {
-    padding: 8px 60px 14px 0;
+    padding: 8px calc(var(--today-x) + 60px) 14px var(--today-x);
   }
   .with-titles .ahead-days {
     gap: 0;
@@ -1049,7 +1084,7 @@ body main:where(:has(> .today)) {
     white-space: nowrap;
   }
   .today-dock {
-    inset: auto auto 18px 26px;
+    inset: auto auto 18px calc(var(--side-w) + 26px);
     width: 420px;
   }
   .today-toast {

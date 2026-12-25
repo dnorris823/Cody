@@ -47,6 +47,8 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
   const calendar = useCalendarDays(today, 7);
   const plans = summary?.plans ?? [];
   const nobodyHas = <NobodyHas tasks={summary?.upForGrabs ?? []} />;
+  // In "Your time tonight" it always is. Here only when the last column has little in it.
+  const roomForTidy = plans.length + (summary?.upForGrabs.length ?? 0) < 2;
   const wide = useWide();
   const { touches, theme, mode } = useLook();
   const { Foot } = touches;
@@ -88,68 +90,71 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
   const { weekday, date } = dayParts(today);
   return (
     <>
-      <header className="today-top">
+      <header className="page-head today-top">
         <h1>
           <b>{weekday}</b>, {date}
         </h1>
       </header>
-      <div className="today-tidy">
-        <TimerCard place="top" />
-      </div>
-      <PausedLine today={today} />
-      {wide ? (
-        <section className="today-now">
-          <div {...dropProps({ kind: "who", userId: me.id })}>
+      <div className="page-body">
+        <div className="today-tidy">
+          <TimerCard place="top" />
+        </div>
+        <PausedLine today={today} />
+        {wide ? (
+          <section className="today-now">
+            <div {...dropProps({ kind: "who", userId: me.id })}>
+              <TonightEvents calendar={calendar} date={today} />
+              <TonightList restApart={alone} />
+            </div>
+            <div>
+              {alone ? <RestColumn /> : <OtherColumns />}
+              <AskLines />
+              <PlanOffers lines />
+              <MadeLine />
+            </div>
+            <div>
+              {plans.length > 0 && <Heading>Plans</Heading>}
+              <PlanLines plans={plans} />
+              {nobodyHas}
+              <GettingStarted />
+              {roomForTidy && <TimerCard place="below" />}
+            </div>
+          </section>
+        ) : (
+          <section className="today-now">
             <TonightEvents calendar={calendar} date={today} />
-            <TonightList restApart={alone} />
-          </div>
-          <div>
-            {alone ? <RestColumn /> : <OtherColumns />}
+            <TonightList />
             <AskLines />
-            <PlanOffers lines />
-            <MadeLine />
-          </div>
-          <div>
-            {plans.length > 0 && <Heading>Plans</Heading>}
-            <PlanLines plans={plans} />
-            {nobodyHas}
+            <OtherEvenings />
             <GettingStarted />
-          </div>
-        </section>
-      ) : (
-        <section className="today-now">
-          <TonightEvents calendar={calendar} date={today} />
-          <TonightList />
-          <AskLines />
-          <OtherEvenings />
-          <GettingStarted />
-        </section>
-      )}
-      {week && (
-        <DaysLine
-          days={week.days}
-          chosen={day}
-          onPick={pickDay}
-          month={month}
-          onMonth={toggleMonth}
-        />
-      )}
-      <section className="today-next">
-        {week && month && (
-          <Month today={week.today} chosen={day} onPick={setDay} plans={plans} titles={wide} />
+          </section>
         )}
-        {week && !month && wide && <Board week={week} calendar={calendar} chosen={day} />}
-        {week && !month && !wide && (
-          <>
-            <DaysAhead week={week} calendar={calendar} open={openDays} onFold={fold} />
-            <PlanLines plans={plans} />
-            {nobodyHas}
-            <PlanOffers lines />
-            <MadeLine />
-          </>
+        {week && (
+          <DaysLine
+            days={week.days}
+            chosen={day}
+            onPick={pickDay}
+            month={month}
+            onMonth={toggleMonth}
+          />
         )}
-        {Foot && <Foot theme={theme} mode={mode} />}
-      </section>
+        <section className="today-next">
+          {week && month && (
+            <Month today={week.today} chosen={day} onPick={setDay} plans={plans} titles={wide} />
+          )}
+          {week && !month && wide && <Board week={week} calendar={calendar} chosen={day} />}
+          {week && !month && !wide && (
+            <>
+              <DaysAhead week={week} calendar={calendar} open={openDays} onFold={fold} />
+              <PlanLines plans={plans} />
+              {nobodyHas}
+              <PlanOffers lines />
+              <MadeLine />
+            </>
+          )}
+          {Foot && <Foot theme={theme} mode={mode} />}
+        </section>
+      </div>
     </>
   );
 }

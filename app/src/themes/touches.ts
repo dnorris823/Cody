@@ -44,7 +44,8 @@ export interface DayLineProps extends RestProps {
   /** The size to draw at, in pixels. The picture stretches a little to fit. */
   width: number;
   height: number;
-  /** The end on the right that belongs to no day. */
+  /** What is left of the first day, and right of the last one. Neither belongs to a day. */
+  lead: number;
   tail: number;
 }
 

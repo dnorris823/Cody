@@ -25,7 +25,7 @@ export interface ChoreRowProps {
 
 export interface ThemeParts {
   /**
-   * Replaces the sidebar, the bottom bar and the frame around the page. It stays
+   * Replaces the menu, the bottom bar and the frame around the page. It stays
    * mounted while pages change, so a picture in it can move from page to page.
    */
   Shell?: ComponentType<ShellProps>;

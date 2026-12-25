@@ -1,19 +1,13 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { Link } from "react-router";
 import type { HistoryEntry, User } from "../../shared/types.ts";
 import { useSession } from "../lib/session.tsx";
 import { Icon } from "./Icon.tsx";
+import { PageBox, PageHead } from "./PageFrame.tsx";
 
-/** The frame every page sits in: a title, optional actions, then content. */
-/** The way back from a page the House lists. */
-export const TO_HOUSE = { to: "/house", label: "House" };
-
+/** The frame most pages sit in: a title, optional actions, then content. */
 export function Page({
-  title,
-  intro,
-  actions,
-  back,
   children,
+  ...head
 }: {
   title: string;
   intro?: ReactNode;
@@ -23,22 +17,10 @@ export function Page({
   children: ReactNode;
 }) {
   return (
-    <div className="page">
-      <header className="page-head">
-        <div>
-          {back && (
-            <Link to={back.to} className="back-link">
-              <Icon name="back" size={16} />
-              {back.label}
-            </Link>
-          )}
-          <h1>{title}</h1>
-          {intro && <p className="intro">{intro}</p>}
-        </div>
-        {actions && <div className="page-actions">{actions}</div>}
-      </header>
-      {children}
-    </div>
+    <PageBox>
+      <PageHead {...head} />
+      <div className="page-body">{children}</div>
+    </PageBox>
   );
 }
 

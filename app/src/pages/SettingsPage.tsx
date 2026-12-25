@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   choiceLabel,
   type ResolvedSetting,
@@ -11,7 +11,8 @@ import {
 import type { AgentSpend } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
 import { NotificationsCard } from "../components/NotificationsCard.tsx";
-import { Card, CodyLegend, Empty, ErrorNote, Page, TO_HOUSE, timeAgo } from "../components/ui.tsx";
+import { useRoomy } from "../components/PageFrame.tsx";
+import { Card, CodyLegend, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { api, notifyChanged, send, setDevUser } from "../lib/api.ts";
 import { useDevMode } from "../lib/connection.ts";
 import { useSession, useShowsPoints } from "../lib/session.tsx";
@@ -127,8 +128,26 @@ export function SettingsPage() {
       return def.group === group && (showPoints || !def.needsPoints);
     }) ?? [];
 
+  const content = (group: SettingGroup): ReactNode =>
+    data && (
+      <>
+        {group === "notifications" && <NotificationsCard />}
+        {group === "look" ? (
+          <LookCard settings={data} scope={scope} save={save} />
+        ) : (
+          <SettingsCard settings={inGroup(group)} scope={scope} save={save} />
+        )}
+        {group === "admin" && (
+          <>
+            <SpendCard />
+            <JobsCard />
+          </>
+        )}
+      </>
+    );
+
   return (
-    <Page title="Settings" back={TO_HOUSE}>
+    <Page title="Settings">
       <ErrorNote error={error ?? saveError} />
       {!alone && (
         <div className="settings-scope">
@@ -151,34 +170,51 @@ export function SettingsPage() {
           </p>
         </div>
       )}
-      <div className="setting-groups">
-        {data &&
-          SETTING_GROUPS.map(({ group, title, about }) => (
-            <details key={group} className="setting-group">
-              <summary>
-                <span>
-                  <b>{title}</b>
-                  <small>{about}</small>
-                </span>
-                <Icon name="down" />
-              </summary>
-              {group === "notifications" && <NotificationsCard />}
-              {group === "look" ? (
-                <LookCard settings={data} scope={scope} save={save} />
-              ) : (
-                <SettingsCard settings={inGroup(group)} scope={scope} save={save} />
-              )}
-              {group === "admin" && (
-                <>
-                  <SpendCard />
-                  <JobsCard />
-                </>
-              )}
-            </details>
-          ))}
-      </div>
+      {data && <Groups content={content} />}
       <DevSwitcher />
     </Page>
+  );
+}
+
+/** The groups. On a phone each one unfolds. A wide page has them at the side of the open one. */
+function Groups({ content }: { content: (group: SettingGroup) => ReactNode }) {
+  const roomy = useRoomy();
+  const [open, setOpen] = useState<SettingGroup>("look");
+  if (roomy) {
+    return (
+      <div className="settings-split">
+        <nav className="settings-nav" aria-label="Kinds of settings">
+          {SETTING_GROUPS.map(({ group, title, about }) => (
+            <button
+              key={group}
+              type="button"
+              aria-current={group === open}
+              onClick={() => setOpen(group)}
+            >
+              <b>{title}</b>
+              <small>{about}</small>
+            </button>
+          ))}
+        </nav>
+        <div className="stack">{content(open)}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="setting-groups">
+      {SETTING_GROUPS.map(({ group, title, about }) => (
+        <details key={group} className="setting-group">
+          <summary>
+            <span>
+              <b>{title}</b>
+              <small>{about}</small>
+            </span>
+            <Icon name="down" />
+          </summary>
+          {content(group)}
+        </details>
+      ))}
+    </div>
   );
 }
 

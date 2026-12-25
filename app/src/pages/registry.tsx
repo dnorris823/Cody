@@ -1,27 +1,31 @@
 // Every page in the app, in one list.
 //
 // To add a page: write a component in this folder, then add one entry here.
-// The router, the bar and the House page all read this list, through usePages,
-// so nothing else needs to change.
+// The router, the phone's bar and the menu all read this list, through usePages,
+// so nothing else needs to change. The menu keeps the order of this list.
 //
-//   nav: "bar"     in the bar on every page (keep it to three, next to Add and Cody)
-//   nav: "house"   a link on the House page, under "Everything else"
+//   nav: "bar"     in the bar on a phone, next to Add, Menu and Cody (keep it to two),
+//                  and first in the menu
+//   nav: "home"    in the menu, with the pages about the home
+//   nav: "cody"    in the menu, under "With Cody"
+//   nav: "you"     in the menu, under "You and the app"
 //   nav: "hidden"  routed but not listed, for detail pages
 
 import type { ComponentType } from "react";
 import type { IconName } from "../components/Icon.tsx";
 import { AreaPage } from "./AreaPage.tsx";
+import { AreasPage } from "./AreasPage.tsx";
 import { CalendarPage } from "./CalendarPage.tsx";
 import { CheckPage } from "./CheckPage.tsx";
 import { ChorePage } from "./ChorePage.tsx";
 import { HistoryPage } from "./HistoryPage.tsx";
-import { HousePage } from "./HousePage.tsx";
 import { JustOnePage } from "./JustOnePage.tsx";
 import { ListPage } from "./ListPage.tsx";
 import { MePage } from "./MePage.tsx";
 import { NotesPage } from "./NotesPage.tsx";
 import { PerksPage } from "./PerksPage.tsx";
 import { PlanPage } from "./PlanPage.tsx";
+import { PlansPage } from "./PlansPage.tsx";
 import { ResetPage } from "./ResetPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 import { TellPage } from "./TellPage.tsx";
@@ -30,10 +34,12 @@ import { TodayPage } from "./TodayPage.tsx";
 export interface PageDef {
   path: string;
   title: string;
+  /** Its name in the menu, when the title is too long for one line there. */
+  short?: string;
   description: string;
   icon: IconName;
-  nav: "bar" | "house" | "hidden";
-  /** For a page that isn't in the bar: the one there that stays lit. The House by default. */
+  nav: "bar" | "home" | "cody" | "you" | "hidden";
+  /** For a details page: the page in the menu that stays lit. */
   parent?: string;
   /** Only for people who have points and perks on. Everyone else goes to Today. */
   needsPoints?: true;
@@ -58,19 +64,51 @@ export const pages: PageDef[] = [
     component: ListPage,
   },
   {
-    path: "/house",
-    title: "House",
-    description: "Areas, plans and everything else",
+    path: "/calendar",
+    title: "Calendar",
+    description: "The day, the week or the month in full, and which calendars show",
+    icon: "calendar",
+    nav: "home",
+    component: CalendarPage,
+  },
+  {
+    path: "/plans",
+    title: "Plans",
+    description: "Trips, birthdays and visits, and going away",
+    icon: "plan",
+    nav: "home",
+    component: PlansPage,
+  },
+  {
+    path: "/areas",
+    title: "Areas",
+    description: "Who looks after what, and what comes next there",
     icon: "home",
-    nav: "bar",
-    component: HousePage,
+    nav: "home",
+    component: AreasPage,
+  },
+  {
+    path: "/notes",
+    title: "Notes",
+    description: "What Cody knows, in plain words you can edit",
+    icon: "notes",
+    nav: "home",
+    component: NotesPage,
+  },
+  {
+    path: "/one",
+    title: "Just one",
+    description: "One chore at a time, so there is nothing to choose",
+    icon: "one",
+    nav: "home",
+    component: JustOnePage,
   },
   {
     path: "/tell",
     title: "Tell Cody",
     description: "Say everything on your mind, and Cody sets it up",
     icon: "mic",
-    nav: "house",
+    nav: "cody",
     component: TellPage,
   },
   {
@@ -78,74 +116,50 @@ export const pages: PageDef[] = [
     title: "Sunday reset",
     description: "Talk the week through, and Cody writes it up",
     icon: "talk",
-    nav: "house",
+    nav: "cody",
     component: ResetPage,
   },
   {
     path: "/check",
     title: "Check what Cody made",
+    short: "Check its work",
     description: "Keep, fix or remove what Cody made for the house",
     icon: "checklist",
-    nav: "house",
+    nav: "cody",
     component: CheckPage,
-  },
-  {
-    path: "/calendar",
-    title: "Calendar",
-    description: "The day, the week or the month in full, and which calendars show",
-    icon: "calendar",
-    nav: "house",
-    component: CalendarPage,
-  },
-  {
-    path: "/notes",
-    title: "Notes",
-    description: "What Cody knows, in plain words you can edit",
-    icon: "notes",
-    nav: "house",
-    component: NotesPage,
-  },
-  {
-    path: "/history",
-    title: "History",
-    description: "What changed, with undo and high fives",
-    icon: "history",
-    nav: "house",
-    component: HistoryPage,
   },
   {
     path: "/me",
     title: "You",
     description: "Your totals, and what you signed in as",
     icon: "me",
-    nav: "house",
+    nav: "you",
     component: MePage,
   },
   {
-    path: "/perks",
-    title: "Perks",
-    description: "Spend points on what the family agreed on",
-    icon: "perks",
-    nav: "house",
-    needsPoints: true,
-    component: PerksPage,
+    path: "/history",
+    title: "History",
+    description: "What changed, with undo and high fives",
+    icon: "history",
+    nav: "you",
+    component: HistoryPage,
   },
   {
     path: "/settings",
     title: "Settings",
     description: "Theme, notifications, calendars and Cody",
     icon: "settings",
-    nav: "house",
+    nav: "you",
     component: SettingsPage,
   },
   {
-    path: "/one",
-    title: "Just one",
-    description: "One chore at a time, so there is nothing to choose",
-    icon: "chores",
-    nav: "hidden",
-    parent: "/",
-    component: JustOnePage,
+    path: "/perks",
+    title: "Perks",
+    description: "Spend points on what the family agreed on",
+    icon: "perks",
+    nav: "you",
+    needsPoints: true,
+    component: PerksPage,
   },
   {
     path: "/chores/:id",
@@ -162,6 +176,7 @@ export const pages: PageDef[] = [
     description: "One area, what it covers and its chores",
     icon: "chores",
     nav: "hidden",
+    parent: "/areas",
     component: AreaPage,
   },
   {
@@ -170,9 +185,23 @@ export const pages: PageDef[] = [
     description: "One event and everything to do before it",
     icon: "chores",
     nav: "hidden",
+    parent: "/plans",
     component: PlanPage,
   },
 ];
+
+/** The menu's groups, in order. The first has no heading, because it is what people open most. */
+export const MENU_GROUPS: ReadonlyArray<{
+  title: string | null;
+  navs: ReadonlyArray<PageDef["nav"]>;
+}> = [
+  { title: null, navs: ["bar", "home"] },
+  { title: "With Cody", navs: ["cody"] },
+  { title: "You and the app", navs: ["you"] },
+];
+
+/** An address that ends in this opens the menu on a phone. A computer always shows it. */
+export const MENU_HASH = "#menu";
 
 /**
  * Where an address from before the first page changed goes now. Saved icons, links in the
@@ -186,11 +215,13 @@ export function movedAddress(path: string, search: string, hash: string): string
     case "/family":
       return `/${search}${hash}`;
     case "/more":
-      return "/house";
+      return `/${MENU_HASH}`;
+    case "/house":
+      return hash === "#plans" ? "/plans" : "/areas";
     case "/chores": {
       const tab = params.get("tab");
-      if (tab === "areas") return "/house";
-      if (tab === "plans") return "/house#plans";
+      if (tab === "areas") return "/areas";
+      if (tab === "plans") return "/plans";
       return `/list${search}${hash}`;
     }
     default:

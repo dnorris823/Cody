@@ -390,7 +390,7 @@ describe("one event, two people", () => {
     // Sam had the sheet open too.
     const second = await h.save(h.sam, theirs);
     expect(second.status).toBe(409);
-    expect(second.body.error).toBe("Someone already made a plan for this. It's on the House page.");
+    expect(second.body.error).toBe("Someone already made a plan for this. It's on the Plans page.");
     expect(listPlans(h.db)).toHaveLength(1);
     expect(repo.listChores(h.db, tz, h.sam.id)).toHaveLength(1);
   });

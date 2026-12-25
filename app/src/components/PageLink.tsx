@@ -1,23 +1,29 @@
 import { matchPath, NavLink, type NavLinkProps, useLocation } from "react-router";
 import { type PageDef, pages } from "../pages/registry.tsx";
 
-/** A page's link in the bar. It stays lit on every page that belongs under it. */
+/** Whether the address is this page, or a details page that belongs under it. */
+export function isHere(page: PageDef, pathname: string): boolean {
+  const here = pages.find((p) => matchPath(p.path, pathname));
+  return here !== undefined && (here === page || here.parent === page.path);
+}
+
+/** A page's link in the bar or the menu. It stays lit on every page that belongs under it. */
 export function PageLink({
   page,
+  onClick,
   children,
 }: {
   page: PageDef;
+  onClick?: (() => void) | undefined;
   children: NavLinkProps["children"];
 }) {
   const { pathname } = useLocation();
-  const here = pages.find((p) => matchPath(p.path, pathname));
-  const inside =
-    here !== undefined && here.nav !== "bar" && (here.parent ?? "/house") === page.path;
   return (
     <NavLink
       to={page.path}
       end={page.path === "/"}
-      className={({ isActive }) => (isActive || inside ? "active" : undefined)}
+      className={isHere(page, pathname) ? "active" : undefined}
+      onClick={onClick}
     >
       {children}
     </NavLink>

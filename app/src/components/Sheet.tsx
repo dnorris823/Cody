@@ -24,6 +24,7 @@ export function Sheet({
   useEffect(() => {
     const el = dialog.current;
     unmounting.current = false;
+    const before = document.activeElement;
     if (el && !el.open) {
       el.showModal();
       // The browser picks the close button. React's autoFocus ran too early to help, while
@@ -33,6 +34,10 @@ export function Sheet({
     return () => {
       unmounting.current = true;
       el?.close();
+      // React took the dialog out already, so the browser can't give the focus back itself.
+      if (before instanceof HTMLElement && before.isConnected) {
+        before.focus({ preventScroll: true });
+      }
     };
   }, []);
 

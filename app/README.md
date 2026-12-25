@@ -525,7 +525,7 @@ rules.
 ## The Sunday reset
 
 Two people talk about the coming week with the phone on the table. Cody asks about
-the gaps, proposes changes, and saves what they approve. The House page
+the gaps, proposes changes, and saves what they approve. The menu
 opens it, and so does the push on Sunday.
 
 - `shared/reset.ts` holds the shapes, the limits and the words for each change.
@@ -738,10 +738,12 @@ with every screenshot inlined, to send to a phone before Tailscale is set up.
 1. Write a component in `src/pages/`. Wrap it in `<Page title="...">`.
 2. Add one entry to `src/pages/registry.tsx`.
 
-The router, the bar and the House page all read the registry, the last two through
-`usePages()`. `nav: "house"` puts the page under "Everything else" on House, and then
-`<Page>` takes `back={TO_HOUSE}`. Keep `nav: "bar"` to three pages, because the phone bar
-holds them next to Add and Cody. An address that moves gets a line in `movedAddress`, so old
+The router, the phone's bar and the menu all read the registry, the last two through
+`usePages()`. The menu is `src/components/Menu.tsx`. It is a sheet on a phone, and always
+open down the left on a computer. `nav` picks the group a page has there: `home`, `cody` or
+`you`. Pages keep the order of the registry. Keep `nav: "bar"` to two pages, because the
+phone's bar holds them next to Add, Menu and Cody. A details page is `hidden`, and `parent`
+says which page in the menu stays lit. Give a long title a `short` name for the menu. An address that moves gets a line in `movedAddress`, so old
 links and notifications still land somewhere.
 
 ## Add an action that runs Cody

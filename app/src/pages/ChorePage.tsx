@@ -161,269 +161,274 @@ function ChoreDetails({
 
   return (
     <Page title={chore.title} back={back}>
-      <div className="stack">
-        <Card>
-          <div
-            className={`chore chore-hero ${stateClass(chore, todayHere())}${justDone ? " just-done" : ""}`}
-          >
-            <CheckButton chore={chore} busy={busy} onDone={() => run(() => markDone(chore.id))} />
-            <DoneMark show={justDone} />
-            <div className="chore-main">
-              {chore.firstStep && <span className="chore-step">Start with: {chore.firstStep}</span>}
-              <span className="chore-meta">
-                <WhenTags chore={chore} />
-                <WaitTags chore={chore} />
-                {fresh && <span className={`tag ${fresh}`}>{FRESHNESS_LABEL[fresh]}</span>}
-                {chore.tags.map((tag) => (
-                  <TagChip key={tag.id} tag={tag} />
-                ))}
-                <PointsChip chore={chore} />
-                {mine && (
-                  <span className="tag minimum" title={`Started ${timeAgo(mine.startedAt)}`}>
-                    <Stopwatch since={mine.startedAt} />
-                  </span>
-                )}
-                {best && <span className="tag">Best: {formatDuration(best.durationMs)}</span>}
-                {others.length > 0 && (
-                  <span>
-                    {others.map((s) => userById(s.userId)?.name ?? "Someone").join(" and ")} on it
-                    now
-                  </span>
-                )}
-                <LastDone chore={chore} />
-              </span>
-            </div>
-            <button
-              type="button"
-              className={`pill${mine ? " on" : ""}`}
-              onClick={() =>
-                mine
-                  ? run(() => send("POST", `/sessions/${mine.id}/stop`))
-                  : run(() => send("POST", `/chores/${chore.id}/start`))
-              }
-              disabled={busy}
-              title={mine ? "Stop without finishing" : "Start now, and ask the others to join"}
+      <div className="page-split even">
+        <div className="stack">
+          <Card>
+            <div
+              className={`chore chore-hero ${stateClass(chore, todayHere())}${justDone ? " just-done" : ""}`}
             >
-              {mine ? "Stop" : "Start"}
-            </button>
-          </div>
-          <ErrorNote error={error} />
-        </Card>
-
-        <Card title="Steps">
-          {editingSteps ? (
-            <StepsEditor
-              choreId={chore.id}
-              choreTitle={chore.title}
-              initial={chore.steps.map((s) => s.text)}
-              onClose={() => setEditingSteps(false)}
-            />
-          ) : (
-            <>
-              {chore.steps.length === 0 && (
-                <p className="muted small">
-                  A short checklist helps with a big {kindOf(chore)}. Write one, or ask Cody for
-                  one.
-                </p>
-              )}
-              <StepList chore={chore} disabled={busy} />
+              <CheckButton chore={chore} busy={busy} onDone={() => run(() => markDone(chore.id))} />
+              <DoneMark show={justDone} />
+              <div className="chore-main">
+                {chore.firstStep && (
+                  <span className="chore-step">Start with: {chore.firstStep}</span>
+                )}
+                <span className="chore-meta">
+                  <WhenTags chore={chore} />
+                  <WaitTags chore={chore} />
+                  {fresh && <span className={`tag ${fresh}`}>{FRESHNESS_LABEL[fresh]}</span>}
+                  {chore.tags.map((tag) => (
+                    <TagChip key={tag.id} tag={tag} />
+                  ))}
+                  <PointsChip chore={chore} />
+                  {mine && (
+                    <span className="tag minimum" title={`Started ${timeAgo(mine.startedAt)}`}>
+                      <Stopwatch since={mine.startedAt} />
+                    </span>
+                  )}
+                  {best && <span className="tag">Best: {formatDuration(best.durationMs)}</span>}
+                  {others.length > 0 && (
+                    <span>
+                      {others.map((s) => userById(s.userId)?.name ?? "Someone").join(" and ")} on it
+                      now
+                    </span>
+                  )}
+                  <LastDone chore={chore} />
+                </span>
+              </div>
               <button
                 type="button"
-                className="secondary"
-                onClick={() => setEditingSteps(true)}
-                disabled={busy}
-              >
-                {chore.steps.length > 0 ? "Edit steps" : "Break it down"}
-              </button>
-            </>
-          )}
-        </Card>
-
-        <Waits chore={chore} chores={chores} />
-
-        <Card title="Details">
-          <div className="detail-list">
-            <TextSetting
-              id="chore-detail-title"
-              label="Name"
-              value={chore.title}
-              required
-              maxLength={200}
-              disabled={busy}
-              onSave={(title) => patch({ title })}
-            />
-            <TextSetting
-              id="chore-detail-first-step"
-              label="First step"
-              hint="The first move, small enough to start on a hard day"
-              value={chore.firstStep ?? ""}
-              placeholder="Open the dishwasher"
-              maxLength={100}
-              disabled={busy}
-              onSave={(firstStep) => patch({ firstStep: firstStep || null })}
-            />
-            <DetailRow label="Who does it">
-              <PersonPicker
-                id={`assignee-${chore.id}`}
-                label={`Who does "${chore.title}"`}
-                shown={userById(chore.effectiveAssigneeId)}
-                value={chore.assigneeId}
-                users={users}
-                emptyLabel="The area's owner"
-                onChange={(assigneeId) => patch({ assigneeId })}
-                disabled={busy}
-              />
-            </DetailRow>
-            <DetailRow label="Area">
-              <select
-                id="chore-detail-area"
-                aria-label={`Area for "${chore.title}"`}
-                value={chore.areaId ?? ""}
-                onChange={(e) =>
-                  patch({ areaId: e.target.value === "" ? null : Number(e.target.value) })
+                className={`pill${mine ? " on" : ""}`}
+                onClick={() =>
+                  mine
+                    ? run(() => send("POST", `/sessions/${mine.id}/stop`))
+                    : run(() => send("POST", `/chores/${chore.id}/start`))
                 }
                 disabled={busy}
+                title={mine ? "Stop without finishing" : "Start now, and ask the others to join"}
               >
-                <option value="">No area</option>
-                {areas.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
-              </select>
-            </DetailRow>
-            <DetailRow label="How often">
-              <HowOftenSelect
-                id={`how-often-${chore.id}`}
-                label={`How often "${chore.title}" repeats`}
-                value={chore}
-                onChange={(value: HowOftenValue) => patch({ ...value })}
-                disabled={busy}
+                {mine ? "Stop" : "Start"}
+              </button>
+            </div>
+            <ErrorNote error={error} />
+          </Card>
+
+          <Card title="Steps">
+            {editingSteps ? (
+              <StepsEditor
+                choreId={chore.id}
+                choreTitle={chore.title}
+                initial={chore.steps.map((s) => s.text)}
+                onClose={() => setEditingSteps(false)}
               />
-              {!isTask(chore) && (
+            ) : (
+              <>
+                {chore.steps.length === 0 && (
+                  <p className="muted small">
+                    A short checklist helps with a big {kindOf(chore)}. Write one, or ask Cody for
+                    one.
+                  </p>
+                )}
+                <StepList chore={chore} disabled={busy} />
                 <button
                   type="button"
-                  className={`pill${chore.flexible ? " on" : ""}`}
-                  aria-pressed={chore.flexible}
-                  onClick={() => patch({ flexible: !chore.flexible })}
+                  className="secondary"
+                  onClick={() => setEditingSteps(true)}
                   disabled={busy}
-                  title="Fine a little late. Shows fresh, soon or due, never overdue."
                 >
-                  Flexible
+                  {chore.steps.length > 0 ? "Edit steps" : "Break it down"}
                 </button>
-              )}
-            </DetailRow>
-            <DetailRow
-              label="When"
-              hint={
-                isTask(chore)
-                  ? "The day it first shows, and the day it's due by"
-                  : "All the time, or only part of it"
-              }
-            >
-              {plan ? (
-                <PlanTaskWhen
-                  chore={chore}
-                  plan={plan}
+              </>
+            )}
+          </Card>
+
+          <Waits chore={chore} chores={chores} />
+        </div>
+        <div className="stack">
+          <Card title="Details">
+            <div className="detail-list">
+              <TextSetting
+                id="chore-detail-title"
+                label="Name"
+                value={chore.title}
+                required
+                maxLength={200}
+                disabled={busy}
+                onSave={(title) => patch({ title })}
+              />
+              <TextSetting
+                id="chore-detail-first-step"
+                label="First step"
+                hint="The first move, small enough to start on a hard day"
+                value={chore.firstStep ?? ""}
+                placeholder="Open the dishwasher"
+                maxLength={100}
+                disabled={busy}
+                onSave={(firstStep) => patch({ firstStep: firstStep || null })}
+              />
+              <DetailRow label="Who does it">
+                <PersonPicker
+                  id={`assignee-${chore.id}`}
+                  label={`Who does "${chore.title}"`}
+                  shown={userById(chore.effectiveAssigneeId)}
+                  value={chore.assigneeId}
+                  users={users}
+                  emptyLabel="The area's owner"
+                  onChange={(assigneeId) => patch({ assigneeId })}
                   disabled={busy}
-                  onSave={(days) =>
-                    saveDays(
-                      days,
-                      days.dueOffset === null
-                        ? (days.dueOn ?? null)
-                        : addDays(plan.eventOn, days.dueOffset),
-                    )
-                  }
                 />
-              ) : (
-                <WhenSetting
-                  chore={chore}
-                  disabled={busy}
-                  onSave={(dates) => saveDays({ ...dates }, dates.dueOn)}
-                />
-              )}
-            </DetailRow>
-            {isTask(chore) && (chore.plan !== null || plans.length > 0) && (
-              <DetailRow label="Plan" hint="What it gets ready for">
+              </DetailRow>
+              <DetailRow label="Area">
                 <select
-                  id="chore-detail-plan"
-                  aria-label={`Plan for "${chore.title}"`}
-                  value={chore.plan?.id ?? ""}
+                  id="chore-detail-area"
+                  aria-label={`Area for "${chore.title}"`}
+                  value={chore.areaId ?? ""}
                   onChange={(e) =>
-                    patch({ planId: e.target.value === "" ? null : Number(e.target.value) })
+                    patch({ areaId: e.target.value === "" ? null : Number(e.target.value) })
                   }
                   disabled={busy}
                 >
-                  <option value="">No plan</option>
-                  {plans
-                    .filter((p) => p.closedAt === null || p.id === chore.plan?.id)
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.title}
-                      </option>
-                    ))}
+                  <option value="">No area</option>
+                  {areas.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
                 </select>
               </DetailRow>
-            )}
-            <DetailRow label="Energy">
-              <select
-                id="chore-detail-energy"
-                aria-label={`Energy for "${chore.title}"`}
-                value={chore.energy}
-                onChange={(e) => patch({ energy: e.target.value as Energy })}
-                disabled={busy}
-              >
-                {ENERGIES.map((level) => (
-                  <option key={level} value={level}>
-                    {ENERGY_LABEL[level]}
-                  </option>
-                ))}
-              </select>
-            </DetailRow>
-            <DetailRow label="Tags" hint="Minimum is what counts as done on a hard day">
-              <TagPicker
-                tags={tags ?? []}
-                value={tagIds}
-                onChange={(next) => patch({ tagIds: next })}
-                onNew={() => setAddingTag(true)}
-                disabled={busy}
-              />
-            </DetailRow>
-            {/* Once Cody has learned the time, a guess no longer shows, so there is nothing to edit. */}
-            {chore.estimateSource === "learned" ? (
-              <DetailRow
-                label="How long"
-                hint="The middle of the last 5 times someone started it and finished"
-              >
-                <span>{estimate}</span>
+              <DetailRow label="How often">
+                <HowOftenSelect
+                  id={`how-often-${chore.id}`}
+                  label={`How often "${chore.title}" repeats`}
+                  value={chore}
+                  onChange={(value: HowOftenValue) => patch({ ...value })}
+                  disabled={busy}
+                />
+                {!isTask(chore) && (
+                  <button
+                    type="button"
+                    className={`pill${chore.flexible ? " on" : ""}`}
+                    aria-pressed={chore.flexible}
+                    onClick={() => patch({ flexible: !chore.flexible })}
+                    disabled={busy}
+                    title="Fine a little late. Shows fresh, soon or due, never overdue."
+                  >
+                    Flexible
+                  </button>
+                )}
               </DetailRow>
-            ) : (
-              <TextSetting
-                id="chore-detail-estimate"
-                label="How long, in minutes"
-                hint="Your guess, until Cody learns the real time after 3 finished starts"
-                value={
-                  chore.typedEstimateMinutes === null ? "" : String(chore.typedEstimateMinutes)
+              <DetailRow
+                label="When"
+                hint={
+                  isTask(chore)
+                    ? "The day it first shows, and the day it's due by"
+                    : "All the time, or only part of it"
                 }
-                placeholder="Minutes"
-                numeric
-                disabled={busy}
-                onSave={(minutes) => {
-                  const typed = Number.parseInt(minutes, 10);
-                  return patch({ typedEstimateMinutes: Number.isNaN(typed) ? null : typed });
-                }}
-              />
-            )}
+              >
+                {plan ? (
+                  <PlanTaskWhen
+                    chore={chore}
+                    plan={plan}
+                    disabled={busy}
+                    onSave={(days) =>
+                      saveDays(
+                        days,
+                        days.dueOffset === null
+                          ? (days.dueOn ?? null)
+                          : addDays(plan.eventOn, days.dueOffset),
+                      )
+                    }
+                  />
+                ) : (
+                  <WhenSetting
+                    chore={chore}
+                    disabled={busy}
+                    onSave={(dates) => saveDays({ ...dates }, dates.dueOn)}
+                  />
+                )}
+              </DetailRow>
+              {isTask(chore) && (chore.plan !== null || plans.length > 0) && (
+                <DetailRow label="Plan" hint="What it gets ready for">
+                  <select
+                    id="chore-detail-plan"
+                    aria-label={`Plan for "${chore.title}"`}
+                    value={chore.plan?.id ?? ""}
+                    onChange={(e) =>
+                      patch({ planId: e.target.value === "" ? null : Number(e.target.value) })
+                    }
+                    disabled={busy}
+                  >
+                    <option value="">No plan</option>
+                    {plans
+                      .filter((p) => p.closedAt === null || p.id === chore.plan?.id)
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title}
+                        </option>
+                      ))}
+                  </select>
+                </DetailRow>
+              )}
+              <DetailRow label="Energy">
+                <select
+                  id="chore-detail-energy"
+                  aria-label={`Energy for "${chore.title}"`}
+                  value={chore.energy}
+                  onChange={(e) => patch({ energy: e.target.value as Energy })}
+                  disabled={busy}
+                >
+                  {ENERGIES.map((level) => (
+                    <option key={level} value={level}>
+                      {ENERGY_LABEL[level]}
+                    </option>
+                  ))}
+                </select>
+              </DetailRow>
+              <DetailRow label="Tags" hint="Minimum is what counts as done on a hard day">
+                <TagPicker
+                  tags={tags ?? []}
+                  value={tagIds}
+                  onChange={(next) => patch({ tagIds: next })}
+                  onNew={() => setAddingTag(true)}
+                  disabled={busy}
+                />
+              </DetailRow>
+              {/* Once Cody has learned the time, a guess no longer shows, so there is nothing to edit. */}
+              {chore.estimateSource === "learned" ? (
+                <DetailRow
+                  label="How long"
+                  hint="The middle of the last 5 times someone started it and finished"
+                >
+                  <span>{estimate}</span>
+                </DetailRow>
+              ) : (
+                <TextSetting
+                  id="chore-detail-estimate"
+                  label="How long, in minutes"
+                  hint="Your guess, until Cody learns the real time after 3 finished starts"
+                  value={
+                    chore.typedEstimateMinutes === null ? "" : String(chore.typedEstimateMinutes)
+                  }
+                  placeholder="Minutes"
+                  numeric
+                  disabled={busy}
+                  onSave={(minutes) => {
+                    const typed = Number.parseInt(minutes, 10);
+                    return patch({ typedEstimateMinutes: Number.isNaN(typed) ? null : typed });
+                  }}
+                />
+              )}
+            </div>
+          </Card>
+
+          <MadeNote kind="chore" item={chore} />
+          <RecentChanges entity="chore" id={chore.id} />
+
+          <div>
+            <button type="button" className="secondary danger" onClick={remove} disabled={busy}>
+              Remove this {kindOf(chore)}
+            </button>
           </div>
-        </Card>
-
-        <MadeNote kind="chore" item={chore} />
-        <RecentChanges entity="chore" id={chore.id} />
-
-        <div>
-          <button type="button" className="secondary danger" onClick={remove} disabled={busy}>
-            Remove this {kindOf(chore)}
-          </button>
         </div>
       </div>
       {asking && (

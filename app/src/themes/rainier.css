@@ -280,7 +280,7 @@ html[data-theme="rainier"] .primary:not(.cody-button)::before {
     0.1px 22%
   );
 }
-html[data-theme="rainier"] .bottombar a.active::before {
+html[data-theme="rainier"] .bottombar .active::before {
   content: "";
   position: absolute;
   top: -5px;

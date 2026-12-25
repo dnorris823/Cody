@@ -22,7 +22,7 @@ type Trip = Pick<Plan, "id" | "title" | "eventOn" | "endsOn">;
 
 export const usePause = () => useLoad(() => api<HousePause | null>("/pause"));
 
-/** What the House and a trip's page say about going away, and the button that opens the sheet. */
+/** What Plans and a trip's page say about going away, and the button that opens the sheet. */
 export function GoingAway({ today, trip }: { today: string; trip?: Trip }) {
   const { userById } = useSession();
   const { data: pause } = usePause();

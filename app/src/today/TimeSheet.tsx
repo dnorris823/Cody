@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { minutesFor } from "../../shared/load.ts";
 import { EVENING_MAX, EVENING_MIN } from "../../shared/tonight.ts";
 import { Icon } from "../components/Icon.tsx";
+import { TimerCard } from "../components/TimerCard.tsx";
 import { OPENED } from "../pages/JustOnePage.tsx";
 import { Stepper, TodaySheet } from "./parts.tsx";
 import { rowsOf } from "./Row.tsx";
@@ -62,6 +63,7 @@ export function TimeSheet({ onClose }: { onClose: () => void }) {
           <RestRows />
         </section>
       )}
+      <TimerCard place="below" />
       {slipped.length > 0 && (
         <p className="muted small">
           {slipped.length > 1

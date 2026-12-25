@@ -18,7 +18,7 @@ import { useLoad } from "../lib/useLoad.ts";
 import { useSubmit } from "../lib/useSubmit.ts";
 import { TextSetting } from "./ChorePage.tsx";
 
-const BACK = { to: "/house", label: "House" };
+const BACK = { to: "/areas", label: "Areas" };
 
 export function AreaPage() {
   const areaId = Number(useParams().id);
@@ -90,67 +90,70 @@ function AreaDetails({
         </div>
       }
     >
-      <div className="stack">
-        <Card title="Chores and tasks">
-          {chores.length === 0 ? (
-            <Empty>Nothing to do in {area.name} yet.</Empty>
-          ) : (
-            <ul className="rows">
-              {sorted.map((chore) => (
-                <ChoreRow key={chore.id} chore={chore} />
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card title="Details">
-          <div className="detail-list">
-            <TextSetting
-              id="area-detail-name"
-              label="Name"
-              value={area.name}
-              required
-              maxLength={200}
-              disabled={busy}
-              onSave={(name) => patch({ name })}
-            />
-            <TextSetting
-              id="area-detail-description"
-              label="What it covers"
-              hint="A few words, so everyone knows where this area starts and stops"
-              value={area.description}
-              placeholder="The upstairs bathroom, the hall closet and the towels"
-              maxLength={DESCRIPTION_MAX}
-              multiline
-              disabled={busy}
-              onSave={(description) => patch({ description })}
-            />
-            <div className="detail-row">
-              <div className="detail-label">
-                <span className="detail-name">Owner</span>
-                <span className="muted small">Its chores go to the owner unless pinned</span>
-              </div>
-              <div className="detail-control">
-                <OwnerPicker area={area} />
-              </div>
-            </div>
-            {area.health !== null && (
+      <div className="page-split">
+        <div className="stack">
+          <Card title="Chores and tasks">
+            {chores.length === 0 ? (
+              <Empty>Nothing to do in {area.name} yet.</Empty>
+            ) : (
+              <ul className="rows">
+                {sorted.map((chore) => (
+                  <ChoreRow key={chore.id} chore={chore} />
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+        <div className="stack">
+          <Card title="Details">
+            <div className="detail-list">
+              <TextSetting
+                id="area-detail-name"
+                label="Name"
+                value={area.name}
+                required
+                maxLength={200}
+                disabled={busy}
+                onSave={(name) => patch({ name })}
+              />
+              <TextSetting
+                id="area-detail-description"
+                label="What it covers"
+                hint="A few words, so everyone knows where this area starts and stops"
+                value={area.description}
+                placeholder="The upstairs bathroom, the hall closet and the towels"
+                maxLength={DESCRIPTION_MAX}
+                multiline
+                disabled={busy}
+                onSave={(description) => patch({ description })}
+              />
               <div className="detail-row">
                 <div className="detail-label">
-                  <span className="detail-name">How fresh</span>
-                  <span className="muted small">From its repeating chores</span>
+                  <span className="detail-name">Owner</span>
+                  <span className="muted small">Its chores go to the owner unless pinned</span>
                 </div>
                 <div className="detail-control">
-                  <HealthMeter area={area} compact />
+                  <OwnerPicker area={area} />
                 </div>
               </div>
-            )}
-          </div>
-          <ErrorNote error={error} />
-        </Card>
+              {area.health !== null && (
+                <div className="detail-row">
+                  <div className="detail-label">
+                    <span className="detail-name">How fresh</span>
+                    <span className="muted small">From its repeating chores</span>
+                  </div>
+                  <div className="detail-control">
+                    <HealthMeter area={area} compact />
+                  </div>
+                </div>
+              )}
+            </div>
+            <ErrorNote error={error} />
+          </Card>
 
-        <MadeNote kind="area" item={area} />
-        <RecentChanges entity="area" id={area.id} />
+          <MadeNote kind="area" item={area} />
+          <RecentChanges entity="area" id={area.id} />
+        </div>
       </div>
 
       {adding && (

@@ -4,7 +4,7 @@ import type { Note } from "../../shared/types.ts";
 import { MadeNote, MadeTag } from "../components/Made.tsx";
 import { Questionnaire } from "../components/Questionnaire.tsx";
 import { Sheet } from "../components/Sheet.tsx";
-import { Card, Empty, ErrorNote, Page, TO_HOUSE, timeAgo } from "../components/ui.tsx";
+import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
@@ -46,7 +46,6 @@ export function NotesPage() {
   return (
     <Page
       title="Notes"
-      back={TO_HOUSE}
       intro="What Cody knows about each of you and the household. Anyone can read and change it."
       actions={
         <button type="button" className="primary" onClick={() => setSelected("new")}>

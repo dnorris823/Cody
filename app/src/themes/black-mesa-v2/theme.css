@@ -684,7 +684,7 @@
     justify-content: flex-start;
     column-gap: 0;
   }
-  & .bm[data-place="platform"] .page > .stack {
+  & .bm[data-place="platform"] .page-body > .stack {
     margin-top: 14px;
   }
   & .chores-actions {
@@ -989,13 +989,13 @@
     --bm-panel: clamp(400px, 50vw, 448px);
   }
   [data-theme="black-mesa-v2"]:has(.bm[data-sheet="roomy"]) {
-    --bm-panel: clamp(400px, 100vw - 540px, 760px);
+    --bm-panel: clamp(400px, 100vw - var(--side-w) - 420px, 820px);
   }
   .bm .bm-view,
   .bm:is([data-place="summary"], [data-place="platform"]) .bm-view {
     position: fixed;
-    inset: 0 auto 0 0;
-    width: calc(100% - var(--bm-panel));
+    inset: 0 auto 0 var(--side-w);
+    width: calc(100% - var(--bm-panel) - var(--side-w));
     height: auto;
   }
   .bm-sheet {
@@ -1006,7 +1006,7 @@
     background: var(--bm-grain) var(--canvas);
   }
   .bm-hello {
-    padding: 78px 28px 0;
+    padding: 28px 28px 0;
     opacity: 1;
   }
   .bm-hello h1 {
@@ -1068,7 +1068,7 @@
     font-size: 15px;
   }
   .bm-tight .bm-hello {
-    padding: 70px 18px 0;
+    padding: 22px 18px 0;
   }
   .bm-tight .bm-hello h1 {
     font-size: 27px;
@@ -1087,14 +1087,11 @@
     font-size: 12px;
     line-height: 16.5px;
   }
-  .bm-tight .bm-room[data-room="silo"] .bm-name {
+  /* It stands at the edge of the picture, so its name reaches inward. */
+  .bm .bm-room[data-room="silo"] .bm-name {
     right: 0;
     left: auto;
     translate: none;
-  }
-  [data-theme="black-mesa-v2"]:has(.bm-tight) .chat-fab {
-    right: calc(var(--bm-panel) + 16px);
-    padding: 0 12px;
   }
   .bm-bays span {
     position: absolute;
@@ -1121,26 +1118,6 @@
     /* The panel is as narrow as a phone, whatever the window says. */
     & .bm:not([data-sheet="roomy"]) :is(.grid.two, .notes, .me-layout) {
       grid-template-columns: minmax(0, 1fr);
-    }
-    & .chat-fab {
-      top: 10px;
-      right: calc(var(--bm-panel) + 22px);
-      bottom: auto;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      width: auto;
-      height: 44px;
-      padding: 0 14px;
-      font-size: 16px;
-      font-weight: 620;
-    }
-    &:not(:has(.bm-tight)) .chat-fab::after {
-      content: "Ask Cody";
-    }
-    & .chat-fab svg {
-      width: 22px;
-      height: 22px;
     }
     & .one {
       inset: 0 0 0 auto;

@@ -135,11 +135,31 @@ p {
 
 .shell {
   min-height: 100dvh;
+  /* The page grid. A page's head and its body both keep this far from the sides. */
+  --page-x: var(--gutter);
 }
 main {
   padding: 20px var(--gutter) calc(var(--bar-h) + 24px + env(safe-area-inset-bottom, 0px));
-  max-width: 1100px;
-  margin: 0 auto;
+}
+.shell > main {
+  padding-inline: 0;
+}
+main:focus {
+  outline: none;
+}
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 30;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.skip-link:not(:focus-visible) {
+  transform: translateY(-80px);
 }
 
 .bottombar {
@@ -167,80 +187,218 @@ main {
   font-size: var(--type-2xs);
   font-weight: 600;
 }
-.bottombar a.active {
+.bottombar .active {
   color: var(--accent);
 }
 
-@media (min-width: 900px) {
+/* ------------------------------------------------------------- menu
+   Every page in one list. In a sheet on a phone, and down the left on a computer. */
+
+.page-menu {
+  display: grid;
+  gap: 10px;
+}
+.menu-group h3 {
+  margin: 0;
+  padding: 4px 12px;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.menu-group ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.menu-group a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 4px 12px;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-weight: 560;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.menu-group a svg {
+  flex: none;
+  color: var(--text-muted);
+}
+.menu-group a.active {
+  background: var(--accent-soft);
+  font-weight: 680;
+}
+.menu-group a.active svg {
+  color: var(--accent);
+}
+
+/* A tablet held upright has the phone's bar. The rows stop before they get too long to read
+   across, and the space goes to both sides. */
+@media (min-width: 720px) and (max-width: 899px) {
   .shell {
-    /* What stays at the top of the screen. A theme with a frame of its own has no such bar. */
-    --topbar-h: 54px;
+    --page-x: calc((100% - 680px) / 2);
+  }
+}
+
+/* How wide it is. A theme with a frame of its own reads this too, and so does the chat
+   button, which stands at the foot of the menu but isn't in it. */
+:root {
+  --side-w: 0px;
+}
+@media (min-width: 900px) {
+  :root {
+    --side-w: 92px;
+  }
+  .shell {
+    /* Up to here a page grows. After that the space goes to both sides. */
+    --page-max: 1360px;
+    --page-x: max(32px, calc((100% - var(--page-max)) / 2));
+    padding-left: var(--side-w);
   }
   main {
     padding: 28px 40px 48px;
-    width: 100%;
   }
-  .topbar {
-    position: sticky;
-    top: 0;
+  .sidemenu {
+    position: fixed;
+    inset: 0 auto 0 0;
     z-index: 10;
     display: flex;
-    align-items: center;
-    gap: 4px;
-    height: var(--topbar-h);
-    /* The chat button sits at the end. See .chat-fab. */
-    padding: 0 76px 0 20px;
-    border-bottom: 1px solid var(--line);
+    flex-direction: column;
+    gap: 10px;
+    width: var(--side-w);
+    /* The chat button is at the foot. See .chat-fab. */
+    padding: 14px 6px 76px;
+    border-right: 1px solid var(--line);
     background: var(--surface);
   }
-  .topbar a {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 14px;
-    color: var(--text-muted);
-    font-weight: 560;
-    text-decoration: none;
-  }
-  .topbar a svg {
-    display: none;
-  }
-  .topbar a:hover,
-  .topbar a.active {
-    color: var(--text);
-  }
-  .topbar a.active::after {
-    content: "";
-    position: absolute;
-    inset: auto 14px 6px;
-    height: 3px;
-    background: var(--accent);
-  }
   .brand {
-    margin-right: 16px;
+    padding: 0 6px;
     font-size: var(--type-brand);
     font-weight: 700;
+    text-align: center;
   }
-  .topbar-add {
+  .sidemenu-add {
     display: flex;
-    flex: 1;
+    flex: none;
+    flex-direction: column;
     align-items: center;
-    gap: 8px;
-    max-width: 520px;
-    min-height: 40px;
-    margin-left: auto;
-    padding: 0 14px;
-    overflow: hidden;
+    justify-content: center;
+    min-height: 48px;
     border-radius: var(--radius-md);
     background: var(--surface-sunk);
-    color: var(--text-muted);
-    text-align: left;
-    white-space: nowrap;
+    color: var(--text);
+    font-weight: 600;
   }
-  .topbar-add svg {
-    flex: none;
+  .sidemenu-more,
+  .sidemenu .menu-group h3 {
+    display: none;
+  }
+  .sidemenu .page-menu {
+    flex: 1;
+    align-content: start;
+    gap: 6px;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .sidemenu .menu-group ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px;
+  }
+  .sidemenu .menu-group + .menu-group {
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  /* A narrow menu has each name under its picture. */
+  .sidemenu .menu-group a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 46px;
+    padding: 4px 2px;
+    font-size: var(--type-2xs);
+    text-align: center;
+  }
+  .sidemenu .menu-group a:hover {
+    background: var(--surface-sunk);
+  }
+  .sidemenu .menu-group a.active {
+    background: var(--accent-soft);
+  }
+}
+@media (min-width: 1140px) {
+  :root {
+    --side-w: 236px;
+  }
+  .sidemenu {
+    padding: 18px 12px 80px;
+  }
+  .brand {
+    padding: 0 12px;
+    text-align: left;
+  }
+  .sidemenu-add {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .sidemenu-more {
+    display: inline;
+  }
+  .sidemenu .menu-group h3 {
+    display: block;
+    padding-top: 2px;
+  }
+  .sidemenu .menu-group a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 40px;
+    padding: 2px 12px;
+    font-size: var(--type-compact);
+    text-align: left;
+  }
+}
+/* A low screen gets shorter rows before it has to scroll. */
+@media (min-width: 900px) and (max-width: 1139px) and (max-height: 840px) {
+  .sidemenu {
+    padding-top: 8px;
+  }
+  .sidemenu .brand {
+    display: none;
+  }
+  .sidemenu .page-menu {
+    gap: 3px;
+  }
+  .sidemenu .menu-group + .menu-group {
+    padding-top: 3px;
+  }
+  .sidemenu .menu-group a {
+    gap: 0;
+    min-height: 42px;
+    padding-block: 2px;
+  }
+}
+@media (min-width: 1140px) and (max-height: 780px) {
+  .sidemenu {
+    gap: 6px;
+    padding-top: 10px;
+  }
+  .sidemenu .menu-group a {
+    min-height: 34px;
+  }
+}
+/* With this much room the open chat stands beside the page and not over it. */
+@media (min-width: 1600px) {
+  body:has(.chat-panel) .shell {
+    padding-right: 400px;
   }
 }
 
@@ -267,9 +425,41 @@ main {
 
 /* ------------------------------------------------------------ page */
 
-.page {
+.page,
+.page-body {
   display: grid;
   gap: var(--space-page);
+}
+/* The page grid. In the app's own frame a page runs from edge to edge, and its head and its
+   body keep the words to the same two lines. A theme with a frame of its own sets no
+   --page-x, and pads the page itself. */
+.page-head,
+.page-body {
+  padding-inline: var(--page-x, 0px);
+}
+/* Two columns on a wide page, and one after the other on a phone. */
+.page-split {
+  display: grid;
+  gap: var(--space-page);
+}
+.roomy .page-split {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: start;
+  column-gap: 32px;
+}
+.roomy .page-split.even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.page-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .page-head {
   display: flex;
@@ -1940,6 +2130,14 @@ textarea {
   padding: 0 12px;
   border-radius: var(--radius-pill);
 }
+.fab-word {
+  display: none;
+}
+@media (min-width: 1140px) {
+  body:has(.sidemenu) :is(.chat-fab, .ja2-amber) .fab-word {
+    display: inline;
+  }
+}
 @media (min-width: 900px) {
   .chat-fab {
     bottom: 24px;
@@ -1947,14 +2145,20 @@ textarea {
     width: 56px;
     height: 56px;
   }
-  /* In the bar, when there is one. */
-  body:has(.topbar) .chat-fab {
-    top: 5px;
-    right: 20px;
-    bottom: auto;
-    width: 44px;
-    height: 44px;
+  /* At the foot of the menu. */
+  body:has(.sidemenu) .chat-fab {
+    left: 12px;
+    right: auto;
+    bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: calc(var(--side-w) - 24px);
+    height: 50px;
+    border-radius: var(--radius-md);
     box-shadow: none;
+    font-weight: 650;
   }
   .chat-panel {
     inset: 0 0 0 auto;
@@ -2134,9 +2338,8 @@ textarea {
 @media (min-width: 900px) {
   .welcome-back-region,
   .surprise-region {
-    right: calc(var(--gutter) + 56px + 12px);
     bottom: 18px;
-    left: 26px;
+    left: calc(var(--side-w) + 26px);
   }
 }
 
@@ -3537,4 +3740,63 @@ textarea.plain-text {
 .reset-change ins {
   font-weight: 600;
   text-decoration: none;
+}
+
+/* ------------------------------------------------------------ settings on a wide page */
+.settings-split {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 820px);
+  align-items: start;
+  gap: 32px;
+}
+.settings-nav {
+  display: grid;
+  gap: 2px;
+}
+.settings-nav button {
+  display: grid;
+  min-height: 52px;
+  padding: 7px 12px;
+  border-radius: var(--radius-md);
+  text-align: left;
+  line-height: 1.3;
+}
+.settings-nav button:hover {
+  background: var(--surface-sunk);
+}
+.settings-nav button[aria-current="true"] {
+  background: var(--accent-soft);
+}
+.settings-nav small {
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+
+/* The week in the calendar runs down one column and on to the next, like a paper. */
+.cal-week {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-page);
+}
+
+/* History on a wide page: what it is narrowed to at the side, and the changes beside it. */
+.roomy > .page-body:has(> .card .history-search) {
+  grid-template-columns: 270px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 32px;
+}
+.roomy > .page-body > .card:has(.history-search) {
+  position: sticky;
+  top: 16px;
+}
+.roomy .card:has(.history-search) .chore-toolbar {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.roomy > .page-body:has(> .card .history-search) > .error {
+  grid-column: 1 / -1;
 }

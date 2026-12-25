@@ -9,7 +9,7 @@ import { Card, ChangedBy, Empty, ErrorNote, timeAgo } from "./ui.tsx";
 
 const SHOWN = 8;
 
-export function RecentChanges({ entity, id }: { entity: "chore" | "area"; id: number }) {
+export function RecentChanges({ entity, id }: { entity: "chore" | "area" | "plan"; id: number }) {
   const query = `entity=${entity}&entityId=${id}&limit=${SHOWN}`;
   const { data, error } = useLoad(() => api<HistoryEntry[]>(`/history?${query}`), { key: query });
 

@@ -183,7 +183,7 @@ html[data-theme="orcas-island"] .chat-panel {
   --wash: linear-gradient(transparent, var(--accent-soft) 92%);
 }
 /* A float bobs over the page you are on. */
-html[data-theme="orcas-island"] .bottombar a.active::before {
+html[data-theme="orcas-island"] .bottombar .active::before {
   content: "";
   position: absolute;
   top: -5px;
@@ -195,7 +195,7 @@ html[data-theme="orcas-island"] .bottombar a.active::before {
   box-shadow: 0 0 0 2px var(--pnw-bar);
 }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-theme="orcas-island"] .bottombar a.active::before {
+  html[data-theme="orcas-island"] .bottombar .active::before {
     animation: orcas-bob 4s ease-in-out infinite alternate;
   }
 }

@@ -186,7 +186,7 @@ function lookupTools(
         "kinds picks which ones come with their tasks. Give the kind of event you are asked about, and a second one only when you can't tell. The rest come by title and kind only. " +
         "In tasks, days_before counts from the event's first day and days_after from its last. waits_for holds the n of other tasks in the same list. " +
         "neverDone names the tasks of a past plan that nobody did. " +
-        "You can only read these. A person makes, changes and removes templates, with the Templates button on the House page.",
+        "You can only read these. A person makes, changes and removes templates, with the Templates button on the Plans page.",
       { kinds: z.array(z.enum(PLAN_KINDS)).max(2).optional() },
       async (args) => {
         ctx.onTool?.("list_plan_templates");

@@ -96,25 +96,45 @@ from the new icon.
 
 ## Finding your way around
 
-On a phone, a bar along the bottom is on every page. On a computer it runs along the top.
+On a phone, a bar along the bottom is on every page.
 
-| Button | What it's for                                                  |
-| ------ | -------------------------------------------------------------- |
-| Today  | Tonight's chores, and the days ahead                           |
-| List   | Every chore and task, with views and filters                   |
-| Add    | Anything new, in one line                                      |
-| House  | Who looks after what, our plans, and a link to everything else |
+| Button | What it's for                                |
+| ------ | -------------------------------------------- |
+| Today  | Tonight's chores, and the days ahead         |
+| List   | Every chore and task, with views and filters |
+| Add    | Anything new, in one line                    |
+| Menu   | Every page, one tap each                     |
 
 The round button at the end opens a chat with Cody. See [Ask Cody](#ask-cody).
 
-House links to [Tell Cody](#tell-cody), the [Sunday reset](#sunday-reset),
-[Check what Cody made](#check-what-cody-made), [Calendar](#calendar), [Notes](#notes),
-[History](#history-and-undo), [You](#you) and [Settings](#settings). It also has Perks,
-once you turn on [points and perks](#points-and-perks). Each of those pages has a link
-back to House at the top.
+Menu slides up over the page you are on. The page you are on is lit. Tap another to go
+there, or tap the X to stay.
 
-Cody used to have pages called Summary, Chores, Family and More. A saved link or an old
-notification for one of them still opens the right place.
+![The menu on a phone](images/menu.webp)
+
+| Page                                    | What it's for                               |
+| --------------------------------------- | ------------------------------------------- |
+| [Calendar](#calendar)                   | The day, the week or the month in full      |
+| [Plans](#plans)                         | Trips, birthdays and visits, and going away |
+| [Areas](#areas)                         | Who looks after what                        |
+| [Notes](#notes)                         | What Cody knows about us                    |
+| [Just one](#just-one)                   | One chore at a time                         |
+| [Tell Cody](#tell-cody)                 | Say everything, and Cody sets it up         |
+| [Sunday reset](#sunday-reset)           | Talk the week through together              |
+| [Check its work](#check-what-cody-made) | What Cody made that nobody has looked at    |
+| [You](#you)                             | Your totals                                 |
+| [History](#history-and-undo)            | Every change, with undo                     |
+| [Settings](#settings)                   | Theme, notifications and Cody               |
+
+Perks is there too, once you turn on [points and perks](#points-and-perks).
+
+On a computer there is no bar. The same menu is always open down the left side, with Add at
+the top and Ask Cody at the bottom.
+
+![Cody on a computer](images/computer.webp)
+
+Cody used to have pages called Summary, Chores, Family, House and More. A saved link or an
+old notification for one of them still opens the right place.
 
 ### The spark
 
@@ -169,6 +189,7 @@ Cody fills the time you have, and no more. Tap the time at the top of your list,
 - **The minus and plus** change tonight only. The list changes with them.
 - **What fits, and why** says why each chore is on your list.
 - **Show me just one at a time** opens [Just one](#just-one).
+- **Start 15 minutes** starts [the 15-minute tidy](#the-15-minute-tidy).
 - **Your usual week** sets your minutes for each evening. It starts at 30, with 60 on
   Saturday and Sunday.
 
@@ -270,7 +291,7 @@ puts a "Write it now" button in the chat instead. You can ask for up to
 
 ## Add anything
 
-Tap Add in the bar, or type in the box at the top on a computer. One line is enough, such
+Tap Add in the bar, or click Add anything at the top of the menu on a computer. One line is enough, such
 as "Buy wipes by Friday for Sam".
 
 ![The Add box, with the words it understood](images/add.webp)
@@ -297,7 +318,7 @@ Tap "Let Cody sort them" to open [Tell Cody](#tell-cody) with them.
 
 Say everything on your mind about the house, in any order, for as long as you like.
 Cody turns it into areas, chores, tasks, [plans](#plans) and [notes](#notes). One line
-works too. Open it from House, or tap "Talk or paste a list" in the Add box.
+works too. Open it from the menu, or tap "Talk or paste a list" in the Add box.
 
 ![Telling Cody about the house](images/tell-cody.webp)
 
@@ -332,7 +353,7 @@ card number, Cody shows you the words and won't read any of it until you take th
 ### Check what Cody made
 
 Cody guesses. This page lists what it made that nobody has looked at, by area. Open it
-from the line on Today that says how many things Cody made, or from House.
+from the line on Today that says how many things Cody made, or tap Check its work in the menu.
 
 ![Checking what Cody made](images/check.webp)
 
@@ -656,24 +677,25 @@ minimum list". The evening nudge leads with them too.
 Minimum comes with Cody. It goes first, and adds 1 point for anyone who uses
 [points](#points-and-perks). You can change its color, but not rename or delete it.
 
-## House
-
-House shows who looks after what, our plans, and a link to everything else.
-
-![The House page](images/house.webp)
-
-### Areas
+## Areas
 
 An area is a part of the house, such as the kitchen or the bathroom. Whoever looks after
-it gets its chores, unless a chore says otherwise. Each area has one line:
+it gets its chores, unless a chore says otherwise. Open Areas from the menu.
+
+![The Areas page](images/areas.webp)
+
+Each area has one line:
 
 - **The face** is who looks after it. Tap it to change that.
 - **The name** opens the area's page. Under it is what comes next there.
 - **The word at the end** says how fresh the area is: Fresh, Good or Soon. It comes from
   the area's repeating chores. It is about the room, not about a person.
 
-The menu above the lines changes their order. Pick A to Z, Needs attention first, or Most
-chores. Tap Add an area to make a new one.
+On a computer each area is a sheet, with its next three chores on it. Click one to open its
+card.
+
+The menu at the top changes the order. Pick A to Z, Needs attention first, or Most chores.
+Tap Add an area to make a new one.
 
 On an area's page you can rename it, say what it covers, change who looks after it, see
 its chores and tasks, and add one straight into it.
@@ -681,39 +703,22 @@ its chores and tasks, and add one straight into it.
 Cody never adds up who does more. There are no percentages, bars or totals that compare
 us.
 
-### Going away
-
-Pause the house for a trip, and nothing piles up while you're gone. Tap Pause the house on
-House, or "Choose what carries on" on a trip's own page.
-
-![Pausing the house](images/pause.webp)
-
-1. Pick the first and the last day.
-2. Pick all of us, or only you. "Only me" stops your chores and leaves everyone else's.
-3. Tick what somebody still does, such as feeding the cat. The list has every chore that
-   would come round in those days.
-4. Tap Pause it.
-
-While the house is paused, its chores are on no evening, in no reminder and on no calendar.
-A task with a day keeps its day. A chore you add meanwhile carries on.
-
-When you're back, the chores return over a week and not all on one day. Those days never
-count as waiting, so nothing is late and Cody asks about nothing on Sunday.
-
-Today says when the house is paused. Tap Change there to pick other days, or "We're back" to
-end it early. Undo is on the [History](#history-and-undo) page.
-
 ## Plans
 
 A plan is something that is coming up, and everything to do before it. A trip, a
 birthday, a holiday, visitors or the start of school can all be a plan. Each job
 in it is a [task](#tasks), and the plan counts them down for you.
 
+Open Plans from the menu. It has a line for each plan that is coming up, with how much of it
+is done. On a computer it also shows the next five tasks of each.
+
+![The Plans page](images/plans.webp)
+
 ### Make a plan
 
 Cody can write the list for you. Nothing is saved until you have looked it over.
 
-1. On House, tap New plan.
+1. On Plans, tap New plan.
 2. Say what's coming up, such as "We're going to the coast from June 12 to 19."
    Add anything that changes the list, such as who is coming or what is already
    booked.
@@ -781,7 +786,7 @@ guesses a day. When the event is close, a task whose day has passed is due today
 instead.
 
 Closing the list doesn't lose it. Tap New plan again to go on, as long as you stay
-on House. Start over throws the list away. If you don't want a plan
+on Plans. Start over throws the list away. If you don't want a plan
 after all, one Undo on the [History](#history-and-undo) page removes it with every
 task.
 
@@ -802,7 +807,7 @@ school. They are plain, so make them ours.
   what the plan would change in it, such as a new task or an earlier day. Untick
   what was only for this time, then tap Update. Or tap Save as a new template to
   leave the old one alone.
-- **Change or remove one.** On House, tap Templates, then Edit. You can
+- **Change or remove one.** On Plans, tap Templates, then Edit. You can
   change its name and its tasks, or remove it. Plans already made from it stay as
   they are.
 
@@ -843,7 +848,7 @@ plan never moves by itself.
 
 ### Where a plan's tasks show
 
-Each plan has one line on Today and on House. It says how many tasks are done, and how many
+Each plan has one line on Today and on Plans. It says how many tasks are done, and how many
 you could do now. Tap it to open the plan.
 
 A task in a plan joins your evening on the day it is due. Before that it is on its own day
@@ -875,7 +880,7 @@ it and Drop it only count once you tap Close the plan at the bottom.
   change in it first. The list still has every task, also the ones you drop.
 
 The first one of us to close the plan settles it, and the card goes away for everyone.
-To find a closed plan, tap Closed plans on House.
+To find a closed plan, tap Closed plans on Plans.
 
 A plan closes by itself when nothing is left to do. It also closes after 7 days with
 no answer, and drops what is left. It never drops a task before its own due day.
@@ -889,10 +894,32 @@ Tap Remove this plan at the bottom of its page. Cody asks first, because its tas
 go too. Undo on the
 [History](#history-and-undo) page brings the plan back with its tasks.
 
+### Going away
+
+Pause the house for a trip, and nothing piles up while you're gone. Tap Pause the house on
+Plans, or "Choose what carries on" on a trip's own page.
+
+![Pausing the house](images/pause.webp)
+
+1. Pick the first and the last day.
+2. Pick all of us, or only you. "Only me" stops your chores and leaves everyone else's.
+3. Tick what somebody still does, such as feeding the cat. The list has every chore that
+   would come round in those days.
+4. Tap Pause it.
+
+While the house is paused, its chores are on no evening, in no reminder and on no calendar.
+A task with a day keeps its day. A chore you add meanwhile carries on.
+
+When you're back, the chores return over a week and not all on one day. Those days never
+count as waiting, so nothing is late and Cody asks about nothing on Sunday.
+
+Today says when the house is paused. Tap Change there to pick other days, or "We're back" to
+end it early. Undo is on the [History](#history-and-undo) page.
+
 ## Sunday reset
 
 Sit down together once a week, talk about the days ahead, and let Cody write it
-up. Open it from House, or tap the notification that comes on
+up. Open it from the menu, or tap the notification that comes on
 Sunday at 6:00 p.m. It works on any day. From Thursday on, it plans the coming
 week. Before that, it plans the week you're in.
 
@@ -990,9 +1017,10 @@ someone starts a chore" in Settings. It starts off.
 
 ## The 15-minute tidy
 
-The 15-minute tidy is a shared timer for the whole family. One person taps
-Start 15 minutes on House. The clock then shows at the top of everyone's Today. When
-it ends, you're all off duty for the night. Tap Stop early to end it sooner.
+The 15-minute tidy is a shared timer for the whole family. Tap the time at
+the top of your list, such as "30 min", and then Start 15 minutes. The clock then shows at
+the top of everyone's Today. When it ends, you're all off duty for the night. Tap Stop early
+to end it sooner.
 
 ## Ask for a hand
 
@@ -1308,7 +1336,7 @@ fives you got this week.
 
 ## You
 
-This page is about you. Open it from House.
+This page is about you. Open it from the menu.
 
 - **Profile.** Your name, the login you sign in with, and the areas you look after.
 - **My totals.** Chores done this month and in all, and high fives this week.
