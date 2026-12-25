@@ -25,6 +25,13 @@ one paper process, one set of scenes, one light. The code they share is in
   into the whole interface.
 - On 2026-12-23, about the printed version: it is approved, and Rainier is the default.
 - Warm paper, Ink, Garden, Nordic, Sunny and Pastel retire in the same release.
+- On 2026-12-24, about the redesigned pages: "I'd like some more animations, the art portions of
+  the app look good, but they could use some more animations, also the part of the page that
+  contain actual UI end up a bit flat and boring in comparison. If there was some tasteful way
+  to bring more art throughout the whole page instead of just the top and the bottom that would
+  be great. Obviously the UI itself still needs to be readable." So one tall picture hangs
+  behind every page, and "only Summary has the scene" above no longer holds. Movement is
+  "alive, but calm", and lists stay still.
 
 ## The three
 

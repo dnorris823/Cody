@@ -2,14 +2,10 @@
    src/today/today.css. */
 
 html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bainbridge"]) {
-  /* The date is written on the sky, and the page starts where the picture runs out. */
-  & .shell:has(> .pnw-top) main:has(> .today) {
-    padding-top: 0;
-  }
   & .page.today {
     --row-h: 46px;
     --check-size: 1;
-    --today-top: 100px;
+    --today-top: 108px;
     --today-on-top: var(--pnw-on-sky);
   }
   & .page.today {
@@ -47,31 +43,6 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
     --line: var(--pnw-next-line);
     --accent: var(--pnw-on-next);
     --on-accent: var(--pnw-next);
-    --on: var(--canvas);
-    --h: var(--pnw-hush);
-    padding-bottom: 128px;
-    background:
-      linear-gradient(color-mix(in oklab, var(--band) 17%, transparent), transparent 92px),
-      linear-gradient(
-        color-mix(in srgb, var(--on) var(--h), transparent),
-        color-mix(in srgb, var(--on) var(--h), transparent)
-      ),
-      var(--pnw-paper) 0 0 / 192px,
-      var(--pnw-ink) 0 0 / 380px 260px,
-      var(--on);
-  }
-  /* The picture at the foot. Its sky is the page. */
-  & .pnw-foot {
-    position: absolute;
-    inset: auto 0 0;
-    height: 128px;
-    background: none;
-    pointer-events: none;
-    --fade-on: var(--pnw-next);
-  }
-  & .pnw-foot::before,
-  & .pnw-foot::after {
-    display: none;
   }
   /* A band of the sheet that was printed darker, or a scrap laid over it. */
   & :is(.today-ask, .running, .today-toast) {
@@ -125,7 +96,7 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
       height: 190px;
     }
     & .page.today {
-      --today-top: 130px;
+      --today-top: 138px;
     }
     & .today-top h1 {
       font-size: calc(var(--type-base) * 1.8);
@@ -233,9 +204,4 @@ html[data-theme="bainbridge"] .day {
   background-position: 0 100%;
   background-repeat: no-repeat;
   background-size: 100% 2px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pnw-mark {
-    animation: none;
-  }
 }

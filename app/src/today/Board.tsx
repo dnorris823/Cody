@@ -1,6 +1,7 @@
 import { useContext } from "react";
 import type { Week } from "../../shared/types.ts";
 import { useSession } from "../lib/session.tsx";
+import { SmallPrint } from "../themes/SmallPrint.tsx";
 import { AddTo, byPerson, roundsByDay } from "./DaysAhead.tsx";
 import { type CalendarDays, EventName, OpenEvent } from "./Events.tsx";
 import { Face } from "./parts.tsx";
@@ -68,6 +69,9 @@ export function Board({
                   </div>
                 </div>
               ))
+            )}
+            {n > 0 && events.length + (rounds.get(date)?.length ?? 0) === 0 && (
+              <SmallPrint name="day" n={n} />
             )}
             <AddTo date={date} short />
           </section>

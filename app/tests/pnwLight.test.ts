@@ -19,6 +19,7 @@ import {
   sunAt,
 } from "../src/themes/pnw/light.ts";
 import { recolor, table } from "../src/themes/pnw/print.ts";
+import { emptyPrint, headPrint, placeOf } from "../src/themes/pnw/prints.ts";
 import { THEME_REGISTRY } from "../src/themes/registry.ts";
 
 const ART = join(dirname(fileURLToPath(import.meta.url)), "../src/themes/pnw/art");
@@ -175,6 +176,31 @@ describe.each(themes)("the weather in %s", (theme) => {
 });
 
 describe("the pictures", () => {
+  it("has a small print for every page and every empty list", () => {
+    const files = readdirSync(ART);
+    for (const theme of themes) {
+      for (const path of [
+        "/list",
+        "/calendar",
+        "/plans/4",
+        "/areas",
+        "/chores/areas/2",
+        "/check",
+      ]) {
+        const place = placeOf(path);
+        if (!place) throw new Error(`${path} has no print`);
+        const [head, empty] = [headPrint(theme, place), emptyPrint(theme, place)];
+        expect(files).toEqual(expect.arrayContaining([`${head}.webp`, `${empty}.webp`]));
+        expect(empty).not.toBe(head);
+      }
+      for (const n of [0, 1, 5]) expect(files).toContain(`${emptyPrint(theme, "day", n)}.webp`);
+    }
+    // Today has the whole scene, and no print.
+    expect(placeOf("/")).toBeUndefined();
+    for (const file of files.filter((f) => /^[rob]p-/.test(f)))
+      expect(statSync(join(ART, file)).size, file).toBeLessThan(20 * 1024);
+  });
+
   it("of the weather are small, because they load when it rains", () => {
     const files = readdirSync(ART).filter((f) => f.startsWith("w-"));
     const bytes = files.reduce((sum, f) => sum + statSync(join(ART, f)).size, 0);
@@ -185,11 +211,11 @@ describe("the pictures", () => {
     ["rainier", "r-"],
     ["orcas-island", "o-"],
     ["bainbridge", "b-"],
-  ])("of %s are under 600 KB, so they load away from home", (_, letter) => {
+  ])("of %s are under 680 KB, so they load away from home", (_, letter) => {
     const shared = ["gull.webp", "isles.webp", "sun.webp", "fade.webp"];
     const files = readdirSync(ART).filter((f) => f.startsWith(letter) || shared.includes(f));
     expect(files.length).toBeGreaterThan(12);
     const bytes = files.reduce((sum, f) => sum + statSync(join(ART, f)).size, 0);
-    expect(bytes).toBeLessThan(600 * 1024);
+    expect(bytes).toBeLessThan(680 * 1024);
   });
 });

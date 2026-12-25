@@ -23,6 +23,7 @@ import { api, notifyChanged, send } from "../lib/api.ts";
 import { isFiltered, useHistoryView } from "../lib/historyView.ts";
 import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
+import { SmallPrint } from "../themes/SmallPrint.tsx";
 
 function dayLabel(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, {
@@ -188,6 +189,7 @@ export function HistoryPage() {
             </select>
           </label>
         </div>
+        {data && data.length === 0 && <SmallPrint name="history" />}
         {data && data.length === 0 && (
           <Empty>
             {filtered ? (

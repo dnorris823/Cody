@@ -14,12 +14,12 @@ let asked: string[];
 
 class FakeImage {
   src = "";
-  naturalWidth = 4;
-  naturalHeight = 2;
+  width = 4;
+  height = 2;
   async decode() {
     const name = /([a-z0-9]+(?:-[a-z0-9]+)?)\.webp/.exec(this.src)?.[1] ?? this.src;
     asked.push(name);
-    if (held && name === "r-foot") await held;
+    if (held && name === "r-low") await held;
     if ((failures[name] ?? 0) > 0) {
       failures[name] = (failures[name] ?? 0) - 1;
       throw new Error("not reachable");
@@ -74,7 +74,7 @@ describe("printing a scene", () => {
     held = new Promise((resolve) => {
       arrive = resolve;
     });
-    const foot = canvas("r-foot");
+    const foot = canvas("r-low");
     const first = print(page(foot), "rainier", "light", DAY);
     const second = print(page(foot), "rainier", "light", DAY);
     const early = await Promise.race([second, new Promise((r) => setTimeout(r, 20, "waiting"))]);

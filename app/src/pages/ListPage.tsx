@@ -32,6 +32,7 @@ import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { SaveView } from "../list/SaveView.tsx";
 import { type Tab, tabsFor } from "../list/views.ts";
+import { HeadPrint, SmallPrint } from "../themes/SmallPrint.tsx";
 import { Frame, REFRESH_MS } from "../today/Frame.tsx";
 import { useToday } from "../today/TodayContext.tsx";
 
@@ -65,6 +66,7 @@ export function ListPage() {
         <>
           <header className="page-head list-top">
             <h1>List</h1>
+            <HeadPrint />
           </header>
           <ErrorNote error={error} />
         </>
@@ -173,6 +175,7 @@ function List({ data: { areas, chores, tags, plans, views } }: { data: ListData 
     <>
       <header className="page-head list-top">
         <h1>List</h1>
+        <HeadPrint />
         <div className="list-find">
           <label>
             <Icon name="search" size={20} />
@@ -313,6 +316,7 @@ function List({ data: { areas, chores, tags, plans, views } }: { data: ListData 
           ))}
           {shown.length === 0 && (
             <div className="list-empty">
+              <SmallPrint name="list" />
               <p>
                 {chores.length === 0
                   ? "Nothing in here yet."

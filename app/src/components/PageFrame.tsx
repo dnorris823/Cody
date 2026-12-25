@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { Link } from "react-router";
+import { HeadPrint } from "../themes/SmallPrint.tsx";
 import { Icon } from "./Icon.tsx";
 
 /** From the first width a page lays out in columns. From the second there is room for a third. */
@@ -75,6 +76,7 @@ export function PageHead({
         <h1>{title}</h1>
         {intro && <p className="intro">{intro}</p>}
       </div>
+      <HeadPrint />
       {actions && <div className="page-actions">{actions}</div>}
     </header>
   );

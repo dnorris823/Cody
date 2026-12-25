@@ -1,25 +1,42 @@
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
 import type { Mode } from "../../../shared/themes.ts";
 import type { WeatherNow } from "../../../shared/weather.ts";
 import { useWeather } from "../../lib/weather.ts";
 import { sceneTime, useSceneTime } from "../hour.ts";
-import { setStatusBar, useWide } from "../look.ts";
-import type { AmbientProps, DoneMarkProps, RestProps, ThemeTouches } from "../touches.ts";
+import { setStatusBar, useReducedMotion, useWide } from "../look.ts";
+import type {
+  AmbientProps,
+  DoneMarkProps,
+  PrintProps,
+  RestProps,
+  ThemeTouches,
+} from "../touches.ts";
 import { useHost } from "../useHost.ts";
 import { WeatherWords } from "../WeatherWords.tsx";
 import { type Air, airClass, airOf } from "./air.ts";
 import { DayLine, dayMarkDrop } from "./DayLine.tsx";
-import { hazeOn, inkOn, type Light, lightAt, type PnwTheme, skyOf } from "./light.ts";
+import { LOWS, Middle } from "./Land.tsx";
+import { groundOf, hazeOn, inkOn, type Light, lightAt, type PnwTheme, skyOf } from "./light.ts";
 import { loadAll, print, wipe } from "./print.ts";
-import { Art, Foot, Rest, Scene } from "./Scene.tsx";
+import { emptyPrint, headPrint, placeOf } from "./prints.ts";
+import { Art, Rest, Scene } from "./Scene.tsx";
+import { Falling } from "./Weather.tsx";
 import "./pnw.css";
 import "./today.css";
+import "./land.css";
 
-// Rainier, Orcas Island and Bainbridge. One set of touches for all three. The
-// scene hangs over the first page only, so no other page gets longer. The
-// plan is docs/themes/pnw/PLAN.md.
+// Rainier, Orcas Island and Bainbridge. One set of touches for all three. One tall
+// picture hangs behind every page. The plan is docs/themes/pnw/PLAN.md.
 
 /** The page and its scene load first. The pictures for later wait this long. */
 const LATER_MS = 3000;
@@ -41,6 +58,8 @@ function useSight(): Sight {
 const VARS = [
   "sky",
   "sky2",
+  "near",
+  "deep",
   "on-sky",
   "haze",
   "disc",
@@ -55,6 +74,7 @@ const VARS = [
 /** Sets the sky for pnw.css. Every scene on the page reads it. */
 function useSky(theme: PnwTheme, mode: Mode, { mix, disc, air }: Sight): string {
   const [top, horizon, round] = skyOf(theme, mode, mix, air);
+  const [near, deep] = groundOf(theme, mode, mix, air);
   useLayoutEffect(() => {
     const root = document.documentElement;
     // The lamps come on under dark clouds too.
@@ -62,6 +82,8 @@ function useSky(theme: PnwTheme, mode: Mode, { mix, disc, air }: Sight): string 
     const values: Record<(typeof VARS)[number], string> = {
       sky: top,
       sky2: horizon,
+      near,
+      deep,
       "on-sky": inkOn(top),
       haze: hazeOn(top),
       disc: round,
@@ -126,34 +148,144 @@ function usePrinted(ref: RefObject<HTMLElement | null>, theme: PnwTheme, mode: M
   }, [ref]);
 }
 
-function Header({ theme, mode, light }: { theme: PnwTheme; mode: Mode; light: Sight }) {
+/** One part of the picture, printed and moving on its own. */
+function Part({
+  theme,
+  mode,
+  sight,
+  className,
+  children,
+}: {
+  theme: PnwTheme;
+  mode: Mode;
+  sight: Sight;
+  className: string;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
-  const wide = useWide();
-  usePrinted(ref, theme, mode, light);
+  usePrinted(ref, theme, mode, sight);
   return (
-    <div ref={ref} className={`pnw-scene pnw-top ${airClass(light.weather)}`} aria-hidden="true">
-      <Scene theme={theme} wide={wide} weather={light.weather} />
+    <div ref={ref} className={`${className} ${airClass(sight.weather)}`} aria-hidden="true">
+      {children}
     </div>
   );
+}
+
+/** The page's own small print. It stands in the header, in the light of the hour. */
+function PnwHeadPrint({ theme: id, mode }: RestProps) {
+  const theme = id as PnwTheme;
+  const sight = useSight();
+  const place = placeOf(useLocation().pathname);
+  const art = place && headPrint(theme, place);
+  if (!art) return null;
+  return (
+    <Part key={art} theme={theme} mode={mode} sight={sight} className="pnw-page-print">
+      <Art name={art} />
+    </Part>
+  );
+}
+
+/** Rain, snow and leaves fall over the whole picture. Under water there are none. */
+const falls = (theme: PnwTheme) => theme !== "orcas-island";
+
+/** The page's words come first. The pictures wait for them, but not longer than this. */
+const WORDS_MS = 1500;
+const LOOK_MS = 40;
+function useWords(): boolean {
+  const [come, setCome] = useState(false);
+  useEffect(() => {
+    const until = Date.now() + WORDS_MS;
+    let timer: ReturnType<typeof setTimeout>;
+    let gone = false;
+    // Two frames on, the words are on the screen.
+    const start = () =>
+      requestAnimationFrame(() => requestAnimationFrame(() => !gone && setCome(true)));
+    const look = () => {
+      const here = document.querySelector(".page-body > *, .one-body");
+      if (here || Date.now() > until) start();
+      else timer = setTimeout(look, LOOK_MS);
+    };
+    look();
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
+  }, []);
+  return come;
+}
+
+const TURN_MS = 900;
+/** Going to another page moves the picture a little, as if the reader took a step. */
+function useTurn() {
+  const { pathname } = useLocation();
+  const last = useRef(pathname);
+  const still = useReducedMotion();
+  useEffect(() => {
+    if (last.current === pathname) return;
+    last.current = pathname;
+    if (still) return;
+    const how = { duration: TURN_MS, easing: "cubic-bezier(0.16, 0.8, 0.3, 1)" };
+    document.querySelectorAll(".pnw-top .pnw-layer > canvas, .pnw-low .view").forEach((el, n) => {
+      // What is near moves more than what is far.
+      el.animate({ translate: [`${6 + (n % 6) * 5}px 0`, "0 0"] }, how);
+    });
+  }, [pathname, still]);
 }
 
 function PnwAmbient({ mode, theme: id }: AmbientProps) {
   const theme = id as PnwTheme;
   const shell = useHost(".shell");
-  const first = useLocation().pathname === "/";
-  const light = useSight();
-  const top = useSky(theme, mode, light);
+  const wide = useWide();
+  const sight = useSight();
+  const top = useSky(theme, mode, sight);
+  const words = useWords();
+  useTurn();
   useEffect(() => {
     const timer = setTimeout(() => loadAll(theme), LATER_MS);
     return () => clearTimeout(timer);
   }, [theme]);
   // The status bar runs into the sky while the sky is there.
   useEffect(() => {
-    setStatusBar(first && shell ? top : null);
+    setStatusBar(shell ? top : null);
     return () => setStatusBar(null);
-  }, [first, shell, top]);
-  if (!shell || !first) return null;
-  return createPortal(<Header theme={theme} mode={mode} light={light} />, shell);
+  }, [shell, top]);
+  if (!shell) return null;
+  const all = { theme, mode, sight };
+  const land = createPortal(
+    <div className="pnw-land" aria-hidden="true">
+      {/* On a phone the sheet covers all of it but the edges. */}
+      {wide && words && (
+        <Part {...all} className="pnw-between">
+          <Middle theme={theme} />
+        </Part>
+      )}
+      {words && (
+        <Part {...all} className="pnw-scene pnw-low">
+          {LOWS[theme]}
+        </Part>
+      )}
+      {words ? (
+        <Part {...all} className="pnw-scene pnw-top">
+          <Scene theme={theme} wide={wide} weather={sight.weather} falling={!falls(theme)} />
+        </Part>
+      ) : (
+        <div className="pnw-bare-sky" />
+      )}
+    </div>,
+    shell,
+  );
+  if (!falls(theme)) return land;
+  return (
+    <>
+      {land}
+      {createPortal(
+        <Part {...all} className="pnw-fall">
+          <Falling now={sight.weather} />
+        </Part>,
+        shell,
+      )}
+    </>
+  );
 }
 
 function PnwRest({ mode, theme: id }: RestProps) {
@@ -204,14 +336,19 @@ function PnwDone({ mode, theme: id, reducedMotion }: DoneMarkProps) {
   );
 }
 
-function PnwFoot({ mode, theme: id }: RestProps) {
+/** A small print for an empty list. It lies on the page, so it doesn't follow the clock. */
+function PnwPrint({ mode, theme: id, name, n }: PrintProps) {
   const theme = id as PnwTheme;
-  const ref = useRef<HTMLDivElement>(null);
-  usePrinted(ref, theme, mode, useSight());
+  const ref = useRef<HTMLSpanElement>(null);
+  useWiped(ref);
+  const art = emptyPrint(theme, name, n);
+  useEffect(() => {
+    if (ref.current) print(ref.current, theme, mode, lightAt(sceneTime().at).mix);
+  }, [theme, mode]);
   return (
-    <div ref={ref} className="pnw-scene pnw-foot" aria-hidden="true">
-      <Foot theme={theme} />
-    </div>
+    <span ref={ref} className={`pnw-print pnw-print-${name}`} aria-hidden="true">
+      <Art name={art} still />
+    </span>
   );
 }
 
@@ -223,7 +360,7 @@ function PnwHourView({ mode, theme: id }: RestProps) {
   usePrinted(ref, theme, mode, light);
   return (
     <div ref={ref} className={`pnw-scene pnw-hour ${airClass(light.weather)}`} aria-hidden="true">
-      <Scene theme={theme} wide={false} weather={light.weather} />
+      <Scene theme={theme} wide={false} weather={light.weather} falling />
     </div>
   );
 }
@@ -255,5 +392,6 @@ export const pnwTouches: ThemeTouches = {
   DayLine,
   DayMark: PnwDayMark,
   markDrop: dayMarkDrop,
-  Foot: PnwFoot,
+  Print: PnwPrint,
+  HeadPrint: PnwHeadPrint,
 };

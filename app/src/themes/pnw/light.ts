@@ -164,6 +164,53 @@ export function skyOf(theme: PnwTheme, mode: Mode, mix: Mix, air: Air = CLEAR): 
   return [color(0), color(1), color(2)];
 }
 
+/** What is behind the page under the sky: near the top, and at the foot. */
+const GROUNDS: Record<PnwTheme, Record<Phase, readonly [near: string, deep: string]>> = {
+  // Mist over the forest.
+  rainier: {
+    dawn: ["#ecd2b8", "#b9b3a0"],
+    day: ["#e2d3ad", "#a9b48e"],
+    dusk: ["#dcae80", "#7c7556"],
+    night: ["#2e4346", "#1c2e2d"],
+  },
+  // Water, lit from above.
+  "orcas-island": {
+    dawn: ["#a9b0b2", "#56737f"],
+    day: ["#8fb0b0", "#3d6b77"],
+    dusk: ["#a08a72", "#3b525c"],
+    night: ["#274155", "#122a3b"],
+  },
+  // Fog on the Sound.
+  bainbridge: {
+    dawn: ["#efd9c4", "#9db3b1"],
+    day: ["#e6dcc4", "#86a7a2"],
+    dusk: ["#dcab86", "#48696b"],
+    night: ["#1c444d", "#0e2f38"],
+  },
+};
+export function groundOf(
+  theme: PnwTheme,
+  mode: Mode,
+  mix: Mix,
+  air: Air = CLEAR,
+): readonly [near: string, deep: string] {
+  const color = (n: 0 | 1) => {
+    const hex = blendAll(
+      PHASES.map((p) => [GROUNDS[theme][p][n], mix[p]] as const),
+      0,
+      0,
+      { ...air, dark: air.dark * 0.6 },
+    );
+    return mode === "dark"
+      ? blendAll([
+          [hex, 0.8],
+          [NIGHT_PAGE[theme], 0.2],
+        ])
+      : hex;
+  };
+  return [color(0), color(1)];
+}
+
 /** The two inks for words on the sky. */
 const INKS = ["#141e1a", "#fbf0da"] as const;
 const luminance = (hex: string) => {
@@ -181,7 +228,7 @@ export const inkOn = (hex: string): string =>
   contrast(hex, INKS[0]) >= contrast(hex, INKS[1]) ? INKS[0] : INKS[1];
 
 /** Small words need this much on the plain haze, so that some is left over the picture. */
-const HAZE = 7;
+const HAZE = 8.6;
 /** The haze behind small words: the sky, moved away from the ink until the words are easy. */
 export function hazeOn(sky: string): string {
   const ink = inkOn(sky);

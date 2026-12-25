@@ -51,8 +51,7 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
   // In "Your time tonight" it always is. Here only when the last column has little in it.
   const roomForTidy = plans.length + (summary?.upForGrabs.length ?? 0) < 2;
   const wide = useWide();
-  const { touches, theme, mode } = useLook();
-  const { Foot, Weather } = touches;
+  const { Weather } = useLook().touches;
   const [picked, setDay] = useState<string | null>(null);
   const [openDays, setOpenDays] = useState<ReadonlySet<string>>(new Set());
   const [month, setMonth] = useState(false);
@@ -154,7 +153,6 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
               <MadeLine />
             </>
           )}
-          {Foot && <Foot theme={theme} mode={mode} />}
           {Weather && <WeatherCredit />}
         </section>
       </div>

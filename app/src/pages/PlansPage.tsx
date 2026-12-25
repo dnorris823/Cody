@@ -17,6 +17,7 @@ import "../house/house.css";
 import { GoingAway } from "../house/Pause.tsx";
 import { api } from "../lib/api.ts";
 import { useLoad } from "../lib/useLoad.ts";
+import { SmallPrint } from "../themes/SmallPrint.tsx";
 import { PlanLine } from "../today/Coming.tsx";
 import { Frame } from "../today/Frame.tsx";
 import { Face, Heading } from "../today/parts.tsx";
@@ -76,9 +77,12 @@ function Plans({ plans, chores }: PlansData) {
     <div className="page-split">
       <section>
         {open.length === 0 && (
-          <p className="house-note">
-            Make a plan for a trip, a birthday or a visit, with everything to do before it.
-          </p>
+          <>
+            <p className="house-note">
+              Make a plan for a trip, a birthday or a visit, with everything to do before it.
+            </p>
+            <SmallPrint name="plans" />
+          </>
         )}
         {roomy ? (
           <div className="plan-cards">

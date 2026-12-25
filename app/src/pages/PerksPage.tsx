@@ -34,6 +34,7 @@ import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
+import { SmallPrint } from "../themes/SmallPrint.tsx";
 
 const points = (n: number) => (n === 1 ? "1 point" : `${n} points`);
 
@@ -110,6 +111,7 @@ export function PerksPage() {
           <OwnedPerks />
         </Card>
         <Card title="Perks">
+          {data && data.perks.length === 0 && <SmallPrint name="perks" />}
           {data && data.perks.length === 0 && (
             <Empty>No perks on sale. Add one, or ask Cody for a few.</Empty>
           )}

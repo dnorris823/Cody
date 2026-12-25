@@ -38,6 +38,27 @@ export interface RestProps {
   theme: ThemeId;
 }
 
+/** The pages that have a small picture of their own, and an empty day. */
+export type PrintName =
+  | "list"
+  | "calendar"
+  | "plans"
+  | "areas"
+  | "notes"
+  | "tell"
+  | "reset"
+  | "check"
+  | "me"
+  | "history"
+  | "settings"
+  | "perks"
+  | "one"
+  | "day";
+export interface PrintProps extends RestProps {
+  name: PrintName;
+  n?: number;
+}
+
 export interface DayLineProps extends RestProps {
   /** Your minutes on each of the seven days, today first. */
   minutes: readonly number[];
@@ -102,8 +123,13 @@ export interface ThemeTouches {
   DayMark?: ComponentType<RestProps>;
   /** How far down the line the mark stands on a day with this many minutes, in pixels. */
   markDrop?: (minutes: number, theme: ThemeId) => number;
-  /** A picture at the foot of the first page, where the words have ended. */
-  Foot?: ComponentType<RestProps>;
+  /**
+   * A small picture for a list with nothing in it. `name` is the page, or "day" for a day
+   * with nothing on it, and then `n` picks one of several.
+   */
+  Print?: ComponentType<PrintProps>;
+  /** A small picture in the header of every page but Today, beside its buttons. */
+  HeadPrint?: ComponentType<RestProps>;
   /**
    * Mounted once for the whole app while the theme is active. Use it for a
    * touch that needs code, such as a tint that follows the time of day. Set CSS
