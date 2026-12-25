@@ -22,6 +22,24 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-24 A held hour is a day in March
+
+Decision: `timeOfDay` is a setting for each person, "clock" or an hour. While it holds an hour,
+the pictures show March 21 in Seattle at that hour. Clock faces, greetings and everything that moves keep
+the real time.
+
+Reason: the light depends on the season as well as the hour. Without a fixed day, a sunset picked
+in December would be broad daylight by May. On that day the sun is up for half of the slider.
+
+## 2026-12-24 The pictures are printed on the graphics chip
+
+Decision: `src/themes/pnw/press.ts` gives the pictures their inks with WebGL 2. The JavaScript
+version stays for a device without it.
+
+Reason: a scene is over a million dots. On a processor slowed down four times, one print held the
+page for 60 to 90 ms, and dragging the sun through a sunset needs 24 of them. It now takes less
+than 50 ms, most of it outside the print.
+
 ## 2026-12-24 A pause is one more reason a chore doesn't run
 
 Decision: `pauses` holds the days, and `pause_chores` holds the chores that stand still.

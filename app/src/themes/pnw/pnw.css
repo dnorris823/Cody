@@ -295,6 +295,12 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
       background-position: 0 0;
     }
   }
+  /* The piece of the scene over the slider in Settings. */
+  & .pnw-hour {
+    height: 116px;
+    margin: 0 calc(var(--space-card-x) * -1);
+    --fade-on: var(--surface);
+  }
   /* The picture for a finished list. */
   & .pnw-rest {
     height: 208px;
