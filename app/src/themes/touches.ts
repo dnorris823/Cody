@@ -68,6 +68,11 @@ export interface ThemeTouches {
    * this mode has only one light. The picture asks `useSceneTime` in hour.ts for its time.
    */
   skyAt?: (theme: ThemeId, mode: Mode, time: SceneTime) => string | null;
+  /**
+   * The weather in a few words, beside the date on Today, for a theme whose picture shows
+   * the weather. It is what puts the town in Settings. See `useWeather` in lib/weather.ts.
+   */
+  Weather?: ComponentType;
   /** A small piece of the picture over that slider, so the light changes under the thumb. */
   HourView?: ComponentType<RestProps>;
   /**

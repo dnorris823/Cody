@@ -4,7 +4,12 @@ import { readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import type { WeatherNow } from "../shared/weather.ts";
+import { airOf } from "../src/themes/pnw/air.ts";
 import {
+  contrast,
+  hazeOn,
+  inkOn,
   lightAt,
   type Mix,
   NIGHT_PAGE,
@@ -101,7 +106,81 @@ describe.each(themes)("the inks of %s", (theme) => {
   });
 });
 
+describe.each(themes)("the weather in %s", (theme) => {
+  const kinds: Array<[WeatherNow["kind"], number]> = [
+    ["clear", 0],
+    ["partly", 0],
+    ["cloudy", 0],
+    ["fog", 0],
+    ["drizzle", 0.25],
+    ["rain", 1],
+    ["snow", 1],
+    ["thunder", 1],
+  ];
+  const now = (kind: WeatherNow["kind"], strength: number): WeatherNow => ({
+    at: "2027-04-13T20:00:00Z",
+    temperature: 44,
+    feelsLike: 40,
+    kind,
+    strength,
+    cloud: 1,
+    wind: 5,
+    gusts: 9,
+  });
+  const looks = (["light", "dark"] as const).flatMap((mode) =>
+    PHASES.flatMap((phase) => kinds.map(([k, s]) => ({ mode, phase, air: airOf(now(k, s)), k }))),
+  );
+
+  it("keeps small words readable on the haze behind them", () => {
+    for (const { mode, phase, air, k } of looks) {
+      const sky = skyOf(theme, mode, only(phase), air)[0];
+      const words = contrast(hazeOn(sky), inkOn(sky));
+      expect(words, `${mode} ${phase} ${k}`).toBeGreaterThan(6);
+    }
+  });
+
+  it("keeps light above dark, so the land still reads as land", () => {
+    for (const { mode, phase, air, k } of looks) {
+      const inks = table(theme, mode, only(phase), { air });
+      const steps = [40, 90, 140, 190, 235].map((v) => {
+        const pixel = new Uint8ClampedArray([v, v, v, 255]);
+        recolor(pixel, inks);
+        return (pixel[0] ?? 0) + (pixel[1] ?? 0) + (pixel[2] ?? 0);
+      });
+      expect(
+        [...steps].sort((a, b) => a - b),
+        `${mode} ${phase} ${k}`,
+      ).toEqual(steps);
+    }
+  });
+
+  it("changes nothing without weather, or on a clear day", () => {
+    expect(airOf(null)).toBe(airOf(now("clear", 0)));
+    expect(skyOf(theme, "light", only("day"), airOf(null))).toEqual(
+      skyOf(theme, "light", only("day")),
+    );
+  });
+
+  it("is grayer and darker in a storm", () => {
+    const [clear, storm] = [null, now("thunder", 1)].map((w) =>
+      skyOf(theme, "light", only("day"), airOf(w)),
+    );
+    const parts = (hex = "#000000") =>
+      [1, 3, 5].map((n) => Number.parseInt(hex.slice(n, n + 2), 16));
+    const color = (hex?: string) => Math.max(...parts(hex)) - Math.min(...parts(hex));
+    const light = (hex?: string) => parts(hex).reduce((a, b) => a + b);
+    expect(color(storm?.[0])).toBeLessThan(color(clear?.[0]));
+    expect(light(storm?.[0])).toBeLessThan(light(clear?.[0]));
+  });
+});
+
 describe("the pictures", () => {
+  it("of the weather are small, because they load when it rains", () => {
+    const files = readdirSync(ART).filter((f) => f.startsWith("w-"));
+    const bytes = files.reduce((sum, f) => sum + statSync(join(ART, f)).size, 0);
+    expect(bytes).toBeLessThan(150 * 1024);
+  });
+
   it.each([
     ["rainier", "r-"],
     ["orcas-island", "o-"],

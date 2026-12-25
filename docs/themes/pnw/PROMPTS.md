@@ -11,7 +11,7 @@ picture is a new one.
 | Version | Revision `e7b7dc27f91deacad38e78976d1f2b499d76a294` |
 | License | Apache 2.0, for the model |
 | Run with | diffusers 0.43.0 `Flux2KleinPipeline`, torch 2.11.0, bfloat16, 4 steps, guidance 1.0 |
-| Made on | 2026-12-23 |
+| Made on | 2026-12-23, and the weather on 2026-12-24 |
 
 The model is not in this repo and the app never needs it. The paper, the uneven ink, the
 brush edges, the sun and the row of trees came from numbers instead. `paper.py` makes them.
@@ -174,3 +174,38 @@ Seed 292, 1024 by 640, *alone*. Ground taken out, turned around.
 - A ferry with letters on its bow, and one with two rows of windows that didn't line up.
 - Orcas with no fin, a pale belly above the water, or two dorsal fins.
 - A gull whose wings didn't join its body, and salmon that ran into each other.
+
+## The weather
+
+All three themes share these. Each theme's own inks color them. The rain and the snow came from
+numbers, with `weather.py`. So did the lightning, in `Weather.tsx`.
+
+### w-low
+
+Bainbridge's paper, seed 351, 1792 by 512. Ground taken out.
+
+> One very long low blanket of overcast cloud reaching from the left edge to the right edge, made of overlapping flat horizontal layers, slate grey undersides and paler grey tops, ends thinning out into dry-brush streaks, on a plain flat mid sage green ground. Nothing else, no rain, no drips.
+
+### w-roll
+
+Bainbridge's paper, seed 363, 1792 by 512. Ground taken out.
+
+> A row of heavy rolling storm clouds side by side across the whole width, flat dark slate bases all at one height, grey and cream billowing tops, on a plain flat mid sage green ground. Nothing else, no rain, no drips.
+
+### w-heap
+
+Bainbridge's paper, seed 312, 1280 by 896. Ground taken out.
+
+> One tall heaped thundercloud with a flat dark slate base and a cream billowing top, seen from the side, on a plain flat mid sage green ground. Nothing else.
+
+### w-mist
+
+Rainier's paper, seed 323, 1792 by 512. Ground taken out, and the lower edges softened.
+
+> Long flat horizontal bands of cream mist with rounded ends and soft lower edges, some overlapping, in the manner of cloud bands in old Japanese prints, on a plain flat dark sage green ground. Nothing else.
+
+### w-leaf
+
+Rainier's paper, seed 341, 768 by 768, *alone*. Ground taken out.
+
+> One bigleaf maple leaf with five deep lobes and a long stem, ochre and rust, tumbling in the wind, seen at a slant.

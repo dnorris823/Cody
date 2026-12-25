@@ -5,6 +5,7 @@ import { resolveMode, toLook, useSystemDark } from "./look.ts";
 import { type ThemeOption, useThemeOption, writeThemeOption } from "./options.ts";
 import { builtTheme, builtThemes } from "./registry.ts";
 import { TimeOfDay } from "./TimeOfDay.tsx";
+import { TownSetting } from "./TownSetting.tsx";
 
 type Save = (key: string, scope: "family" | "mine", value: SettingValue | null) => void;
 
@@ -126,6 +127,7 @@ export function LookCard({
           save={(value) => save("timeOfDay", "mine", value)}
         />
       )}
+      {touches.Weather && <TownSetting />}
       {!forAll &&
         (builtTheme(shown.theme).options ?? []).map((option) => (
           <OptionSwitch key={option.key} theme={shown.theme} option={option} />

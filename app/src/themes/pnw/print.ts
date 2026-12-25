@@ -6,7 +6,17 @@
 // `keep` is how much of a spot's own color stays, such as moss, bark or a red funnel.
 
 import type { Mode } from "../../../shared/themes.ts";
-import { type Mix, NIGHT_PAGE, PHASES, type Phase, PLUM, type PnwTheme, plumAt } from "./light.ts";
+import { type Air, CLEAR, landIn } from "./air.ts";
+import {
+  type Mix,
+  NIGHT_PAGE,
+  PHASES,
+  type Phase,
+  PLUM,
+  type PnwTheme,
+  plumAt,
+  skyOf,
+} from "./light.ts";
 import { pressed } from "./press.ts";
 
 const KNOTS = [0.2, 0.4, 0.6, 0.8, 0.95];
@@ -84,7 +94,12 @@ interface Table {
   /** How much of the difference between two near colors stays. */
   gain: number;
 }
-export function table(theme: PnwTheme, mode: Mode, mix: Mix, steps = 32): Table {
+export function table(
+  theme: PnwTheme,
+  mode: Mode,
+  mix: Mix,
+  { steps = 32, air = CLEAR }: { steps?: number; air?: Air } = {},
+): Table {
   const p = PRINT[theme];
   const from = p.art.map(ofHex);
   const on = PHASES.filter((n) => mix[n] > 0.004).map((n) => ({
@@ -92,6 +107,8 @@ export function table(theme: PnwTheme, mode: Mode, mix: Mix, steps = 32): Table 
     inks: p[n].map(ofHex),
     keep: p.keep[n],
   }));
+  // Before the dark page goes under it, as every ink here is.
+  const horizon = ofHex(skyOf(theme, "light", mix, air)[1]);
   const under = mode === "dark" ? ofHex(NIGHT_PAGE[theme]) : null;
   const plum = plumAt(mix) * 0.7;
   const [pa, pb] = [PLUM[theme][0] * plum, PLUM[theme][1] * plum];
@@ -103,11 +120,12 @@ export function table(theme: PnwTheme, mode: Mode, mix: Mix, steps = 32): Table 
       for (let b = step / 2; b < 256; b += step) {
         const c = lab(r, g, b);
         const plain = at(from, c[0]);
-        const to: Lab = [0, pa, pb];
+        let to: Lab = [0, pa, pb];
         for (const { much, inks, keep } of on) {
           const a = at(inks, c[0]);
           for (const n of [0, 1, 2] as const) to[n] += much * (a[n] + (c[n] - plain[n]) * keep);
         }
+        if (air !== CLEAR) to = landIn(to, air, horizon);
         if (under) for (const n of [0, 1, 2] as const) to[n] = to[n] * 0.84 + under[n] * 0.16;
         const l = (to[0] + 0.3963377774 * to[1] + 0.2158037573 * to[2]) ** 3;
         const m = (to[0] - 0.1055613458 * to[1] - 0.0638541728 * to[2]) ** 3;
@@ -182,11 +200,23 @@ const STILL: Record<Mode, Mix> = {
 const printing = new WeakMap<HTMLCanvasElement, { key: string; done: Promise<boolean> }>();
 
 /**
+ * Gives back the memory of every picture inside `root`, before it leaves the page. A browser
+ * may keep a canvas that is gone for a long time, and a scene is 5 MB of them.
+ */
+export function wipe(root: ParentNode): void {
+  for (const c of root.querySelectorAll<HTMLCanvasElement>("canvas[data-art]")) {
+    printing.delete(c);
+    c.width = 0;
+    c.height = 0;
+  }
+}
+
+/**
  * Prints every `<canvas data-art="name">` inside `root`. A canvas that already has these
  * inks is left alone. `data-still` layers don't follow the clock: they sit on the page, far
  * from the sky. `data-plain` ones keep their own colors.
  *
- * True once every layer is printed and the soft edge under them is here. False when Cody
+ * `air` is the weather. True once every layer is printed and the soft edge under them is here. False when Cody
  * couldn't be reached for one.
  */
 export async function print(
@@ -194,6 +224,7 @@ export async function print(
   theme: PnwTheme,
   mode: Mode,
   mix: Mix,
+  air: Air = CLEAR,
 ): Promise<boolean> {
   // The CSS draws these two. A scene without them would end in a hard line.
   const going = SHARED.map((art) =>
@@ -205,8 +236,10 @@ export async function print(
   const now = { ...mix };
   for (const p of PHASES) now[p] = Math.round(mix[p] * 24) / 24;
   for (const c of root.querySelectorAll<HTMLCanvasElement>("canvas[data-art]")) {
-    const inks = "still" in c.dataset ? STILL[mode] : now;
-    const key = `${theme} ${mode} ${PHASES.map((p) => inks[p].toFixed(2)).join()}`;
+    const still = "still" in c.dataset;
+    const inks = still ? STILL[mode] : now;
+    const look = { steps: PRESS_STEPS, air: still ? CLEAR : air };
+    const key = `${theme} ${mode} ${[...PHASES.map((p) => inks[p]), ...Object.values(look.air)].map((v) => v.toFixed(2)).join()}`;
     const started = printing.get(c);
     if (started?.key === key) {
       going.push(started.done);
@@ -224,12 +257,12 @@ export async function print(
         const g = c.getContext("2d");
         if (!g) return false;
         const plain = "plain" in c.dataset;
-        const out = () => table(theme, mode, inks, PRESS_STEPS).out;
+        const out = () => table(theme, mode, inks, look).out;
         if (!plain && pressed(g, image, [a, b], { key, steps: PRESS_STEPS, out })) return true;
         g.clearRect(0, 0, c.width, c.height);
         g.drawImage(image, -Math.round(image.naturalWidth * a), 0);
         if (plain) return true;
-        if (last?.key !== key) last = { key, table: table(theme, mode, inks) };
+        if (last?.key !== key) last = { key, table: table(theme, mode, inks, { air: look.air }) };
         const pixels = g.getImageData(0, 0, c.width, c.height);
         recolor(pixels.data, last.table);
         g.putImageData(pixels, 0, 0);

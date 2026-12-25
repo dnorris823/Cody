@@ -40,7 +40,10 @@ body main:where(:has(> .today)) {
 }
 
 .page.today > .today-top {
+  flex-flow: column nowrap;
   align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0;
   min-height: var(--today-top, 0px);
   padding: calc(12px + env(safe-area-inset-top, 0px)) var(--today-x) 4px;
 }
@@ -49,6 +52,18 @@ body main:where(:has(> .today)) {
   font-size: max(24px, calc(var(--type-base) * 1.5));
   font-weight: 400;
   color: var(--today-on-top, var(--text));
+}
+.today-weather {
+  margin: 0;
+  line-height: 1.3;
+  color: var(--today-on-top, var(--text));
+}
+.today-credit {
+  margin: 10px var(--today-x) 0;
+  font-size: var(--type-sm);
+}
+.today-credit a {
+  color: var(--text-muted);
 }
 .today-now {
   padding-bottom: 10px;

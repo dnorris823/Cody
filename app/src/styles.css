@@ -3131,6 +3131,41 @@ textarea.plain-text {
   background: var(--accent);
   box-shadow: var(--shadow-float);
 }
+.look-town {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.look-town-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+.look-town-find {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.look-town-find input {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.look-town-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.look-town-list button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--accent);
+  text-align: left;
+}
 .look-note {
   flex: 1 1 100%;
   margin: 0;

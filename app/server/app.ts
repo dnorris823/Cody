@@ -177,6 +177,7 @@ import {
   tonight,
 } from "./tonight.ts";
 import { notDone, UndoError, undo } from "./undo.ts";
+import { openMeteo, setTown, type Weather, WeatherError, weatherNow } from "./weather.ts";
 import { AHEAD_DAYS, WEEK_DAYS, week } from "./week.ts";
 
 /** A phone gives up on a connection that stays quiet for about a minute. */
@@ -493,6 +494,15 @@ const stepsSave = z.object({
 });
 const stepTick = z.object({ done: z.boolean() });
 const handoffAsk = z.object({ toId: z.number().int().positive() });
+const townSearch = z.object({ text: z.string().trim().min(2).max(80) });
+const townChoice = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    region: z.string().trim().max(80).nullable(),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+  })
+  .nullable();
 const settingUpdate = z.object({
   scope: z.enum(["family", "mine"]),
   value: z.union([z.string().max(50), z.boolean(), z.number(), z.null()]),
@@ -534,6 +544,8 @@ export function createApp(
   briefWriter: BriefWriter | null = config.anthropicApiKey
     ? anthropicWriter(config.anthropicApiKey, config.briefModel)
     : null,
+  /** Asks for the weather. Tests pass a fake. */
+  weather: Weather = openMeteo(),
 ): Hono<Env> {
   const app = new Hono<Env>().basePath("/api");
   const tz = config.timezone;
@@ -549,6 +561,7 @@ export function createApp(
     // Not 503: the frontend reads 502 to 504 as "Cody's server is down".
     if (error instanceof StockPerksError) return c.json({ error: error.message }, 424);
     if (error instanceof DraftPlanError) return c.json({ error: error.message }, 424);
+    if (error instanceof WeatherError) return c.json({ error: error.message }, 424);
     if (error instanceof BreakDownError) return c.json({ error: error.message }, 424);
     if (error instanceof BriefError) return c.json({ error: error.message }, error.status);
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
@@ -1009,6 +1022,18 @@ export function createApp(
     const target = { userId: body.scope === "family" ? null : c.var.user.id };
     repo.setSetting(db, c.var.actor, target, c.req.param("key"), body.value);
     return c.json(repo.resolveSettings(db, c.var.user.id));
+  });
+
+  app.get("/weather", async (c) => c.json(await weatherNow(db, weather)));
+  // A POST, so what somebody types about where they live is in no address and no log.
+  app.post("/weather/towns", async (c) => {
+    const { text } = townSearch.parse(await c.req.json());
+    guardWrite(text);
+    return c.json(await weather.search(text));
+  });
+  app.put("/weather/town", async (c) => {
+    setTown(db, c.var.actor, townChoice.parse(await c.req.json()));
+    return c.json(await weatherNow(db, weather));
   });
 
   app.get("/jobs", (c) => c.json(jobStatuses(db)));

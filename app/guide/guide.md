@@ -1397,6 +1397,10 @@ each has a light and a dark version.
   then move the slider to the hour you like. The light stays there, in every season.
   Everything else in the picture still moves. You see this only with a theme that has such a
   picture: Rainier, Orcas Island, Bainbridge or Black Mesa v2.
+- **Weather in the picture.** Rainier, Orcas Island and Bainbridge can show the weather
+  outside. Tap "Pick a town", type your town or ZIP code, and pick it from the list. The
+  list says the state, because many towns share a name. One town counts for the whole
+  family.
 - **The theme's own switches.** Black Mesa v2 has two, for sounds and for smoother
   graphics. Jet Age v2 has one, for sounds. They start off, and each one is for this
   phone only.
@@ -1413,11 +1417,17 @@ Three themes from Washington, printed on paper. Rainier is the one you start wit
 - **The picture on Today follows the sun** over Puget Sound. It goes from
   morning to night with the real sky, whichever of Light or Dark you use. To keep it at
   one hour, use [Time of day](#theme) in Settings.
+- **The picture shows the weather** once somebody picks a town in
+  [Settings](#theme). It rains, snows and clouds over in the picture when it does outside,
+  and the temperature is under the date. Cody looks again every 15 minutes. When it can't
+  find out, the picture is as it was before. Cody never uses where your phone is.
 - **Finish a chore** and something crosses it: the trail, an orca or the ferry.
 - **The line of days** is a ridge in Rainier, the waterline in Orcas Island, and a queue of
   cars for the ferry in Bainbridge. A higher ridge, deeper water or more cars is a fuller
   day.
 - **Finish your whole list** and you get a picture in its place.
+
+![Today in Rainier, on a rainy evening](images/weather.webp)
 
 If you had a theme that is gone, you see Rainier now. Your other settings are as they were.
 

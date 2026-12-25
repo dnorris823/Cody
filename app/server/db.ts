@@ -804,6 +804,19 @@ export const MIGRATIONS: Array<string | Rebuild> = [
     PRIMARY KEY (pause_id, chore_id)
   );
   `,
+  // The town the weather in the pictures is for. One row at most, for the whole family. The
+  // numbers are rounded to 0.02 degrees. The weather itself is never stored.
+  //
+  // This only adds, so the version tagged before-redesign still runs on the same data.
+  `
+  CREATE TABLE weather_town (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    name TEXT NOT NULL,
+    region TEXT,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL
+  );
+  `,
 ];
 
 export function openDb(path: string): Db {
