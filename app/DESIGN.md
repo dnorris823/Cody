@@ -418,6 +418,7 @@ Rules for a theme that uses them:
 
 - A first page of its own shows the same list as Today, from `useToday()`. Wrap it in
   `Evening`, and put the app's own parts in `.today-own`. Never pick chores in a theme.
+  `DinnerLine` goes there too, over the list, because "Too tired?" has to be one tap away.
 - Nothing compares two people, on any page: no percentages, bars or totals.
 
 - Every feature still works. A page of its own is built from the app's own

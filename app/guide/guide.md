@@ -115,6 +115,7 @@ there, or tap the X to stay.
 | Page                                    | What it's for                               |
 | --------------------------------------- | ------------------------------------------- |
 | [Groceries](#groceries)                 | What to buy, with or without a signal       |
+| [Meals](#meals)                         | Dinner this week, and the ones we make      |
 | [Calendar](#calendar)                   | The day, the week or the month in full      |
 | [Weather](#weather)                     | The hours and days ahead, and warnings      |
 | [Plans](#plans)                         | Trips, birthdays and visits, and going away |
@@ -737,6 +738,55 @@ Once we have bought something on three different days, Cody knows about how long
 it may be running out, it shows under "Running low?". Tap it to add it. Cody never puts anything
 on the list by itself.
 
+## Meals
+
+What is for dinner on the next evenings, and the dinners we usually make. Open it from the menu.
+
+![Dinner for the week](images/meals.webp)
+
+Three or four dinners a week is plenty. The other evenings say Open, and that's fine. Cody never
+asks if we made a dinner, and never calls one late.
+
+### Tonight's dinner
+
+Today shows tonight's dinner at the top, with the grocery list beside it. Too tired to cook? Tap
+"Too tired?". Cody offers two or three of our own easy dinners, leftovers and takeout. One tap
+settles it. What was planned moves to an open evening, and Undo puts it all back.
+
+![Too tired to cook](images/tired.webp)
+
+The next days on Today show their dinner too. The morning brief names tonight's in one line.
+
+### Let Cody suggest
+
+1. Tap Suggest. You can say what you feel like, such as "something new" or "no fish".
+2. Tap the button with the spark. Cody looks at the calendar, how full each evening is, and what
+   we had lately. Easy dinners go on busy evenings.
+3. Untick what you don't want, or pick another evening. Then tap Plan.
+4. Tick what we have at home already. The rest goes on the [grocery list](#groceries).
+
+Nothing is saved before you tap Plan. Cody also suggests dinners in the
+[Sunday reset](#sunday-reset), where you approve them with everything else.
+
+### Plan one yourself
+
+Tap an evening and pick a dinner, leftovers or takeout. "Leave it open" takes it off. A dinner
+that is on another evening swaps with this one. "Groceries for these" asks again what we need.
+
+### Our usual dinners
+
+Tap Add dinners and name the ones you make, by voice or by typing. Cody fills in the main
+ingredients, the time and how easy each one is. Fix what is wrong, then keep them. "Type one in
+myself" is free. What you say there is never saved.
+
+Tap a dinner to change it, to add a link to a recipe, or to remove it. The list starts with what
+we haven't had for the longest time. Tap Easy to see only the easy ones.
+
+### Foods to avoid
+
+At the bottom of the page, tell Cody what we don't eat, in our own words. Cody reads it every time
+it suggests a dinner. **Cody can't tell if a food is safe for an allergy.** Always check the label.
+
 ## Areas
 
 An area is a part of the house, such as the kitchen or the bathroom. Whoever looks after
@@ -988,8 +1038,8 @@ week. Before that, it plans the week you're in.
 ![Talking, with the words as they arrive](images/reset-talk.webp)
 
 1. Put the phone on the table between you and tap the big microphone.
-2. Talk through the list under "Talk about": last week's wins, what slipped, and
-   what the calendar holds.
+2. Talk through the list under "Talk about": last week's wins, what slipped,
+   dinners, and what the calendar holds.
 3. Your words show up in the box. Fix any of them, or type instead.
 4. Tap Done talking.
 
@@ -1023,11 +1073,14 @@ saved yet.
 - Tap Edit to change a name, a person, a day or a plan's tasks.
 - "This time only" gives a chore to someone for the next time it comes up. A chore that
   comes every day goes back the day after.
+- Cody also suggests three or four [dinners](#meals) for the week, with a short reason for each.
+  Say what you want for dinner while you talk, or that you want none.
 - Change the week's note if you like. It goes in [Notes](#notes), with the changes
   you saved under it.
 
-Tap the Save button at the bottom. To take one change back later, undo it in
-[History](#history-and-undo).
+Tap the Save button at the bottom. If there are dinners in it, Cody then asks what you have at
+home, and puts the rest on the [grocery list](#groceries). "Undo all of it" takes the whole reset
+back. To take one change back later, undo it in [History](#history-and-undo).
 
 ### What happens to what you said
 
@@ -1180,6 +1233,7 @@ Tap the round button on any page to chat with Cody.
   the last 10 minutes may not turn up yet.
 - Add a chore, or a task with the day it shows from and the day it's due by.
 - Mark a chore or a task done.
+- Say what is for dinner, and set an evening to one of our dinners, leftovers or takeout.
 - Read the grocery list, add to it, check something off or take it off.
 - Read tonight's list and say why each chore is on it.
 - Change your time tonight, put a chore on your list, or take one off with Not tonight.
@@ -1205,6 +1259,7 @@ Some things to try:
 - "When is the dentist?"
 - "When is the beach trip, and what else is on that week?"
 - "What's happening this weekend?"
+- "What's for dinner on Thursday?"
 - "Put milk and 2 pounds of rice on the grocery list."
 - "Add a weekly chore to clean the fridge."
 - "Add mowing the lawn every week from April to October."
@@ -1229,6 +1284,7 @@ Do these yourself in the app:
 - Say that one chore [waits for another](#when-one-thing-waits-for-another).
 - Ask for a hand, or answer someone's ask.
 - [Pause the house](#going-away). Cody knows when it is paused.
+- Add a new dinner, or change one.
 - Buy, add or use perks.
 - Change settings.
 - Change the calendar. Cody only reads it.
@@ -1448,6 +1504,8 @@ Tap Undo next to a change to reverse it. You can undo:
 - saving what you told Cody, all of it at once
 - keeping something Cody made
 - changing an area, or removing one
+- planning a dinner, and adding, changing or removing one
+- a whole Sunday reset at once, or one change from it
 - anything on the grocery list, and adding or removing a store
 - pausing the house, changing the pause, or ending it
 - adding, changing or deleting a note
@@ -1765,8 +1823,10 @@ Cody is built to be private and still useful. Here is exactly where things go.
   the tasks that aren't done yet, how much each of us has to do, and our templates
   and past plans. In Tell Cody, it sends what you said and answered, our chores and
   plans, the names of our stores, and the titles and first words of our notes that aren't sensitive. In a Sunday reset, it sends what we said and answered, our chores and
-  plans, and the events up to the end of that week. Under Anthropic's terms for paying customers, they don't train
-  their models on it. Pages, buttons and lists without the spark send nothing to Anthropic.
+  plans, our dinners and the foods we avoid, and the events up to the end of that week. Under Anthropic's terms for paying customers, they don't train
+  their models on it. When you ask for dinners, it sends our dinners, the foods we avoid, the
+  week's events and how full each evening is for all of us together. It never says whose
+  evening is full. Pages, buttons and lists without the spark send nothing to Anthropic.
 - **What goes out by itself.** Your briefs, and once a day, the titles of new events
   on the shared calendars, with how many days each lasts. Cody asks Anthropic which
   of them are trips, birthdays and the like, and asks about each event once. To write

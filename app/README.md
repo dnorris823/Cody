@@ -309,6 +309,28 @@ Any name of a chore opens its card through `ChoreName`.
 build, because Vite serves other files. To try it, run `npm run build`, start the server with
 `CODY_DEV=1`, open it once, wait five seconds and turn the network off in the browser.
 
+## Dinners
+
+- `shared/meals.ts` has the shapes and the rules both sides use: who gets offered on a tired
+  evening, what the dinners need, and what Cody may say about food.
+- `server/meals.ts` holds the reads and writes. `meals` has the family's usual dinners. `dinners`
+  has one row for each day that ever had a plan, with `kind` null while the evening is open.
+- `setDinner` is the one write to the plan. `planDinner` swaps two evenings when the dinner is on
+  another one. `easierTonight` is "Too tired?".
+- `lastOn` is the last day a dinner was planned, up to today. Nothing records if it was made.
+- `server/agent/dinners.ts` has two runs: `suggestDinners`, kind `dinners`, and `fillInMeals`, kind
+  `meals`. Each has 1 turn, no tools and $0.10 at most. Neither saves anything but its cost.
+- `roomByDay` gives how full an evening is as one word for the whole house. Never send the model
+  one person's minutes.
+- `cleanIdeas` checks every suggestion, also in the Sunday reset. It drops an evening that is
+  taken, a dinner that names an avoided food, and a reason about a person.
+- The Sunday reset proposes dinners as changes of kind `dinner`. Its history entry keeps the ids of
+  the entries it made, and `undoReset` in `undo.ts` takes back what is left of them.
+- `Needs` in `src/meals/Needs.tsx` asks what is in the kitchen. Only its button writes to the
+  grocery list.
+- `DinnerLine` in `src/meals/Tonight.tsx` is on Today. A theme with a first page of its own puts it
+  there too.
+
 ## Tasks nobody owns
 
 A task with no person, and no area owner to fall back on, belongs to nobody. It

@@ -56,6 +56,8 @@ The TypeScript app in `app/` is the MVP. It has:
 - chores that take turns, or go to whoever gets to them
 - Groceries: one list for everyone, by store and by section, that works with no signal, and a
   "Running low?" row learned from what the family buys
+- Meals: dinner for the next evenings and the family's usual dinners. Cody suggests three or four a
+  week, in the Sunday reset or when asked, and people approve. "Too tired?" on Today swaps tonight's
 - the List, with views people can save, and one Add box that reads a typed line
 - a menu with every page in it: a sheet on a phone, and always open down the left on a computer
 - Areas: who looks after what, and what comes next there. Plans: what is coming up, and going away
@@ -162,6 +164,13 @@ in `applyOp` in `app/shared/groceries.ts`, and the phone and the server both run
 sends hours late goes through the same guard and history as any other. Nothing goes on the list
 that nobody asked for.
 
+**Cody never says that a food is safe.** Not for an allergy and not for a child. `cleanWhy` and
+`cleanCareful` in `app/shared/meals.ts` drop a promise, and the page says to check the label. The
+foods to avoid live in the database only. The server never opens a recipe link.
+
+**A dinner nobody made is not late.** Nothing asks about it, counts it or says who cooked. A reason
+for a dinner never names a person or says how full somebody's evening is.
+
 **The service worker keeps the app's own files and never an answer from `/api`.** Other pages must
 say that Cody isn't reachable and not show old chores.
 
@@ -216,6 +225,7 @@ app/
     week.ts          The seven days on Today
     pause.ts         Pausing the house, and what stands still
     groceries.ts     The grocery list, its stores, and what a phone sends late
+    meals.ts         Dinners: the usual ones, the plan, and the tired evening
     listViews.ts     The views people save on the List
     plans.ts         Plans and their tasks, written through repo.ts
     closePlans.ts    Closing a plan that is over, and the job that does it
@@ -235,6 +245,7 @@ app/
     pages/           One component per page, listed in registry.tsx
     today/           The parts of Today, the chore's card and the Add box
     groceries/       The parts of the grocery list
+    meals/           The parts of the Meals page, and tonight's dinner on Today
     list/            The List's views, filters and rows
     weather/         The parts of the weather page
     house/           The areas on the Areas page, and pausing the house
