@@ -10,6 +10,7 @@ import { Page } from "./components/ui.tsx";
 import { WelcomeBack } from "./components/WelcomeBack.tsx";
 import { openAdd } from "./lib/addBox.ts";
 import { startHealthPoll, useOnline } from "./lib/connection.ts";
+import { startDevicePlace } from "./lib/devicePlace.ts";
 import { startGrocerySync, useKnownGroceries } from "./lib/groceries.ts";
 import { resetStore } from "./lib/resetSession.ts";
 import { SessionProvider } from "./lib/session.tsx";
@@ -132,6 +133,7 @@ export function Screen() {
 
 export function App() {
   useEffect(() => startHealthPoll(), []);
+  useEffect(() => startDevicePlace(), []);
   useEffect(() => startGrocerySync(), []);
   // What people said in a talk nobody finished goes after a day, whichever page Cody
   // opens on. Reading one that is too old deletes it.

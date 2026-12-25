@@ -32,6 +32,7 @@ import {
   WHO_DOES,
   weekdayName,
 } from "../../shared/types.ts";
+import { DEVICE_OLD_MS, type DeviceAt, deviceInUse, nearWords } from "../../shared/weather.ts";
 import { choreAssigned } from "../assignments.ts";
 import { type Calendar, calendarProblem } from "../calendar.ts";
 import { localDate } from "../dates.ts";
@@ -83,6 +84,8 @@ export interface ToolContext {
   calendar: Calendar;
   /** Left out, there is no tool for the weather. */
   weather?: WeatherSources | undefined;
+  /** Where the device that asks is, when it has its own weather. */
+  device?: DeviceAt | null;
   /** The person Cody is working for. Writes are recorded as theirs, via Cody. */
   user: User;
   /** Called with each tool's name as it runs, so the chat can show progress. */
@@ -755,31 +758,49 @@ export function codyTools(ctx: ToolContext) {
  * The forecast in words and numbers. Where the family lives stays out of it: no coordinates
  * ever, and the names of the town and the places only when the question needs them.
  */
-function weatherTool({ db, timezone: tz, onTool }: ToolContext, sources: WeatherSources) {
+function weatherTool(ctx: ToolContext, sources: WeatherSources) {
+  const { db, timezone, onTool } = ctx;
+  const device = ctx.device && deviceInUse(ctx.device) ? ctx.device : null;
   return tool(
     "read_weather",
-    "The weather where the household lives: now, the rest of today in one sentence, the next seven days, official warnings and the air quality. " +
+    (device
+      ? "The weather where this person's own device is, which may be away from home. at_home gives the household's town instead. Use at_home for anything done at home, such as a chore outdoors, and say then that it is for home. "
+      : "The weather where the household lives. ") +
+      "It has the weather now, the rest of today in one sentence, the next seven days, official warnings and the air quality. " +
       "It is read-only. The first day covers only the hours that are left. Temperatures are in Fahrenheit, rain and snow in inches, wind in miles an hour, and times are local. " +
       "hours adds each of the next 24 hours. places adds the mountains and tide stations the household follows, with their names. " +
       "with_town adds the town's name. Leave places and with_town out unless the question needs them. " +
+      (device
+        ? "The chat is saved, and where the device is must not be. So use with_town only when the person asks where the weather is for. Otherwise never name or guess the place, also not in a web search. "
+        : "") +
       "warnings.state 'unknown' means that the check failed. Say then that there may be a warning, and to look at weather.gov. Never call that no warning. " +
       "For a chore outdoors, suggest the driest day.",
     {
       hours: z.boolean().optional(),
       places: z.boolean().optional(),
       with_town: z.boolean().optional(),
+      ...(device && { at_home: z.boolean().optional() }),
     },
     async (args) => {
       onTool?.("read_weather");
-      const page = await weatherPage(db, sources, tz);
-      if (page.town === null) {
+      const from = "at_home" in args && args.at_home ? null : device;
+      const page = await weatherPage(db, sources, timezone, Date.now(), from);
+      if (page.town === null && !page.device) {
         return fail("Nobody has picked a town yet. A person does that on the Weather page.");
       }
+      const tz = page.device?.zone ?? timezone;
       const { now, forecast, warnings, air } = page;
       const local = (at: string) => `${dayOf(at, tz)} ${clockOf(at, tz)}`;
       const problem = "Cody couldn't get this just now.";
       return ok({
-        ...(args.with_town && { town: page.town }),
+        for: page.device ? "where this person's device is" : "the household's town",
+        ...(from &&
+          from.age >= DEVICE_OLD_MS && {
+            note: `The device was there ${Math.round(from.age / 3_600_000)} hours ago, and Cody couldn't look again. Say so.`,
+          }),
+        ...(args.with_town && {
+          town: page.device ? nearWords(page.device) : page.town,
+        }),
         now: now ? { words: hourWords(now), feelsLike: now.feelsLike, wind: now.wind } : problem,
         restOfToday: forecast ? wetWords(forecast.hours, tz) : problem,
         days:
@@ -808,7 +829,8 @@ function weatherTool({ db, timezone: tz, onTool }: ToolContext, sources: Weather
           state: warnings.state,
           list: warnings.list.map((w) => ({
             event: w.event,
-            headline: w.headline,
+            // Its end names the weather office's town, and that says where the device is.
+            ...(!page.device && { headline: w.headline }),
             starts: local(w.starts),
             ends: local(w.ends),
           })),

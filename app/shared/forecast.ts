@@ -7,6 +7,7 @@
 import {
   isFresh,
   isWindy,
+  type NearDevice,
   type SkyNow,
   type WeatherKind,
   type WeatherNow,
@@ -147,8 +148,10 @@ export type PlaceAhead =
   | (PlaceBase & { kind: "water"; tides: Tide[] | null });
 
 export interface WeatherPage {
-  /** The town's name, or null when nobody has picked one. */
+  /** The family's town, or null when nobody has picked one. */
   town: string | null;
+  /** Set when this page is for the place of the device that asked, and not for the town. */
+  device: NearDevice | null;
   now: WeatherNow | null;
   forecast: Forecast | null;
   warnings: Warnings;

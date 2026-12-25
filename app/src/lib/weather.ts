@@ -8,9 +8,17 @@ import {
   type PlaceKind,
   type WeatherPage,
 } from "../../shared/forecast.ts";
-import { isFresh, type Town, type WeatherAnswer, type WeatherNow } from "../../shared/weather.ts";
+import {
+  type DaysAhead,
+  DEVICE_OLD_MS,
+  isFresh,
+  type Town,
+  type WeatherAnswer,
+  type WeatherNow,
+} from "../../shared/weather.ts";
 import { api, send } from "./api.ts";
 import { familyZone } from "./connection.ts";
+import { deviceAt, onMoved, settled, useDevice } from "./devicePlace.ts";
 import { useLoad } from "./useLoad.ts";
 
 // The weather for whoever draws or says it. One request for the whole page, again every
@@ -20,8 +28,21 @@ const ASK_MS = 15 * 60_000;
 /** The last answer, so the picture opens in the right weather. It holds no place. */
 const KEY = "cody.weather";
 
+/** Where the weather would be for now: this device, or the family's town. */
+function hereKey(): string {
+  const device = deviceAt();
+  return device ? `${device.latitude},${device.longitude}` : "town";
+}
+/** The weather for this device when it has its own place, and for the family's town if not. */
+function askHere<T>(path: string): Promise<T> {
+  const device = deviceAt();
+  return device ? send<T>("POST", path, { device }) : api<T>(path);
+}
+
 function kept(): WeatherNow | null {
   try {
+    const age = deviceAt()?.age ?? 0;
+    if (age >= DEVICE_OLD_MS) return null;
     const now = JSON.parse(localStorage.getItem(KEY) ?? "null") as WeatherNow | null;
     return now && isFresh(now) ? now : null;
   } catch {
@@ -31,20 +52,39 @@ function kept(): WeatherNow | null {
 
 let now: WeatherNow | null = kept();
 /** The seven days. They come with the first answer, a moment after the page. */
-let ahead: WeatherAnswer["ahead"] = null;
+let ahead: DaysAhead | null = null;
+/** The same days in the family's town, for the chores. */
+let home: DaysAhead | null = null;
+/** What the weather here is for. Null until the first answer. */
+let where: WeatherPlace | null = null;
 let asked = 0;
+/** Where `now` and `ahead` are for, and which question is the latest. */
+let shownFor = hereKey();
+let question = 0;
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setInterval> | undefined;
 const tell = () => {
   for (const listener of listeners) listener();
 };
 
-type Answer = Pick<WeatherAnswer, "now" | "ahead">;
-const stillAhead = (it: Answer["ahead"]) =>
-  it !== null && Date.now() - Date.parse(it.at) < FORECAST_GONE_MS;
-function take(answer: Answer) {
+export type WeatherPlace = Pick<WeatherAnswer, "town" | "device">;
+const stillAhead = (it: DaysAhead | null | undefined) =>
+  it && Date.now() - Date.parse(it.at) < FORECAST_GONE_MS ? it : null;
+function take(answer: WeatherAnswer) {
   now = answer.now && isFresh(answer.now) ? answer.now : null;
-  ahead = stillAhead(answer.ahead) ? answer.ahead : null;
+  ahead = stillAhead(answer.ahead);
+  home = answer.device ? stillAhead(answer.home) : ahead;
+  where = { town: answer.town, device: answer.device };
+  keep();
+}
+/** What is here, without what is too old by now. */
+function stale() {
+  if (now && !isFresh(now)) now = null;
+  ahead = stillAhead(ahead);
+  home = stillAhead(home);
+  keep();
+}
+function keep() {
   try {
     if (now) localStorage.setItem(KEY, JSON.stringify(now));
     else localStorage.removeItem(KEY);
@@ -54,18 +94,33 @@ function take(answer: Answer) {
   tell();
 }
 
-function ask() {
+async function ask() {
   asked = Date.now();
-  api<WeatherAnswer>("/weather").then(
-    take,
-    // Cody can't be reached. What is here counts until it is too old.
-    () => take({ now, ahead }),
-  );
+  const mine = ++question;
+  await settled();
+  const here = hereKey();
+  const answer = await askHere<WeatherAnswer>("/weather").catch(() => null);
+  if (mine !== question) return;
+  if (answer) {
+    shownFor = here;
+    take(answer);
+    return;
+  }
+  // Cody can't be reached. What is here counts until it is too old, but only for its own place.
+  if (here !== shownFor) [now, ahead] = [null, null];
+  stale();
 }
+onMoved(() => {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {}
+  if (listeners.size) void ask();
+  else asked = 0;
+});
 const look = () => {
   if (document.visibilityState !== "visible") return;
-  if (Date.now() - asked >= ASK_MS) ask();
-  else if ((now && !isFresh(now)) || (ahead && !stillAhead(ahead))) take({ now, ahead });
+  if (Date.now() - asked >= ASK_MS) void ask();
+  else if ((now && !isFresh(now)) || (ahead && !stillAhead(ahead))) stale();
 };
 
 function subscribe(listener: () => void) {
@@ -85,17 +140,26 @@ function subscribe(listener: () => void) {
 const snapshot = () => now;
 
 /**
- * The weather in the family's town, or null when Cody has no town or no answer. It is always
- * the real one. A picture asks useSceneWeather, because a person can pick its weather.
+ * The weather in the family's town, or where this device is when somebody turned that on. Null
+ * when Cody has no place or no answer. It is always the real one. A picture asks useSceneWeather, because a person can pick its weather.
  */
 export const useWeather = (): WeatherNow | null =>
   useSyncExternalStore(subscribe, snapshot, snapshot);
 
+const readWhere = () => where;
+/** What the weather here is for: the family's town, and this device's place when it has one. */
+export const useWeatherPlace = (): WeatherPlace | null =>
+  useSyncExternalStore(subscribe, readWhere, readWhere);
+
 const NO_DAYS: ReadonlyMap<string, DayAhead> = new Map();
 const readAhead = () => ahead;
+const readHome = () => home;
 /** The weather on each of the seven days, by date. Empty when nobody knows it. */
-export function useDaysWeather(): ReadonlyMap<string, DayAhead> {
-  const it = useSyncExternalStore(subscribe, readAhead, readAhead);
+export const useDaysWeather = () => useDays(readAhead);
+/** The same in the family's town, wherever this device is. The chores are there. */
+export const useHomeWeather = () => useDays(readHome);
+function useDays(read: () => DaysAhead | null): ReadonlyMap<string, DayAhead> {
+  const it = useSyncExternalStore(subscribe, read, read);
   return useMemo(() => {
     if (!it) return NO_DAYS;
     const today = dayOf(Date.now(), familyZone());
@@ -107,8 +171,13 @@ export const findTowns = (text: string) => send<Town[]>("POST", "/weather/towns"
 /** Sets the family's town, or takes it away with null. */
 export async function saveTown(town: Town | null): Promise<string | null> {
   const answer = await send<WeatherAnswer>("PUT", "/weather/town", town);
-  asked = Date.now();
-  take(answer);
+  if (deviceAt()) void ask();
+  else {
+    asked = Date.now();
+    question++;
+    shownFor = "town";
+    take(answer);
+  }
   return answer.town;
 }
 
@@ -120,9 +189,22 @@ const TICK_MS = 30_000;
 
 /** Everything on the weather page. What gets too old while the page is open goes away. */
 export function useWeatherPage() {
-  const { data, error, reload } = useLoad(() => api<WeatherPage>("/weather/page"), {
-    refreshMs: PAGE_MS,
-  });
+  const {
+    data: answer,
+    error,
+    reload,
+  } = useLoad(
+    async () => {
+      await settled();
+      const here = hereKey();
+      return { here, page: await askHere<WeatherPage>("/weather/page") };
+    },
+    { refreshMs: PAGE_MS },
+  );
+  useEffect(() => onMoved(reload), [reload]);
+  useDevice();
+  // The old place stays up while the new one is on its way, but not when Cody can't get it.
+  const data = answer && (answer.here === hereKey() || !error) ? answer.page : undefined;
   const [when, setWhen] = useState(Date.now);
   useEffect(() => {
     const tick = () => setWhen(Date.now());
@@ -133,7 +215,7 @@ export function useWeatherPage() {
       document.removeEventListener("visibilitychange", tick);
     };
   }, []);
-  const zone = familyZone();
+  const zone = data?.device?.zone ?? familyZone();
   // The answer can be newer than the last tick.
   const page = useMemo(
     () => data && inTime(data, Math.max(when, Date.now()), zone),

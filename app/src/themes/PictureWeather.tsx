@@ -5,7 +5,7 @@ import {
   PICTURE_WEATHER,
   pictureLike,
 } from "../../shared/weather.ts";
-import { useWeather } from "../lib/weather.ts";
+import { useWeather, useWeatherPlace } from "../lib/weather.ts";
 import { pickedWeather } from "./sceneWeather.ts";
 
 const KINDS = Object.entries(PICTURE_WEATHER) as Array<[Kind, { label: string }]>;
@@ -17,6 +17,7 @@ const KINDS = Object.entries(PICTURE_WEATHER) as Array<[Kind, { label: string }]
 export function PictureWeather({ save }: { save: (value: string) => Promise<boolean> }) {
   const picked = pickedWeather.use();
   const outside = useWeather();
+  const here = useWeatherPlace()?.device;
 
   const pick = async (value: string) => {
     pickedWeather.tryOut(value);
@@ -60,8 +61,10 @@ export function PictureWeather({ save }: { save: (value: string) => Promise<bool
         {own
           ? "Only the picture changes. The words by the date still say the real weather."
           : outside
-            ? "The picture has the weather in your town."
-            : "The picture gets the weather in your town, once there is one below."}
+            ? here
+              ? "The picture has the weather where this device is."
+              : "The picture has the weather in your town."
+            : "The picture gets the weather in your town, or where this device is, once you pick one below."}
       </p>
     </div>
   );

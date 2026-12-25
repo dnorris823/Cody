@@ -22,6 +22,48 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-25 The weather can follow one device, and Cody keeps no trail
+
+Decision: "Use this device's location" gives one phone or computer the weather of where it is.
+Everybody else keeps the family's town, and nobody else sees the place. It works without a town.
+The browser keeps only the latest place, rounded to 0.02 degrees. It sends that in the body of each
+request for the weather and with a chat message. The server writes it nowhere. It holds the answers
+of the weather services in memory, for 24 places at most and for a day at most. The browser tells
+it to drop them when the device moves or somebody turns it off. If that message doesn't arrive,
+they stay until then, with nothing that says whose they are.
+Reason: Dominic chose this on December 25, with only the latest place kept. The database goes into
+nightly backups, so one row that changes would still be a trail. Because each request brings the
+place, there is no list of devices to guard, and a restart loses nothing.
+
+## 2026-12-25 What follows the device, and what stays at home
+
+Decision: the weather by the date, the picture, the seven days, the Weather page and its warnings,
+and the chat follow the device. The hint for outdoor chores and the morning brief stay with the
+family's town. The mountains and tide stations stay as picked. The chat gets the name of the
+device's town only when the person asks where the weather is for. It never gets the headline of a
+warning there, because that names a town. The Weather page uses the timezone of the place. The
+seven days on Today keep the family's dates.
+Reason: the chores are at home, and a brief is saved. A chat is saved too.
+
+## 2026-12-25 When Cody looks where a device is
+
+Decision: Cody looks when it opens, when it comes back after 10 minutes or more, and every 15
+minutes while it is open. The browser asks for permission only after a tap. When it would ask
+again by itself, Cody says so and waits for a tap. When a look fails, the last place counts for a
+day, and after an hour everything says when the device was there. Without a last place, or when
+the permission is gone, the family's town counts. The page says why, with what to do.
+Reason: a web app can't look while it is closed. An old place that looks new would be wrong
+weather, and a page that asks for permission by itself gets a no.
+
+## 2026-12-25 The nearest town comes from a list in the app
+
+Decision: `server/towns.tsv.br` has 45,000 towns from GeoNames in 360 KB: those in the United
+States with 1,000 people and those elsewhere with 15,000. `npm run towns` makes it. A town farther
+away than 25 miles doesn't count, and then the page says "Near this device". Only the server reads
+the file.
+Reason: a service that turns a place into a name would learn where the device is. GeoNames asks
+for a credit, and the setting has it.
+
 ## 2026-12-25 Dinner: Cody suggests, people approve
 
 Decision: Cody plans three or four dinners a week and leaves the other evenings open. It uses the

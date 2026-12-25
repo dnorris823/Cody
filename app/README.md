@@ -800,6 +800,30 @@ with every screenshot inlined, to send to a phone before Tailscale is set up.
   scratch folder. Never use the live copy. Save them in `guide/images/` as
   WebP at phone width.
 
+## The weather, and where a device is
+
+`server/weather.ts` and `server/outlook.ts` ask the services. The town is in the database. The
+place of a device is not, and must never be.
+
+| Path                   | What it does                                                               |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `GET /weather`         | Now and the seven days in the family's town. `/weather/page` has the page  |
+| `POST /weather`        | The same for a device. The body has `device`. So does `POST /weather/page` |
+| `POST /weather/forget` | Drops the answers for a place, when the device leaves it                   |
+
+- `device` is `latitude`, `longitude` and `age` in milliseconds. An age, because the clock of a
+  phone can be wrong. `POST /chat` takes it too, for that one answer.
+- An answer has `device` with the nearest town and its timezone when it is for a device. `town` is
+  always the family's. `home` has the days in the family's town, for the hint on a chore.
+- `src/lib/devicePlace.ts` is the browser's half. It keeps the place in `localStorage` and decides
+  when to look. Only `look(true)`, after a tap, may make the browser ask for permission.
+- `src/weather/deviceWords.ts` has all the words about it. `tests/devicePlace.test.ts` searches a
+  real database file and the server's output for the place.
+- `npm run towns` downloads GeoNames' lists and makes `server/towns.tsv.br` again.
+
+A browser gives its location only over HTTPS, or on `localhost` and `127.0.0.1`. `tailscale serve`
+has HTTPS.
+
 ## Add a page
 
 1. Write a component in `src/pages/`. Wrap it in `<Page title="...">`.

@@ -1186,7 +1186,8 @@ Cody can't find a private or Busy event by name when you ask about it in chat.
 ## Weather
 
 The Weather page is about the town you pick. Pick it here the first time, or later with
-"Change the town" at the foot of the page. One town counts for the whole family.
+"Change the place" at the foot of the page. One town counts for the whole family. Your own phone
+can [follow you](#weather-where-you-are) instead.
 
 ![The Weather page in Bainbridge, at sunset tomorrow](images/weather-page.webp)
 
@@ -1216,9 +1217,31 @@ The weather is in other places too: on [the seven days](#the-days-ahead) on Toda
 and a tap on it opens this page.
 
 A part that Cody can't get says so, and the rest still works. Cody asks the weather services
-itself, about the area around each place. They never learn who asks or where your phone is.
+itself, about the area around each place. They never learn who asks.
 
 Cody is no safety service. In danger, follow the official warnings.
+
+### Weather where you are
+
+Tap "Change the place" at the foot of the page, then "Use this device's location". Your browser
+asks if Cody may see it. From then on the weather on this phone or computer is for where it is.
+Everyone else keeps the family's town, and so do your other devices. Turn it on once on each one.
+
+- **It follows you while Cody is open.** Cody looks when you open it, when you come back to it
+  after 10 minutes, and every 15 minutes. It can't look while it's closed.
+- **What follows:** the weather under the date, the picture, the seven days, this page with its
+  warnings, and the chat. The best day for an outdoor chore and your morning brief stay with the
+  family's town.
+- **Who knows:** nobody else in the family sees where you are. Your browser keeps only the latest
+  place, to about a mile. Cody never saves it, so it isn't in the backups either. Cody asks the
+  weather services about that area and doesn't say who is there. If you ask the chat where its
+  weather is for, the answer names the town, and that chat is saved.
+- **When Cody can't find you,** it says why and what to tap. It uses the last place for up to a
+  day and says when you were there. Without one it uses the family's town.
+- **If your browser asks every time,** allow the location for Cody in the browser's settings. On
+  some phones Cody waits for you to tap "Look again".
+- **To stop,** tap "Change the place", then "Turn off" beside this device. Cody forgets the place
+  at once.
 
 ## Ask Cody
 
@@ -1245,7 +1268,8 @@ Tap the round button on any page to chat with Cody.
 - Write the list of tasks for a [plan](#look-over-codys-list). You look it over
   and save it. If you don't say when it is, Cody looks on the calendar, or asks.
   It starts from one of our [templates](#templates) or past plans when one fits.
-- Tell you the weather: now, the week, warnings, the air, and your mountains and tides.
+- Tell you the weather: now, the week, warnings, the air, and your mountains and tides. On a
+  phone that [follows you](#weather-where-you-are), it is for where you are.
 - Look something up on the web. The answer ends with the pages it used.
 - Answer questions about how Cody works, from this guide.
 
@@ -1581,9 +1605,10 @@ These are under the themes, or beside them on a computer. Each theme shows only 
   outside. To have another, tap "Pick one" and choose a kind, such as snow. Only your picture
   changes. The words by the date always say the real weather. It works with a held hour, and
   without a town.
-- **Town for the weather.** Tap "Pick a town", type your town or ZIP code, and pick it from
+- **Weather for everyone.** Tap "Pick a town", type your town or ZIP code, and pick it from
   the list. The list says the state, because many towns share a name. One town counts for the
-  whole family.
+  whole family. "Use this device's location" is for this phone alone. See
+  [Weather where you are](#weather-where-you-are).
 - **The theme's own switches.** Black Mesa v2 has two, for sounds and for smoother graphics.
   Jet Age v2 has one, for sounds. They start off, and each one is for this phone only.
 
@@ -1601,8 +1626,8 @@ Three themes from Washington, printed on paper. Rainier is the one you start wit
   one hour, use [Time of day](#what-you-can-change-about-a-theme) on this page.
 - **The picture shows the weather** once somebody picks a town. It rains, snows and clouds
   over in the picture when it does outside, and the temperature is under the date. Cody looks
-  again every 15 minutes. When it can't find out, the picture is as it was before. Cody never
-  uses where your phone is. You can also
+  again every 15 minutes. When it can't find out, the picture is as it was before. Cody uses
+  where your phone is only when you [turn that on](#weather-where-you-are). You can also
   [pick the weather](#what-you-can-change-about-a-theme) for the picture yourself.
 - **It dresses up for a holiday.** See [Holidays](#what-you-can-change-about-a-theme).
 - **Finish a chore** and something crosses it: the trail, an orca or the ferry.

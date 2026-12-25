@@ -1,4 +1,4 @@
-// The weather where the family lives. In a theme with a picture that has weather, the picture
+// The weather where the family lives, or where this device is. In a theme with a picture that has weather, the picture
 // shows the forecast: pull the tape or the picture, and the scene goes with it. The other
 // themes have the same page and no scene.
 
@@ -17,6 +17,7 @@ import { isWindy, type WeatherNow } from "../../shared/weather.ts";
 import { PageBox } from "../components/PageFrame.tsx";
 import { Card, ErrorNote } from "../components/ui.tsx";
 import { WeatherMark } from "../components/WeatherMark.tsx";
+import { type Device, look, useDevice } from "../lib/devicePlace.ts";
 import { useWeatherPage } from "../lib/weather.ts";
 import { showMoment } from "../themes/hour.ts";
 import { useLook } from "../themes/LookProvider.tsx";
@@ -25,6 +26,7 @@ import { showForecast } from "../themes/sceneWeather.ts";
 import { TownSetting } from "../themes/TownSetting.tsx";
 import { AirCard } from "../weather/Air.tsx";
 import { DaysCard } from "../weather/Days.tsx";
+import { placeWords, troubleWords } from "../weather/deviceWords.ts";
 import { PlacesCards } from "../weather/Places.tsx";
 import { SkyCard } from "../weather/Sky.tsx";
 import { Sources } from "../weather/Sources.tsx";
@@ -69,6 +71,8 @@ export function WeatherPage() {
   const [hour, setHour] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
   const tape = useRef<TapeHandle>(null);
+  const device = useDevice();
+  const somewhere = Boolean(page?.town ?? page?.device);
   const forecast = page?.forecast ?? null;
   const now = page?.now ?? null;
   const scene = useScene(forecast, now, hour);
@@ -94,7 +98,10 @@ export function WeatherPage() {
             Weather
             <HeadPrint />
           </h1>
-          {page?.town && (
+          {page && somewhere && device.on && (
+            <p className="weather-where">{placeWords(page, device)}</p>
+          )}
+          {somewhere && (
             <Said
               forecast={forecast}
               now={now}
@@ -107,13 +114,15 @@ export function WeatherPage() {
       </header>
       <div className="page-body">
         <ErrorNote error={error} />
-        {page && !page.town && (
-          <Card title="Which town?">
-            <p>Pick the town you live in, and its weather shows up here.</p>
+        {!page && !error && device.looking && <p className="muted">Looking for this device…</p>}
+        <DeviceNote device={device} />
+        {page && !somewhere && (
+          <Card title="Weather for which place?">
+            <p>Pick the town you live in, or use this device's location.</p>
             <TownSetting onSaved={reload} />
           </Card>
         )}
-        {page?.town && (
+        {page && somewhere && (
           <>
             <WarningCards warnings={page.warnings} zone={zone} />
             {forecast ? (
@@ -140,6 +149,20 @@ export function WeatherPage() {
         )}
       </div>
     </PageBox>
+  );
+}
+
+/** Why this isn't the weather here, once that matters, with the button that tries again. */
+function DeviceNote({ device }: { device: Device }) {
+  const { on, at, old, looking, trouble } = device;
+  if (!on || !trouble || (at !== null && !old)) return null;
+  return (
+    <p className="weather-device" role="status">
+      {troubleWords(trouble, "Look again")}
+      <button type="button" disabled={looking} onClick={() => void look(true)}>
+        {looking ? "Looking…" : "Look again"}
+      </button>
+    </p>
   );
 }
 

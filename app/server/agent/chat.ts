@@ -45,6 +45,7 @@ import type {
   StepProposal,
   User,
 } from "../../shared/types.ts";
+import type { DeviceAt } from "../../shared/weather.ts";
 import { AttachmentError, checkUnsent, type ModelFile, modelFiles } from "../attachments.ts";
 import type { Calendar } from "../calendar.ts";
 import {
@@ -252,6 +253,8 @@ export interface AnswerOptions {
   choice?: Partial<ChatChoice>;
   /** Uploads to send with the message. */
   attachmentIds?: number[];
+  /** Where the device is, when it has its own weather. Only read_weather gets it. */
+  device?: DeviceAt | null;
 }
 
 /** A model and level that are both on offer. */
@@ -322,6 +325,7 @@ export function chatOptions(
   abortController: AbortController,
   onSteps?: (proposal: StepProposal) => void,
   onPlan?: (draft: PlanDraft) => void,
+  device: DeviceAt | null = null,
 ): Options {
   const { db, config, notifier, calendar, weather } = deps;
   const { tools, server } = codyServer({
@@ -330,6 +334,7 @@ export function chatOptions(
     notifier,
     calendar,
     weather,
+    device,
     user: me,
     onTool,
     ...(onSteps ? { onSteps } : {}),
@@ -524,6 +529,7 @@ export async function* answer(
         abort,
         (proposal) => proposals.push({ type: "steps", proposal }),
         (draft) => proposals.push({ type: "plan", draft }),
+        options.device,
       ),
     });
 

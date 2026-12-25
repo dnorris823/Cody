@@ -373,6 +373,7 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
       mask: linear-gradient(#000 calc(100% - 38px), transparent);
       opacity: 0.88;
     }
+    & .weather-where,
     & .weather-said > p {
       color: var(--pnw-on-sky);
     }

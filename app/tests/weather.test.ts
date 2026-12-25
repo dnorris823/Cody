@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../server/app.ts";
 import { type WeatherSources, weatherSources } from "../server/outlook.ts";
-import { KEEP_MS, RETRY_MS, readTown, setTown } from "../server/weather.ts";
+import { KEEP_MS, MOST_KEPT, RETRY_MS, readTown, setTown } from "../server/weather.ts";
 import {
   FRESH_MS,
   isFresh,
@@ -88,6 +88,36 @@ describe("asking for the weather", () => {
     // A new town doesn't get the old one's weather.
     await weather.now({ latitude: 1, longitude: 1 }, NOW + KEEP_MS);
     expect(asked).toHaveLength(3);
+    // And the two don't push each other's answer out.
+    await weather.now(TOWN, NOW + KEEP_MS);
+    await weather.now({ latitude: 1, longitude: 1 }, NOW + KEEP_MS);
+    expect(asked).toHaveLength(3);
+    // Until somebody's device leaves.
+    weather.forget({ latitude: 1, longitude: 1 });
+    await weather.now(TOWN, NOW + KEEP_MS);
+    expect(asked).toHaveLength(3);
+    await weather.now({ latitude: 1, longitude: 1 }, NOW + KEEP_MS);
+    expect(asked).toHaveLength(4);
+  });
+
+  it("holds few places, and none for longer than a day", async () => {
+    const { asked, weather } = service();
+    const at = (n: number) => ({ latitude: n, longitude: 0 });
+    for (let n = 0; n <= MOST_KEPT; n++) await weather.now(at(n), NOW);
+    expect(asked).toHaveLength(MOST_KEPT + 1);
+    await weather.now(at(MOST_KEPT), NOW);
+    expect(asked).toHaveLength(MOST_KEPT + 1);
+    await weather.now(at(0), NOW);
+    expect(asked).toHaveLength(MOST_KEPT + 2);
+  });
+
+  it("keeps nothing that comes after the device left", async () => {
+    const { asked, weather } = service();
+    const first = weather.now(TOWN, NOW);
+    weather.forget(TOWN);
+    await first;
+    await weather.now(TOWN, NOW);
+    expect(asked).toHaveLength(2);
   });
 
   it("keeps the last answer when the service is away, until it is too old", async () => {
@@ -148,12 +178,27 @@ describe("the family's town", () => {
 
   it("has no weather until somebody picks one", async () => {
     const t = withWeather(fake);
-    expect(await t.json(t.call("/weather"))).toEqual({ town: null, now: null, ahead: null });
+    expect(await t.json(t.call("/weather"))).toEqual({
+      town: null,
+      device: null,
+      now: null,
+      ahead: null,
+    });
     const answer = await t.json<WeatherAnswer>(t.call("/weather/town", "PUT", TOWN));
-    expect(answer).toEqual({ town: "Fernhollow, Oregon", now: RAIN, ahead: null });
+    expect(answer).toEqual({
+      town: "Fernhollow, Oregon",
+      device: null,
+      now: RAIN,
+      ahead: null,
+    });
     expect(readTown(t.db)).toMatchObject({ latitude: 12.34, longitude: -65.44 });
     await t.call("/weather/town", "PUT", null);
-    expect(await t.json(t.call("/weather"))).toEqual({ town: null, now: null, ahead: null });
+    expect(await t.json(t.call("/weather"))).toEqual({
+      town: null,
+      device: null,
+      now: null,
+      ahead: null,
+    });
   });
 
   it("writes every change in the history", async () => {

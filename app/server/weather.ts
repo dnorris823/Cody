@@ -1,15 +1,18 @@
 // The weather for the family's town, from Open-Meteo (docs/DECISIONS.md, 2026-12-24).
 //
-// The server asks, never a phone, so the service sees one address and not where anybody is.
-// It gets the town rounded to 0.02 degrees, which is within a mile, and a client name that
+// The server asks, never a phone, so the service sees one address and not who asks.
+// It gets the place rounded to 0.02 degrees, which is within a mile, and a client name that
 // says nothing. The answer stays in memory. It is never written to the database.
+//
+// A device that shares its place gets the weather there instead (2026-12-25). Its place comes in
+// the body of each request and is in no table, no history and no log.
 //
 // Everything here may fail without anybody noticing. No town, no answer or an old answer all
 // mean the same: `now` is null, and the app looks the way it does without weather.
 
 import { z } from "zod";
 import { guardWrite } from "../shared/neverStore.ts";
-import { isFresh, kindOf, type Town, type WeatherNow } from "../shared/weather.ts";
+import { isFresh, kindOf, rounded, type Town, type WeatherNow } from "../shared/weather.ts";
 import { type Db, transaction } from "./db.ts";
 import { type Actor, recordChange } from "./repo.ts";
 
@@ -26,9 +29,6 @@ export const HEADERS = { "user-agent": "weather-client" };
 export class WeatherError extends Error {
   override name = "WeatherError";
 }
-
-/** The nearest 0.02 degrees. */
-export const rounded = (degrees: number): number => Math.round(degrees * 50) / 50;
 
 const forecast = z.object({
   current: z.object({
@@ -64,9 +64,74 @@ export interface Weather {
   search: (text: string) => Promise<Town[]>;
   /** The weather there now, or null. It never throws. */
   now: (town: Pick<Town, "latitude" | "longitude">, at?: number) => Promise<WeatherNow | null>;
+  /** Drops what Cody knows about this place. */
+  forget: (place: Pick<Town, "latitude" | "longitude">) => void;
 }
 
-/** Asks Open-Meteo, and keeps the last answer for everybody. */
+/** How long an old answer can stand in for a new one. `inTime` is stricter where it matters. */
+const GONE = 24 * 60 * 60_000;
+/** The most places one keeper holds: the family's town, and each device that is somewhere else. */
+export const MOST_KEPT = 24;
+
+export interface Kept<T> {
+  at: number;
+  value: T;
+}
+export interface Keeper<T> {
+  (key: string, at: number, ask: () => Promise<T>): Promise<Kept<T> | null>;
+  /** Drops every answer for this place, also one that is still on its way. */
+  forget: (place: string) => void;
+}
+/** Where an answer is for. Every key of a keeper starts with this. */
+export const keyOf = (place: Pick<Town, "latitude" | "longitude">): string =>
+  `${rounded(place.latitude).toFixed(2)},${rounded(place.longitude).toFixed(2)}`;
+
+/**
+ * The last answer for each place, so everybody who looks shares one question, and two people in
+ * two places don't push each other's answer out. It holds places, so it holds few of them, in
+ * memory alone, and none for longer than a day.
+ */
+export function keeper<T>(what: string, keepMs: number, retryMs: number): Keeper<T> {
+  const kept = new Map<string, { last: Kept<T> | null; until: number; used: number }>();
+  const asking = new Map<string, Promise<Kept<T> | null>>();
+  const keep = async (key: string, at: number, ask: () => Promise<T>) => {
+    for (const [other, { used }] of kept) if (at - used >= GONE) kept.delete(other);
+    const old = kept.get(key);
+    const last = old?.last && at - old.last.at < GONE ? old.last : null;
+    if (old) old.used = at;
+    if (old && at < old.until) return last;
+    const already = asking.get(key);
+    if (already) return already;
+    const put = (value: Kept<T> | null, ms: number) => {
+      // Somebody turned this place off while the question was out.
+      if (asking.get(key) !== answer) return value;
+      asking.delete(key);
+      kept.delete(key);
+      kept.set(key, { last: value, until: at + ms, used: at });
+      const oldest = kept.keys().next().value;
+      if (kept.size > MOST_KEPT && oldest !== undefined) kept.delete(oldest);
+      return value;
+    };
+    const answer: Promise<Kept<T> | null> = ask().then(
+      (value) => put({ at, value }, keepMs),
+      (error) => {
+        // Only the kind of error. Its words can have the address in them, and that has the place.
+        console.error(`No ${what} this time:`, error instanceof Error ? error.name : "");
+        return put(last, retryMs);
+      },
+    );
+    asking.set(key, answer);
+    return answer;
+  };
+  const forget = (place: string) => {
+    for (const map of [kept, asking]) {
+      for (const key of map.keys()) if (key.split(" ")[0] === place) map.delete(key);
+    }
+  };
+  return Object.assign(keep, { forget });
+}
+
+/** Asks Open-Meteo, and keeps the last answer for each place. */
 export function openMeteo(fetchFn: typeof fetch = fetch): Weather {
   const ask = async (url: string, query: Record<string, string>): Promise<unknown> => {
     const res = await fetchFn(`${url}?${new URLSearchParams(query)}`, {
@@ -77,8 +142,7 @@ export function openMeteo(fetchFn: typeof fetch = fetch): Weather {
     return res.json();
   };
 
-  let kept: { place: string; until: number; now: WeatherNow | null } | null = null;
-  let asking: { place: string; answer: Promise<WeatherNow | null> } | null = null;
+  const kept = keeper<WeatherNow>("weather", KEEP_MS, RETRY_MS);
 
   async function fetchNow(latitude: string, longitude: string): Promise<WeatherNow> {
     const { current: c } = forecast.parse(
@@ -133,31 +197,13 @@ export function openMeteo(fetchFn: typeof fetch = fetch): Weather {
     },
 
     async now(town, at = Date.now()) {
-      const [latitude, longitude] = [rounded(town.latitude), rounded(town.longitude)].map((d) =>
-        d.toFixed(2),
-      ) as [string, string];
-      const place = `${latitude},${longitude}`;
-      const old = kept?.place === place ? kept : null;
-      const last = old?.now && isFresh(old.now, at) ? old.now : null;
-      if (old && at < old.until) return last;
-      if (asking?.place !== place) {
-        const keep = (now: WeatherNow | null, ms: number) => {
-          kept = { place, until: at + ms, now };
-          asking = null;
-          return now;
-        };
-        const answer = fetchNow(latitude, longitude).then(
-          (now) => keep(now, KEEP_MS),
-          (error) => {
-            console.error("No weather this time:", error instanceof Error ? error.name : "");
-            // The last answer still counts until it is too old.
-            return keep(last, RETRY_MS);
-          },
-        );
-        asking = { place, answer };
-      }
-      return asking.answer;
+      const key = keyOf(town);
+      const [latitude, longitude] = key.split(",") as [string, string];
+      const last = await kept(key, at, () => fetchNow(latitude, longitude));
+      // The last answer still counts until it is too old.
+      return last && isFresh(last.value, at) ? last.value : null;
     },
+    forget: (place) => kept.forget(keyOf(place)),
   };
 }
 

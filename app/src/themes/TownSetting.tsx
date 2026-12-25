@@ -2,12 +2,14 @@ import { useState } from "react";
 import { CREDITS, type Town, type WeatherAnswer } from "../../shared/weather.ts";
 import { PlaceSearch } from "../components/PlaceSearch.tsx";
 import { api } from "../lib/api.ts";
+import { look, turnOff, turnOn, useDevice } from "../lib/devicePlace.ts";
 import { useLoad } from "../lib/useLoad.ts";
-import { findTowns, saveTown } from "../lib/weather.ts";
+import { findTowns, saveTown, useWeatherPlace } from "../lib/weather.ts";
+import { settingWords, troubleWords } from "../weather/deviceWords.ts";
 
 const inFull = (town: Town) => [town.name, town.region].filter(Boolean).join(", ");
 
-/** The town whose weather Cody shows and says. One for the whole family. */
+/** The place whose weather Cody shows: one town for the family, or where this device is. */
 export function TownSetting({ onSaved }: { onSaved?: () => void }) {
   const { data } = useLoad(() => api<WeatherAnswer>("/weather"));
   const [saved, setSaved] = useState<string | null>();
@@ -33,10 +35,10 @@ export function TownSetting({ onSaved }: { onSaved?: () => void }) {
   return (
     <div className="look-part look-town">
       <div className="look-appearance">
-        <strong>Town for the weather</strong>
+        <strong>Weather for everyone</strong>
         {!looking && (
           <span className="look-town-now">
-            {town ?? "None"}
+            {town ?? "No town"}
             <button type="button" className="today-link" onClick={() => setLooking(true)}>
               {town ? "Change" : "Pick a town"}
             </button>
@@ -69,12 +71,58 @@ export function TownSetting({ onSaved }: { onSaved?: () => void }) {
           {problem}
         </p>
       )}
+      <DeviceSetting town={town} />
       <p className="muted small look-note">
-        For everyone in the family. Cody asks Open-Meteo about the area around the town, and never
-        where your phone is. {CREDITS.weather.text.replace("Open-Meteo.com", "")}
+        Cody asks Open-Meteo about an area a mile or so wide, and never says who asks.{" "}
+        {CREDITS.weather.text.replace("Open-Meteo.com", "")}
         <Credit of="weather" />, <Credit of="license" />. Towns by <Credit of="towns" />.
       </p>
     </div>
+  );
+}
+
+const USE = "Use this device's location";
+
+/** The weather on this one phone or computer follows it. Nobody else sees that. */
+function DeviceSetting({ town }: { town: string | null }) {
+  const device = useDevice();
+  const place = useWeatherPlace();
+  const { on, looking, trouble } = device;
+  const found = on && place?.device ? settingWords(place, device) : null;
+  return (
+    <>
+      <div className="look-appearance">
+        <strong>Weather on this device</strong>
+        <span className="look-town-now">
+          {on && (looking ? "Looking…" : (found ?? (town ? "The family's town" : "No place yet")))}
+          {!on && (
+            <button type="button" className="today-link" onClick={turnOn}>
+              {USE}
+            </button>
+          )}
+          {on && !looking && (
+            <button type="button" className="today-link" onClick={() => void look(true)}>
+              Look again
+            </button>
+          )}
+          {on && (
+            <button type="button" className="today-link" onClick={turnOff}>
+              Turn off
+            </button>
+          )}
+        </span>
+      </div>
+      {trouble && !looking && (
+        <p className="error small look-note" role="alert">
+          {troubleWords(trouble, on ? "Look again" : USE)}
+        </p>
+      )}
+      <p className="muted small look-note">
+        {on
+          ? "Only this device has it. It looks again while Cody is open, not when it's closed."
+          : "The town is for the whole family. This is for you, on this device alone."}
+      </p>
+    </>
   );
 }
 
