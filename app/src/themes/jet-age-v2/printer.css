@@ -603,25 +603,28 @@ html[data-mode="dark"] .ja2-roller::before {
     --foot: 0px;
     --sky: max(200px, 29dvh);
     right: auto;
+    left: var(--side-w);
     width: var(--ja2-left);
   }
   .ja2-printer .chat-head {
     padding-inline: 20px 16px;
   }
+  /* At the foot of the menu. */
   .ja2-amber {
-    top: 9px;
-    right: 32px;
-    bottom: auto;
-    width: 62px;
+    right: auto;
+    bottom: 14px;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: calc(var(--side-w) - 24px);
+    font-weight: 650;
   }
   .ja2-printer .event-sheet {
     right: auto;
+    left: var(--side-w);
     width: var(--ja2-left);
-  }
-}
-@media (min-width: 1040px) and (max-width: 1280px) {
-  .ja2-amber {
-    right: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

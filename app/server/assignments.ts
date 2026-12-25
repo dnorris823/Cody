@@ -89,5 +89,5 @@ export function areaAssigned(
   after: Area,
 ): Promise<void> {
   if (before.ownerId === after.ownerId) return Promise.resolve();
-  return tell(db, notifier, actor, after.ownerId, `The ${after.name} is yours now.`, "/house");
+  return tell(db, notifier, actor, after.ownerId, `The ${after.name} is yours now.`, "/areas");
 }

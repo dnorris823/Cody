@@ -261,6 +261,7 @@ describe("the screen with points off", () => {
     // to match an address and to name the page the chat is on.
     expect(using(/from ".*pages\/registry\.tsx"|from "\.\/registry\.tsx"/)).toEqual([
       "App.tsx",
+      "components/Menu.tsx",
       "components/PageLink.tsx",
       "lib/useChat.ts",
       "lib/usePages.ts",

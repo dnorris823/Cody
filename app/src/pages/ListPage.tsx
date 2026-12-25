@@ -17,6 +17,7 @@ import { planDates } from "../../shared/plans.ts";
 import type { Area, Chore, Plan, Tag } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
 import { JoinCard } from "../components/JoinCard.tsx";
+import { useRoomy, useSpacious } from "../components/PageFrame.tsx";
 import { planLink } from "../components/Plans.tsx";
 import { TagsSheet } from "../components/Tags.tsx";
 import { ErrorNote } from "../components/ui.tsx";
@@ -31,7 +32,7 @@ import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { SaveView } from "../list/SaveView.tsx";
 import { type Tab, tabsFor } from "../list/views.ts";
-import { Frame, REFRESH_MS, useRoomy } from "../today/Frame.tsx";
+import { Frame, REFRESH_MS } from "../today/Frame.tsx";
 import { useToday } from "../today/TodayContext.tsx";
 
 interface ListData {
@@ -58,9 +59,16 @@ export function ListPage() {
   );
   return (
     <Frame name="list">
-      <h1 className="sr-only">List</h1>
-      <ErrorNote error={error} />
-      {data && <List data={data} />}
+      {data ? (
+        <List data={data} />
+      ) : (
+        <>
+          <header className="page-head list-top">
+            <h1>List</h1>
+          </header>
+          <ErrorNote error={error} />
+        </>
+      )}
     </Frame>
   );
 }
@@ -73,6 +81,8 @@ function List({ data: { areas, chores, tags, plans, views } }: { data: ListData 
   const { evening, change } = useToday();
   const showPoints = useShowsPoints();
   const wide = useRoomy();
+  // With room to spare the filters stand beside the rows, always open.
+  const spacious = useSpacious();
   const [kept, keep] = useKept(me.id);
   const [search, setSearch] = useState("");
   const [panel, setPanel] = useState(false);
@@ -138,6 +148,18 @@ function List({ data: { areas, chores, tags, plans, views } }: { data: ListData 
   const rows = wide ? kept.wideRows : kept.rows;
   const joinId = Number(params.get("join")) || null;
   const plan = plans.find((p) => p.id === filters.plan);
+  const choose = (
+    <Filters
+      filters={filters}
+      onChange={setFilters}
+      rows={rows}
+      onRows={(next) => keep(wide ? { wideRows: next } : { rows: next })}
+      areas={areas}
+      tags={tags}
+      plans={plans}
+      onTags={() => setSheet("tags")}
+    />
+  );
 
   const groups: Array<{ heading: string | null; chores: Chore[] }> = [];
   for (const chore of shown) {
@@ -149,29 +171,34 @@ function List({ data: { areas, chores, tags, plans, views } }: { data: ListData 
 
   return (
     <>
-      <div className="list-find">
-        <label>
-          <Icon name="search" size={20} />
-          <input
-            type="search"
-            placeholder="Find a chore, a person or a day"
-            aria-label="Find"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-        <button
-          type="button"
-          className="list-tool"
-          aria-expanded={panel}
-          aria-controls="list-filters"
-          aria-label="Filters, order and rows"
-          onClick={() => setPanel(!panel)}
-        >
-          <Icon name="filter" />
-        </button>
-      </div>
-      <div className="list-split">
+      <header className="page-head list-top">
+        <h1>List</h1>
+        <div className="list-find">
+          <label>
+            <Icon name="search" size={20} />
+            <input
+              type="search"
+              placeholder="Find a chore, a person or a day"
+              aria-label="Find"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          {!spacious && (
+            <button
+              type="button"
+              className="list-tool"
+              aria-expanded={panel}
+              aria-controls="list-filters"
+              aria-label="Filters, order and rows"
+              onClick={() => setPanel(!panel)}
+            >
+              <Icon name="filter" />
+            </button>
+          )}
+        </div>
+      </header>
+      <div className="page-body list-split">
         <nav className="list-views" aria-label="Views" ref={tabRow}>
           {tabs.map((t) => (
             <button
@@ -193,19 +220,8 @@ function List({ data: { areas, chores, tags, plans, views } }: { data: ListData 
               onClose={() => setParams({}, { replace: true })}
             />
           )}
-          {panel && (
-            <Filters
-              filters={filters}
-              onChange={setFilters}
-              rows={rows}
-              onRows={(next) => keep(wide ? { wideRows: next } : { rows: next })}
-              areas={areas}
-              tags={tags}
-              plans={plans}
-              onTags={() => setSheet("tags")}
-            />
-          )}
-          {(changed || (panel && tab.own)) && (
+          {panel && !spacious && choose}
+          {(changed || ((panel || spacious) && tab.own)) && (
             <div className="list-save">
               <span>{shown.length === 0 ? "Nothing here" : `${shown.length} here`}</span>
               {changed && tab.own && (
@@ -312,6 +328,11 @@ function List({ data: { areas, chores, tags, plans, views } }: { data: ListData 
             </div>
           )}
         </div>
+        {spacious && (
+          <aside className="list-aside" aria-label="Filters, order and rows">
+            {choose}
+          </aside>
+        )}
       </div>
       {sheet === "tags" && <TagsSheet chores={chores} onClose={() => setSheet(null)} />}
       {sheet === "save" && (

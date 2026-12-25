@@ -128,6 +128,7 @@ export function Teleprinter({ chat }: ChatPartProps) {
         title={open ? "Put Cody away" : "Chat with Cody"}
       >
         <Icon name="spark" size={26} />
+        <span className="fab-word">Ask Cody</span>
       </button>
       <section
         ref={machine}

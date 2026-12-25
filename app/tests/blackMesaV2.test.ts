@@ -155,7 +155,7 @@ describe("where each page goes", () => {
   const none = { tab: null, area: null, bay: null };
   it("has a place for every page, and the lift for one it doesn't know", () => {
     expect(placeFor("/", none)).toEqual({ kind: "whole" });
-    expect(placeFor("/house", none)).toEqual({ kind: "whole" });
+    expect(placeFor("/areas", none)).toEqual({ kind: "whole" });
     expect(placeFor("/calendar", { ...none, bay: 2 })).toEqual({ kind: "platform", bay: 2 });
     expect(placeFor("/me", none)).toEqual({ kind: "room", room: "bunks", on: true });
     expect(placeFor("/list", none)).toEqual({ kind: "shaft" });

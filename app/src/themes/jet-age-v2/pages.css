@@ -188,7 +188,7 @@ html[data-theme="jet-age-v2"] .one-timer {
 }
 @media (min-width: 1040px) {
   html[data-theme="jet-age-v2"] .one {
-    inset: 0 0 0 var(--ja2-left);
+    inset: 0 0 0 var(--ja2-page);
     padding-inline: 32px;
   }
 }

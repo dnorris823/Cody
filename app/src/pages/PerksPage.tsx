@@ -30,7 +30,7 @@ import { OwnedPerks } from "../components/OwnedPerks.tsx";
 import { PastPerks } from "../components/PastPerks.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { useTags } from "../components/Tags.tsx";
-import { Card, Empty, ErrorNote, Page, TO_HOUSE } from "../components/ui.tsx";
+import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
@@ -73,7 +73,6 @@ export function PerksPage() {
   return (
     <Page
       title="Perks"
-      back={TO_HOUSE}
       intro="Spend points on something the family agreed on. The perk is yours until you use it. Cody tells everyone when you do."
       actions={
         <div className="chores-actions">

@@ -248,7 +248,7 @@ html[data-theme="jet-age-v2"] {
     & :is(.welcome-back-region, .surprise-region) {
       right: 32px;
       bottom: 24px;
-      left: calc(var(--ja2-left) + 32px);
+      left: calc(var(--ja2-page) + 32px);
     }
   }
   & .welcome-back .points-earned,
@@ -419,7 +419,7 @@ html[data-theme="jet-age-v2"][data-scene="one"] .offline {
   html[data-theme="jet-age-v2"] .offline,
   html[data-theme="jet-age-v2"][data-scene="one"] .offline {
     bottom: 0;
-    left: var(--ja2-left);
+    left: var(--ja2-page);
     padding: 11px 14px;
   }
 }

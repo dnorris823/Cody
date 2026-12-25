@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { WeekDay } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
 import { useLook } from "../themes/LookProvider.tsx";
@@ -7,8 +7,37 @@ import type { DayLineProps } from "../themes/touches.ts";
 import { shortParts } from "./words.ts";
 
 const HEIGHT = 34;
-/** The size a picture is drawn at. A real screen stretches it a little. */
-const SIZE = { phone: { width: 390, tail: 46 }, wide: { width: 1048, tail: 60 } };
+/** The size a picture is drawn at on a phone. A real phone stretches it a little. */
+const PHONE = { width: 390, lead: 0, tail: 46 };
+
+/**
+ * The same on a computer. The picture runs from edge to edge and the days keep to the page's
+ * grid, so it is measured: the line, and where its first and last days are.
+ */
+function useSize(wide: boolean) {
+  const row = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 1048, lead: 0, tail: 60 });
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el || !wide) return;
+    const measure = () => {
+      const all = el.getBoundingClientRect();
+      const first = el.firstElementChild?.getBoundingClientRect();
+      const month = el.lastElementChild?.getBoundingClientRect();
+      if (!first || !month || all.width === 0) return;
+      setSize({
+        width: Math.round(all.width),
+        lead: Math.round(first.left - all.left),
+        tail: Math.round(all.right - month.left),
+      });
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [wide]);
+  return { row, size: wide ? size : PHONE };
+}
 
 /** "30 min", "1h 50", "2h". It has to fit under a day's name. A free day says nothing. */
 function brief(minutes: number): string {
@@ -53,7 +82,7 @@ export function DaysLine({
 }) {
   const { touches, theme, mode } = useLook();
   const { peg, atTop } = useHeld();
-  const size = SIZE[useWide() ? "wide" : "phone"];
+  const { row, size } = useSize(useWide());
   const minutes = days.map((d) => d.minutes);
   const at = days.findIndex((d) => d.date === chosen);
   const drop = at < 0 ? 0 : (touches.markDrop?.(minutes[at] ?? 0, theme) ?? 0);
@@ -73,7 +102,7 @@ export function DaysLine({
         <div className="line-art">
           <Art {...size} height={HEIGHT} minutes={minutes} theme={theme} mode={mode} />
         </div>
-        <div className="line-days">
+        <div className="line-days" ref={row}>
           {days.map(({ date, minutes }) => {
             const { weekday, date: number } = shortParts(date);
             return (
@@ -107,8 +136,8 @@ export function DaysLine({
 }
 
 /** The line in a theme with no picture for it: a bar for each day. */
-function Bars({ minutes, width, height, tail }: DayLineProps) {
-  const each = (width - tail) / minutes.length;
+function Bars({ minutes, width, height, lead, tail }: DayLineProps) {
+  const each = (width - lead - tail) / minutes.length;
   return (
     <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
       <path d={`M0 ${height - 1}H${width}`} stroke="var(--band-soft)" strokeWidth="1" />
@@ -118,7 +147,7 @@ function Bars({ minutes, width, height, tail }: DayLineProps) {
           <rect
             // biome-ignore lint/suspicious/noArrayIndexKey: the days never reorder
             key={n}
-            x={each * (n + 0.5) - 9}
+            x={lead + each * (n + 0.5) - 9}
             y={height - tall}
             width="18"
             height={tall}

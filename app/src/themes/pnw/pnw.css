@@ -34,7 +34,7 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   & .month,
   & .bottombar,
   & .bottombar::before,
-  & .topbar,
+  & .sidemenu,
   & .event-sheet,
   & .chat-panel,
   & .chat-head,
@@ -131,7 +131,7 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   }
 
   /* ------------------------------------------------------------ the bars */
-  & :is(.bottombar, .topbar) {
+  & :is(.bottombar, .sidemenu) {
     --on: var(--pnw-bar);
     --h: var(--pnw-hush-deep);
     border: 0;
@@ -156,21 +156,38 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
     position: relative;
     color: var(--pnw-bar-soft);
   }
-  & :is(.bottombar, .topbar) a.active {
+  & :is(.bottombar, .sidemenu) .active {
     color: var(--pnw-on-bar);
   }
-  & .topbar a {
-    color: var(--pnw-bar-soft);
+  & .sidemenu {
+    --surface-sunk: color-mix(in oklab, var(--pnw-on-bar) 12%, var(--pnw-bar));
+    --accent-soft: color-mix(in oklab, var(--pnw-on-bar) 20%, var(--pnw-bar));
+    --line: color-mix(in oklab, var(--pnw-on-bar) 18%, var(--pnw-bar));
+    --text: var(--pnw-on-bar);
+    --text-muted: var(--pnw-bar-soft);
+    --accent: var(--pnw-sun);
   }
-  & .topbar :is(.brand, a:hover) {
-    color: var(--pnw-on-bar);
+  /* The button at the foot of the menu keeps its round sun, with its name beside it. */
+  & body:has(.sidemenu) .chat-fab {
+    border-radius: var(--radius-round);
   }
-  & .topbar a.active::after {
-    background: var(--pnw-sun);
+  & body:has(.sidemenu) .chat-fab::before {
+    inset: 0 auto 0 calc(50% - 25px);
+    width: 50px;
   }
-  & .topbar-add {
-    background: color-mix(in oklab, var(--pnw-on-bar) 12%, var(--pnw-bar));
-    color: var(--pnw-bar-soft);
+  @media (min-width: 1140px) {
+    & body:has(.sidemenu) .chat-fab {
+      justify-content: flex-start;
+      gap: 21px;
+      padding-left: 13px;
+      color: var(--pnw-on-bar);
+    }
+    & body:has(.sidemenu) .chat-fab svg {
+      color: var(--pnw-on-sun);
+    }
+    & body:has(.sidemenu) .chat-fab::before {
+      left: 1px;
+    }
   }
   & .offline {
     --on: var(--bad);
@@ -261,7 +278,7 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   }
   & .pnw-top {
     position: absolute;
-    inset: 0 0 auto;
+    inset: 0 0 auto var(--side-w);
     z-index: -1;
     height: 116px;
     pointer-events: none;
@@ -270,7 +287,7 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   & .shell:has(> .pnw-top)::after {
     content: "";
     position: absolute;
-    inset: 112px 0 auto;
+    inset: 112px 0 auto var(--side-w);
     z-index: -1;
     height: 6px;
     --on: var(--canvas);
@@ -287,11 +304,10 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
       padding-top: 130px;
     }
     & .pnw-top {
-      top: var(--topbar-h);
       height: 142px;
     }
     & .shell:has(> .pnw-top)::after {
-      inset: calc(var(--topbar-h) + 138px) 0 auto;
+      inset: 138px 0 auto var(--side-w);
       background-position: 0 0;
     }
   }

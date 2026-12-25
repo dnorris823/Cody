@@ -3,11 +3,22 @@
 .today.list {
   padding-bottom: 24px;
 }
+/* On a phone the bar says which page this is, so the box starts at the top. */
+.list-top > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.page.today > .list-top {
+  padding-right: 6px;
+}
 .list-find {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 4px;
-  padding: calc(8px + env(safe-area-inset-top, 0px)) 6px 4px var(--today-x);
 }
 .list-find label {
   display: flex;
@@ -166,20 +177,53 @@
 }
 
 /* On a page with room for columns. See useRoomy in today/Frame.tsx. */
-.roomy .list-find {
-  max-width: 1120px;
+.roomy .list-top > h1 {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+.page.today.roomy > .list-top {
+  gap: 0 24px;
   padding-right: var(--today-x);
 }
-.roomy .list-split {
+.page.today.roomy > .list-split {
   display: grid;
-  grid-template-columns: 196px minmax(0, 860px);
+  grid-template-columns: var(--views-w) minmax(0, 1fr);
   align-items: start;
   gap: 24px;
-  padding: 0 var(--today-x);
+  padding-inline: var(--today-x);
+}
+.today.list {
+  --views-w: 172px;
+}
+.roomy .list-top > h1 {
+  width: var(--views-w);
+}
+.page.today.spacious > .list-split {
+  grid-template-columns: var(--views-w) minmax(0, 1fr) 208px;
+}
+.page.today.spacious > .list-top {
+  /* The box ends where the rows do. */
+  padding-right: calc(var(--today-x) + 232px);
+}
+.list-aside {
+  position: sticky;
+  top: 12px;
+  --today-x: 0px;
+}
+.roomy .list-aside .list-filters {
+  grid-template-columns: minmax(0, 1fr);
+}
+.list-aside .list-filters select {
+  min-height: 38px;
+}
+.roomy .list-aside .list-says > span {
+  width: 100%;
 }
 .roomy .list-views {
   position: sticky;
-  top: calc(var(--topbar-h, 0px) + 12px);
+  top: 12px;
   flex-direction: column;
   padding: 4px 0;
 }

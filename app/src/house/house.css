@@ -1,14 +1,9 @@
-/* The House page. Its headings, plans and lines are the ones of the first page. */
+/* Areas and Plans. Their headings and lines are the ones of the first page. */
 
-.today.house {
-  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+.today:is(.areas, .plans) {
   padding-bottom: 24px;
 }
-.house-columns .today-head {
-  min-height: 48px;
-  margin-top: 6px;
-}
-.today.house .house-sort {
+.today.areas .house-sort {
   width: auto;
   min-height: 44px;
   padding: 0 6px;
@@ -28,12 +23,12 @@
   color: var(--text);
   font-weight: 600;
 }
-.areas {
+ul.areas {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.areas li {
+ul.areas > li {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr) auto;
   align-items: center;
@@ -47,7 +42,7 @@
   place-items: center;
   height: 48px;
 }
-.house .area-who select {
+.area-who select {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -69,12 +64,10 @@
   text-decoration: none;
   line-height: 1.24;
 }
-.area-name b,
-.house-links b {
+.area-name b {
   font-weight: 600;
 }
-.area-name small,
-.house-links small {
+.area-name small {
   color: var(--text-muted);
   font-size: calc(var(--type-base) * 0.85);
 }
@@ -83,54 +76,75 @@
   color: var(--text-muted);
   font-size: calc(var(--type-base) * 0.88);
 }
-.house-add {
-  margin-left: 44px;
-}
-.house-row {
-  display: flex;
-  padding: 0 calc(var(--today-x) - 8px) 6px 44px;
-}
-.house .plan-line {
+.today.plans .plan-line {
   border-top: 0;
 }
-.house-card > .card {
-  margin: 4px var(--today-x) 12px;
+
+/* On a page with room for columns, each one is a sheet with what comes next on it.
+   See useRoomy in components/PageFrame.tsx. */
+.roomy ul.areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  padding: 0 var(--today-x);
 }
-.house-links {
+.roomy ul.areas > li {
+  align-content: start;
+  padding: 6px 14px 12px 4px;
+}
+.next-up {
+  grid-column: 1 / -1;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.house-links a {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+.areas .next-up {
+  padding-left: 42px;
+}
+.next-up button {
+  display: flex;
   align-items: center;
-  min-height: 50px;
-  padding-right: var(--today-x);
-  color: inherit;
-  text-decoration: none;
-  line-height: 1.24;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 2px 10px;
+  border-radius: var(--radius-sm);
+  text-align: left;
 }
-.house-links svg {
-  justify-self: center;
+.next-up button:hover {
+  background: var(--surface-sunk);
+}
+.next-up span:not(.face) {
+  flex: 1;
+}
+.next-up small {
+  flex: none;
   color: var(--text-muted);
+  font-size: calc(var(--type-base) * 0.85);
 }
-.house-links small {
-  display: block;
+.roomy.plans .page-split {
+  padding: 0 var(--today-x);
 }
-
-/* On a page with room for columns. See useRoomy in today/Frame.tsx. */
-.roomy .house-columns {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 10px 50px;
-  max-width: 1180px;
-  padding: 6px var(--today-x);
-}
-.roomy .house-columns > section {
+.roomy.plans .page-split > section {
   --today-x: 0px;
 }
-.areas li:hover,
-.house-links a:hover {
-  background: var(--surface-sunk);
+.plan-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.plan-sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: var(--type-lg);
+}
+.plan-sheet-head .muted {
+  font-size: var(--type-md);
+}
+.plan-sheet .next-up {
+  margin: 8px -10px 4px;
 }

@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import type { Area, DoneTotals, Points } from "../../shared/types.ts";
 import { OwnedPerks } from "../components/OwnedPerks.tsx";
-import { Card, Empty, ErrorNote, Page, Person, TO_HOUSE, timeAgo } from "../components/ui.tsx";
+import { Card, Empty, ErrorNote, Page, Person, timeAgo } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
@@ -20,7 +20,7 @@ export function MePage() {
   const myAreas = data?.areas.filter((a) => a.ownerId === me.id) ?? [];
 
   return (
-    <Page title="You" back={TO_HOUSE}>
+    <Page title="You">
       <ErrorNote error={error} />
       {/* Two columns that stack on their own, so no card stretches to match the
           one beside it: who you are and what you do on the left, your points

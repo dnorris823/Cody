@@ -439,7 +439,7 @@ const historyQuery = z.object({
   q: z.string().trim().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(HISTORY_MAX).optional(),
   // One chore or one area, for its details page. Both or neither.
-  entity: z.enum(["chore", "area"]).optional(),
+  entity: z.enum(["chore", "area", "plan"]).optional(),
   entityId: z.coerce.number().int().positive().optional(),
 });
 /** Everything one talk made, as the person saw it. */

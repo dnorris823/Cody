@@ -17,12 +17,13 @@ interface Line {
   minutes: readonly number[];
   width: number;
   height: number;
+  lead: number;
   tail: number;
 }
 /** The middle of each day, and how wide one day is. */
-const days = ({ minutes, width, tail }: Line) => {
-  const each = (width - tail) / minutes.length;
-  return minutes.map((m, n) => ({ x: each * (n + 0.5), v: share(m), m, each }));
+const days = ({ minutes, width, lead, tail }: Line) => {
+  const each = (width - lead - tail) / minutes.length;
+  return minutes.map((m, n) => ({ x: lead + each * (n + 0.5), v: share(m), m, each }));
 };
 
 /** What is drawn with an uneven edge, and what stays sharp. */

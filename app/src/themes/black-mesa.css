@@ -194,11 +194,11 @@
   color: var(--bm-nav-ink);
   font-weight: 700;
 }
-[data-theme="black-mesa"] .bottombar a.active {
+[data-theme="black-mesa"] .bottombar .active {
   position: relative;
   color: var(--bm-amber);
 }
-[data-theme="black-mesa"] .bottombar a.active::before {
+[data-theme="black-mesa"] .bottombar .active::before {
   content: "";
   position: absolute;
   top: 0;
@@ -209,22 +209,19 @@
   background: var(--bm-amber);
   box-shadow: 0 0 10px rgb(255 182 39 / 0.7);
 }
-[data-theme="black-mesa"] .topbar {
-  border-bottom-color: #0e1214;
+[data-theme="black-mesa"] .sidemenu {
+  --surface-sunk: rgb(255 255 255 / 0.08);
+  --accent-soft: rgb(255 182 39 / 0.14);
+  --text: var(--bm-nav-ink);
+  --text-muted: var(--bm-nav-ink);
+  --accent: var(--bm-amber);
+  --line: rgb(255 255 255 / 0.12);
+  border-right-color: #0e1214;
   background: var(--bm-glass);
+  color: var(--text);
 }
-[data-theme="black-mesa"] .topbar :is(a, .brand) {
-  color: var(--bm-nav-ink);
-}
-[data-theme="black-mesa"] .topbar a.active {
+[data-theme="black-mesa"] .sidemenu a.active {
   color: var(--bm-amber);
-}
-[data-theme="black-mesa"] .topbar a.active::after {
-  background: var(--bm-amber);
-}
-[data-theme="black-mesa"] .topbar-add {
-  background: rgb(255 255 255 / 0.08);
-  color: var(--bm-nav-ink);
 }
 /* The chat button is glass with an amber icon, in both modes. */
 [data-theme="black-mesa"] .chat-fab {
@@ -243,6 +240,10 @@
   position: relative;
   padding-bottom: 22px;
 }
+/* Today, List, Areas and Plans set their own space, and the band still needs its own. */
+[data-theme="black-mesa"] .page.today > .page-head {
+  padding-bottom: 24px;
+}
 [data-theme="black-mesa"] .page-head h1 {
   font-family: var(--bm-stencil);
   font-size: calc(var(--type-base) * 2.375);
@@ -253,8 +254,8 @@
 [data-theme="black-mesa"] .page-head::before {
   content: "";
   position: absolute;
-  left: calc(-1 * var(--gutter));
-  right: calc(-1 * var(--gutter));
+  left: 0;
+  right: 0;
   bottom: 0;
   height: 10px;
   background: linear-gradient(
@@ -264,16 +265,9 @@
     var(--bm-band-low) 8px 10px
   );
 }
-/* On a desktop the page has 40px of padding, so the band reaches further. */
-@media (min-width: 900px) {
-  [data-theme="black-mesa"] .page-head::before {
-    left: -40px;
-    right: -40px;
-  }
-}
 [data-theme="black-mesa"] .page-head::after {
   position: absolute;
-  right: 0;
+  right: var(--page-x);
   bottom: -11px;
   z-index: 1;
   display: grid;
@@ -305,7 +299,7 @@
 [data-theme="black-mesa"]:has(a.active[href="/list"]) .page-head::after {
   content: "C" / "";
 }
-[data-theme="black-mesa"]:has(a.active[href="/house"]) .page-head::after {
+[data-theme="black-mesa"]:has(a.active:is([href="/areas"], [href="/plans"])) .page-head::after {
   content: "B" / "";
 }
 [data-theme="black-mesa"] .page-head h1,

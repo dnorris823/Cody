@@ -1,5 +1,5 @@
 // The forms for adding a chore, a task or an area, and the area owner picker. The
-// House and the area details page both use them.
+// Areas page and the area details page both use them.
 
 import { type FormEvent, useState } from "react";
 import { ALWAYS, type ChoreDates } from "../../shared/choreDates.ts";

@@ -1,4 +1,4 @@
-// The order of the areas on the House page. It lives in localStorage on this device,
+// The order of the areas on the Areas page. It lives in localStorage on this device,
 // so the page opens the way the person left it.
 
 import { useState } from "react";

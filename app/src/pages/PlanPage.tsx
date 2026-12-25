@@ -17,6 +17,7 @@ import { MadeNote } from "../components/Made.tsx";
 import { AddPlanTask, PlanForm } from "../components/PlanForms.tsx";
 import { MovedEvent } from "../components/PlanOffers.tsx";
 import { PlanOver, PlanProgress, PlanTaskRow } from "../components/Plans.tsx";
+import { RecentChanges } from "../components/RecentChanges.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { SaveTemplate } from "../components/Templates.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
@@ -27,7 +28,7 @@ import { useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { useSubmit } from "../lib/useSubmit.ts";
 
-const BACK = { to: "/house#plans", label: "House" };
+const BACK = { to: "/plans", label: "Plans" };
 
 export function PlanPage() {
   const planId = Number(useParams().id);
@@ -86,49 +87,54 @@ function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
         )
       }
     >
-      <div className="stack">
-        <MovedEvent plan={plan} />
-        <Card title={closed ? "Closed" : daysLeftLabel(plan, todayHere())}>
-          {closed && (
-            <p className="muted small">
-              To open it again, undo it on the <Link to="/history">History</Link> page.
+      <div className="page-split">
+        <div className="stack">
+          <MovedEvent plan={plan} />
+          <Card title={closed ? "Closed" : daysLeftLabel(plan, todayHere())}>
+            {closed && (
+              <p className="muted small">
+                To open it again, undo it on the <Link to="/history">History</Link> page.
+              </p>
+            )}
+            {over && <PlanOver plan={plan} onSettle={() => setOpen("close")} />}
+            <PlanProgress plan={plan} />
+            {tasks.length === 0 ? (
+              <Empty>
+                {closed ? "No tasks." : "No tasks yet. Add the first thing that has to happen."}
+              </Empty>
+            ) : (
+              <ul className="rows">
+                {tasks.map((task) => (
+                  <PlanTaskRow key={task.id} chore={task} counted />
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+        <div className="stack">
+          {plan.kind === "trip" && !closed && !over && (
+            <Card title="While you're away">
+              <GoingAway today={todayHere()} trip={plan} />
+            </Card>
+          )}
+          <MadeNote kind="plan" item={plan} />
+          <RecentChanges entity="plan" id={plan.id} />
+          <ErrorNote error={error} />
+          {kept && (
+            <p className="muted small" role="status">
+              {kept}
             </p>
           )}
-          {over && <PlanOver plan={plan} onSettle={() => setOpen("close")} />}
-          <PlanProgress plan={plan} />
-          {tasks.length === 0 ? (
-            <Empty>
-              {closed ? "No tasks." : "No tasks yet. Add the first thing that has to happen."}
-            </Empty>
-          ) : (
-            <ul className="rows">
-              {tasks.map((task) => (
-                <PlanTaskRow key={task.id} chore={task} counted />
-              ))}
-            </ul>
-          )}
-        </Card>
-        {plan.kind === "trip" && !closed && !over && (
-          <Card title="While you're away">
-            <GoingAway today={todayHere()} trip={plan} />
-          </Card>
-        )}
-        <MadeNote kind="plan" item={plan} />
-        <ErrorNote error={error} />
-        {kept && (
-          <p className="muted small" role="status">
-            {kept}
-          </p>
-        )}
-        <div className="button-row">
-          {tasks.length > 0 && (
-            <button type="button" className="secondary" onClick={() => setOpen("template")}>
-              Save as a template
+          <div className="button-row">
+            {tasks.length > 0 && (
+              <button type="button" className="secondary" onClick={() => setOpen("template")}>
+                Save as a template
+              </button>
+            )}
+            <button type="button" className="secondary danger" onClick={remove} disabled={busy}>
+              Remove this plan
             </button>
-          )}
-          <button type="button" className="secondary danger" onClick={remove} disabled={busy}>
-            Remove this plan
-          </button>
+          </div>
         </div>
       </div>
 

@@ -176,7 +176,7 @@
 [data-theme="jet-age"] .ja-roof {
   position: absolute;
   top: 0;
-  left: 0;
+  left: var(--side-w);
   right: 0;
   height: 88px;
   overflow: hidden;
@@ -187,11 +187,6 @@
   display: block;
   width: 100%;
   height: 100%;
-}
-@media (min-width: 900px) {
-  [data-theme="jet-age"] .ja-roof {
-    top: var(--topbar-h);
-  }
 }
 [data-theme="jet-age"] {
   --jr-sky-top: #5fb2e2;
@@ -1084,10 +1079,10 @@
   font-weight: 500;
   letter-spacing: 0.02em;
 }
-[data-theme="jet-age"] .bottombar a.active {
+[data-theme="jet-age"] .bottombar .active {
   position: relative;
 }
-[data-theme="jet-age"] .bottombar a.active::before {
+[data-theme="jet-age"] .bottombar .active::before {
   content: "";
   position: absolute;
   top: 3px;
@@ -1110,7 +1105,7 @@
     9px 1px / 26px 6px repeat-x,
     #0a1220;
 }
-[data-theme="jet-age"][data-mode="dark"] .bottombar a.active::before {
+[data-theme="jet-age"][data-mode="dark"] .bottombar .active::before {
   background: var(--good);
   box-shadow: 0 0 8px var(--good);
 }
@@ -1995,16 +1990,20 @@
    the board's narrow figures down a ruled column, and every other line
    tinted. */
 
-[data-theme="jet-age"] .page:has(> .cal-nav) .stack > .card > .card-head {
+[data-theme="jet-age"] .page:has(> .page-body > .cal-nav) .stack > .card > .card-head {
   margin: calc(-1 * var(--space-card-y)) calc(-1 * var(--space-card-x)) 4px;
   padding: 10px var(--space-card-x) 9px;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   background: #0b5c8e;
 }
-[data-theme="jet-age"][data-mode="dark"] .page:has(> .cal-nav) .stack > .card > .card-head {
+[data-theme="jet-age"][data-mode="dark"]
+  .page:has(> .page-body > .cal-nav)
+  .stack
+  > .card
+  > .card-head {
   background: #26364f;
 }
-[data-theme="jet-age"] .page:has(> .cal-nav) .stack > .card > .card-head h2 {
+[data-theme="jet-age"] .page:has(> .page-body > .cal-nav) .stack > .card > .card-head h2 {
   color: #ffffff;
   font-family: var(--ja-board-font);
   font-size: 24px;
@@ -2429,14 +2428,14 @@
   --ja-menu: #e6dfca;
 }
 /* The carpet: a quiet dotted lattice, under everything on the page. */
-[data-theme="jet-age"] .shell:has(.page > .stack > .card > .balance) {
+[data-theme="jet-age"] .shell:has(.page > .page-body > .stack > .card > .balance) {
   background:
     radial-gradient(circle, var(--ja-carpet-figure) 0 1.6px, transparent 2.2px) 0 0 / 18px 18px,
     radial-gradient(circle, var(--ja-carpet-figure) 0 1.6px, transparent 2.2px) 9px 9px / 18px 18px,
     var(--ja-carpet-ground);
 }
 /* The plaque by the door. */
-[data-theme="jet-age"] .page:has(> .stack > .card > .balance) > .page-head h1::before {
+[data-theme="jet-age"] .page:has(> .page-body > .stack > .card > .balance) > .page-head h1::before {
   content: "Skylark Club · Members' lounge" / "";
   display: block;
   width: fit-content;
@@ -2455,7 +2454,7 @@
     0 1px 2px rgb(19 35 59 / 0.25);
 }
 [data-theme="jet-age"][data-mode="dark"]
-  .page:has(> .stack > .card > .balance)
+  .page:has(> .page-body > .stack > .card > .balance)
   > .page-head
   h1::before {
   color: #3a2a08;

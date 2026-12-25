@@ -1,4 +1,4 @@
-/* Going away: the line on the House and on a trip, and the sheet that pauses the house. */
+/* Going away: the line on Plans and on a trip, and the sheet that pauses the house. */
 
 .away {
   display: flex;
@@ -7,7 +7,7 @@
   justify-content: space-between;
   gap: 8px 14px;
 }
-.house .away {
+.today.plans .away {
   padding: 4px var(--today-x) 12px;
 }
 .away > p {

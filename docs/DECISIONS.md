@@ -22,6 +22,26 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-24 Every page is one tap from the menu, and House is gone
+
+Decision: a phone's bar is Today, List, Add, Menu and the Cody button. Menu slides up a sheet
+with every page in it. A computer has the same menu open down the left side, with Add at its
+top and the Cody button at its foot. Areas and Plans are pages. Going away is on Plans, and
+the 15-minute tidy is in "Your time tonight". `/house` goes to Areas, `/house#plans` goes to
+Plans, and `/more` opens the menu.
+Reason: House was a second menu. Getting to a page behind it took two taps and a scroll, and
+Dominic wanted one list. A trip is a plan, so pausing for one belongs with the plans.
+
+## 2026-12-24 One grid for every page on a computer
+
+Decision: every page has a `.page-head` and a `.page-body` with the same space at each side,
+up to 1360 px of content. Wide pages add columns: the filters beside the List, a sheet for
+each area with its next chores, a plan's next tasks, and the details beside a chore. Rows
+don't grow past their column. `app/DESIGN.md` has the class names and the widths.
+Reason: Today ran the full width, List and House kept to the left, and the rest sat in a
+centered column. The page jumped sideways on every move, and a wide screen showed no more
+than a narrow one.
+
 ## 2026-12-24 A pause is one more reason a chore doesn't run
 
 Decision: `pauses` holds the days, and `pause_chores` holds the chores that stand still.

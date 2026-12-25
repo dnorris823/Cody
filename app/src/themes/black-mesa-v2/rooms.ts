@@ -201,13 +201,13 @@ export function placeFor(
   path: string,
   { area, bay }: { area: Room | null; bay: number | null },
 ): Place {
-  if (path === "/" || path === "/house") return { kind: "whole" };
+  if (path === "/" || path === "/areas") return { kind: "whole" };
   if (path === "/calendar") return { kind: "platform", bay };
   if (path === "/one") return { kind: "alone", room: area ?? "control" };
   if (path.startsWith("/chores/")) {
     return area ? { kind: "room", room: area, on: false } : { kind: "silo" };
   }
-  if (path.startsWith("/plans/")) return { kind: "silo" };
+  if (path === "/plans" || path.startsWith("/plans/")) return { kind: "silo" };
   const room = PLACES[path];
   return room ? { kind: "room", room, on: true } : { kind: "shaft" };
 }

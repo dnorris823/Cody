@@ -55,7 +55,8 @@ The TypeScript app in `app/` is the MVP. It has:
 - "Not tonight", and one question on Sunday about a chore that kept waiting
 - chores that take turns, or go to whoever gets to them
 - the List, with views people can save, and one Add box that reads a typed line
-- House: who looks after what, the plans, and a link to every other page
+- a menu with every page in it: a sheet on a phone, and always open down the left on a computer
+- Areas: who looks after what, and what comes next there. Plans: what is coming up, and going away
 - pausing the house for a trip, with the chores that carry on
 - chores by area, on a daily, every-N-days, weekly or set-weekday schedule
 - tasks, which are done once, with a day to show from and a day they are due by
@@ -199,7 +200,7 @@ app/
     pages/           One component per page, listed in registry.tsx
     today/           The parts of Today, the chore's card and the Add box
     list/            The List's views, filters and rows
-    house/           The areas on the House page
+    house/           The areas on the Areas page, and pausing the house
     components/      Shared UI pieces
     lib/             API client, session, connection state
   scripts/           seed.ts for invented dev data, add-user.ts for real logins

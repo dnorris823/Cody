@@ -1,18 +1,9 @@
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { CalendarEvent, Handoff, Tonight } from "../../shared/types.ts";
 import { OpenChore } from "../components/ChoreName.tsx";
 import { EventDetails } from "../components/calendar/EventDetails.tsx";
+import { PageBox } from "../components/PageFrame.tsx";
 import { ErrorNote } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -30,7 +21,7 @@ import { useDo } from "./useDo.ts";
 export const REFRESH_MS = 60_000;
 
 /**
- * What Today, the List and the House share: the evening, the chore's card and the other
+ * What Today, the List, Areas and Plans share: the evening, the chore's card and the other
  * sheets, the running chore, and the line that says what just happened and undoes it. A
  * theme that draws its own first page puts it in here too, and then it follows the same
  * rules. `waiting` shows until the evening is there.
@@ -95,40 +86,17 @@ export function Evening({ children, waiting }: { children: ReactNode; waiting?: 
   );
 }
 
-/** From this width the List and the House lay out in columns. */
-const ROOMY = 880;
-const Roomy = createContext(false);
-
-/**
- * Whether the page itself is wide. The screen can be while the page isn't, because a theme
- * may keep a picture beside it. The page has the class `roomy` then.
- */
-export const useRoomy = (): boolean => useContext(Roomy);
-
-/** The page around Today, the List and the House. */
+/** The page around Today, the List, Areas and Plans. */
 export function Frame({
   name,
   children,
 }: {
-  name: "front" | "list" | "house";
+  name: "front" | "list" | "areas" | "plans";
   children: ReactNode;
 }) {
-  const page = useRef<HTMLDivElement>(null);
-  const [roomy, setRoomy] = useState(false);
-  useLayoutEffect(() => {
-    const el = page.current;
-    if (!el) return;
-    const measure = () => setRoomy(el.clientWidth >= ROOMY);
-    measure();
-    const watch = new ResizeObserver(measure);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
   return (
-    <div ref={page} className={`page today ${name}${roomy ? " roomy" : ""}`}>
-      <Roomy.Provider value={roomy}>
-        <Evening>{children}</Evening>
-      </Roomy.Provider>
-    </div>
+    <PageBox name={`today ${name}`}>
+      <Evening>{children}</Evening>
+    </PageBox>
   );
 }

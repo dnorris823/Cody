@@ -45,7 +45,7 @@ export function HouseHealth({ areas }: { areas: AreaWithHealth[] | undefined }) 
   const measured = (areas ?? []).filter((a) => a.health !== null);
   if (measured.length === 0) return null;
   return (
-    <Card title="Around the house" aside={<Link to="/house">House</Link>}>
+    <Card title="Around the house" aside={<Link to="/areas">Areas</Link>}>
       <ul className="house-health">
         {measured.map((area) => (
           <li key={area.id}>

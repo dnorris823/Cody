@@ -7,7 +7,7 @@ import { dayLabel } from "./labels.ts";
 
 export function WeekView({ days, today }: { days: CalendarDay[]; today: string }) {
   return (
-    <div className="stack">
+    <div className="stack cal-week">
       {days.map((day) => (
         <DayCard key={day.date} day={day} title={dayLabel(day.date, today)} />
       ))}

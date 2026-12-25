@@ -17,7 +17,7 @@ explains why themes exist. Those six have retired since.
   theme with one strong idea may bring its own layout, through the parts in
   "A theme with its own layout".
 - Nothing floats over the page on a phone. The chat button has its own column
-  at the right end of the bottom bar. On a computer it is at the end of the top bar. The
+  at the right end of the bottom bar. On a computer it is at the foot of the menu. The
   line of days on Today docks over the bar, and the page leaves room for it.
 - A person's own colour, and a Google calendar's colour, are data. They come
   from the database and stay as they are.
@@ -156,7 +156,7 @@ without a conflict, apart from `package.json` (see Fonts).
    type check fails until the theme has one.
 5. Run `npm test`. `tests/themes.test.ts` finds the new theme on its own and
    checks it in light and dark.
-6. Screenshot Today, List, House, a chore's card and Settings at 390x844,
+6. Screenshot Today, List, Areas, a chore's card and Settings at 390x844,
    light and dark. Compare against the plan and references, fix, and stop
    after three rounds.
 
@@ -229,6 +229,36 @@ Less motion:
 - Guard any CSS animation with `@media (prefers-reduced-motion: no-preference)`
   or turn it off under `reduce`.
 
+## The page grid and the menu
+
+Every page has the same two parts, so a theme can hook into them:
+
+| Class                 | What it is                                                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `.page`               | The page, from edge to edge of `main`. It also has a name on the pages with rows: `.today` with `.front`, `.list`, `.areas` or `.plans` |
+| `.page-head`          | The header area: the title, a line about the page, and its buttons                                                                      |
+| `.page-body`          | The content area under it                                                                                                               |
+| `.page-split`         | Two columns in the body on a wide page, and one on a phone                                                                              |
+| `.roomy`, `.spacious` | On `.page`, when the page itself is at least 880 and 1150 px wide                                                                       |
+
+- The head and the body are as wide as `main`. `--page-x` is the space at each side, so the
+  words on every page start on the same line. Set a picture on `.page-head` and it runs from
+  edge to edge.
+- `.shell` sets `--page-x`. On a computer a page grows to `--page-max`, 1360 px, and the rest
+  of the space goes to both sides. A theme with its own `Shell` pads the page itself.
+- On a wide page, columns go where long rows would. `useRoomy` and `useSpacious` in
+  `src/components/PageFrame.tsx` say how much room there is. Ask them and not the screen,
+  because a theme may keep a picture beside the page.
+- `--side-w` on `:root` is the width of the menu, and 0 on a phone. Anything fixed to the
+  left of the screen adds it.
+
+| Screen         | What moves you around                                                |
+| -------------- | -------------------------------------------------------------------- |
+| Under 900 px   | The bottom bar, with Menu in it. From 720 px the rows stop at 680 px |
+| 900 to 1139 px | The menu down the left, 92 px wide, with each name under its picture |
+| From 1140 px   | The menu down the left, 236 px wide                                  |
+| From 1600 px   | The same, and the open chat stands beside the page and not over it   |
+
 ## A theme with its own layout
 
 A theme can draw some of the app its own way. It sets `parts` in its registry
@@ -245,7 +275,7 @@ The types are in `src/themes/parts.ts`.
 
 | Part       | What it replaces                                                                                                                                 |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Shell`    | The bar and the frame around the page. It stays mounted while pages change, so a picture in it can move from page to page.                       |
+| `Shell`    | The menu, the bar and the frame around the page. It stays mounted while pages change, so a picture in it can move from page to page.             |
 | `pages`    | Whole pages, by their path in `pages/registry.tsx`, and pages only the theme has. A page the theme leaves out keeps the app's own.               |
 | `ChoreRow` | One chore, in every list that shows one. `useChoreRow` in `src/lib/useChoreRow.ts` holds what the buttons do, so the two rows can't drift apart. |
 | `Chat`     | The chat with Cody, closed and open. It gets `useChat()`, which holds everything the chat knows and does.                                        |
@@ -258,7 +288,9 @@ Rules for a theme that uses them:
 
 - Every feature still works. A page of its own is built from the app's own
   components wherever it can be, so a new feature on that page shows up in it.
-- `Shell` takes its links from `usePages()`, with `PageLink`. A new page must not need
+- `Shell` takes the links in its bar from `usePages()`, with `PageLink`, and puts `MenuButton`
+  after them. On a computer it shows the app's own `SideMenu`. Both are in
+  `src/components/Menu.tsx`. Color the menu by setting tokens on `.sidemenu`. A new page must not need
   a change in a theme, and a page a person has turned off must not show in one.
 - Points and perks are off unless a person turned them on. Ask `useShowsPoints()` before
   a row, a page or a touch says anything about them. `PointsChip` asks for you and draws
@@ -338,7 +370,7 @@ loop do.
    makes each one work.
 4. Build the theme as token values only. Components do not change per theme,
    except to hook in a special touch.
-5. Screenshot Today, List, House, a chore's card and Settings at
+5. Screenshot Today, List, Areas, a chore's card and Settings at
    390x844, in light and dark. Compare against the plan and the references.
    List the differences and fix them. Stop after three rounds.
 6. A person in the family approves the screenshots before merge.

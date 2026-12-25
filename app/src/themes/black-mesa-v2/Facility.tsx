@@ -12,6 +12,7 @@ import { addDays, isYmd, viewRange } from "../../../shared/calendarDates.ts";
 import { daysLeftLabel } from "../../../shared/plans.ts";
 import { isMinimum } from "../../../shared/tags.ts";
 import type { Area, CalendarResponse, Tonight, User } from "../../../shared/types.ts";
+import { MenuButton, SideMenu, SkipLink } from "../../components/Menu.tsx";
 import { PageLink } from "../../components/PageLink.tsx";
 import { planLink } from "../../components/Plans.tsx";
 import { openAdd } from "../../lib/addBox.ts";
@@ -25,7 +26,7 @@ import { rowsOf } from "../../today/Row.tsx";
 import { CASCADE_EVENT } from "../black-mesa-v2.tsx";
 import { onChoreDone } from "../justDone.tsx";
 import { useLook } from "../LookProvider.tsx";
-import { useReducedMotion } from "../look.ts";
+import { useReducedMotion, useWide } from "../look.ts";
 import { useThemeOption } from "../options.ts";
 import type { ShellProps } from "../parts.ts";
 import { useStagedArea } from "../stage.ts";
@@ -40,7 +41,7 @@ import { statusLine } from "./words.ts";
 // so going to another page is a camera move.
 
 /** Pages with wide tables or two columns. On a desktop their sheet is wider. */
-const ROOMY = /^\/(settings|notes|history|perks|reset|me|house)$/;
+const ROOMY = /^\/(settings|notes|history|perks|reset|me|areas|plans|check)$/;
 
 const hourOf = () => new Date().getHours();
 
@@ -216,6 +217,8 @@ export function Facility({ children }: ShellProps) {
 
   const whole = pathname === "/";
   const pages = usePages();
+  const wide = useWide();
+  const sheet = useRef<HTMLElement>(null);
   return (
     <div
       ref={root}
@@ -223,6 +226,8 @@ export function Facility({ children }: ShellProps) {
       data-place={whole ? "summary" : place.kind === "whole" ? "overview" : place.kind}
       data-sheet={ROOMY.test(pathname) || week?.view === "month" ? "roomy" : undefined}
     >
+      {wide && <SkipLink to={sheet} />}
+      {wide && <SideMenu />}
       <div ref={view} className="bm-view">
         <div ref={glass} className="bm-glass">
           <div ref={screen} className="bm-screen" aria-hidden="true" />
@@ -236,24 +241,25 @@ export function Facility({ children }: ShellProps) {
           </Link>
         )}
       </div>
-      <main className="bm-sheet">
+      <main ref={sheet} className="bm-sheet" tabIndex={-1}>
         {week?.view === "week" && week.ready && <WeekStrip week={week} />}
         {children}
       </main>
-      <nav className="bm-bar" aria-label="Main">
-        {pages
-          .filter((p) => p.nav === "bar")
-          .map((p) => (
-            <Fragment key={p.path}>
-              <PageLink page={p}>{p.title}</PageLink>
-              {p.path === "/list" && (
-                <button type="button" onClick={() => openAdd()}>
-                  Add
-                </button>
-              )}
-            </Fragment>
-          ))}
-      </nav>
+      {!wide && (
+        <nav className="bm-bar" aria-label="Main">
+          {pages
+            .filter((p) => p.nav === "bar")
+            .map((p) => (
+              <PageLink key={p.path} page={p}>
+                {p.title}
+              </PageLink>
+            ))}
+          <button type="button" onClick={() => openAdd()}>
+            Add
+          </button>
+          <MenuButton />
+        </nav>
+      )}
     </div>
   );
 }

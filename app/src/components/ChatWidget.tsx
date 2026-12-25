@@ -57,6 +57,7 @@ function StandardChat({ chat }: ChatPartProps) {
         aria-label="Chat with Cody"
       >
         <Icon name="chat" size={26} />
+        <span className="fab-word">Ask Cody</span>
       </button>
     );
   }

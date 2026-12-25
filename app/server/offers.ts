@@ -441,7 +441,7 @@ export function settleOffer(
   // The event left the calendar while the list was open. The plan stands.
   if (!row) return;
   if (row.planId !== null) {
-    throw new OfferError("Someone already made a plan for this. It's on the House page.");
+    throw new OfferError("Someone already made a plan for this. It's on the Plans page.");
   }
   db.prepare("UPDATE event_offers SET plan_id = ?, event_on = ?, draft = NULL WHERE id = ?").run(
     plan.id,
