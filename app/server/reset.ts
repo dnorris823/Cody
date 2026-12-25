@@ -5,6 +5,7 @@
 // short note, and writes them through repo.ts, plans.ts, handoffs.ts and notes.ts
 // like any other change. Each one has its own history entry and its own undo.
 
+import { type ApprovedDinner, longDay, type Meal, planDays } from "../shared/meals.ts";
 import { guardWrite, NeverStoreError } from "../shared/neverStore.ts";
 import {
   changedFields,
@@ -25,6 +26,7 @@ import type { Calendar } from "./calendar.ts";
 import { addDays, localDate, localMidnight } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 import { agreeHandoff, HandoffError } from "./handoffs.ts";
+import { dinnerOn, mealById, planDinners } from "./meals.ts";
 import { createNote } from "./notes.ts";
 import { type NewPlanTask, savePlan } from "./plans.ts";
 import { type Notifier, notifyUser } from "./push.ts";
@@ -85,6 +87,7 @@ export async function resetAgenda(
       )
       .map(({ id, title, effectiveAssigneeId }) => ({ id, title, effectiveAssigneeId })),
     calendar: await calendar.range(from, days, now),
+    dinners: planDays(from, days).map((day) => ({ day, dinner: dinnerOn(db, day) })),
   };
 }
 
@@ -115,7 +118,8 @@ export type ApprovedChange =
         endsOn?: string | null | undefined;
         tasks: NewPlanTask[];
       };
-    };
+    }
+  | ({ kind: "dinner" } & ApprovedDinner);
 
 export interface FinishInput {
   /** A random id the browser made for this session. */
@@ -158,7 +162,7 @@ function save(
   timezone: string,
   change: ApprovedChange,
   name: ResetNames,
-): { line: string; given: Chore[] } {
+): { line: string; given: Chore[]; dinners?: Meal[] } {
   switch (change.kind) {
     case "add": {
       const added = repo.createChore(db, actor, timezone, { ...change.to, planId: change.planId });
@@ -195,7 +199,30 @@ function save(
       const count = tasks.length === 1 ? "1 task" : `${tasks.length} tasks`;
       return { line: `New plan: ${plan.title}, with ${count}`, given: tasks };
     }
+    case "dinner": {
+      const { meals } = planDinners(db, actor, timezone, [change]);
+      const [meal] = meals;
+      if (!meal) {
+        throw new ResetError(
+          `${longDay(change.day)} has a dinner by now, so nothing was saved. Untick it and save again.`,
+        );
+      }
+      return { line: `Dinner on ${longDay(change.day)}: ${meal.name}`, given: [], dinners: meals };
+    }
   }
+}
+
+/** The dinners a reset planned, and its line in the history. The same after a second save. */
+function whatItMade(db: Db, resetId: number): Pick<ResetSaved, "dinners" | "undoId"> {
+  const line = db
+    .prepare(
+      `SELECT id, after FROM history WHERE entity = 'reset' AND action = 'finish'
+       AND entity_id = ? AND after IS NOT NULL`,
+    )
+    .get(resetId) as { id: number; after: string } | undefined;
+  if (!line) return { dinners: [], undoId: null };
+  const { meals } = JSON.parse(line.after) as { meals: number[] };
+  return { dinners: meals.map((id) => mealById(db, id)), undoId: line.id };
 }
 
 /** The note: what they said about the week, then what changed. */
@@ -208,7 +235,8 @@ function noteBody(summary: string, lines: string[]): string {
 /**
  * Save everything they approved and the week's note, as Cody working for `me`. It
  * is all or nothing. Each change has its own line in the history, so one can be
- * undone without the rest. The same session saved twice is saved once.
+ * undone without the rest. The reset's own line undoes all that is left of it. The same
+ * session saved twice is saved once.
  */
 export function finishReset(
   db: Db,
@@ -221,7 +249,7 @@ export function finishReset(
   const weekOf = resetWeekOf(localDate(now, timezone));
   return transaction(db, () => {
     const before = db
-      .prepare("SELECT week_of, changes, note_id FROM weekly_resets WHERE session = ?")
+      .prepare("SELECT id, week_of, changes, note_id FROM weekly_resets WHERE session = ?")
       .get(input.session) as Row | undefined;
     if (before) {
       return {
@@ -229,8 +257,12 @@ export function finishReset(
         changes: before.changes as number,
         noteId: (before.note_id as number | null) ?? null,
         given: [],
+        ...whatItMade(db, before.id as number),
       };
     }
+    const newest = () =>
+      (db.prepare("SELECT COALESCE(MAX(id), 0) AS id FROM history").get() as { id: number }).id;
+    const start = newest();
     try {
       guardWrite(input.summary);
     } catch (error) {
@@ -273,17 +305,28 @@ export function finishReset(
         .run(input.session, weekOf, me.id, now.toISOString(), saved.length, note?.id ?? null)
         .lastInsertRowid,
     );
-    repo.recordChange(db, actor, {
-      entity: "reset",
-      entityId: id,
-      action: "finish",
-      summary: `Planned the week of ${weekName(weekOf)}`,
-    });
+    // What undo takes back: each change by its own line. A change of several parts has one.
+    const entries = (
+      db
+        .prepare("SELECT id FROM history WHERE id > ? AND (batch_id IS NULL OR batch_id = id)")
+        .all(start) as Array<{ id: number }>
+    ).map((line) => line.id);
+    const line = { entity: "reset", entityId: id, action: "finish" };
+    repo.recordChange(
+      db,
+      actor,
+      { ...line, summary: `Planned the week of ${weekName(weekOf)}` },
+      null,
+      entries.length > 0
+        ? { entries, meals: saved.flatMap((s) => s.dinners ?? []).map((m) => m.id) }
+        : null,
+    );
     return {
       weekOf,
       changes: saved.length,
       noteId: note?.id ?? null,
       given: saved.flatMap((s) => s.given),
+      ...whatItMade(db, id),
     };
   });
 }

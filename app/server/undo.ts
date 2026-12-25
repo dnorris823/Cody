@@ -8,11 +8,12 @@
 import type { GroceryStore } from "../shared/groceries.ts";
 import type { ListView } from "../shared/listView.ts";
 import type { MadeKind } from "../shared/made.ts";
+import type { Meal } from "../shared/meals.ts";
 import type { Area, Chore, Note, Perk, Plan, PlanTemplate, Tag } from "../shared/types.ts";
 import { uncheck } from "./check.ts";
 import { reopenPlan } from "./closePlans.ts";
 import { localDate } from "./dates.ts";
-import type { Db } from "./db.ts";
+import { type Db, transaction } from "./db.ts";
 import {
   archiveStore,
   type LoggedGrocery,
@@ -22,6 +23,14 @@ import {
 } from "./groceries.ts";
 import { undoAgreedHandoff } from "./handoffs.ts";
 import { archiveListView, restoreListView, updateListView } from "./listViews.ts";
+import {
+  archiveMeal,
+  type LoggedDinner,
+  restoreMeal,
+  setAvoid,
+  setDinner,
+  updateMeal,
+} from "./meals.ts";
 import { archiveNote, restoreNote, updateNote } from "./notes.ts";
 import { showOffers } from "./offers.ts";
 import { putBackPause } from "./pause.ts";
@@ -231,6 +240,24 @@ export function notDone(db: Db, actor: Actor, timezone: string, choreId: number)
   for (const { id } of ticks) undo(db, actor, timezone, id, { evenIfNewer: true });
 }
 
+/**
+ * Takes back everything a Sunday reset saved, the last change first. A change that somebody
+ * undid already, or that has changed again since, stays as it is.
+ */
+function undoReset(db: Db, actor: Actor, timezone: string, entries: readonly number[]): void {
+  let done = 0;
+  for (const id of [...entries].reverse()) {
+    try {
+      // In a transaction of its own, so one that fails halfway leaves nothing behind.
+      transaction(db, () => undo(db, actor, timezone, id));
+      done++;
+    } catch (error) {
+      if (!(error instanceof UndoError || error instanceof NotFoundError)) throw error;
+    }
+  }
+  if (done === 0) throw new UndoError("Everything in it has changed since or is undone already.");
+}
+
 /** Replay the ordinary write that puts one entry's change back. */
 function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
   const id = row.entity_id as number;
@@ -433,6 +460,29 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
     case "plan:check":
     case "note:check":
       uncheck(db, actor, row.entity as MadeKind, id, row.summary);
+      break;
+    case "meal:create":
+      archiveMeal(db, actor, id);
+      break;
+    case "meal:archive":
+      restoreMeal(db, actor, id);
+      break;
+    case "meal:update": {
+      const { name, ingredients, minutes, effort, link, careful } = parse<Meal>(row.before);
+      updateMeal(db, actor, id, { name, ingredients, minutes, effort, link, careful });
+      break;
+    }
+    case "dinner:plan":
+    case "dinner:clear": {
+      const { day, pick } = parse<{ day: string; pick: LoggedDinner }>(row.before);
+      setDinner(db, actor, day, pick);
+      break;
+    }
+    case "food_rules:update":
+      setAvoid(db, actor, parse<{ avoid: string }>(row.before).avoid);
+      break;
+    case "reset:finish":
+      undoReset(db, actor, timezone, parse<{ entries: number[] }>(row.after).entries);
       break;
     case "tell:finish":
       undoTell(db, actor, timezone, id, parse<TellIds>(row.after));

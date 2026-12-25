@@ -894,6 +894,38 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   );
   INSERT INTO grocery_state (id, version) VALUES (1, 1);
   `,
+  // Dinners (issue 51). meals has the ones the family usually makes. ingredients is JSON, a
+  // list of names and amounts. dinners has one row for each day that ever had a plan, and
+  // kind is null while the evening is open. A person's own dinner points at meals, so a new
+  // name shows everywhere. Nothing says who cooked, and nothing says whether it was made.
+  //
+  // food_rules is what the family avoids, in their own words. One row at most.
+  //
+  // This only adds, so the version tagged before-redesign still runs on the same data.
+  `
+  CREATE TABLE meals (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    ingredients TEXT NOT NULL DEFAULT '[]',
+    minutes INTEGER CHECK (minutes BETWEEN 1 AND 600),
+    effort TEXT NOT NULL CHECK (effort IN ('easy', 'some', 'lots')),
+    link TEXT,
+    careful TEXT,
+    archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1)),
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE dinners (
+    id INTEGER PRIMARY KEY,
+    day TEXT NOT NULL UNIQUE,
+    kind TEXT CHECK (kind IN ('meal', 'leftovers', 'takeout')),
+    meal_id INTEGER REFERENCES meals(id) ON DELETE SET NULL
+  );
+  CREATE INDEX dinners_meal ON dinners(meal_id, day);
+  CREATE TABLE food_rules (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    avoid TEXT NOT NULL
+  );
+  `,
 ];
 
 export function openDb(path: string): Db {

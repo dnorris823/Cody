@@ -17,6 +17,7 @@ import {
 } from "../shared/chatModels.ts";
 import { MAX_COST_DAYS, RUN_ENDS, RUN_SORTS, RUNS_MAX, RUNS_PAGE } from "../shared/costs.ts";
 import { TYPED_MAX } from "../shared/estimate.ts";
+import { AMOUNT_MAX, ITEM_MAX } from "../shared/groceries.ts";
 import { HISTORY_GROUPS, HISTORY_MAX, WHEN_DAYS } from "../shared/history.ts";
 import {
   LIST_ENERGIES,
@@ -26,6 +27,15 @@ import {
   LIST_SORTS,
 } from "../shared/listView.ts";
 import { GUESSES, MADE_KINDS } from "../shared/made.ts";
+import {
+  AVOID_MAX,
+  EFFORTS,
+  INGREDIENTS_MAX,
+  MEAL_NAME_MAX,
+  MEALS_SAID_MAX,
+  type MealsState,
+  realLink,
+} from "../shared/meals.ts";
 import { guardWrite, NeverStoreError } from "../shared/neverStore.ts";
 import { MAX_NEW_PLAN_TASKS } from "../shared/planDraft.ts";
 import { TAG_POINTS_MAX } from "../shared/points.ts";
@@ -69,6 +79,7 @@ import {
 } from "../shared/types.ts";
 import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
 import { answer, type ChatDeps, defaultChoice, isBusy, type QueryFn } from "./agent/chat.ts";
+import { DinnersError, fillInMeals, suggestDinners } from "./agent/dinners.ts";
 import { draftPlan } from "./agent/draftPlan.ts";
 import { planWeek } from "./agent/planWeek.ts";
 import { proposePerks, StockPerksError } from "./agent/stockPerks.ts";
@@ -127,6 +138,22 @@ import {
 import { highFived } from "./highFives.ts";
 import { remindLater } from "./later.ts";
 import { archiveListView, createListView, listViews, updateListView } from "./listViews.ts";
+import {
+  archiveMeal,
+  busyEvenings,
+  createMeal,
+  createMeals,
+  dinnerWeek,
+  easierTonight,
+  easyTonight,
+  foodsToAvoid,
+  listMeals,
+  MealError,
+  planDinner,
+  planDinners,
+  setAvoid,
+  updateMeal,
+} from "./meals.ts";
 import { archiveNote, createNote, listNotes, updateNote } from "./notes.ts";
 import { draftOffer } from "./offerJob.ts";
 import {
@@ -341,6 +368,33 @@ const talkStep = (questions: number, rounds: number) =>
 const resetStep = talkStep(MAX_QUESTIONS + MAX_FOLLOW_UPS, MAX_ROUNDS);
 const tellStep = talkStep(TELL_QUESTIONS, TELL_ROUNDS);
 const choreId = z.number().int().positive();
+const ingredient = z.object({
+  name: z.string().trim().min(1).max(ITEM_MAX),
+  amount: z.string().trim().max(AMOUNT_MAX),
+});
+const mealFields = z.object({
+  name: z.string().trim().min(1).max(MEAL_NAME_MAX),
+  ingredients: z.array(ingredient).max(INGREDIENTS_MAX),
+  minutes: z.number().int().min(1).max(600).nullable(),
+  effort: z.enum(EFFORTS),
+  link: z
+    .string()
+    .trim()
+    .max(500)
+    .nullable()
+    .refine((link) => !link || realLink(link) !== null, "That link isn't a web address."),
+  careful: z.string().trim().max(300).nullable(),
+});
+const mealId = z.number().int().positive();
+const dinnerPick = z.union([
+  z.object({ kind: z.literal("meal"), mealId }),
+  z.object({ kind: z.enum(["leftovers", "takeout"]) }),
+]);
+const approvedDinner = z.object({
+  day: ymd,
+  mealId: mealId.nullable(),
+  meal: mealFields.optional(),
+});
 const resetFinish = z.object({
   session: z.string().min(16).max(64),
   summary: z.string().trim().max(SUMMARY_MAX),
@@ -355,6 +409,7 @@ const resetFinish = z.object({
           kind: z.literal("plan"),
           plan: planSave.omit({ fromCody: true, templateId: true, offer: true }),
         }),
+        approvedDinner.extend({ kind: z.literal("dinner") }),
       ]),
     )
     .max(MAX_CHANGES),
@@ -613,6 +668,8 @@ export function createApp(
     if (error instanceof UndoError) return c.json({ error: error.message }, 409);
     // Not 503: the frontend reads 502 to 504 as "Cody's server is down".
     if (error instanceof StockPerksError) return c.json({ error: error.message }, 424);
+    if (error instanceof DinnersError) return c.json({ error: error.message }, 424);
+    if (error instanceof MealError) return c.json({ error: error.message }, 409);
     if (error instanceof DraftPlanError) return c.json({ error: error.message }, 424);
     if (error instanceof PlaceError) return c.json({ error: error.message }, 409);
     if (error instanceof WeatherError) return c.json({ error: error.message }, 424);
@@ -760,6 +817,78 @@ export function createApp(
   });
   app.delete("/groceries/stores/:id", (c) => {
     archiveStore(db, c.var.actor, id.parse(c.req.param("id")));
+    return c.body(null, 204);
+  });
+
+  // Dinners. Suggesting and filling in run Cody and save nothing. A person approves first.
+  const dinnerDeps = (): ChatDeps => ({
+    db,
+    config,
+    notifier,
+    calendar,
+    ...(queryFn ? { queryFn } : {}),
+  });
+  /** What came out of an answer of Cody's is Cody's in the history, approved by a person. */
+  const byCody = (user: User): repo.Actor => ({ userId: user.id, via: "cody" });
+  app.get("/meals", (c) => {
+    const week = dinnerWeek(db, tz);
+    const body: MealsState = {
+      ...week,
+      meals: listMeals(db, week.today),
+      avoid: foodsToAvoid(db),
+      enabled: config.anthropicApiKey !== null,
+    };
+    return c.json(body);
+  });
+  app.post("/meals", async (c) =>
+    c.json(createMeal(db, c.var.actor, mealFields.parse(await c.req.json())), 201),
+  );
+  app.post("/meals/several", async (c) => {
+    const { meals } = z
+      .object({ meals: z.array(mealFields).min(1).max(40) })
+      .parse(await c.req.json());
+    return c.json(createMeals(db, byCody(c.var.user), tz, meals), 201);
+  });
+  app.post("/meals/fill-in", async (c) => {
+    const { said } = z
+      .object({ said: z.string().trim().min(1).max(MEALS_SAID_MAX) })
+      .parse(await c.req.json());
+    return c.json({ meals: await fillInMeals(dinnerDeps(), c.var.user, said) });
+  });
+  app.put("/meals/avoid", async (c) => {
+    const { avoid } = z.object({ avoid: z.string().max(AVOID_MAX) }).parse(await c.req.json());
+    return c.json({ avoid: setAvoid(db, c.var.actor, avoid) });
+  });
+  app.patch("/meals/:id", async (c) => {
+    const body = mealFields.partial().parse(await c.req.json());
+    return c.json(updateMeal(db, c.var.actor, id.parse(c.req.param("id")), body));
+  });
+  app.delete("/meals/:id", (c) => {
+    archiveMeal(db, c.var.actor, id.parse(c.req.param("id")));
+    return c.body(null, 204);
+  });
+  app.get("/dinners", (c) => c.json(dinnerWeek(db, tz)));
+  app.get("/dinners/easy", (c) => c.json(easyTonight(db, tz)));
+  app.post("/dinners/tonight", async (c) => {
+    const pick = dinnerPick.parse(await c.req.json());
+    const busy = await busyEvenings(calendar, tz);
+    return c.json(easierTonight(db, c.var.actor, tz, pick, busy));
+  });
+  app.post("/dinners/suggest", async (c) => {
+    const { asked } = z
+      .object({ asked: z.string().trim().max(500).default("") })
+      .parse(await c.req.json());
+    return c.json(await suggestDinners(dinnerDeps(), c.var.user, asked));
+  });
+  app.post("/dinners", async (c) => {
+    const { dinners } = z
+      .object({ dinners: z.array(approvedDinner).min(1).max(7) })
+      .parse(await c.req.json());
+    return c.json(planDinners(db, byCody(c.var.user), tz, dinners), 201);
+  });
+  app.put("/dinners/:day", async (c) => {
+    const { pick } = z.object({ pick: dinnerPick.nullable() }).parse(await c.req.json());
+    planDinner(db, c.var.actor, tz, ymd.parse(c.req.param("day")), pick);
     return c.body(null, 204);
   });
 

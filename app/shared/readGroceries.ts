@@ -65,12 +65,14 @@ const together = (count: string | undefined, unit: string | undefined) =>
   [count && plainNumber(count), unit?.toLowerCase()].filter(Boolean).join(" ");
 
 const escaped = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+export const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
 /** One item: its name and how much. */
 export function readItem(
   text: string,
   stores: ReadonlyArray<{ id: number; name: string }> = [],
+  /** Leaves the first letter as it is, for a name in the middle of a line. */
+  asTyped = false,
 ): ReadGrocery | null {
   let rest = text.replace(/\s+/g, " ").trim();
   let storeId: number | null = null;
@@ -100,7 +102,11 @@ export function readItem(
   }
   const name = rest.replace(/^(?:an?|some|more) (?=\S)/i, "").replace(/^[\s.\-*•]+|[\s.;:]+$/g, "");
   if (!/[\p{L}\p{N}]/u.test(name)) return null;
-  return { name: capital(name).slice(0, 100), amount: amount.slice(0, 40), storeId };
+  return {
+    name: (asTyped ? name : capital(name)).slice(0, 100),
+    amount: amount.slice(0, 40),
+    storeId,
+  };
 }
 
 /** Where one item ends and the next begins. */
