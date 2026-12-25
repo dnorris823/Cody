@@ -11,6 +11,7 @@ import type { Appearance, Mode, ThemeId } from "../../shared/themes.ts";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useLoad } from "../lib/useLoad.ts";
 import { loadDayBrief } from "./dayBrief.ts";
+import { holdHour } from "./hour.ts";
 import {
   applyLook,
   type Look,
@@ -79,6 +80,11 @@ export function LookProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     applyLook({ theme: look.theme, appearance: look.appearance }, systemDark);
   }, [look.theme, look.appearance, systemDark]);
+
+  const hour = data?.find((s) => s.key === "timeOfDay")?.effective;
+  useEffect(() => {
+    if (hour !== undefined) holdHour(hour);
+  }, [hour]);
 
   const theme = builtTheme(look.theme);
   const mode = resolveMode(look.appearance, systemDark);

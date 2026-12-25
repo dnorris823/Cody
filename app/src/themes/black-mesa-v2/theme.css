@@ -613,7 +613,25 @@
   & .ghost {
     min-height: 40px;
   }
-  & :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  /* The sky over the slider in Settings. */
+  & .bm-hour {
+    position: relative;
+    height: 112px;
+    border: 1px solid var(--line);
+  }
+  & .bm-hour i {
+    position: absolute;
+    inset: 0;
+    background: 50% 100% / cover;
+    image-rendering: pixelated;
+  }
+  & .hour-slider::-webkit-slider-thumb {
+    border-radius: 0;
+  }
+  & .hour-slider::-moz-range-thumb {
+    border-radius: 0;
+  }
+  & :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
     border: 0;
     background: var(--surface-sunk);
     box-shadow: var(--bm-down);

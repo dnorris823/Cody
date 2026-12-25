@@ -1,6 +1,6 @@
 import { DEFAULT_THEME, type Mode, type ThemeId } from "../../shared/themes.ts";
 import { BlackMesaBoot, BlackMesaCascade, BlackMesaCrowbar } from "./black-mesa.tsx";
-import { ResonanceCascade } from "./black-mesa-v2.tsx";
+import { DesertSky, ResonanceCascade, skyAt } from "./black-mesa-v2.tsx";
 import { JetAgeAmbient, JetAgeCelebration, JetAgeTear } from "./jet-age.tsx";
 import type { ThemeOption } from "./options.ts";
 import type { ThemeParts } from "./parts.ts";
@@ -66,7 +66,7 @@ export const THEME_REGISTRY: Record<ThemeId, ThemeEntry | null> = {
   // each area of the home. It brings its own layout, which loads when it is on.
   "black-mesa-v2": {
     themeColor: { light: "#c3c4af", dark: "#292d25" },
-    touches: { Celebration: ResonanceCascade },
+    touches: { Celebration: ResonanceCascade, skyAt, HourView: DesertSky },
     parts: () => import("./black-mesa-v2/parts.ts").then((m) => m.parts),
     options: [
       {

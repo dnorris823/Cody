@@ -1,9 +1,10 @@
 import type { ResolvedSetting, SettingValue } from "../../shared/settings.ts";
 import { APPEARANCES, type Mode, type ThemeId, themeLabel } from "../../shared/themes.ts";
 import { Card } from "../components/ui.tsx";
-import { toLook } from "./look.ts";
+import { resolveMode, toLook, useSystemDark } from "./look.ts";
 import { type ThemeOption, useThemeOption, writeThemeOption } from "./options.ts";
 import { builtTheme, builtThemes } from "./registry.ts";
+import { TimeOfDay } from "./TimeOfDay.tsx";
 
 type Save = (key: string, scope: "family" | "mine", value: SettingValue | null) => void;
 
@@ -57,14 +58,17 @@ export function LookCard({
   scope: "mine" | "family";
   save: Save;
 }) {
+  const systemDark = useSystemDark();
   const find = (key: string) => settings.find((s) => s.key === key);
   const theme = find("theme");
   const appearance = find("appearance");
+  const timeOfDay = find("timeOfDay");
   if (!theme || !appearance) return null;
 
   const family = toLook(theme.family, appearance.family);
   const forAll = scope === "family";
   const shown = forAll ? family : toLook(theme.effective, appearance.effective);
+  const touches = builtTheme(shown.theme).touches ?? {};
   const own = theme.mine !== null || appearance.mine !== null;
   const set = (key: "theme" | "appearance", value: string) =>
     save(key, scope, !forAll && value === family[key] ? null : value);
@@ -112,6 +116,16 @@ export function LookCard({
         </fieldset>
         <p className="muted small look-note">Auto follows the phone.</p>
       </div>
+      {!forAll && timeOfDay && touches.skyAt && (
+        <TimeOfDay
+          key={shown.theme}
+          setting={timeOfDay}
+          theme={shown.theme}
+          mode={resolveMode(shown.appearance, systemDark)}
+          touches={touches}
+          save={(value) => save("timeOfDay", "mine", value)}
+        />
+      )}
       {!forAll &&
         (builtTheme(shown.theme).options ?? []).map((option) => (
           <OptionSwitch key={option.key} theme={shown.theme} option={option} />

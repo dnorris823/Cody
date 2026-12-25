@@ -1393,9 +1393,15 @@ each has a light and a dark version.
 - **Themes.** Rainier, Orcas Island, Bainbridge, Black Mesa, Black Mesa v2, Jet Age
   and Jet Age v2.
 - **Light or dark.** Auto follows your phone.
+- **Time of day.** Some themes have a picture that follows the sun. Choose "Hold it still",
+  then move the slider to the hour you like. The light stays there, in every season.
+  Everything else in the picture still moves. You see this only with a theme that has such a
+  picture: Rainier, Orcas Island, Bainbridge or Black Mesa v2.
 - **The theme's own switches.** Black Mesa v2 has two, for sounds and for smoother
   graphics. Jet Age v2 has one, for sounds. They start off, and each one is for this
   phone only.
+
+![The light held at seven in the evening](images/time-of-day.webp)
 
 Pick under "For me" for yourself, or under "For the family" for everyone who hasn't
 picked their own.
@@ -1405,7 +1411,8 @@ picked their own.
 Three themes from Washington, printed on paper. Rainier is the one you start with.
 
 - **The picture on Today follows the sun** over Puget Sound. It goes from
-  morning to night with the real sky, whichever of Light or Dark you use.
+  morning to night with the real sky, whichever of Light or Dark you use. To keep it at
+  one hour, use [Time of day](#theme) in Settings.
 - **Finish a chore** and something crosses it: the trail, an orca or the ferry.
 - **The line of days** is a ridge in Rainier, the waterline in Orcas Island, and a queue of
   cars for the ferry in Bainbridge. A higher ridge, deeper water or more cars is a fuller
