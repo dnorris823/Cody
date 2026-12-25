@@ -18,6 +18,7 @@ import {
 import type { ResolvedSetting } from "../shared/settings.ts";
 import { FlagPole, FlagShape, inMourning } from "../src/themes/pnw/holidays/Flag.tsx";
 import { HOLIDAY_ART } from "../src/themes/pnw/holidays/holidays.ts";
+import { holidayStore } from "../src/themes/pnw/holidays/useHolidayArt.ts";
 import { makeApp } from "./helpers.ts";
 
 describe("which holiday a day has", () => {
@@ -160,22 +161,54 @@ describe("the art", () => {
     }
   });
 
-  it("shows in the header in all three themes, where a phone's first page has room for it", async () => {
+  // Today covers the view at the foot, so a phone's first page has only the header.
+  it("shows in the header of a phone in all three themes", async () => {
     const HEADERS = {
       rainier: ["r-firs"],
       "orcas-island": ["o-point"],
-      bainbridge: ["b-ferry"],
+      // The ferry isn't always in the picture, so it doesn't count.
+      bainbridge: ["b-madrona"],
     } as const;
     for (const id of Object.keys(HOLIDAYS) as HolidayId[]) {
       const { art } = await HOLIDAY_ART[id]();
       for (const theme of ["rainier", "orcas-island", "bainbridge"] as const) {
-        const parts = [art.Sky, art.Front].map((Part) =>
+        // Fog and bats alone don't say which holiday it is.
+        const parts = [art.Near, id === "halloween" ? undefined : art.Front, art.Sky].map((Part) =>
           Part ? renderToStaticMarkup(createElement(Part, { theme, wide: false })) : "",
         );
-        const there = parts.join("") || HEADERS[theme].some((name) => art.over[name]);
+        const there =
+          parts.join("") || HEADERS[theme].some((name) => art.over[name] && !art.over[name]?.wide);
         expect(Boolean(there), `${id} in ${theme}`).toBe(true);
       }
     }
+  });
+
+  it("puts every flag in a phone's header in front of the haze", async () => {
+    for (const id of ["memorial-day", "independence-day", "veterans-day"] as const) {
+      const { art } = await HOLIDAY_ART[id]();
+      for (const theme of ["rainier", "orcas-island", "bainbridge"] as const) {
+        const html = art.Near
+          ? renderToStaticMarkup(createElement(art.Near, { theme, wide: false }))
+          : "";
+        expect(html, `${id} in ${theme}`).toContain("pnw-flag");
+      }
+      // The one by the lighthouse would be a second flag, behind the haze.
+      expect(art.over["o-point"]?.wide, id).toBe(true);
+    }
+  });
+
+  it("reaches a print that starts to listen after the art has come", async () => {
+    // The print is drawn, the art comes, and only then does the print start to listen.
+    expect(holidayStore.get("labor-day")).toBeNull();
+    let told = 0;
+    const early = holidayStore.subscribe(() => told++);
+    await Promise.all([holidayStore.ask("labor-day"), holidayStore.ask("labor-day")]);
+    expect(told).toBe(1);
+    const late = holidayStore.subscribe(() => told++);
+    // React looks here right after it subscribes, and draws again when the answer is another.
+    expect(holidayStore.get("labor-day")?.prints).toContain("h-campfire");
+    early();
+    late();
   });
 
   it("draws the flag right", () => {
@@ -210,7 +243,7 @@ describe("the art", () => {
     const quiet: HolidayId[] = ["mlk-day", "memorial-day", "veterans-day"];
     for (const id of quiet) {
       const { art } = await HOLIDAY_ART[id]();
-      const parts = [art.Sky, art.Front, art.Air].map((Part) =>
+      const parts = [art.Sky, art.Front, art.Near, art.Air].map((Part) =>
         Part ? renderToStaticMarkup(createElement(Part, { theme: "rainier", wide: true })) : "",
       );
       // No fireworks, no lights that breathe, and nothing that rises through the water.

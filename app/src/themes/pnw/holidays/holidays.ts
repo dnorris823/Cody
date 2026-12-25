@@ -10,14 +10,21 @@ import type { PnwTheme } from "../light.ts";
 export interface Over {
   /** The picture's own size. Everything in `draw` counts in these pixels. */
   box: readonly [width: number, height: number];
+  /** Only on a wide screen. On a phone `Near` shows the same thing larger. */
+  wide?: true;
   /** `cut` is the part of the picture that shows, from 0 to 1. */
   draw: (cut: readonly [number, number]) => ReactNode;
 }
 export interface HolidayArt {
   /** In the sky of the header, behind the land and in front of the sun. */
   Sky?: ComponentType<{ theme: PnwTheme; wide: boolean }>;
-  /** In the header too, in front of everything, such as a branch. */
+  /** In the header too, in front of the land and behind the haze, such as a branch. */
   Front?: ComponentType<{ theme: PnwTheme; wide: boolean }>;
+  /**
+   * In the header, in front of everything, and on a phone in front of the haze behind the words
+   * too. So it stays under the words there: at the right, or in the lower half.
+   */
+  Near?: ComponentType<{ theme: PnwTheme; wide: boolean }>;
   /** In the open air between the page and the view at the foot. Under water there is none. */
   Air?: ComponentType<{ theme: PnwTheme; wide: boolean }>;
   /** How the moon looks after dark. */
