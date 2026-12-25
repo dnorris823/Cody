@@ -1,0 +1,273 @@
+/* The charts. One color, the theme's accent, because every chart has one thing in it. Names
+   and numbers say the rest, so nothing depends on seeing the color. */
+
+.chart {
+  /* Room at the left for the numbers beside the lines. */
+  --chart-left: 3.1em;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 6px;
+  font-size: var(--type-xs);
+}
+/* The numbers of the column you point at. It keeps two lines, so the chart never jumps. */
+.chart-says {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: start;
+  gap: 0 6px;
+  min-height: 44px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-md);
+  line-height: 22px;
+}
+.chart-says strong {
+  color: var(--text);
+}
+.chart-frame {
+  display: grid;
+  grid-template-rows: minmax(170px, 1fr) 20px;
+  /* Room at the top for the name of the limit, where no bar can reach it. */
+  padding: 22px 0 0 var(--chart-left);
+}
+.chart-plot {
+  position: relative;
+}
+.chart-lines span {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--line);
+}
+.chart-lines i,
+.chart-ticks i {
+  color: var(--text-muted);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.chart-lines i {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 6px);
+  line-height: 1;
+  transform: translateY(-50%);
+}
+.chart-columns,
+.chart-ticks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.chart-columns {
+  position: absolute;
+  inset: 0;
+}
+.chart-columns button {
+  position: relative;
+  height: 100%;
+  padding: 0;
+  border-radius: var(--radius-xs);
+  touch-action: manipulation;
+}
+.chart-columns button::before {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xs);
+  content: "";
+}
+.chart-columns button:hover::before,
+.chart-columns button[aria-pressed="true"]::before {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.chart-columns button::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: min(24px, 100% - 2px);
+  height: var(--share);
+  margin-inline: auto;
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  background: var(--accent);
+  content: "";
+}
+/* A few cents beside a few dollars is still something. */
+.chart-columns button[data-some]::after {
+  min-height: 2px;
+}
+.has-picked .chart-columns:not(.line) button[aria-pressed="false"]::after,
+.has-picked .bars-track > span {
+  opacity: 0.65;
+}
+.has-picked button[aria-pressed="true"] .bars-track > span {
+  opacity: 1;
+}
+.chart-columns.line button::after {
+  right: auto;
+  left: 50%;
+  width: 1px;
+  height: 100%;
+  min-height: 0;
+  background: var(--text-muted);
+  opacity: 0;
+}
+.chart-columns.line button:is(:hover, :focus-visible, [aria-pressed="true"])::after {
+  opacity: 1;
+}
+.chart-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.chart-plot polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.chart-plot polygon {
+  fill: var(--accent);
+  opacity: 0.12;
+}
+.chart-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-radius: var(--radius-round);
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.chart-limit {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  left: 0;
+  border-top: 1.5px dashed var(--text-muted);
+  pointer-events: none;
+}
+.chart-limit-name {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 5px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1;
+}
+.chart-limit-name::before {
+  width: 18px;
+  border-top: 1.5px dashed var(--text-muted);
+  content: "";
+}
+.chart-ticks span {
+  position: relative;
+}
+.chart-ticks i {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  line-height: 1;
+  transform: translateX(-50%);
+}
+
+.bars {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bars button {
+  display: grid;
+  grid-template-columns: minmax(0, 9.2em) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  font-size: var(--type-md);
+  line-height: 1.25;
+  text-align: left;
+}
+.bars button:hover,
+.bars button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.bars button[aria-pressed="true"] .bars-name {
+  font-weight: 680;
+}
+.bars small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+  font-weight: 400;
+}
+.bars strong {
+  min-width: 3.6em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.bars-track {
+  display: block;
+  height: 12px;
+}
+.bars-track > span {
+  display: block;
+  width: var(--share);
+  min-width: 2px;
+  height: 100%;
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  background: var(--accent);
+}
+
+.limit-track {
+  position: relative;
+  display: block;
+  height: 12px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface));
+}
+.limit-track > span {
+  display: block;
+  width: var(--share);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.limit-track > span[data-some] {
+  min-width: 6px;
+}
+.limit-track > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--surface);
+}
+.limit-meter.over .limit-track > span {
+  background: var(--bad);
+}
+
+/* The device's own high contrast paints over a background, so the bars take a system ink. */
+@media (forced-colors: active) {
+  .chart-columns button::after,
+  .bars-track > span,
+  .limit-track > span,
+  .chart-dot {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .chart-plot polyline {
+    stroke: CanvasText;
+  }
+}

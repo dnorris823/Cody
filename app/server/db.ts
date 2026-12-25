@@ -817,6 +817,19 @@ export const MIGRATIONS: Array<string | Rebuild> = [
     longitude REAL NOT NULL
   );
   `,
+  // Which notifications about the monthly limit went out (issue 144). A person hears about
+  // each share of the limit once a month. month is YYYY-MM in the family's timezone.
+  //
+  // This only adds, so the version tagged before-redesign still runs on the same data.
+  `
+  CREATE TABLE cost_alerts (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    month TEXT NOT NULL,
+    percent INTEGER NOT NULL,
+    sent_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, month, percent)
+  );
+  `,
 ];
 
 export function openDb(path: string): Db {
