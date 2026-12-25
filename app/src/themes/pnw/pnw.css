@@ -363,6 +363,18 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   transform: translate(-50%, -50%)
     translate(calc(var(--pnw-dx) * 100cqw), calc((1 - var(--pnw-dy)) * 100cqh));
 }
+/* Halloween: after dark the moon is a crescent, a little askew. By day the sun is whole. */
+.pnw-disc.crooked i {
+  --bite: calc(var(--pnw-night, 0) * 52%);
+  -webkit-mask:
+    url("./art/sun.webp") 0 0 / 100% 100%,
+    radial-gradient(circle at 72% 34%, transparent var(--bite), #000 calc(var(--bite) * 1.02));
+  -webkit-mask-composite: source-in;
+  mask:
+    url("./art/sun.webp") 0 0 / 100% 100%,
+    radial-gradient(circle at 72% 34%, transparent var(--bite), #000 calc(var(--bite) * 1.02));
+  mask-composite: intersect;
+}
 .pnw-disc,
 .pnw-stars {
   opacity: var(--pnw-see, 1);
@@ -577,6 +589,32 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+.pnw-smoke {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: #e9e4d6;
+  stroke-linecap: round;
+  opacity: 0.55;
+  filter: blur(2px);
+}
+/* Fog low over the view at the foot. It thins out at the sides and the top. */
+.pnw-fogbank {
+  position: absolute;
+  inset: 0;
+  opacity: 0.42;
+  -webkit-mask:
+    linear-gradient(90deg, transparent, #000 22% 78%, transparent),
+    linear-gradient(transparent 4%, #000 46%);
+  -webkit-mask-composite: source-in;
+  mask:
+    linear-gradient(90deg, transparent, #000 22% 78%, transparent),
+    linear-gradient(transparent 4%, #000 46%);
+  mask-composite: intersect;
 }
 /* The open air over the view at the foot. It starts at the ridge or the horizon. */
 .pnw-air {

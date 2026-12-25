@@ -1371,7 +1371,7 @@ These are under the themes, or beside them on a computer. Each theme shows only 
   Mesa v2 have it.
 - **Holidays.** Rainier, Orcas Island and Bainbridge dress up for a holiday. "Follow the
   calendar" shows each one on its days. "Pick one" shows it on any day, and "None" turns them
-  off. The [table below](#holidays-in-the-picture) has them all. More come through the year.
+  off. The [table below](#holidays-in-the-picture) has them all.
 - **Weather.** The picture in Rainier, Orcas Island and Bainbridge follows the weather
   outside. To have another, tap "Pick one" and choose a kind, such as snow. Only your picture
   changes. The words by the date always say the real weather. It works with a held hour, and
@@ -1425,6 +1425,9 @@ If you had a theme that is gone, you see Rainier now. Your other settings are as
 | Father's Day               | The third Sunday of June, and the Saturday     | A canoe on the shore with a fishing rod. Trout in Orcas Island               |
 | Independence Day           | July 1 to 4                                    | Fireworks, and flags on the cabin, the dock, the ferry and the lighthouse    |
 | Labor Day                  | The first Monday of September, and the weekend | A campfire and a picnic. Two seals take the day off in Orcas Island          |
+| Halloween                  | October 18 to 31                               | Smiling jack-o'-lanterns, small bats, low fog and a crescent moon            |
+| Veterans Day               | November 11                                    | The flag and a laurel wreath                                                 |
+| Thanksgiving               | The fourth Thursday of November, and its week  | Red maple, pumpkins, a wild turkey, and smoke from the cabin                 |
 | Christmas                  | December 1 to 26                               | Lights on the firs, the ferry, the lighthouse and the kelp, and a tree       |
 
 ![Rainier on a Christmas night](images/christmas.webp)

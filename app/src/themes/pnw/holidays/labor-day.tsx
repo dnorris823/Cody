@@ -1,19 +1,11 @@
-import { Art } from "../Scene.tsx";
 import type { HolidayArt, Over } from "./holidays.ts";
-import { COVE, Glow, KELP, POINT, Stand, Thing, VALLEY } from "./things.tsx";
+import { COVE, KELP, Lit, POINT, Stand, Thing, VALLEY } from "./things.tsx";
 
 // The last days of summer: a campfire and a picnic. Under water, two seals take the day off.
 
-/** The fire keeps its own colors after dark, with its light on the ground behind it. */
-const Fire = () => (
-  <>
-    <Art name="h-campfire" plain className="lit" />
-    <Glow x={46} y={52} w={210} behind />
-  </>
-);
 const Campfire = (props: { x: number; y: number; w: number; box: Over["box"] }) => (
   <Thing art="h-campfire" {...props}>
-    <Fire />
+    <Lit art="h-campfire" x={46} y={52} w={210} />
   </Thing>
 );
 
@@ -21,7 +13,7 @@ export const art: HolidayArt = {
   Front: ({ theme, wide }) =>
     theme === "orcas-island" ? null : (
       <Stand art="h-campfire" w={wide ? 58 : 44} x={wide ? 47 : 51}>
-        <Fire />
+        <Lit art="h-campfire" x={46} y={52} w={210} />
       </Stand>
     ),
   over: {

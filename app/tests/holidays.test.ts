@@ -81,6 +81,23 @@ describe("which holiday a day has", () => {
     // It can start in August.
     ["2030-08-31", "labor-day"],
     ["2030-09-02", "labor-day"],
+    ["2027-10-17", null],
+    ["2027-10-18", "halloween"],
+    ["2027-10-31", "halloween"],
+    ["2027-11-01", null],
+    ["2027-11-10", null],
+    ["2027-11-11", "veterans-day"],
+    ["2027-11-12", null],
+    // The fourth Thursday of November, from the Monday to the Sunday of that week.
+    ["2026-11-22", null],
+    ["2026-11-23", "thanksgiving"],
+    ["2026-11-26", "thanksgiving"],
+    ["2026-11-29", "thanksgiving"],
+    ["2027-11-25", "thanksgiving"],
+    // It can end in December. Thanksgiving is nearer than Christmas then.
+    ["2030-11-28", "thanksgiving"],
+    ["2030-12-01", "thanksgiving"],
+    ["2030-12-02", "christmas"],
     ["2031-12-10", "christmas"],
   ])("%s has %s", (day, id) => {
     expect(holidayOn(day)).toBe(id);
@@ -190,7 +207,7 @@ describe("the art", () => {
   });
 
   it("keeps the quiet days quiet", async () => {
-    const quiet: HolidayId[] = ["mlk-day", "memorial-day"];
+    const quiet: HolidayId[] = ["mlk-day", "memorial-day", "veterans-day"];
     for (const id of quiet) {
       const { art } = await HOLIDAY_ART[id]();
       const parts = [art.Sky, art.Front, art.Air].map((Part) =>
