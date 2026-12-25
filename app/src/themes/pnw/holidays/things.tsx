@@ -74,8 +74,22 @@ export const Stand = ({
 );
 
 /** Warm light around a flame, after dark. `x` and `y` are in hundredths of what it is in. */
-export const Glow = ({ x, y, w }: { x: number; y: number; w: number }) => (
-  <i className="pnw-glow" style={{ left: `${x}%`, top: `${y}%`, width: `${w}%` }} />
+export const Glow = ({
+  x,
+  y,
+  w,
+  behind,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  /** Behind the picture, where it would wash the picture out. */
+  behind?: boolean;
+}) => (
+  <i
+    className={behind ? "pnw-glow behind" : "pnw-glow"}
+    style={{ left: `${x}%`, top: `${y}%`, width: `${w}%` }}
+  />
 );
 
 interface BurstProps {

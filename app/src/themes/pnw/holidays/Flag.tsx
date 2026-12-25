@@ -57,14 +57,16 @@ export function FlagPole({
   high,
   box: [width, height],
   half,
+  size = high * 0.24,
 }: {
   x: number;
   y: number;
   high: number;
+  /** How high the flag itself is. */
+  size?: number;
   box: Over["box"];
   half?: boolean;
 }) {
-  const size = high * 0.24;
   const top = half ? y - high / 2 - size / 2 : y - high + high * 0.03;
   const thick = high * 0.018;
   const pole = `M${x} ${y}V${y - high}`;

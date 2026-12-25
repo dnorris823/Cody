@@ -13,6 +13,7 @@ import {
   holidayOn,
   holidayUntil,
   NO_HOLIDAY,
+  nth,
 } from "../shared/holidays.ts";
 import type { ResolvedSetting } from "../shared/settings.ts";
 import { FlagPole, FlagShape, inMourning } from "../src/themes/pnw/holidays/Flag.tsx";
@@ -62,7 +63,24 @@ describe("which holiday a day has", () => {
     ["2027-06-16", null],
     ["2027-06-17", "juneteenth"],
     ["2027-06-19", "juneteenth"],
-    ["2027-06-20", null],
+    // The third Sunday of June, and its Saturday unless that is Juneteenth.
+    ["2026-06-20", "fathers-day"],
+    ["2026-06-21", "fathers-day"],
+    ["2026-06-22", null],
+    ["2027-06-20", "fathers-day"],
+    ["2027-06-30", null],
+    ["2027-07-01", "independence-day"],
+    ["2027-07-04", "independence-day"],
+    ["2027-07-05", null],
+    // The first Monday of September, and the weekend before it.
+    ["2026-09-04", null],
+    ["2026-09-05", "labor-day"],
+    ["2026-09-07", "labor-day"],
+    ["2026-09-08", null],
+    ["2027-09-06", "labor-day"],
+    // It can start in August.
+    ["2030-08-31", "labor-day"],
+    ["2030-09-02", "labor-day"],
     ["2031-12-10", "christmas"],
   ])("%s has %s", (day, id) => {
     expect(holidayOn(day)).toBe(id);
@@ -83,10 +101,20 @@ describe("which holiday a day has", () => {
       for (const [id, holiday] of Object.entries(HOLIDAYS)) {
         const { from, to, days } = holiday.in(year);
         for (const day of days) expect(from <= day && day <= to, `${id} ${year}`).toBe(true);
-        // On its own day no other one takes its place.
-        for (const day of days) expect(holidayOn(day), `${id} ${day}`).toBe(id);
+        // On its own day no other one takes its place. The next test has the one exception.
+        for (const day of days) {
+          if (id === "juneteenth" && nth(3, 0, 6, year) === day) continue;
+          expect(holidayOn(day), `${id} ${day}`).toBe(id);
+        }
       }
     }
+  });
+
+  it("shows both when Father's Day is on June 19", () => {
+    expect(nth(3, 0, 6, 2033)).toBe("2033-06-19");
+    expect(holidayOn("2033-06-17")).toBe("juneteenth");
+    expect(holidayOn("2033-06-18")).toBe("juneteenth");
+    expect(holidayOn("2033-06-19")).toBe("fathers-day");
   });
 
   it("changes at the family's midnight, wherever the phone is", () => {
