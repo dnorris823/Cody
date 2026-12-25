@@ -6,6 +6,8 @@ const PATHS = {
   // A shopping basket.
   groceries:
     "M4 10h16l-1.6 9.2a1 1 0 0 1-1 .8H6.6a1 1 0 0 1-1-.8zM8 10l3-6M16 10l-3-6M10 13.5v3M14 13.5v3",
+  // A fork and a knife.
+  meals: "M6 3v5.5a2.5 2.5 0 0 0 5 0V3M8.5 3v18M17.5 21v-7H15V8c0-3 1-5 2.5-5z",
   plan: "M6 21V4M6 5h12l-3 4 3 4H6",
   one: "M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM8.5 12.2l2.4 2.4 4.6-4.8",
   chores: "M5 12.5 9.5 17 19 7.5",

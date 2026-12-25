@@ -11,6 +11,8 @@ import { PausedLine } from "../house/Pause.tsx";
 import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
+import { DinnerLine } from "../meals/Tonight.tsx";
+import { useDinners } from "../meals/useDinners.ts";
 import { useLook } from "../themes/LookProvider.tsx";
 import { useWide } from "../themes/look.ts";
 import { WeatherCredit } from "../themes/WeatherWords.tsx";
@@ -46,6 +48,7 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
   const value = useToday();
   const today = value.evening.date;
   const calendar = useCalendarDays(today, 7);
+  const dinners = useDinners();
   const plans = summary?.plans ?? [];
   const nobodyHas = <NobodyHas tasks={summary?.upForGrabs ?? []} />;
   // In "Your time tonight" it always is. Here only when the last column has little in it.
@@ -105,6 +108,7 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
           <section className="today-now">
             <div {...dropProps({ kind: "who", userId: me.id })}>
               <TonightEvents calendar={calendar} date={today} />
+              <DinnerLine dinners={dinners} />
               <TonightList restApart={alone} />
             </div>
             <div>
@@ -124,6 +128,7 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
         ) : (
           <section className="today-now">
             <TonightEvents calendar={calendar} date={today} />
+            <DinnerLine dinners={dinners} />
             <TonightList />
             <AskLines />
             <OtherEvenings />
@@ -143,10 +148,18 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
           {week && month && (
             <Month today={week.today} chosen={day} onPick={setDay} plans={plans} titles={wide} />
           )}
-          {week && !month && wide && <Board week={week} calendar={calendar} chosen={day} />}
+          {week && !month && wide && (
+            <Board week={week} calendar={calendar} dinners={dinners} chosen={day} />
+          )}
           {week && !month && !wide && (
             <>
-              <DaysAhead week={week} calendar={calendar} open={openDays} onFold={fold} />
+              <DaysAhead
+                week={week}
+                calendar={calendar}
+                dinners={dinners}
+                open={openDays}
+                onFold={fold}
+              />
               <PlanLines plans={plans} />
               {nobodyHas}
               <PlanOffers lines />

@@ -31,6 +31,7 @@ import { recordRun } from "./chat.ts";
 import { localDate } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 import { taskNudgeDays } from "./evening.ts";
+import { dinnerLine } from "./meals.ts";
 import { notesForAgent } from "./notes.ts";
 import { offersToTell } from "./offers.ts";
 import { type WeatherSources, weatherLine } from "./outlook.ts";
@@ -371,13 +372,14 @@ export async function writeBrief(
     // Code writes it, not the model, so it is always there once and says what the page says.
     const sky =
       morning && deps.weather ? await weatherLine(db, deps.weather, deps.timezone, now) : null;
+    const dinner = morning ? dinnerLine(db, today) : null;
     return transaction(db, () => {
       news?.told();
       return repo.saveBrief(db, {
         userId: user.id,
         kind,
         forDate: today,
-        body: [written.text, sky, news?.sentence].filter(Boolean).join("\n\n"),
+        body: [written.text, dinner, sky, news?.sentence].filter(Boolean).join("\n\n"),
         trigger,
         model: writer.model,
         inputTokens: written.inputTokens,

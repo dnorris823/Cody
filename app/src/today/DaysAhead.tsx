@@ -3,6 +3,7 @@ import type { Chore, Week, WeekDay, WeekRound } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
 import { openAdd } from "../lib/addBox.ts";
 import { useSession } from "../lib/session.tsx";
+import type { Dinners } from "../meals/useDinners.ts";
 import { type CalendarDays, EventName, OpenEvent } from "./Events.tsx";
 import { Face } from "./parts.tsx";
 import { Row } from "./Row.tsx";
@@ -92,11 +93,13 @@ function useShowChores(meId: number): [boolean, (on: boolean) => void] {
 export function DaysAhead({
   week,
   calendar,
+  dinners,
   open,
   onFold,
 }: {
   week: Week;
   calendar: CalendarDays;
+  dinners: Dinners;
   /** The days that are open. */
   open: ReadonlySet<string>;
   onFold: (date: string) => void;
@@ -121,6 +124,7 @@ export function DaysAhead({
           open={open.has(date)}
           onFold={() => onFold(date)}
           calendar={calendar}
+          dinner={dinners.on(date)?.name ?? null}
           rounds={rounds.get(date) ?? []}
           // Without events, a day has nothing else to say.
           names={showAll || !connected}
@@ -146,6 +150,7 @@ function DayBlock({
   open,
   onFold,
   calendar,
+  dinner,
   rounds,
   names,
 }: {
@@ -153,6 +158,7 @@ function DayBlock({
   open: boolean;
   onFold: () => void;
   calendar: CalendarDays;
+  dinner: string | null;
   rounds: readonly Round[];
   /** Name the chores on a line for each person, though the day is closed. */
   names: boolean;
@@ -165,6 +171,7 @@ function DayBlock({
     inside = (
       <div className="day-inside">
         <DayEvents calendar={calendar} date={date} />
+        {dinner && <DayDinner name={dinner} />}
         <DayRows rounds={rounds} />
         {rounds.length + events.length === 0 && <p className="days-note">Nothing yet.</p>}
         <AddTo date={date} />
@@ -186,14 +193,28 @@ function DayBlock({
           ) : events.length > 0 ? (
             events.map((e) => <EventName key={e.key} event={e} day={events} />)
           ) : (
-            <span className="muted">
-              {calendar.status === "ok" ? "Nothing on the calendar" : ""}
-            </span>
+            !dinner && (
+              <span className="muted">
+                {calendar.status === "ok" ? "Nothing on the calendar" : ""}
+              </span>
+            )
           )}
+          {!open && dinner && <DayDinner name={dinner} />}
         </span>
       </button>
       {inside}
     </section>
+  );
+}
+
+/** What is planned for dinner on a day. */
+export function DayDinner({ name }: { name: string }) {
+  return (
+    <span className="day-dinner">
+      <Icon name="meals" size={16} />
+      <span className="sr-only">Dinner: </span>
+      {name}
+    </span>
   );
 }
 

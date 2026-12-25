@@ -20,6 +20,8 @@ import { todayHere } from "../../lib/points.ts";
 import { resetStore } from "../../lib/resetSession.ts";
 import { useSession } from "../../lib/session.tsx";
 import { hasStarted } from "../../lib/talkSession.ts";
+import { DinnerLine } from "../../meals/Tonight.tsx";
+import { useDinners } from "../../meals/useDinners.ts";
 import { JustOneLink } from "../../pages/JustOnePage.tsx";
 import { Evening } from "../../today/Frame.tsx";
 import { OtherEvenings } from "../../today/Lines.tsx";
@@ -49,6 +51,7 @@ export function Summary() {
 function Tonight() {
   const { me, users } = useSession();
   const { evening } = useToday();
+  const dinners = useDinners();
   const { house, error, colourOf } = useHouse();
   const areas = house?.areas ?? [];
   const data = house?.summary;
@@ -67,6 +70,7 @@ function Tonight() {
       <TimerCard place="top" />
       <div className="today-own">
         <PausedLine today={evening.date} />
+        <DinnerLine dinners={dinners} />
       </div>
       <AsksForMe />
       <section className="card ja2-board" aria-labelledby="ja2-tonight">

@@ -7,6 +7,7 @@
 
 import { addDays, weekday } from "./calendarDates.ts";
 import { type ChoreDates, taskWhenLabel, whenLabel } from "./choreDates.ts";
+import { type DinnerDay, longDay, type Meal, type MealFields } from "./meals.ts";
 import type { QuestionsStep, TalkEvent } from "./talk.ts";
 import { isTask } from "./tasks.ts";
 import type {
@@ -77,6 +78,8 @@ export interface ResetAgenda {
    */
   waiting: Array<Pick<Chore, "id" | "title" | "effectiveAssigneeId">>;
   calendar: CalendarResponse;
+  /** The evenings of these days, and what is planned for dinner. */
+  dinners: DinnerDay[];
 }
 
 export interface ResetState {
@@ -124,7 +127,9 @@ export type ResetChange =
       note: string | null;
     }
   | { kind: "drop"; choreId: number; title: string; task: boolean; note: string | null }
-  | { kind: "plan"; draft: PlanDraft };
+  | { kind: "plan"; draft: PlanDraft }
+  /** Dinner for one evening. `mealId` is null for one that joins the family's usual dinners. */
+  | { kind: "dinner"; day: string; mealId: number | null; meal: MealFields; why: string };
 
 /** What one step of Cody's gives back: more questions, or the changes to look over. */
 export type ResetStep =
@@ -139,6 +144,10 @@ export interface ResetSaved {
   /** How many changes went in. */
   changes: number;
   noteId: number | null;
+  /** The dinners it planned, so the page can ask what is in the kitchen already. */
+  dinners: Meal[];
+  /** The history line that takes all of it back. Null when the same reset is saved again. */
+  undoId: number | null;
 }
 
 /** The fields of a chore that a reset can change. */
@@ -253,5 +262,7 @@ export function changeSentence(change: ResetChange, names: ResetNames): string {
       const { title, tasks } = change.draft;
       return `New plan: ${title}, with ${tasks.length === 1 ? "1 task" : `${tasks.length} tasks`}`;
     }
+    case "dinner":
+      return `Dinner on ${longDay(change.day)}: ${change.meal.name}`;
   }
 }

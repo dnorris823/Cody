@@ -15,10 +15,13 @@ import { Doing, TalkSteps } from "../components/TalkFrame.tsx";
 import { TalkQuestions } from "../components/TalkQuestions.tsx";
 import { TalkStep } from "../components/TalkStep.tsx";
 import { Card, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
-import { api } from "../lib/api.ts";
+import { api, send } from "../lib/api.ts";
+import { Needs } from "../meals/Needs.tsx";
+import "../meals/meals.css";
 import { type ResetSession, resetStore, rowsFor } from "../lib/resetSession.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
+import { useSubmit } from "../lib/useSubmit.ts";
 import { useTalk } from "../lib/useTalk.ts";
 
 const STEPS = [
@@ -46,30 +49,7 @@ export function ResetPage() {
     if (window.confirm("Throw this reset away? What you said is deleted.")) talk.clear();
   }
 
-  if (saved) {
-    return (
-      <Page title="Sunday reset">
-        <Card title={`The week of ${weekName(saved.weekOf)} is planned`}>
-          <p>
-            {savedText(saved)} What you said is deleted from this device, and it was never saved
-            anywhere else.
-          </p>
-          <p>
-            To take one change back, open <Link to="/history">History</Link> and undo it.
-            {saved.noteId !== null && (
-              <>
-                {" "}
-                The note is in <Link to="/notes">Notes</Link>.
-              </>
-            )}
-          </p>
-          <Link to="/" className="primary reset-link">
-            Back to Today
-          </Link>
-        </Card>
-      </Page>
-    );
-  }
+  if (saved) return <Saved saved={saved} />;
 
   const off = state?.enabled === false;
   const doneBy = state?.done ? (userById(state.done.userId)?.name ?? "Someone") : null;
@@ -145,6 +125,76 @@ export function ResetPage() {
           onClose={() => setPicking(false)}
         />
       )}
+    </Page>
+  );
+}
+
+/** What was saved, what the dinners need, and one undo for all of it. */
+function Saved({ saved }: { saved: ResetSaved }) {
+  const { error, busy, submit } = useSubmit();
+  const [undone, setUndone] = useState(false);
+  const [bought, setBought] = useState<number | null>(null);
+  const cook = saved.dinners.some((m) => m.ingredients.length > 0);
+  if (undone) {
+    return (
+      <Page title="Sunday reset">
+        <Card title="Undone">
+          <p>Everything this reset saved is taken back, apart from what changed again since.</p>
+          <Link to="/" className="primary reset-link">
+            Back to Today
+          </Link>
+        </Card>
+      </Page>
+    );
+  }
+  return (
+    <Page title="Sunday reset">
+      {cook && bought === null && (
+        <Card title="What do you have for these dinners?">
+          <Needs meals={saved.dinners} onDone={setBought} />
+        </Card>
+      )}
+      {bought !== null && bought > 0 && (
+        <p role="status">
+          {bought === 1 ? "1 thing is" : `${bought} things are`} on the{" "}
+          <Link to="/groceries">grocery list</Link>.
+        </p>
+      )}
+      <Card title={`The week of ${weekName(saved.weekOf)} is planned`}>
+        <p>
+          {savedText(saved)} What you said is deleted from this device, and it was never saved
+          anywhere else.
+        </p>
+        <p>
+          To take one change back, open <Link to="/history">History</Link> and undo it.
+          {saved.noteId !== null && (
+            <>
+              {" "}
+              The note is in <Link to="/notes">Notes</Link>.
+            </>
+          )}
+        </p>
+        <ErrorNote error={error} />
+        <div className="button-row">
+          <Link to="/" className="primary reset-link">
+            Back to Today
+          </Link>
+          {saved.undoId !== null && (
+            <button
+              type="button"
+              className="ghost"
+              disabled={busy}
+              onClick={async () => {
+                if (await submit(() => send("POST", `/history/${saved.undoId}/undo`))) {
+                  setUndone(true);
+                }
+              }}
+            >
+              Undo all of it
+            </button>
+          )}
+        </div>
+      </Card>
     </Page>
   );
 }

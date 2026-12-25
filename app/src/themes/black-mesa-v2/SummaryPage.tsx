@@ -18,6 +18,8 @@ import { resetStore } from "../../lib/resetSession.ts";
 import { useSession } from "../../lib/session.tsx";
 import { hasStarted } from "../../lib/talkSession.ts";
 import { useLoad } from "../../lib/useLoad.ts";
+import { DinnerLine } from "../../meals/Tonight.tsx";
+import { useDinners } from "../../meals/useDinners.ts";
 import { JustOneLink } from "../../pages/JustOnePage.tsx";
 import { Evening } from "../../today/Frame.tsx";
 import { OtherEvenings } from "../../today/Lines.tsx";
@@ -41,6 +43,7 @@ export function SummaryPage() {
 function Tonight() {
   const { me } = useSession();
   const { evening } = useToday();
+  const dinners = useDinners();
   const { data, error } = useLoad(() => api<Summary>("/summary"));
   const { data: areas } = useLoad(() => api<AreaWithHealth[]>("/areas"));
   const areaName = (id: number | null) => areas?.find((a) => a.id === id)?.name;
@@ -52,6 +55,7 @@ function Tonight() {
       <TimerCard place="top" />
       <div className="today-own">
         <PausedLine today={evening.date} />
+        <DinnerLine dinners={dinners} />
       </div>
       <AsksForMe />
       <Card title="Yours tonight" aside={<TimeButton />}>

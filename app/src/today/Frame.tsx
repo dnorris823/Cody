@@ -91,7 +91,7 @@ export function Frame({
   name,
   children,
 }: {
-  name: "front" | "list" | "areas" | "plans";
+  name: "front" | "list" | "areas" | "plans" | "meals";
   children: ReactNode;
 }) {
   return (

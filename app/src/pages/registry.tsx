@@ -23,6 +23,7 @@ import { GroceriesPage } from "./GroceriesPage.tsx";
 import { HistoryPage } from "./HistoryPage.tsx";
 import { JustOnePage } from "./JustOnePage.tsx";
 import { ListPage } from "./ListPage.tsx";
+import { MealsPage } from "./MealsPage.tsx";
 import { MePage } from "./MePage.tsx";
 import { NotesPage } from "./NotesPage.tsx";
 import { PerksPage } from "./PerksPage.tsx";
@@ -74,6 +75,14 @@ export const pages: PageDef[] = [
     icon: "groceries",
     nav: "home",
     component: GroceriesPage,
+  },
+  {
+    path: "/meals",
+    title: "Meals",
+    description: "Dinner for the next evenings, and the ones you usually make",
+    icon: "meals",
+    nav: "home",
+    component: MealsPage,
   },
   {
     path: "/calendar",

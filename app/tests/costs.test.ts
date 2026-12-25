@@ -345,7 +345,19 @@ describe("the pace", () => {
 describe("the words", () => {
   it("name every kind that Cody records", () => {
     expect(Object.keys(RUN_KINDS).sort()).toEqual(
-      ["breakdown", "brief", "chat", "offers", "perks", "plan", "reset", "tell", "title"].sort(),
+      [
+        "breakdown",
+        "brief",
+        "chat",
+        "dinners",
+        "meals",
+        "offers",
+        "perks",
+        "plan",
+        "reset",
+        "tell",
+        "title",
+      ].sort(),
     );
     expect(kindName("something-new")).toBe("something-new");
   });

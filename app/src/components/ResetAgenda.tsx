@@ -23,7 +23,8 @@ const NO_CALENDAR = {
 export function ResetAgenda({ agenda }: { agenda: Agenda | undefined }) {
   const { userById } = useSession();
   if (!agenda) return <Card title="Talk about">{null}</Card>;
-  const { wins, asks, waiting, calendar } = agenda;
+  const { wins, asks, waiting, calendar, dinners } = agenda;
+  const planned = dinners.filter((d) => d.dinner !== null);
   const days = calendar.status === "ok" ? calendar.days.filter((d) => d.events.length > 0) : [];
   return (
     <Card title="Talk about">
@@ -44,6 +45,12 @@ export function ResetAgenda({ agenda }: { agenda: Agenda | undefined }) {
           </li>
         ))}
       </ul>
+      <h3 className="sheet-subhead">Dinners</h3>
+      <p className={planned.length === 0 ? "muted" : undefined}>
+        {planned.length === 0
+          ? "Nothing planned. Three or four is plenty. Which evenings are busy, and what do you feel like?"
+          : `${planned.map((d) => `${d.dinner?.name} on ${longDay(d.day)}`).join(", ")}.`}
+      </p>
       <h3 className="sheet-subhead">The days ahead</h3>
       {calendar.status !== "ok" && <p className="muted">{NO_CALENDAR[calendar.status]}</p>}
       {calendar.status === "ok" && days.length === 0 && (

@@ -22,6 +22,40 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-25 Dinner: Cody suggests, people approve
+
+Decision: Cody plans three or four dinners a week and leaves the other evenings open. It uses the
+family's own dinners, the calendar, how full an evening is and what they had lately. Somebody
+approves before anything is saved. Then the page asks once what is in the kitchen, and the rest
+goes on the grocery list. A dinner is a name, the main ingredients, minutes, how easy it is and
+maybe a link. The server never opens the link.
+Reason: Dominic chose this on December 25. Deciding what to make and being too tired to cook are
+what goes wrong now. The findings behind it are in [food/research.md](food/research.md).
+
+## 2026-12-25 A dinner nobody made is not late
+
+Decision: Cody never asks if a dinner was made, never says that one was missed, and counts none.
+"Too tired?" on Today swaps tonight's dinner for an easy one, leftovers or takeout in one tap. What
+was planned moves to the next open evening, one without something at dinnertime if there is one.
+No page and no brief says who cooked or planned.
+Reason: plans fail on time and tiredness. Something that nags about it gets switched off.
+
+## 2026-12-25 What Cody may say about food
+
+Decision: a family writes the foods it avoids in its own words. They stay in the database and go
+to the model with every suggestion. The history says only that they changed. Cody never says that
+a food is safe for an allergy. `cleanWhy` and `cleanCareful` in `shared/meals.ts` drop such a
+promise, and the page says to check the label. Cody may say how to cut food that small children
+can choke on. A reason never names a person or says how full somebody's evening is. The model gets
+the room in an evening as one word for the whole house.
+Reason: a wrong word about an allergy does harm, so code checks it and not only the prompt.
+
+## 2026-12-25 One undo for a whole Sunday reset
+
+Decision: the line "Planned the week of" in the history has an undo now. It takes back every
+change of that reset that nobody undid or changed since. Each change keeps its own undo as well.
+Reason: dinners made a reset longer. Taking back ten changes one by one is no undo.
+
 ## 2026-12-25 The grocery list works with no signal
 
 Decision: a phone keeps the grocery list and every change to it, and sends the changes when it

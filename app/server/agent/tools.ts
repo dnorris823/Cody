@@ -12,6 +12,7 @@ import { closedLabel, whenLabel } from "../../shared/choreDates.ts";
 import { aqiName, clockOf, dayOf, hourWords, kindWord, wetWords } from "../../shared/forecast.ts";
 import { AMOUNT_MAX, ITEM_MAX, runningLow } from "../../shared/groceries.ts";
 import { split } from "../../shared/load.ts";
+import { PLAN_DAYS_MAX, planDays } from "../../shared/meals.ts";
 import { NeverStoreError } from "../../shared/neverStore.ts";
 import { cleanSteps, DETAIL_STEPS, MAX_STEPS } from "../../shared/steps.ts";
 import { isFinished, isTask, kindOf } from "../../shared/tasks.ts";
@@ -44,6 +45,17 @@ import {
   pastItems,
 } from "../groceries.ts";
 import { guideForAgent } from "../guide.ts";
+import {
+  dinnerOn,
+  dinnerWeek,
+  foodsToAvoid,
+  type LoggedDinner,
+  listMeals,
+  MealError,
+  mealsForAgent,
+  planDinner,
+  roomByDay,
+} from "../meals.ts";
 import { createNote, notesForAgent, updateNote } from "../notes.ts";
 import { type WeatherSources, weatherPage } from "../outlook.ts";
 import { pauseLine } from "../pause.ts";
@@ -120,6 +132,7 @@ async function guarded(run: () => unknown | Promise<unknown>): Promise<Result> {
     if (error instanceof repo.NotFoundError) return fail(error.message);
     if (error instanceof repo.ChoreInputError) return fail(error.message);
     if (error instanceof TonightError) return fail(error.message);
+    if (error instanceof MealError) return fail(error.message);
     if (error instanceof DraftPlanError) return fail(error.message);
     throw error;
   }
@@ -377,6 +390,54 @@ export function codyTools(ctx: ToolContext) {
             ),
           );
           return { [args.what]: items.map((i) => i.name) };
+        });
+      },
+    ),
+    tool(
+      "list_dinners",
+      "Dinner: what is planned for each evening, and the dinners the household usually makes, with minutes, effort, the main ingredients and last_had, the last day it was planned. " +
+        "planned is null for an open evening. Most evenings are meant to be open, so never call one missing, and never say a planned dinner is late or wasn't made. " +
+        "room says how full an evening is for the house. It is only for picking a dinner, so never repeat it. " +
+        "avoid is what they don't eat, in their own words. Never say that a food is safe for an allergy or free of something. Say to check the label.",
+      {},
+      async () => {
+        named("list_dinners");
+        const { today, days } = dinnerWeek(db, tz);
+        const room = roomByDay(db, tz, PLAN_DAYS_MAX);
+        const planned = new Map(days.map((d) => [d.day, d.dinner?.name ?? null]));
+        return ok({
+          evenings: planDays(today, PLAN_DAYS_MAX).map((day) => ({
+            day,
+            planned: planned.get(day) ?? null,
+            room: room.get(day) ?? "some",
+          })),
+          dinners: mealsForAgent(listMeals(db, today)),
+          avoid: foodsToAvoid(db),
+        });
+      },
+    ),
+    tool(
+      "plan_dinner",
+      "Set what is for dinner on one evening in the next two weeks, only when the person asks for it. " +
+        "Give meal_id from list_dinners, or what 'leftovers' or 'takeout'. what 'open' takes the plan off that evening. " +
+        "A dinner that is on another evening already swaps with this one. It adds nothing to the grocery list. Offer that, and use add_groceries once they say yes. " +
+        "You can't add a new dinner here. A person does that on the Meals page.",
+      {
+        day: ymd,
+        meal_id: id.nullable().optional(),
+        what: z.enum(["leftovers", "takeout", "open"]).optional(),
+      },
+      async (args) => {
+        named("plan_dinner");
+        if (!args.meal_id && !args.what) return fail("Give a meal_id or what.");
+        return guarded(() => {
+          const pick: LoggedDinner = args.meal_id
+            ? { kind: "meal", mealId: args.meal_id }
+            : args.what === "open" || !args.what
+              ? null
+              : { kind: args.what };
+          planDinner(db, actor, tz, args.day, pick);
+          return { day: args.day, planned: dinnerOn(db, args.day)?.name ?? null };
         });
       },
     ),
@@ -878,7 +939,7 @@ export function planTools(ctx: Pick<ToolContext, "db" | "timezone" | "calendar" 
 }
 
 /** What the Sunday reset may look at. */
-const RESET_LOOKUPS = ["list_chores", "list_areas", "read_calendar", "find_events"];
+const RESET_LOOKUPS = ["list_dinners", "list_chores", "list_areas", "read_calendar", "find_events"];
 
 /**
  * Read-only tools for the Sunday reset (issue 110). None of them writes. The

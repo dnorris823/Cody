@@ -2465,6 +2465,13 @@ const UNDOABLE = new Set([
   "grocery_store:create",
   "grocery_store:update",
   "grocery_store:archive",
+  "meal:create",
+  "meal:update",
+  "meal:archive",
+  "dinner:plan",
+  "dinner:clear",
+  "food_rules:update",
+  "reset:finish",
 ]);
 
 function hasDetail(row: Row): boolean {

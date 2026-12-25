@@ -5,10 +5,12 @@ import { loadConfig } from "../server/config.ts";
 import { addDays, localDate } from "../server/dates.ts";
 import { openDb } from "../server/db.ts";
 import { createStore, syncGroceries } from "../server/groceries.ts";
+import { createMeal, setAvoid, setDinner } from "../server/meals.ts";
 import { createPerk } from "../server/perks.ts";
 import { createPlan } from "../server/plans.ts";
 import * as repo from "../server/repo.ts";
 import type { NewOp } from "../shared/groceries.ts";
+import { type Effort, readIngredients } from "../shared/meals.ts";
 
 const config = loadConfig();
 const db = openDb(config.dbPath);
@@ -239,10 +241,60 @@ syncGroceries(db, shopper, tz, {
   ].map((change) => op(0, change)),
 });
 
+// Dinners. Two were planned last week, two are for this week, and most evenings are open.
+const dinner = (
+  name: string,
+  minutes: number,
+  effort: Effort,
+  ingredients: string,
+  careful: string | null = null,
+) =>
+  createMeal(db, system, {
+    name,
+    minutes,
+    effort,
+    ingredients: readIngredients(ingredients),
+    link: null,
+    careful,
+  });
+const tacos = dinner("Tacos", 25, "easy", "1 lb ground beef, tortillas, cheddar, salsa, lettuce");
+const chili = dinner(
+  "White bean chili",
+  50,
+  "some",
+  "3 cans white beans, 2 onions, 1 lb chicken thighs, sour cream",
+);
+dinner("Pesto pasta with peas", 15, "easy", "1 lb pasta, pesto, frozen peas, parmesan");
+const salmon = dinner(
+  "Sheet pan salmon",
+  35,
+  "some",
+  "4 salmon fillets, 2 lb potatoes, broccoli, 2 lemons",
+);
+dinner("Eggs and toast", 10, "easy", "1 dozen eggs, bread, 4 tomatoes");
+dinner(
+  "Lasagna",
+  100,
+  "lots",
+  "lasagna noodles, 1 lb Italian sausage, ricotta, mozzarella, marinara",
+);
+dinner(
+  "Sausages and slaw",
+  20,
+  "easy",
+  "1 pack sausages, coleslaw mix, buns",
+  "Cut sausages lengthwise for small children.",
+);
+setDinner(db, system, addDays(today, -4), { kind: "meal", mealId: tacos.id });
+setDinner(db, system, addDays(today, -9), { kind: "meal", mealId: salmon.id });
+setDinner(db, system, today, { kind: "meal", mealId: chili.id });
+setDinner(db, system, addDays(today, 2), { kind: "meal", mealId: salmon.id });
+setAvoid(db, system, "No mushrooms. Nothing very spicy.");
+
 createPerk(db, system, { title: "Pick the movie", price: 20 });
 createPerk(db, system, { title: "Skip dishes for a night", price: 30 });
 createPerk(db, system, { title: "Choose takeout", price: 50 });
 
 console.log(
-  `Seeded ${repo.listUsers(db).length} people, 3 areas, 10 chores, 4 tasks, 1 plan, 2 tags, 3 perks and a grocery list into ${config.dbPath}.`,
+  `Seeded ${repo.listUsers(db).length} people, 3 areas, 10 chores, 4 tasks, 1 plan, 2 tags, 3 perks, 7 dinners and a grocery list into ${config.dbPath}.`,
 );
