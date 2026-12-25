@@ -3,6 +3,13 @@
 // the week's note, all or nothing.
 
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  ingredientLine,
+  longDay,
+  type MealsState,
+  mealFacts,
+  planDays,
+} from "../../shared/meals.ts";
 import { scanForNeverStore } from "../../shared/neverStore.ts";
 import { planDates, withTasks } from "../../shared/plans.ts";
 import {
@@ -11,6 +18,7 @@ import {
   changeLines,
   type ResetNames,
   type ResetSaved,
+  resetDays,
   SUMMARY_MAX,
 } from "../../shared/reset.ts";
 import { isTask } from "../../shared/tasks.ts";
@@ -52,6 +60,10 @@ function approved({ change, review }: ResetRow) {
     }
     case "drop":
       return { kind: change.kind, choreId: change.choreId };
+    case "dinner": {
+      const { kind, day, mealId, meal } = change;
+      return { kind, day, mealId, ...(mealId === null ? { meal } : {}) };
+    }
     case "plan":
       return { kind: change.kind, plan: review && planBody(review, todayHere()) };
   }
@@ -95,6 +107,12 @@ export function ResetChanges({
     area: (id) => areas?.find((a) => a.id === id)?.name,
   };
   const kept = rows.filter((r) => r.keep && !changesNothing(r));
+  /** Two dinners somebody put on one evening. */
+  const twice = kept.find(
+    ({ key, change: c }) =>
+      c.kind === "dinner" &&
+      kept.some((r) => r.key < key && r.change.kind === "dinner" && r.change.day === c.day),
+  );
   const open = rows.find((r) => r.key === editing);
 
   async function save(event: FormEvent) {
@@ -105,6 +123,10 @@ export function ResetChanges({
         setProblem({ key: row.key, message });
         return;
       }
+    }
+    if (twice) {
+      setProblem({ key: twice.key, message: "Another dinner has this evening. Untick one." });
+      return;
     }
     if (scanForNeverStore(summary).length > 0) {
       setProblem({ key: null, message: SECRET });
@@ -201,6 +223,7 @@ const KIND = {
   round: () => "This time only",
   drop: (task: boolean) => (task ? "Drop the task" : "Drop the chore"),
   plan: () => "New plan",
+  dinner: () => "Dinner",
 };
 
 function FromTo({ from, to }: { from: string; to: string }) {
@@ -281,6 +304,17 @@ function ChangeRow({
       title = change.title;
       kind = KIND.drop(change.task);
       note = change.note;
+      break;
+    case "dinner":
+      title = change.meal.name;
+      kind = KIND.dinner();
+      detail = (
+        <span>
+          {[longDay(change.day), mealFacts(change.meal)].filter(Boolean).join(", ")}
+          {change.mealId === null && ". New for you."}
+        </span>
+      );
+      note = [change.why && `${change.why}.`, change.meal.careful].filter(Boolean).join(" ");
       break;
     case "plan": {
       title = review?.title ?? change.draft.title;
@@ -385,6 +419,13 @@ function EditSheet({
       </Sheet>
     );
   }
+  if (change.kind === "dinner") {
+    return (
+      <Sheet title="Dinner" onClose={onClose}>
+        <DinnerEdit change={change} onChange={onChange} onClose={onClose} />
+      </Sheet>
+    );
+  }
   if (change.kind === "plan") return null;
   return (
     <Sheet title={KIND[change.kind](isTask(change.to))} onClose={onClose}>
@@ -398,5 +439,66 @@ function EditSheet({
         onDone={onClose}
       />
     </Sheet>
+  );
+}
+
+/** Another evening, or another of their dinners. */
+function DinnerEdit({
+  change,
+  onChange,
+  onClose,
+}: {
+  change: Extract<ResetRow["change"], { kind: "dinner" }>;
+  onChange: (next: (row: ResetRow) => ResetRow) => void;
+  onClose: () => void;
+}) {
+  const { data } = useLoad(() => api<MealsState>("/meals"));
+  const meals = data?.meals ?? [];
+  const { from, days } = resetDays(todayHere());
+  const set = (patch: Partial<typeof change>) =>
+    onChange((r) => ({ ...r, change: { ...change, ...patch } }));
+  return (
+    <div className="form">
+      <label>
+        Dinner
+        <select
+          id="reset-dinner"
+          value={change.mealId ?? "new"}
+          onChange={(e) => {
+            const meal = meals.find((m) => m.id === Number(e.target.value));
+            if (meal) set({ mealId: meal.id, meal, why: "" });
+          }}
+        >
+          {(change.mealId === null || !meals.some((m) => m.id === change.mealId)) && (
+            <option value={change.mealId ?? "new"}>{change.meal.name}</option>
+          )}
+          {meals.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Evening
+        <select
+          id="reset-dinner-day"
+          value={change.day}
+          onChange={(e) => set({ day: e.target.value, why: "" })}
+        >
+          {planDays(from, days).map((day) => (
+            <option key={day} value={day}>
+              {longDay(day)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {change.meal.ingredients.length > 0 && (
+        <p className="muted small">{change.meal.ingredients.map(ingredientLine).join(", ")}</p>
+      )}
+      <button type="button" className="primary" onClick={onClose}>
+        Done
+      </button>
+    </div>
   );
 }
