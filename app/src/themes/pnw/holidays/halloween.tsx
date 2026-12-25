@@ -26,16 +26,20 @@ export const art: HolidayArt = {
         <Layer art="h-bat" w={17} l={74} t={26} move="drift a" />
       </>
     ),
-  Front: ({ theme, wide }) => (
-    <>
-      {theme !== "orcas-island" && (
-        <Stand art="h-lanterns" w={wide ? 74 : 54} x={wide ? 46 : 50}>
-          <Lit art="h-lanterns" x={50} y={60} w={130} />
-        </Stand>
-      )}
-      <Mist wide={wide} thin={0.55} />
-    </>
-  ),
+  Front: ({ wide }) => <Mist wide={wide} thin={0.55} />,
+  Near: ({ theme, wide }) =>
+    wide && theme === "orcas-island" ? null : (
+      <Stand
+        art="h-lanterns"
+        {...(wide
+          ? { w: 74, x: 46 }
+          : theme === "orcas-island"
+            ? { w: 56, x: 57, y: 80 }
+            : { w: 60, x: 49 })}
+      >
+        <Lit art="h-lanterns" x={50} y={60} w={130} />
+      </Stand>
+    ),
   bubble: {
     d: "M5 2.6C7.6 2 9.4 3.6 9.3 5.8 9.2 8 7.4 9.4 5 9.3 2.6 9.4.8 8 .7 5.8.6 3.6 2.4 2 5 2.6zM4.5 2.3V.6h1v1.7z",
     colors: ["#e8893f", "#f0a65a", "#d96f34"],
@@ -57,6 +61,7 @@ export const art: HolidayArt = {
       ),
     },
     "o-point": {
+      wide: true,
       box: POINT,
       draw: () => <Lanterns x={824} y={362} w={112} box={POINT} />,
     },

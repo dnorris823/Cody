@@ -1,7 +1,7 @@
 import * as bulbs from "./bulbs.ts";
 import type { HolidayArt, Over } from "./holidays.ts";
 import { Lights } from "./Lights.tsx";
-import { COVE, FERRY, FIRS, KELP, POINT, Thing, VALLEY } from "./things.tsx";
+import { COVE, FERRY, FIRS, KELP, MADRONA, POINT, Stand, Thing, VALLEY } from "./things.tsx";
 
 // Lights on the firs, the lighthouse, the ferry and the dock, and even on the kelp. A
 // decorated tree in the meadow and at the end of the dock.
@@ -15,6 +15,13 @@ const Tree = (props: { x: number; y: number; w: number; box: Over["box"] }) => (
 );
 
 export const art: HolidayArt = {
+  // The other two have a whole fir in the header, with lights on it.
+  Near: ({ theme, wide }) =>
+    theme === "bainbridge" && !wide ? (
+      <Stand art="h-tree" w={34} x={52}>
+        <Lights at={bulbs.fir} r={6.4} box={FIR} />
+      </Stand>
+    ) : null,
   over: {
     "r-firs": {
       box: FIRS,
@@ -33,6 +40,10 @@ export const art: HolidayArt = {
           <Lights at={bulbs.house} r={2.8} box={POINT} still />
         </>
       ),
+    },
+    "b-madrona": {
+      box: MADRONA,
+      draw: () => <Lights at={bulbs.madrona} r={6.4} box={MADRONA} />,
     },
     "b-ferry": { box: FERRY, draw: () => <Lights at={bulbs.ferry} r={2.6} box={FERRY} /> },
     "r-low": {

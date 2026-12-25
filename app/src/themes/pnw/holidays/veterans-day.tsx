@@ -5,16 +5,19 @@ import { COVE, POINT, Stand, Thing, VALLEY } from "./things.tsx";
 // A quiet day: the flag at the top of its pole, and a laurel wreath at its foot.
 
 export const art: HolidayArt = {
-  Front: ({ theme, wide }) => {
-    if (theme === "orcas-island") return null;
-    const x = !wide ? 55 : theme === "rainier" ? 42 : 47;
-    return (
-      <>
-        <HeaderFlag x={x} high={wide ? 62 : 52} />
-        <Stand art="h-laurel" w={wide ? 24 : 22} x={x - (wide ? 0.8 : 2.6)} />
-      </>
-    );
-  },
+  Near: ({ theme, wide }) => (
+    <>
+      <HeaderFlag theme={theme} wide={wide} />
+      {!wide && (
+        <Stand
+          art="h-laurel"
+          w={22}
+          x={theme === "rainier" ? 50.4 : theme === "bainbridge" ? 48.4 : 62.4}
+          y={theme === "orcas-island" ? 77 : 81}
+        />
+      )}
+    </>
+  ),
   over: {
     "r-low": {
       box: VALLEY,
@@ -26,6 +29,7 @@ export const art: HolidayArt = {
       ),
     },
     "o-point": {
+      wide: true,
       box: POINT,
       draw: () => (
         <>

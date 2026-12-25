@@ -10,9 +10,16 @@ const Campfire = (props: { x: number; y: number; w: number; box: Over["box"] }) 
 );
 
 export const art: HolidayArt = {
-  Front: ({ theme, wide }) =>
-    theme === "orcas-island" ? null : (
-      <Stand art="h-campfire" w={wide ? 58 : 44} x={wide ? 47 : 51}>
+  Near: ({ theme, wide }) =>
+    wide && theme === "orcas-island" ? null : (
+      <Stand
+        art="h-campfire"
+        {...(wide
+          ? { w: 58, x: 47 }
+          : theme === "orcas-island"
+            ? { w: 46, x: 62, y: 79 }
+            : { w: 46, x: 51 })}
+      >
         <Lit art="h-campfire" x={46} y={52} w={210} />
       </Stand>
     ),
@@ -27,6 +34,7 @@ export const art: HolidayArt = {
       ),
     },
     "o-point": {
+      wide: true,
       box: POINT,
       draw: () => <Campfire x={826} y={360} w={88} box={POINT} />,
     },

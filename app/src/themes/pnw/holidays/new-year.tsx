@@ -1,7 +1,7 @@
 import * as bulbs from "./bulbs.ts";
 import type { HolidayArt } from "./holidays.ts";
 import { Lights } from "./Lights.tsx";
-import { COVE, FERRY, Fireworks, KELP, POINT } from "./things.tsx";
+import { COVE, FERRY, FIRS, FIRST, Fireworks, KELP, MADRONA, POINT } from "./things.tsx";
 
 // Fireworks over the mountain and the water, and gold lights on the ferry, the dock, the
 // lighthouse and the kelp. Under water, gold bubbles go up.
@@ -23,13 +23,14 @@ export const art: HolidayArt = {
               { x: 90, y: 24, size: 46, colors: SUN, at: 0.2, seed: 13 },
             ]
           : [
-              { x: 56, y: 30, size: 56, colors: SUN, at: 0, seed: 3 },
-              { x: 80, y: 24, size: 48, colors: ROSE, at: 0.4, seed: 5 },
+              { x: 81, y: 22, size: 50, colors: ROSE, at: 0.5, seed: 5 },
               { x: 94, y: 46, size: 40, colors: SEA, at: 0.7, seed: 8 },
             ]
       }
     />
   ),
+  Near: ({ theme, wide }) =>
+    wide ? null : <Fireworks bursts={[{ ...FIRST[theme], colors: SUN, at: 0, seed: 3 }]} />,
   Air: ({ wide }) => (
     <Fireworks
       bursts={
@@ -51,6 +52,14 @@ export const art: HolidayArt = {
   ),
   bubble: { d: "M5 .6a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8z", colors: GOLD },
   over: {
+    "r-firs": {
+      box: FIRS,
+      draw: ([, to]) => to > 0.8 && <Lights at={bulbs.firs} r={4.4} box={FIRS} colors={GOLD} />,
+    },
+    "b-madrona": {
+      box: MADRONA,
+      draw: () => <Lights at={bulbs.madrona} r={6.4} box={MADRONA} colors={GOLD} />,
+    },
     "b-ferry": {
       box: FERRY,
       draw: () => <Lights at={bulbs.ferry} r={2.6} box={FERRY} colors={GOLD} />,
@@ -65,7 +74,12 @@ export const art: HolidayArt = {
     },
     "o-point": {
       box: POINT,
-      draw: () => <Lights at={bulbs.house} r={3} box={POINT} colors={GOLD} still />,
+      draw: () => (
+        <>
+          <Lights at={bulbs.point} r={4} box={POINT} colors={GOLD} />
+          <Lights at={bulbs.house} r={3} box={POINT} colors={GOLD} still />
+        </>
+      ),
     },
   },
   prints: ["h-sparkler", "bp-bell", "h-partyhat"],

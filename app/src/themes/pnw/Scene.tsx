@@ -1,4 +1,11 @@
-import { type CSSProperties, type ReactNode, useContext, useLayoutEffect, useRef } from "react";
+import {
+  type CSSProperties,
+  createContext,
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import type { SkyNow } from "../../../shared/weather.ts";
 import { HolidayContext } from "./holidays/holidays.ts";
 import type { PnwTheme } from "./light.ts";
@@ -69,6 +76,8 @@ export function Layer({
   );
 }
 
+const WideContext = createContext(false);
+
 /** What the holiday puts on a picture, in the same place and at the same size. */
 export function Dressed({
   art,
@@ -82,7 +91,8 @@ export function Dressed({
   className?: string;
 }) {
   const over = useContext(HolidayContext)?.over[art];
-  if (!over) return null;
+  const wide = useContext(WideContext);
+  if (!over || (over.wide && !wide)) return null;
   const [from = 0, to = 1] = cut.split(",").map(Number);
   const [width, height] = over.box;
   const part = to - from;
@@ -99,11 +109,11 @@ export function Dressed({
 }
 
 /** What the holiday puts in the sky, such as fireworks, or in front of everything. */
-function Festive({
+export function Festive({
   at = "Sky",
   ...props
 }: {
-  at?: "Sky" | "Front";
+  at?: "Sky" | "Front" | "Near";
   theme: PnwTheme;
   wide: boolean;
 }) {
@@ -394,16 +404,24 @@ const SCENES = { rainier: Rainier, "orcas-island": OrcasIsland, bainbridge: Bain
 export function Scene({
   theme,
   falling,
+  near = true,
   ...rest
-}: SceneProps & { theme: PnwTheme /** Whether the rain is in here too. */; falling: boolean }) {
+}: SceneProps & {
+  theme: PnwTheme;
+  /** Whether the rain is in here too. */
+  falling: boolean;
+  /** Whether the holiday's nearest part is in here. On a phone, Today's header has it. */
+  near?: boolean;
+}) {
   const Layers = SCENES[theme];
   return (
-    <>
+    <WideContext value={rest.wide}>
       <Layers {...rest} />
       <Festive at="Front" theme={theme} wide={rest.wide} />
       <Fog now={rest.weather} wide={rest.wide} />
       {falling && <Falling now={rest.weather} />}
-    </>
+      {near && <Festive at="Near" theme={theme} wide={rest.wide} />}
+    </WideContext>
   );
 }
 export const Rest = ({ theme }: { theme: PnwTheme }) => RESTS[theme];

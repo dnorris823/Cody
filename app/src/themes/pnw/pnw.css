@@ -565,6 +565,9 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   -webkit-mask: linear-gradient(90deg, transparent 4%, #000 24% 76%, transparent 96%);
   mask: linear-gradient(90deg, transparent 4%, #000 24% 76%, transparent 96%);
 }
+.pnw-rainbow.clear {
+  opacity: 0.82;
+}
 .pnw-sunburst {
   position: absolute;
   translate: -50% -50%;

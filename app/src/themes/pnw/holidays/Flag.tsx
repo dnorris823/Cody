@@ -1,4 +1,5 @@
 import { useSceneTime } from "../../hour.ts";
+import type { PnwTheme } from "../light.ts";
 import type { Over } from "./holidays.ts";
 
 // The flag of the United States, by the numbers in Executive Order 10834. Its height is 1.
@@ -82,17 +83,33 @@ export function FlagPole({
   );
 }
 
-/**
- * A flag that stands in the header, `x` across it. `high` is in hundredths of the picture's
- * height. The page covers about the lowest fifth of the picture, so the foot is higher than that.
- */
-export const HeaderFlag = ({ x, high, half }: { x: number; high: number; half?: boolean }) => (
-  <div className="pnw-layer">
-    <div className="pnw-stand" style={{ left: `${x}cqw` }}>
-      <FlagPole x={3} y={82} high={high} box={[100, 100]} half={half ?? false} />
+/** Where the flag stands in the header. Its foot, `y`, and its height are in hundredths of it. */
+const PLACES = {
+  rainier: { wide: { x: 42, y: 82, high: 62 }, phone: { x: 53, y: 82, high: 51 } },
+  bainbridge: { wide: { x: 47, y: 82, high: 62 }, phone: { x: 51, y: 82, high: 51 } },
+  // On a wide screen it stands on the point, by the lighthouse.
+  "orcas-island": { wide: null, phone: { x: 65, y: 75, high: 50 } },
+};
+/** A flag that stands in the header, for `Near`. Nothing may lie over a flag and fade it. */
+export function HeaderFlag({
+  theme,
+  wide,
+  half = false,
+}: {
+  theme: PnwTheme;
+  wide: boolean;
+  half?: boolean;
+}) {
+  const place = PLACES[theme][wide ? "wide" : "phone"];
+  if (!place) return null;
+  return (
+    <div className="pnw-layer">
+      <div className="pnw-stand" style={{ left: `${place.x}cqw` }}>
+        <FlagPole x={3} y={place.y} high={place.high} box={[100, 100]} half={half} />
+      </div>
     </div>
-  </div>
-);
+  );
+}
 
 const NOON = 12 * 60;
 /** On Memorial Day the flag is at half-staff until noon, and at the top for the rest of the day. */

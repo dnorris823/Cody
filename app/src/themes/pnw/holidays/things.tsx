@@ -10,6 +10,7 @@ import type { Over } from "./holidays.ts";
 export const FIRS: Over["box"] = [1240, 407];
 export const POINT: Over["box"] = [1240, 506];
 export const FERRY: Over["box"] = [640, 147];
+export const MADRONA: Over["box"] = [620, 488];
 export const VALLEY: Over["box"] = [1700, 580];
 export const KELP: Over["box"] = [1600, 707];
 export const COVE: Over["box"] = [1700, 511];
@@ -49,24 +50,26 @@ export function Thing({
 }
 
 /**
- * A picture that stands in the header, just above the page, so a phone's first page has the
- * holiday too. It starts at `x`, clear of the shade behind the words. `w` is in hundredths of
- * the header's height. On Orcas Island there is only water there, so its art goes on the point.
+ * A picture that stands in the header, for `Near`, so a phone's first page has the holiday too.
+ * It starts at `x`, to the right of the words. `w`, and `y` for its foot, are in hundredths of
+ * the header's height. The page covers everything lower than 79 on a phone's Today.
  */
 export const Stand = ({
   art,
   x,
+  y = 82,
   w,
   children,
 }: {
   art: string;
   x: number;
+  y?: number;
   w: number;
   children?: ReactNode;
 }) => (
   <div className="pnw-layer">
     <div className="pnw-stand" style={{ left: `${x}cqw` }}>
-      <Thing art={art} x={w / 2} y={82} w={w} box={[100, 100]}>
+      <Thing art={art} x={w / 2} y={y} w={w} box={[100, 100]}>
         {children}
       </Thing>
     </div>
@@ -181,11 +184,28 @@ export const Fireworks = ({ bursts }: { bursts: readonly BurstProps[] }) => (
   </div>
 );
 
+/** On a phone, the first firework in `Near`. It opens as soon as the page does. */
+export const FIRST = {
+  rainier: { x: 66, y: 30, size: 52 },
+  "orcas-island": { x: 61, y: 27, size: 40 },
+  bainbridge: { x: 64, y: 28, size: 46 },
+};
+
 const BOW = ["#c8503c", "#dc8a4a", "#e9c46f", "#7fa56d", "#5b8fa6", "#7a6a9c"];
 /** A rainbow in the posters' own inks. `x` is its middle and `w` its width, in hundredths. */
-export const Rainbow = ({ x, w, top }: { x: number; w: number; top: number }) => (
+export const Rainbow = ({
+  x,
+  w,
+  top,
+  clear,
+}: {
+  x: number;
+  w: number;
+  top: number;
+  clear?: boolean;
+}) => (
   <svg
-    className="pnw-rainbow"
+    className={clear ? "pnw-rainbow clear" : "pnw-rainbow"}
     viewBox="0 0 200 100"
     style={{ left: `${x - w / 2}%`, width: `${w}%`, top: `${top}%` }}
     aria-hidden="true"

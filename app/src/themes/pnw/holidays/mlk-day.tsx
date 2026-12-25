@@ -11,7 +11,7 @@ const Candles = (props: { x: number; y: number; w: number; box: Over["box"] }) =
 
 export const art: HolidayArt = {
   Sky: () => <div className="pnw-layer pnw-dawn" />,
-  Front: ({ theme, wide }) =>
+  Near: ({ theme, wide }) =>
     theme === "orcas-island" ? null : (
       <Stand art="h-candles" w={wide ? 38 : 28} x={wide ? 47 : 52}>
         <Glow x={50} y={9} w={150} />
