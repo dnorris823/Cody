@@ -1,0 +1,353 @@
+/* The weather page. Every color is a token, so it is the same page in every theme. The three
+   themes with a picture give it a taller sky in src/themes/pnw/pnw.css. */
+
+/* -------------------------------------------------------- the hour in words */
+.weather-said {
+  margin-top: 4px;
+}
+.weather-said p {
+  margin: 0;
+}
+.weather-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 32px;
+  font-weight: 650;
+}
+.weather-when button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.weather-big {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: var(--type-h1);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.weather-big svg {
+  flex: none;
+}
+.weather-more {
+  min-height: calc(2em * var(--leading-body));
+  font-size: var(--type-md);
+}
+.weather .page-head > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ---------------------------------------------------------------- the tape */
+.weather-ahead {
+  min-width: 0;
+}
+.weather-sum {
+  margin: 0 0 8px;
+  font-size: var(--type-lg);
+  font-weight: 600;
+}
+.weather-tape {
+  --line-at: 44px;
+  position: relative;
+  container-type: inline-size;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.weather-tape:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* It takes the keyboard and the screen reader. The tape under it takes the thumb. */
+.weather-range {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.weather-roll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+}
+.weather-roll:active {
+  cursor: grabbing;
+}
+.weather-roll::-webkit-scrollbar {
+  display: none;
+}
+.weather-strip {
+  box-sizing: content-box;
+  /* The space at the end lets the last hour come all the way to the line. */
+  padding: 6px calc(100cqw - var(--line-at)) 4px var(--line-at);
+}
+.weather-tape-days {
+  display: flex;
+  height: 24px;
+}
+.weather-tape-days span {
+  position: sticky;
+  left: calc(var(--line-at) + 8px);
+  display: inline-block;
+  padding-right: 10px;
+  font-size: var(--type-sm);
+  font-weight: 650;
+}
+.weather-strip svg {
+  display: block;
+  overflow: visible;
+}
+.weather-strip text {
+  fill: var(--text-muted);
+  font-size: var(--type-xs);
+  text-anchor: middle;
+}
+.weather-strip .degrees {
+  fill: var(--text);
+  font-size: var(--type-sm);
+  font-weight: 650;
+}
+.weather-strip .weather-mark {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.weather-strip .night {
+  fill: var(--surface-sunk);
+  opacity: 0.55;
+}
+.weather-strip .warmth {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.weather-strip .fall {
+  fill: var(--text-muted);
+}
+.weather-strip :is(.ground, .midnight) {
+  fill: none;
+  stroke: var(--line);
+}
+.weather-line {
+  position: absolute;
+  inset: 0 auto 0 calc(var(--line-at) - 1px);
+  width: 2px;
+  background: var(--bad);
+  pointer-events: none;
+}
+.weather-line::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-round);
+  background: inherit;
+}
+
+/* ------------------------------------------------------------ the warnings */
+.weather-warnings {
+  display: grid;
+  gap: 10px;
+}
+.weather-warning,
+.weather-unchecked {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--text-muted);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.weather-warning.grave {
+  border-left-color: var(--bad);
+}
+.weather-warning h2,
+.weather-warning p {
+  margin: 0;
+}
+.weather-warning summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: 10px 12px 10px 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.weather-warning details p {
+  margin-bottom: 10px;
+  max-width: 68ch;
+}
+/* The link stands beside the button, or under the text once that is open. */
+.weather-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+}
+.weather-warning > :is(h2, p),
+.weather-warning details[open] {
+  flex: 1 1 100%;
+}
+.weather-warning > a {
+  padding-block: 10px;
+}
+
+/* --------------------------------------------------------------- the parts */
+.weather-parts,
+.weather-column {
+  display: grid;
+  gap: var(--space-page);
+  align-content: start;
+  min-width: 0;
+}
+.roomy .weather-parts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+}
+.spacious .weather-parts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.weather-parts .card p {
+  margin: 0 0 8px;
+}
+.weather-parts .card p:last-child {
+  margin-bottom: 0;
+}
+.weather-column > p {
+  margin: 0;
+}
+.weather-gone {
+  margin: 0;
+  color: var(--text-muted);
+}
+.weather-days,
+.weather-place,
+.weather-picked {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.weather-days button {
+  display: grid;
+  grid-template-columns: 5.6em 24px minmax(0, 1fr) 2.2em minmax(34px, 0.5fr) 2.2em;
+  align-items: center;
+  gap: 0 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+.weather-days li:last-child button {
+  border-bottom: 0;
+}
+.weather-day-words {
+  line-height: 1.25;
+}
+.weather-day-words small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+.weather-low {
+  color: var(--text-muted);
+  text-align: right;
+}
+.weather-high {
+  font-weight: 650;
+}
+.weather-span {
+  height: 6px;
+  border-radius: var(--radius-pill);
+}
+.weather-moonrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.weather-moon {
+  flex: none;
+}
+.weather-moon .dark {
+  fill: var(--surface-sunk);
+  stroke: var(--text-muted);
+}
+.weather-moon .lit {
+  fill: var(--text);
+}
+:root[data-mode="light"] .weather-moon .dark {
+  fill: var(--text-muted);
+  stroke: none;
+}
+:root[data-mode="light"] .weather-moon .lit {
+  fill: var(--surface);
+}
+.weather-place li {
+  display: grid;
+  grid-template-columns: 5.6em auto minmax(0, 1fr);
+  gap: 0 8px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.weather-place li:last-child {
+  border-bottom: 0;
+}
+.weather-place small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+.weather-places > button {
+  gap: 8px;
+}
+.weather-tides {
+  grid-column: 2 / -1;
+  display: grid;
+}
+.weather-picked li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+}
+.weather-picked small {
+  display: block;
+}
+.weather-sources p {
+  margin: 0;
+  max-width: 80ch;
+}
+@media (min-width: 720px) {
+  .weather-more {
+    min-height: 0;
+  }
+}

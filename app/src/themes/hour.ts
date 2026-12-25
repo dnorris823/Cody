@@ -52,6 +52,8 @@ function cached(): number | null {
 /** What the person saved, and where their thumb is on the slider now. */
 let held = cached();
 let trying: number | null = null;
+/** The moment the weather page shows. It counts for more than what anybody picked. */
+let moment: SceneTime | null = null;
 let now: SceneTime | null = null;
 
 const listeners = new Set<() => void>();
@@ -59,6 +61,7 @@ let timer: ReturnType<typeof setInterval> | undefined;
 
 /** The time the picture shows: the held hour, or the real time. */
 export function sceneTime(): SceneTime {
+  if (moment) return moment;
   const minutes = trying ?? held;
   return minutes === null ? clock() : heldAt(minutes);
 }
@@ -116,5 +119,11 @@ export function holdHour(value: unknown): void {
 /** Shows an hour before it is saved, while somebody moves the slider. Null to stop. */
 export function tryHour(minutes: number | null): void {
   trying = minutes;
+  update();
+}
+
+/** Shows a real moment, such as Saturday at three, while the weather page is open. Null to stop. */
+export function showMoment(at: Date | null, minutes = 0): void {
+  moment = at && { at, minutes };
   update();
 }

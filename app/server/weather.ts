@@ -25,8 +25,8 @@ const SEARCH = "https://geocoding-api.open-meteo.com/v1/search";
 export const KEEP_MS = 15 * 60_000;
 /** After no answer, the next question waits this long. */
 export const RETRY_MS = 3 * 60_000;
-const TIMEOUT_MS = 8000;
-const HEADERS = { "user-agent": "weather-client" };
+export const TIMEOUT_MS = 8000;
+export const HEADERS = { "user-agent": "weather-client" };
 
 /** The search service can't be reached. */
 export class WeatherError extends Error {
@@ -176,7 +176,7 @@ export function readTown(db: Db): Town | null {
   return row ? { ...row } : null;
 }
 
-const inFull = (town: Town) => [town.name, town.region].filter(Boolean).join(", ");
+export const townInFull = (town: Town) => [town.name, town.region].filter(Boolean).join(", ");
 
 /** Sets the family's town, or takes it away with null. */
 export function setTown(db: Db, actor: Actor, town: Town | null): void {
@@ -192,12 +192,12 @@ export function setTown(db: Db, actor: Actor, town: Town | null): void {
       entity: "setting",
       entityId: null,
       action: "update",
-      summary: town ? `Town for the weather: ${inFull(town)}` : "Town for the weather: none",
+      summary: town ? `Town for the weather: ${townInFull(town)}` : "Town for the weather: none",
     });
   });
 }
 
 export async function weatherNow(db: Db, weather: Weather): Promise<WeatherAnswer> {
   const town = readTown(db);
-  return { town: town && inFull(town), now: town && (await weather.now(town)) };
+  return { town: town && townInFull(town), now: town && (await weather.now(town)) };
 }

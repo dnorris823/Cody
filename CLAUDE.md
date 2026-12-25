@@ -76,6 +76,8 @@ The TypeScript app in `app/` is the MVP. It has:
 - art for fifteen holidays in three themes, by the calendar or picked by each person
 - the weather in one town, in the pictures of three themes and beside the date. The words
   always say the real weather, whatever the picture shows
+- the weather page: now, the hours, seven days, official warnings, the air, mountains, tides, sun,
+  moon and rain. In three themes the picture is the forecast, and dragging goes through the days
 - push notifications for the evening nudge, assignments and handoffs
 - the read-only Google Calendar page
 - chat with Cody
@@ -154,6 +156,14 @@ goes to the model with each request. Never write it to the database, the history
 `agent_runs` or a log, and never log an error's message from that run. The database
 goes into the backups.
 
+**Where the family lives stays home.** Only the server asks a weather service, with a place
+rounded to 0.02 degrees and the client name `weather-client`. Never add an email or a name to
+that, and never log an address or a coordinate. The town and the places are never in an answer
+of the API as numbers.
+
+**Never show old weather as new.** `inTime` in `app/shared/forecast.ts` decides what counts. A
+warning that couldn't be checked must say so. It is not the same as no warning.
+
 **Bind every published container port to `127.0.0.1`.** Docker writes iptables
 rules that bypass UFW, so a bare port mapping exposes the service on the LAN
 while UFW still reports it blocked. `tailscale serve` is the only thing that
@@ -199,6 +209,8 @@ app/
     tell.ts          Saving what came out of Tell Cody, and its one undo
     check.ts         What Cody made that nobody has checked: keep it or remove it
     weather.ts       The weather in the family's town, and the town itself
+    outlook.ts       Everything else on the weather page, from four services
+    weatherPlaces.ts The mountains and tide stations a family picked
     db.ts            SQLite connection and migrations
     dates.ts         When a chore is due, in the family's timezone
   shared/            Types, settings and the never-store guard, used by both sides
@@ -206,6 +218,7 @@ app/
     pages/           One component per page, listed in registry.tsx
     today/           The parts of Today, the chore's card and the Add box
     list/            The List's views, filters and rows
+    weather/         The parts of the weather page
     house/           The areas on the Areas page, and pausing the house
     components/      Shared UI pieces
     lib/             API client, session, connection state
