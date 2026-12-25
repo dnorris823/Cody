@@ -44,12 +44,14 @@ export function TellFound({
   const { data: areas } = useLoad(() => api<Area[]>("/areas"));
   const { error, busy, submit } = useSubmit();
   const tasks = found.chores.filter(isTask).length;
+  const groceries = found.groceries ?? [];
   const counts = {
     areas: found.areas.length,
     chores: found.chores.length - tasks,
     tasks,
     plans: found.plans.length,
     notes: found.notes.length,
+    groceries: groceries.length,
   };
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
   // Read once: the lists stay as someone left them.
@@ -127,6 +129,24 @@ export function TellFound({
               </details>
             </li>
           ))}
+          {groceries.length > 0 && (
+            <li>
+              <details open={open}>
+                <summary>
+                  <span className="chore-title">On the grocery list</span>{" "}
+                  <span className="muted">{groceries.length}</span>
+                </summary>
+                <ul>
+                  {groceries.map((g) => (
+                    <li key={g.name}>
+                      {g.name}
+                      {g.amount && <span className="muted small">{g.amount}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+          )}
           {found.notes.length > 0 && (
             <li>
               <details open={open}>

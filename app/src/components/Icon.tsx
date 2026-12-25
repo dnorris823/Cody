@@ -3,6 +3,9 @@
 const PATHS = {
   home: "M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z",
   menu: "M4 7h16M4 12h16M4 17h16",
+  // A shopping basket.
+  groceries:
+    "M4 10h16l-1.6 9.2a1 1 0 0 1-1 .8H6.6a1 1 0 0 1-1-.8zM8 10l3-6M16 10l-3-6M10 13.5v3M14 13.5v3",
   plan: "M6 21V4M6 5h12l-3 4 3 4H6",
   one: "M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM8.5 12.2l2.4 2.4 4.6-4.8",
   chores: "M5 12.5 9.5 17 19 7.5",

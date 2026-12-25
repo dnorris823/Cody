@@ -50,7 +50,7 @@ export function TellPage() {
   return (
     <Page
       title="Tell Cody"
-      intro="Say everything on your mind about running the house. Cody turns it into areas, chores, tasks, plans and notes."
+      intro="Say everything on your mind about running the house. Cody turns it into areas, chores, tasks, plans, notes and groceries."
       actions={<TalkSteps steps={STEPS} now={session.step} />}
     >
       <ErrorNote error={loadError && !state ? loadError : null} />

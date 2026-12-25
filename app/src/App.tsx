@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import { ChatWidget } from "./components/ChatWidget.tsx";
 import { Icon } from "./components/Icon.tsx";
 import { MenuButton, SideMenu, SkipLink } from "./components/Menu.tsx";
@@ -10,6 +10,7 @@ import { Page } from "./components/ui.tsx";
 import { WelcomeBack } from "./components/WelcomeBack.tsx";
 import { openAdd } from "./lib/addBox.ts";
 import { startHealthPoll, useOnline } from "./lib/connection.ts";
+import { startGrocerySync, useKnownGroceries } from "./lib/groceries.ts";
 import { resetStore } from "./lib/resetSession.ts";
 import { SessionProvider } from "./lib/session.tsx";
 import { tellStore } from "./lib/tellSession.ts";
@@ -22,11 +23,21 @@ import { AddBox } from "./today/AddBox.tsx";
 
 function OfflineBanner() {
   const online = useOnline();
+  const { waiting } = useKnownGroceries();
+  const { pathname } = useLocation();
   if (online) return null;
   return (
     <div className="offline" role="status">
       <Icon name="offline" size={18} />
-      Cody isn't reachable. Changes won't save until it's back.
+      {pathname === "/groceries" ? (
+        "Cody isn't reachable. This list works anyway."
+      ) : (
+        <span>
+          Cody isn't reachable. Changes won't save until it's back, but{" "}
+          <Link to="/groceries">the grocery list</Link>{" "}
+          {waiting > 0 ? "works and keeps yours." : "still works."}
+        </span>
+      )}
     </div>
   );
 }
@@ -121,6 +132,7 @@ export function Screen() {
 
 export function App() {
   useEffect(() => startHealthPoll(), []);
+  useEffect(() => startGrocerySync(), []);
   // What people said in a talk nobody finished goes after a day, whichever page Cody
   // opens on. Reading one that is too old deletes it.
   useEffect(() => {

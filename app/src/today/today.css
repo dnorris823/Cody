@@ -24,6 +24,10 @@ body main:where(:has(> .today)) {
   /* Not the grid with gaps that other pages are. */
   display: block;
 }
+/* What went wrong before there was anything to show. */
+.page.today > .error {
+  padding: calc(16px + env(safe-area-inset-top, 0px)) var(--today-x);
+}
 /* The rows go to the edge of the page, and keep their words on its grid. */
 .page.today > .page-body {
   display: block;
