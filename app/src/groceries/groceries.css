@@ -1,0 +1,354 @@
+/* The grocery list. It runs from edge to edge like the first page, so .page.today has the
+   frame. In the store ("shopping") the rows are taller and only what helps there is left. */
+
+.groceries {
+  --gro-row: 48px;
+}
+.groceries.shopping {
+  --gro-row: 62px;
+}
+.groceries ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.groceries h2 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 650;
+}
+.page.today > .gro-top {
+  flex-wrap: nowrap;
+}
+.gro-top h1 {
+  min-width: 0;
+}
+.gro-top .page-actions {
+  flex-wrap: nowrap;
+}
+
+/* ----------------------------------------------------------------- the box */
+.gro-add {
+  padding: 4px var(--today-x) 6px;
+}
+.gro-box {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.gro-box:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.page.today.groceries .gro-box input:not([type]) {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 0 0 0 14px;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+}
+.gro-box input::placeholder {
+  color: var(--text-muted);
+}
+.gro-box button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 100%;
+  padding: 0;
+  color: var(--accent);
+}
+.gro-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.gro-add .gro-chips {
+  padding-top: 8px;
+}
+.gro-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+.gro-chip svg {
+  color: var(--accent);
+}
+
+/* -------------------------------------------------------------- the stores */
+.gro-tabs {
+  display: flex;
+  overflow-x: auto;
+  padding: 0 calc(var(--today-x) - 11px);
+  scrollbar-width: none;
+}
+.gro-tabs button {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  padding: 0 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.gro-tabs small {
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+  font-weight: 500;
+}
+.gro-tabs button[aria-current="true"] {
+  color: var(--text);
+  font-weight: 650;
+}
+.gro-tabs button[aria-current="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 11px 5px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* --------------------------------------------------------------- the notes */
+.gro-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px var(--today-x);
+  background: var(--accent-soft);
+  line-height: 1.3;
+}
+.gro-note svg {
+  flex: none;
+}
+.gro-note > span {
+  flex: 1;
+}
+.gro-note.bad {
+  color: var(--bad);
+}
+.gro-low {
+  padding: 8px var(--today-x) 4px;
+}
+.gro-low .gro-chips {
+  margin-inline: calc(var(--today-x) * -1);
+  padding: 4px var(--today-x);
+}
+
+/* ---------------------------------------------------------------- the rows */
+.gro-group {
+  break-inside: avoid;
+}
+.gro-group > h2 {
+  padding: 10px var(--today-x) 0;
+  color: var(--text-muted);
+  font-size: var(--type-md);
+}
+.gro-row {
+  display: flex;
+  align-items: stretch;
+  min-height: var(--gro-row);
+  padding-right: calc(var(--today-x) - 12px);
+}
+.gro-check {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 4px 0 4px var(--today-x);
+  color: inherit;
+  text-align: left;
+}
+.gro-check:focus-visible {
+  outline-offset: -2px;
+}
+.gro-tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--text-muted);
+  border-radius: var(--radius-round);
+  background: var(--surface);
+  color: transparent;
+}
+.gro-row.done .gro-tick {
+  border-color: var(--good);
+  background: var(--good);
+  color: var(--on-good);
+}
+@media (hover: hover) {
+  .gro-check:hover .gro-tick {
+    border-color: var(--good);
+  }
+  .gro-row:not(.done) .gro-check:hover .gro-tick {
+    color: var(--good);
+  }
+}
+.gro-name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 9px;
+  min-width: 0;
+  line-height: 1.25;
+}
+.gro-name b {
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.gro-name small {
+  color: var(--text-muted);
+  font-size: var(--type-md);
+}
+.gro-row.done .gro-name b {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.gro-unsent {
+  display: inline-flex;
+  flex: none;
+  color: var(--text-muted);
+}
+.gro-change {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  color: var(--text-muted);
+}
+.shopping .gro-tick {
+  width: 34px;
+  height: 34px;
+}
+.shopping .gro-name b {
+  font-size: calc(var(--type-base) * 1.2);
+}
+.shopping .gro-name small {
+  font-size: var(--type-base);
+}
+/* A thumb that checks things off has nothing else to hit. */
+.shopping .gro-list .gro-change {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- the cart */
+.gro-cart {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.gro-cart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 calc(var(--today-x) - 8px) 0 var(--today-x);
+}
+.gro-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 32px var(--today-x);
+  color: var(--text-muted);
+}
+.gro-empty p {
+  margin: 0;
+}
+.gro-any {
+  margin-left: calc(var(--today-x) - 8px);
+}
+/* The last row can be scrolled clear of the line that says what just happened. */
+.page.today.groceries {
+  padding-bottom: 84px;
+}
+
+/* -------------------------------------------------------- the stores' sheet */
+.gro-stores {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gro-store {
+  display: flex;
+  gap: 8px;
+}
+.gro-store input {
+  flex: 1;
+  min-width: 0;
+}
+.gro-store button {
+  min-width: 88px;
+}
+
+/* ------------------------------------------------------------ with more room */
+.page.today.roomy > .gro-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 32px;
+  padding-inline: var(--today-x);
+}
+.roomy > .gro-split > * {
+  --today-x: 0px;
+}
+.roomy .gro-tabs {
+  margin-left: -11px;
+  padding: 0;
+}
+.roomy .gro-list {
+  columns: 2;
+  column-gap: 28px;
+}
+.spacious .gro-list {
+  columns: 3;
+}
+.gro-side {
+  display: grid;
+  gap: 14px;
+  margin-top: 4px;
+}
+.gro-side .gro-low {
+  padding: 0;
+}
+.gro-side .gro-chips {
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 4px 0;
+}
+.gro-side .gro-cart {
+  --today-x: 14px;
+  max-height: calc(100dvh - 60px);
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  overflow-y: auto;
+}
+.gro-side .gro-cart > p {
+  margin: 0;
+  padding: 0 14px 14px;
+  color: var(--text-muted);
+}

@@ -10,6 +10,7 @@ import { z } from "zod";
 import { isYmd } from "../../shared/calendarDates.ts";
 import { closedLabel, whenLabel } from "../../shared/choreDates.ts";
 import { aqiName, clockOf, dayOf, hourWords, kindWord, wetWords } from "../../shared/forecast.ts";
+import { AMOUNT_MAX, ITEM_MAX, runningLow } from "../../shared/groceries.ts";
 import { split } from "../../shared/load.ts";
 import { NeverStoreError } from "../../shared/neverStore.ts";
 import { cleanSteps, DETAIL_STEPS, MAX_STEPS } from "../../shared/steps.ts";
@@ -35,6 +36,13 @@ import { type Calendar, calendarProblem } from "../calendar.ts";
 import { localDate } from "../dates.ts";
 import type { Db } from "../db.ts";
 import { findEvents, MAX_FOUND } from "../findEvents.ts";
+import {
+  addGroceries,
+  changeGroceries,
+  listStores,
+  openGroceries,
+  pastItems,
+} from "../groceries.ts";
 import { guideForAgent } from "../guide.ts";
 import { createNote, notesForAgent, updateNote } from "../notes.ts";
 import { type WeatherSources, weatherPage } from "../outlook.ts";
@@ -285,6 +293,91 @@ export function codyTools(ctx: ToolContext) {
       async () => {
         named("list_areas");
         return ok(repo.listAreas(db));
+      },
+    ),
+    tool(
+      "list_groceries",
+      "What is on the grocery list and still to buy: id, name, amount and store. store is null for any store. " +
+        "stores are the household's own, and runningLow is what they usually buy again about now. Never add something from runningLow unless they ask.",
+      {},
+      async () => {
+        named("list_groceries");
+        const stores = listStores(db);
+        const items = openGroceries(db);
+        return ok({
+          items: items.map(({ id, name, amount, storeId }) => ({
+            id,
+            name,
+            amount,
+            store: stores.find((s) => s.id === storeId)?.name ?? null,
+          })),
+          stores,
+          runningLow: runningLow(pastItems(db, tz), items, localDate(new Date(), tz)).map(
+            (p) => p.name,
+          ),
+        });
+      },
+    ),
+    tool(
+      "add_groceries",
+      "Put things to buy on the grocery list. Use it, and not add_chore, for food and household supplies, such as 'we need milk'. " +
+        "One entry for each thing, with only its name in name. amount is what they said, such as '2 lb', and nothing when they said none. " +
+        "store_id is a store from list_groceries, only when they named one. Something on the list already gets the new amount added to it, so never add it twice. " +
+        "Add only what the person named or agreed to.",
+      {
+        items: z
+          .array(
+            z.object({
+              name: z.string().trim().min(1).max(ITEM_MAX),
+              amount: z.string().trim().max(AMOUNT_MAX).optional(),
+              store_id: id.nullable().optional(),
+            }),
+          )
+          .min(1)
+          .max(60),
+      },
+      async (args) => {
+        named("add_groceries");
+        return guarded(() => {
+          const ids = new Set(
+            addGroceries(
+              db,
+              actor,
+              tz,
+              args.items.map((i) => ({
+                name: i.name.charAt(0).toUpperCase() + i.name.slice(1),
+                amount: i.amount,
+                storeId: i.store_id,
+              })),
+            ),
+          );
+          return openGroceries(db)
+            .filter((i) => ids.has(i.id))
+            .map(({ id, name, amount }) => ({ id, name, amount }));
+        });
+      },
+    ),
+    tool(
+      "change_groceries",
+      "Check things off the grocery list or take them off it, by their ids from list_groceries. " +
+        "'bought' is for what they have now. 'remove' is for what they don't want after all.",
+      { ids: z.array(id).min(1).max(100), what: z.enum(["bought", "remove"]) },
+      async (args) => {
+        named("change_groceries");
+        return guarded(() => {
+          const items = openGroceries(db).filter((i) => args.ids.includes(i.id));
+          changeGroceries(
+            db,
+            actor,
+            tz,
+            items.map(({ key, rev }) =>
+              args.what === "bought"
+                ? { kind: "check", item: key, checked: true }
+                : { kind: "remove", item: key, rev },
+            ),
+          );
+          return { [args.what]: items.map((i) => i.name) };
+        });
       },
     ),
     tool(

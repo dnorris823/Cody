@@ -433,6 +433,10 @@ main:focus {
   font-weight: 600;
 }
 
+.offline a {
+  color: inherit;
+}
+
 .gate {
   max-width: 520px;
   margin: 20vh auto;

@@ -4,9 +4,11 @@
 import { loadConfig } from "../server/config.ts";
 import { addDays, localDate } from "../server/dates.ts";
 import { openDb } from "../server/db.ts";
+import { createStore, syncGroceries } from "../server/groceries.ts";
 import { createPerk } from "../server/perks.ts";
 import { createPlan } from "../server/plans.ts";
 import * as repo from "../server/repo.ts";
+import type { NewOp } from "../shared/groceries.ts";
 
 const config = loadConfig();
 const db = openDb(config.dbPath);
@@ -186,10 +188,61 @@ for (const [then, first] of [
 }
 if (dates) repo.completeChore(db, { userId: sam.id, via: "app" }, tz, dates.id);
 
+// The grocery list, with two made-up stores. The weeks before are there too, so "Running
+// low?" has something to say.
+const market = createStore(db, system, { name: "Corner Market" });
+const barn = createStore(db, system, { name: "Big Barn" });
+let sent = 0;
+const op = (daysAgo: number, change: NewOp) => ({
+  ...change,
+  key: `seed-op-${++sent}`,
+  at: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+});
+const buy = (name: string, amount = "", storeId: number | null = null): NewOp => ({
+  kind: "add",
+  name,
+  amount,
+  storeId,
+  section: null,
+});
+const shopper: repo.Actor = { userId: sam.id, via: "app" };
+for (const [name, every] of [
+  ["Milk", 7],
+  ["Bananas", 6],
+  ["Coffee", 14],
+  ["Paper towels", 20],
+] as const) {
+  for (let ago = every * 3; ago >= every; ago -= every) {
+    if (ago > 59) continue;
+    const added = op(ago, buy(name));
+    const bought = op(ago, { kind: "check", item: added.key, checked: true });
+    const away = op(ago, { kind: "clear", items: [added.key] });
+    syncGroceries(db, shopper, tz, { ops: [added, bought, away] });
+  }
+}
+syncGroceries(db, shopper, tz, {
+  ops: [
+    buy("Eggs", "1 dozen"),
+    buy("Chicken thighs", "2 lb"),
+    buy("Tomatoes", "4"),
+    buy("Tortillas", "", market.id),
+    buy("Cheddar"),
+    buy("Black beans", "2 cans"),
+    buy("Rice", "10 lb", barn.id),
+    buy("Dish soap", "", barn.id),
+    buy("Oat milk", "", market.id),
+    buy("Frozen peas"),
+    buy("Baby wipes", "1 case", barn.id),
+    buy("Onions", "3"),
+    buy("Apples", "6"),
+    buy("Olive oil"),
+  ].map((change) => op(0, change)),
+});
+
 createPerk(db, system, { title: "Pick the movie", price: 20 });
 createPerk(db, system, { title: "Skip dishes for a night", price: 30 });
 createPerk(db, system, { title: "Choose takeout", price: 50 });
 
 console.log(
-  `Seeded ${repo.listUsers(db).length} people, 3 areas, 10 chores, 4 tasks, 1 plan, 2 tags and 3 perks into ${config.dbPath}.`,
+  `Seeded ${repo.listUsers(db).length} people, 3 areas, 10 chores, 4 tasks, 1 plan, 2 tags, 3 perks and a grocery list into ${config.dbPath}.`,
 );

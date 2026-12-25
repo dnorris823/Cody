@@ -11,9 +11,26 @@ export const isStandalone = () =>
 
 export function registerServiceWorker(): void {
   if (!("serviceWorker" in navigator)) return;
-  navigator.serviceWorker.register("/sw.js").catch((error) => {
-    console.warn("Service worker registration failed:", error);
-  });
+  navigator.serviceWorker
+    .register("/sw.js")
+    .then(() => navigator.serviceWorker.ready)
+    .then((registration) => setTimeout(() => keepApp(registration), 4000))
+    .catch((error) => {
+      console.warn("Service worker registration failed:", error);
+    });
+}
+
+/**
+ * Tells the service worker which files this page is made of, so Cody opens without a signal.
+ * The first page a phone opens loads before the worker is there to see it.
+ */
+function keepApp(registration: ServiceWorkerRegistration): void {
+  const urls = performance
+    .getEntriesByType("resource")
+    .map((entry) => new URL(entry.name))
+    .filter((url) => url.origin === location.origin && url.pathname.startsWith("/assets/"))
+    .map((url) => url.pathname);
+  registration.active?.postMessage({ keep: [...new Set(urls)] });
 }
 
 export async function pushState(): Promise<PushState> {

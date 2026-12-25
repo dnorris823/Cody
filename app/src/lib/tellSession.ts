@@ -26,5 +26,6 @@ export function tellBody({ session }: TellSession, found: TellFound, today: stri
       planBody({ ...startReview(draft, true), suggest: true }, today),
     ),
     notes: found.notes,
+    groceries: found.groceries ?? [],
   };
 }

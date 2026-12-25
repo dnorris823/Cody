@@ -847,6 +847,53 @@ export const MIGRATIONS: Array<string | Rebuild> = [
     PRIMARY KEY (user_id, month, percent)
   );
   `,
+  // The grocery list (issue 50). A phone changes it with no signal and sends each change
+  // later, so an item has a key the phone made up, and grocery_ops has every change that is
+  // done already, with the item it was about. A row stays when somebody bought it: the days
+  // things were bought say how often they run out. Nothing says who added or bought it. Only
+  // the history does, because undo needs it.
+  //
+  // grocery_words is where somebody moved an item by hand, for the next time. grocery_state
+  // counts the changes, so an open phone asks every few seconds and gets an answer only when
+  // there is something new.
+  //
+  // This only adds, so the version tagged before-redesign still runs on the same data.
+  `
+  CREATE TABLE grocery_stores (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1))
+  );
+  CREATE TABLE grocery_items (
+    id INTEGER PRIMARY KEY,
+    key TEXT NOT NULL UNIQUE,
+    rev INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    word TEXT NOT NULL,
+    amount TEXT NOT NULL DEFAULT '',
+    section TEXT NOT NULL,
+    store_id INTEGER REFERENCES grocery_stores(id) ON DELETE SET NULL,
+    state TEXT NOT NULL CHECK (state IN ('open', 'cart', 'cleared', 'removed')),
+    bought_at TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX grocery_items_state ON grocery_items(state, bought_at);
+  CREATE TABLE grocery_words (
+    word TEXT PRIMARY KEY,
+    section TEXT NOT NULL,
+    store_id INTEGER REFERENCES grocery_stores(id) ON DELETE SET NULL
+  );
+  CREATE TABLE grocery_ops (
+    key TEXT PRIMARY KEY,
+    item_id INTEGER REFERENCES grocery_items(id) ON DELETE CASCADE,
+    at TEXT NOT NULL
+  );
+  CREATE TABLE grocery_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    version INTEGER NOT NULL
+  );
+  INSERT INTO grocery_state (id, version) VALUES (1, 1);
+  `,
 ];
 
 export function openDb(path: string): Db {

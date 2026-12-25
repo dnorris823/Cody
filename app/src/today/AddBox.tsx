@@ -1,7 +1,9 @@
 import { type FormEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { addDays } from "../../shared/calendarDates.ts";
+import { type GroceryOp, type NewOp, named, takeBackAdds } from "../../shared/groceries.ts";
 import { GUESS_MINUTES } from "../../shared/load.ts";
+import { groceriesIn, type ReadGrocery } from "../../shared/readGroceries.ts";
 import { type Mark, readLine } from "../../shared/readLine.ts";
 import type { Area, Chore } from "../../shared/types.ts";
 import { HowOftenSelect, type HowOftenValue, howOftenLabel } from "../components/HowOften.tsx";
@@ -10,6 +12,7 @@ import { Sheet } from "../components/Sheet.tsx";
 import { ErrorNote } from "../components/ui.tsx";
 import { type AddPreset, closeAdd, useAddBox } from "../lib/addBox.ts";
 import { api, notifyChanged, sendUndoable } from "../lib/api.ts";
+import { changeGroceries, useGroceries } from "../lib/groceries.ts";
 import { todayHere } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
 import { tellStore } from "../lib/tellSession.ts";
@@ -45,6 +48,12 @@ interface Added {
   says: string;
   undoId: number | null;
 }
+/** What went on the grocery list, and what takes it back. */
+interface Bought {
+  adds: GroceryOp[];
+  names: string;
+  undo: NewOp[];
+}
 
 function AddForm({ preset }: { preset: AddPreset }) {
   const { users, me } = useSession();
@@ -54,12 +63,19 @@ function AddForm({ preset }: { preset: AddPreset }) {
   const [skip, setSkip] = useState<Array<Mark["what"]>>([]);
   const [picked, setPicked] = useState<Picked>({});
   const [added, setAdded] = useState<Added[]>([]);
+  const [bought, setBought] = useState<Bought[]>([]);
+  const groceries = useGroceries();
   const { error, busy, submit } = useSubmit();
   const box = useRef<HTMLTextAreaElement>(null);
   const today = todayHere();
 
   const read = readLine(text, { today, users, areas: areas ?? [] }, skip);
   const lines = text.split("\n").filter((line) => line.trim()).length;
+  const toBuy = groceriesIn(
+    text,
+    groceries.stores,
+    groceries.past.map((p) => p.name),
+  );
   const pick = (patch: Picked) => setPicked({ ...picked, ...patch });
 
   const often: HowOftenValue = picked.often ?? {
@@ -125,6 +141,19 @@ function AddForm({ preset }: { preset: AddPreset }) {
     notifyChanged();
   }
 
+  /** Only ever on a tap. Enter still makes a chore, also of "Buy milk". */
+  async function buy(items: ReadGrocery[]) {
+    await submit(async () => {
+      const adds = changeGroceries(items.map((item) => ({ kind: "add", section: null, ...item })));
+      const names = named(items.map((i) => i.name));
+      setBought((all) => [{ adds, names, undo: takeBackAdds(adds, groceries.items) }, ...all]);
+      setText("");
+      setSkip([]);
+      setPicked({});
+      box.current?.focus();
+    });
+  }
+
   /** Several lines are for Cody. They wait in this browser until somebody sends them. */
   function toCody() {
     const kept = tellStore.read(me.id) ?? tellStore.fresh(me.id);
@@ -164,6 +193,7 @@ function AddForm({ preset }: { preset: AddPreset }) {
           <button type="button" className="primary" onClick={toCody}>
             Let Cody sort them
           </button>
+          {toBuy.length > 0 && <ToGroceries items={toBuy} onPick={() => void buy(toBuy)} />}
         </div>
       ) : (
         <>
@@ -187,6 +217,7 @@ function AddForm({ preset }: { preset: AddPreset }) {
                 <Icon name="close" size={16} />
               </button>
             ))}
+            {toBuy.length > 0 && <ToGroceries items={toBuy} onPick={() => void buy(toBuy)} />}
           </div>
           <dl className="add-fields">
             {once && (
@@ -267,10 +298,31 @@ function AddForm({ preset }: { preset: AddPreset }) {
         </>
       )}
       <div role="status">
-        {added.length > 0 && (
+        {added.length + bought.length > 0 && (
           <>
             <h3>Added just now</h3>
             <ul className="add-done">
+              {bought.map(({ adds, names, undo }) => (
+                <li key={adds[0]?.key}>
+                  <span>
+                    <b>{names}</b>
+                    <small>On the grocery list</small>
+                  </span>
+                  <Link to="/groceries" className="today-link" onClick={closeAdd}>
+                    Open
+                  </Link>
+                  <button
+                    type="button"
+                    className="today-link"
+                    onClick={() => {
+                      changeGroceries(undo);
+                      setBought((all) => all.filter((b) => b.adds !== adds));
+                    }}
+                  >
+                    Undo
+                  </button>
+                </li>
+              ))}
               {added.map((a) => (
                 <li key={a.id}>
                   <span>
@@ -297,6 +349,16 @@ function AddForm({ preset }: { preset: AddPreset }) {
         )}
       </div>
     </form>
+  );
+}
+
+/** Offers the grocery list for a line that sounds like groceries. */
+function ToGroceries({ items, onPick }: { items: ReadGrocery[]; onPick: () => void }) {
+  return (
+    <button type="button" className="add-mark add-buy" onClick={onPick}>
+      <Icon name="groceries" size={18} />
+      Put {named(items.map((i) => i.name))} on the grocery list
+    </button>
   );
 }
 

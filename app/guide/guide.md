@@ -114,6 +114,7 @@ there, or tap the X to stay.
 
 | Page                                    | What it's for                               |
 | --------------------------------------- | ------------------------------------------- |
+| [Groceries](#groceries)                 | What to buy, with or without a signal       |
 | [Calendar](#calendar)                   | The day, the week or the month in full      |
 | [Weather](#weather)                     | The hours and days ahead, and warnings      |
 | [Plans](#plans)                         | Trips, birthdays and visits, and going away |
@@ -151,7 +152,7 @@ Cody for perks.
 ### When Cody can't be reached
 
 If your phone can't reach Cody, a bar says "Cody isn't reachable. Changes won't
-save until it's back." Check that Tailscale is connected. If it is, Cody itself
+save until it's back." The [grocery list](#groceries) still works then. Check that Tailscale is connected. If it is, Cody itself
 may be down, so tell whoever runs it.
 
 ## Today
@@ -326,10 +327,14 @@ area. The box stays open for the next one, and each line it added has Undo.
 For a long list, tap "Talk or paste a list". Several lines at once can also go to Cody.
 Tap "Let Cody sort them" to open [Tell Cody](#tell-cody) with them.
 
+Does the line sound like groceries, such as "Buy milk and eggs"? Then there is a button to put
+them on the [grocery list](#groceries) instead. Add it, or Enter, still makes a task.
+
 ### Tell Cody
 
 Say everything on your mind about the house, in any order, for as long as you like.
-Cody turns it into areas, chores, tasks, [plans](#plans) and [notes](#notes). One line
+Cody turns it into areas, chores, tasks, [plans](#plans), [notes](#notes) and
+[groceries](#groceries). One line
 works too. Open it from the menu, or tap "Talk or paste a list" in the Add box.
 
 ![Telling Cody about the house](images/tell-cody.webp)
@@ -688,6 +693,49 @@ minimum list". The evening nudge leads with them too.
 
 Minimum comes with Cody. It goes first, and adds 1 point for anyone who uses
 [points](#points-and-perks). You can change its color, but not rename or delete it.
+
+## Groceries
+
+One list for everyone. Open it from the menu.
+
+![The grocery list](images/groceries.webp)
+
+Type in the box at the top, several things at once if you like. "Milk, eggs and 2 lb chicken"
+makes three lines. The box stays ready for the next one. What we bought before shows while you
+type, and a tap adds it. The same thing twice stays one line, and the amounts add up.
+
+- **Tap a row** to check it off. It moves to "In the cart". Tap it there to put it back.
+- **Tap the pencil** to change the name, the amount, the section or the store, or to take it
+  off the list. Every phone has the change within a few seconds.
+- **Clear** empties the cart. If you leave it, the cart empties itself after 12 hours.
+- **Undo** shows for a few seconds after each of these.
+
+Cody sorts the list the way most stores are laid out. If something is in the wrong section,
+move it once with the pencil. Cody remembers that for the next time.
+
+### In the store
+
+Tap Shop. The rows get bigger, the pencils go away, and the screen stays on. Tap Done shopping
+when you're through.
+
+The list works without a signal. What you check off or add stays on your phone, and an arrow
+marks it. Cody sends it once there is a signal and Cody is open. A line at the top says how many
+changes still have to go. If both of us changed the list in the meantime, nothing gets lost:
+when we did opposite things, the item stays on the list.
+
+For this to work, open Cody once at home after an update.
+
+### Your stores
+
+Tap Stores to give the stores you go to a name. Each one gets a list of its own above the
+groceries, so a stock-up trip has a short list. What you type while a store is picked is for
+that store. Everything else is for any store. You can also type it, as in "rice from Big Barn".
+
+### Running low?
+
+Once we have bought something on three different days, Cody knows about how long it lasts. When
+it may be running out, it shows under "Running low?". Tap it to add it. Cody never puts anything
+on the list by itself.
 
 ## Areas
 
@@ -1132,6 +1180,7 @@ Tap the round button on any page to chat with Cody.
   the last 10 minutes may not turn up yet.
 - Add a chore, or a task with the day it shows from and the day it's due by.
 - Mark a chore or a task done.
+- Read the grocery list, add to it, check something off or take it off.
 - Read tonight's list and say why each chore is on it.
 - Change your time tonight, put a chore on your list, or take one off with Not tonight.
 - Move one round of a chore to another day.
@@ -1156,6 +1205,7 @@ Some things to try:
 - "When is the dentist?"
 - "When is the beach trip, and what else is on that week?"
 - "What's happening this weekend?"
+- "Put milk and 2 pounds of rice on the grocery list."
 - "Add a weekly chore to clean the fridge."
 - "Add mowing the lawn every week from April to October."
 - "Add a task to renew the passports by March 10."
@@ -1398,6 +1448,7 @@ Tap Undo next to a change to reverse it. You can undo:
 - saving what you told Cody, all of it at once
 - keeping something Cody made
 - changing an area, or removing one
+- anything on the grocery list, and adding or removing a store
 - pausing the house, changing the pause, or ending it
 - adding, changing or deleting a note
 - adding, changing or retiring a perk, and putting one on sale
@@ -1410,6 +1461,8 @@ One action that touches many things is one line with one Undo. Moving a plan
 says "Moved Beach trip to June 12, 2027 with 9 tasks", and Undo moves them all
 back. Finishing a task late is one line too, with the tasks it moved, such as "Sam
 did "Pick the dates". 2 tasks waiting for it moved later".
+
+A trip to the store is one line too, such as "Checked off Milk, Eggs and 10 more".
 
 Closing a plan is one line as well. The names of the tasks it dropped are under it.
 
@@ -1711,7 +1764,7 @@ Cody is built to be private and still useful. Here is exactly where things go.
   most. To write the list for a plan, it sends what you said, our names, our tags,
   the tasks that aren't done yet, how much each of us has to do, and our templates
   and past plans. In Tell Cody, it sends what you said and answered, our chores and
-  plans, and the titles and first words of our notes that aren't sensitive. In a Sunday reset, it sends what we said and answered, our chores and
+  plans, the names of our stores, and the titles and first words of our notes that aren't sensitive. In a Sunday reset, it sends what we said and answered, our chores and
   plans, and the events up to the end of that week. Under Anthropic's terms for paying customers, they don't train
   their models on it. Pages, buttons and lists without the spark send nothing to Anthropic.
 - **What goes out by itself.** Your briefs, and once a day, the titles of new events
@@ -1775,6 +1828,9 @@ Cody tag, and tap Undo.
 
 **Cody said it can't save something.** It looked like a password, an account
 number or a card number. Leave that part out and try again.
+
+**A grocery change shows an arrow.** It is only on this phone so far. Open Cody where there is a
+signal, and it goes by itself.
 
 **The calendar is empty or says it isn't connected.** Cody lost its link to
 Google, often after a password change on Cody's account. Tell whoever runs

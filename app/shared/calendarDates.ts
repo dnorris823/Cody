@@ -29,6 +29,11 @@ export function addDays(ymd: string, days: number): string {
   return ymdOf(new Date(noon(ymd).getTime() + days * 86_400_000));
 }
 
+/** Whole days from one date to another. Negative when the second is earlier. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((noon(to).getTime() - noon(from).getTime()) / 86_400_000);
+}
+
 /** The same date next year. February 29 becomes February 28. */
 export function yearAfter(ymd: string): string {
   const next = `${Number(ymd.slice(0, 4)) + 1}${ymd.slice(4)}`;

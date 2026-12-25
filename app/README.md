@@ -285,6 +285,30 @@ Any name of a chore opens its card through `ChoreName`.
 - `shared/readLine.ts` reads one typed line for the Add box, such as "Buy wipes by Friday for
   Sam". It runs on the device and asks no model.
 
+## The grocery list
+
+- `shared/groceries.ts` says what every change does, in `applyOp`. The phone runs it at once and
+  the server runs it again on what everyone else changed. Change a rule there and nowhere else.
+- A change is one op: `add`, `check`, `edit`, `remove`, `restore`, `clear` or `unclear`. Its key is
+  random. `grocery_ops` holds the keys that are done, so a phone can send one again safely.
+- The key of an `add` becomes the item's own. When it joins an item that is there,
+  `grocery_ops` keeps which one, so the phone's next change to it still finds it.
+- `src/lib/groceries.ts` keeps the list and the waiting changes in `localStorage`. It has one
+  request under way at most. `POST /groceries/sync` takes the changes and answers with the list,
+  or with null when the phone has that version. An open page asks every 3 seconds.
+- One bad change never holds up the rest. It comes back in `refused` with the reason.
+- `shared/readGroceries.ts` reads "milk, eggs and 2 lb chicken", and `shared/grocerySections.ts`
+  has the words for each section. Neither asks a model.
+- Every write is one history entry. `groupChange` in `repo.ts` puts the check-offs of one trip in
+  one batch, so they are one line with one undo.
+- A bought item stays as a row. The days in `bought_at` say how long one lasts, for "Running low?".
+
+### Without a signal
+
+`public/sw.js` keeps the page and `/assets/`, and never an answer from `/api`. It works only on a
+build, because Vite serves other files. To try it, run `npm run build`, start the server with
+`CODY_DEV=1`, open it once, wait five seconds and turn the network off in the browser.
+
 ## Tasks nobody owns
 
 A task with no person, and no area owner to fall back on, belongs to nobody. It

@@ -6,15 +6,23 @@
 // go in at once, as one line in the history. People check them later (check.ts).
 
 import { whenLabel } from "../shared/choreDates.ts";
+import { groceryWord } from "../shared/groceries.ts";
 import { type Guess, needsCheck } from "../shared/made.ts";
 import { NeverStoreError } from "../shared/neverStore.ts";
 import type { ResetFields } from "../shared/reset.ts";
 import { sameTask, sameWords } from "../shared/sameTitle.ts";
 import { isFinished, isTask } from "../shared/tasks.ts";
-import { type TellSaved, tellCount } from "../shared/tell.ts";
+import { type TellGrocery, type TellSaved, tellCount } from "../shared/tell.ts";
 import type { HistoryEntry, PlanKind, User } from "../shared/types.ts";
 import { addDays, localDate } from "./dates.ts";
 import type { Db } from "./db.ts";
+import {
+  addGroceries,
+  openGroceries,
+  putGroceryBack,
+  reopenGroceries,
+  untouchedGroceries,
+} from "./groceries.ts";
 import { archiveNote, createNote, listNotes, type NoteInput, restoreNote } from "./notes.ts";
 import { archivePlan, listPlans, type NewPlanTask, restorePlan, savePlan } from "./plans.ts";
 import * as repo from "./repo.ts";
@@ -34,6 +42,7 @@ export interface TellInput {
     tasks: NewPlanTask[];
   }>;
   notes: NoteInput[];
+  groceries: TellGrocery[];
 }
 
 /** What a save made, by id, so undo knows what to look at. */
@@ -42,6 +51,8 @@ export interface TellIds {
   chores: number[];
   plans: number[];
   notes: number[];
+  /** The new ones. Something that was on the list already isn't in here. */
+  groceries?: number[];
   /** Only on an undo: the tasks each plan took along. */
   tasks?: Record<number, number[]>;
 }
@@ -172,12 +183,21 @@ export function finishTell(db: Db, me: User, timezone: string, input: TellInput)
       ids.notes.push(numbered("Note", i, () => createNote(db, actor, note)).id);
     }
 
+    const onList = new Set(openGroceries(db).map((i) => groceryWord(i.name)));
+    const buy = input.groceries.filter((g) => g.amount || !onList.has(groceryWord(g.name)));
+    skipped += input.groceries.length - buy.length;
+    const bought = buy.flatMap((item, i) =>
+      numbered("Grocery", i, () => addGroceries(db, actor, timezone, [item])),
+    );
+    ids.groceries = untouchedGroceries(db, bought);
+
     const counts = {
       areas: ids.areas.length,
       chores: ids.chores.length - tasks,
       tasks,
       plans: ids.plans.length,
       notes: ids.notes.length,
+      groceries: new Set(bought).size,
     };
     const nothing = Object.values(counts).every((n) => n === 0);
     const saved: TellSaved = { ...counts, skipped, undoId: nothing ? null : undoId };
@@ -217,12 +237,14 @@ function untouched(db: Db, timezone: string, ids: TellIds): { going: TellIds; st
   const goingAreas = areas.filter(
     (a) => needsCheck(a) && all.every((c) => c.areaId !== a.id || gone.has(c.id)),
   );
+  const goingGroceries = untouchedGroceries(db, ids.groceries ?? []);
   const idsOf = (list: ReadonlyArray<{ id: number }>) => list.map((x) => x.id);
   const going: TellIds = {
     areas: idsOf(goingAreas),
     chores: idsOf(goingChores),
     plans: idsOf(goingPlans),
     notes: idsOf(goingNotes),
+    groceries: goingGroceries,
   };
   return {
     going,
@@ -230,13 +252,22 @@ function untouched(db: Db, timezone: string, ids: TellIds): { going: TellIds; st
       areas.length +
       chores.length +
       plans.length +
-      notes.length -
-      (goingAreas.length + goingChores.length + goingPlans.length + goingNotes.length),
+      notes.length +
+      (ids.groceries ?? []).length -
+      (goingGroceries.length +
+        goingAreas.length +
+        goingChores.length +
+        goingPlans.length +
+        goingNotes.length),
   };
 }
 
 const size = (ids: TellIds) =>
-  ids.areas.length + ids.chores.length + ids.plans.length + ids.notes.length;
+  ids.areas.length +
+  ids.chores.length +
+  ids.plans.length +
+  ids.notes.length +
+  (ids.groceries ?? []).length;
 
 /** Fill in what undo would take back, on each long talk in a list of history. */
 export function withTellUndo(db: Db, timezone: string, entries: HistoryEntry[]): HistoryEntry[] {
@@ -269,6 +300,7 @@ export function undoTell(
   for (const chore of going.chores) repo.archiveChore(db, actor, timezone, chore);
   for (const plan of going.plans) archivePlan(db, actor, timezone, plan);
   for (const note of going.notes) archiveNote(db, actor, note);
+  for (const grocery of going.groceries ?? []) putGroceryBack(db, actor, grocery, null);
   for (const area of going.areas) repo.archiveArea(db, actor, timezone, area);
 }
 
@@ -286,4 +318,5 @@ export function redoTell(
   for (const chore of ids.chores) repo.restoreChore(db, actor, timezone, chore);
   for (const plan of ids.plans) restorePlan(db, actor, timezone, plan, ids.tasks?.[plan] ?? []);
   for (const note of ids.notes) restoreNote(db, actor, note);
+  reopenGroceries(db, actor, ids.groceries ?? []);
 }

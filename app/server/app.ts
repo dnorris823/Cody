@@ -104,6 +104,16 @@ import { DocxError } from "./docx.ts";
 import { timerStarted } from "./evening.ts";
 import { googleFor, tokenPath } from "./google.ts";
 import {
+  archiveStore,
+  createStore,
+  GroceryError,
+  groceryAdd,
+  groceryStore,
+  grocerySync,
+  renameStore,
+  syncGroceries,
+} from "./groceries.ts";
+import {
   acceptHandoff,
   askHandoff,
   cancelHandoff,
@@ -480,6 +490,7 @@ const tellFinish = z.object({
     .array(noteCreate.extend({ body: z.string().max(NOTE_BODY_MAX) }))
     .max(TELL_MAX.notes)
     .default([]),
+  groceries: z.array(groceryAdd).max(TELL_MAX.groceries).default([]),
 });
 const minutesTonight = z.number().int().min(EVENING_MIN).max(EVENING_MAX);
 const eveningMinutes = z.object({ minutes: minutesTonight });
@@ -619,6 +630,7 @@ export function createApp(
     if (error instanceof PerkError) return c.json({ error: error.message }, 409);
     if (error instanceof HandoffError) return c.json({ error: error.message }, 409);
     if (error instanceof PauseError) return c.json({ error: error.message }, 409);
+    if (error instanceof GroceryError) return c.json({ error: error.message }, 409);
     if (error instanceof TonightError) return c.json({ error: error.message }, 409);
     if (error instanceof SlipError) return c.json({ error: error.message }, 409);
     if (error instanceof QuestionnaireError) return c.json({ error: error.message }, 409);
@@ -731,6 +743,23 @@ export function createApp(
   });
   app.delete("/tags/:id", (c) => {
     repo.archiveTag(db, c.var.actor, id.parse(c.req.param("id")));
+    return c.body(null, 204);
+  });
+
+  // The grocery list. A phone sends its changes here, and an open one asks every few seconds
+  // what is new. The changes may be hours old.
+  app.post("/groceries/sync", async (c) =>
+    c.json(syncGroceries(db, c.var.actor, tz, grocerySync.parse(await c.req.json()))),
+  );
+  app.post("/groceries/stores", async (c) =>
+    c.json(createStore(db, c.var.actor, groceryStore.parse(await c.req.json())), 201),
+  );
+  app.patch("/groceries/stores/:id", async (c) => {
+    const { name } = groceryStore.parse(await c.req.json());
+    return c.json(renameStore(db, c.var.actor, id.parse(c.req.param("id")), name));
+  });
+  app.delete("/groceries/stores/:id", (c) => {
+    archiveStore(db, c.var.actor, id.parse(c.req.param("id")));
     return c.body(null, 204);
   });
 

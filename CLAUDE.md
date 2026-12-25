@@ -54,6 +54,8 @@ The TypeScript app in `app/` is the MVP. It has:
   next seven days with the calendar. On a computer, chores can be dragged between days
 - "Not tonight", and one question on Sunday about a chore that kept waiting
 - chores that take turns, or go to whoever gets to them
+- Groceries: one list for everyone, by store and by section, that works with no signal, and a
+  "Running low?" row learned from what the family buys
 - the List, with views people can save, and one Add box that reads a typed line
 - a menu with every page in it: a sheet on a phone, and always open down the left on a computer
 - Areas: who looks after what, and what comes next there. Plans: what is coming up, and going away
@@ -83,7 +85,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - the read-only Google Calendar page
 - chat with Cody
 - Tell Cody: say everything about the house, and one save sets up areas, chores, tasks,
-  plans and notes, with one undo
+  plans, notes and groceries, with one undo
 - a page to check what Cody made, by area, and a mark on everything Cody made
 - What Cody costs: totals, charts to tap and every run, with a monthly limit and a notification
   at 80% and 100% of it. No name anywhere on it
@@ -155,6 +157,14 @@ History says who made a change, because undo needs it.
 **Tonight's list comes from the server.** `server/tonight.ts` sets it once an evening. A theme
 or a page that picks chores by itself would show two people different evenings.
 
+**The grocery list never loses an item.** Two phones can change it offline. What a change does is
+in `applyOp` in `app/shared/groceries.ts`, and the phone and the server both run it. A write a phone
+sends hours late goes through the same guard and history as any other. Nothing goes on the list
+that nobody asked for.
+
+**The service worker keeps the app's own files and never an answer from `/api`.** Other pages must
+say that Cody isn't reachable and not show old chores.
+
 **What people say in a Sunday reset or to Tell Cody is never stored.** It lives in the browser and
 goes to the model with each request. Never write it to the database, the history,
 `agent_runs` or a log, and never log an error's message from that run. The database
@@ -205,6 +215,7 @@ app/
     slips.ts         Which chores kept waiting, for the Sunday question
     week.ts          The seven days on Today
     pause.ts         Pausing the house, and what stands still
+    groceries.ts     The grocery list, its stores, and what a phone sends late
     listViews.ts     The views people save on the List
     plans.ts         Plans and their tasks, written through repo.ts
     closePlans.ts    Closing a plan that is over, and the job that does it
@@ -223,12 +234,13 @@ app/
   src/
     pages/           One component per page, listed in registry.tsx
     today/           The parts of Today, the chore's card and the Add box
+    groceries/       The parts of the grocery list
     list/            The List's views, filters and rows
     weather/         The parts of the weather page
     house/           The areas on the Areas page, and pausing the house
     costs/           The parts of the costs page
     components/      Shared UI pieces, with the charts in components/charts/
-    lib/             API client, session, connection state
+    lib/             API client, session, connection state, and the grocery list on the phone
   scripts/           seed.ts for invented dev data, add-user.ts for real logins
   tests/
 ```

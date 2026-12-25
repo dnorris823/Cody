@@ -19,6 +19,7 @@ import { CalendarPage } from "./CalendarPage.tsx";
 import { CheckPage } from "./CheckPage.tsx";
 import { ChorePage } from "./ChorePage.tsx";
 import { CostsPage } from "./CostsPage.tsx";
+import { GroceriesPage } from "./GroceriesPage.tsx";
 import { HistoryPage } from "./HistoryPage.tsx";
 import { JustOnePage } from "./JustOnePage.tsx";
 import { ListPage } from "./ListPage.tsx";
@@ -65,6 +66,14 @@ export const pages: PageDef[] = [
     icon: "list",
     nav: "bar",
     component: ListPage,
+  },
+  {
+    path: "/groceries",
+    title: "Groceries",
+    description: "What to buy, by store and by section. It works without a signal",
+    icon: "groceries",
+    nav: "home",
+    component: GroceriesPage,
   },
   {
     path: "/calendar",

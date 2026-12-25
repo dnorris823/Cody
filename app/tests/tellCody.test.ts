@@ -10,6 +10,7 @@ import { tellTools } from "../server/agent/tools.ts";
 import { createApp } from "../server/app.ts";
 import type { Calendar } from "../server/calendar.ts";
 import type { Config } from "../server/config.ts";
+import { addGroceries, openGroceries } from "../server/groceries.ts";
 import { createNote } from "../server/notes.ts";
 import { createPlan } from "../server/plans.ts";
 import * as repo from "../server/repo.ts";
@@ -611,5 +612,35 @@ describe("the look before saving", () => {
     expect(tellCount({ areas: 1, chores: 2, tasks: 1, plans: 1, notes: 3 })).toBe(
       "1 area, 2 chores, 1 task, 1 plan and 3 notes",
     );
+  });
+});
+
+describe("things to buy", () => {
+  const list = () => openGroceries(t.db).map((i) => [i.amount, i.name].filter(Boolean).join(" "));
+
+  it("go on the grocery list, once, and undo takes the new ones off", async () => {
+    addGroceries(t.db, { userId: t.sam.id, via: "app" }, testConfig.timezone, [{ name: "Milk" }]);
+    const saved = await t.json<TellSaved>(
+      save({
+        groceries: [
+          { name: "milk" },
+          { name: "diapers", amount: "1 case" },
+          { name: "Diapers" },
+          { name: "tea" },
+        ],
+      }),
+    );
+    expect(saved).toMatchObject({ groceries: 2, chores: 0, skipped: 1 });
+    expect(list()).toEqual(["Milk", "1 case Diapers", "Tea"]);
+    const [line] = await history();
+    expect(line).toMatchObject({
+      summary: "Told Cody about the house, which made 2 groceries",
+      removesTell: { going: 2, staying: 0 },
+    });
+    await t.request(t.alex, `/api/history/${saved.undoId}/undo`, "POST");
+    expect(list()).toEqual(["Milk"]);
+    const [undone] = await history();
+    await t.request(t.alex, `/api/history/${undone?.id}/undo`, "POST");
+    expect(list()).toEqual(["Milk", "1 case Diapers", "Tea"]);
   });
 });
