@@ -31,6 +31,7 @@ import { SettingsPage } from "./SettingsPage.tsx";
 import { TellPage } from "./TellPage.tsx";
 import { ThemesPage } from "./ThemesPage.tsx";
 import { TodayPage } from "./TodayPage.tsx";
+import { WeatherPage } from "./WeatherPage.tsx";
 
 export interface PageDef {
   path: string;
@@ -71,6 +72,14 @@ export const pages: PageDef[] = [
     icon: "calendar",
     nav: "home",
     component: CalendarPage,
+  },
+  {
+    path: "/weather",
+    title: "Weather",
+    description: "The next hours and days, warnings, the air, mountains and tides",
+    icon: "weather",
+    nav: "home",
+    component: WeatherPage,
   },
   {
     path: "/plans",

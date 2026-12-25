@@ -3,14 +3,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../server/app.ts";
-import {
-  KEEP_MS,
-  openMeteo,
-  RETRY_MS,
-  readTown,
-  setTown,
-  type Weather,
-} from "../server/weather.ts";
+import { type WeatherSources, weatherSources } from "../server/outlook.ts";
+import { KEEP_MS, RETRY_MS, readTown, setTown } from "../server/weather.ts";
 import {
   FRESH_MS,
   isFresh,
@@ -69,7 +63,7 @@ function service(current: object = {}) {
       },
     });
   }) as typeof fetch;
-  return { asked, state, weather: openMeteo(fetchFn) };
+  return { asked, state, weather: weatherSources(fetchFn) };
 }
 
 describe("asking for the weather", () => {
@@ -131,8 +125,8 @@ describe("asking for the weather", () => {
 });
 
 describe("the family's town", () => {
-  const fake: Weather = { search: async () => [TOWN], now: async () => RAIN };
-  const withWeather = (weather: Weather) => {
+  const fake = { ...weatherSources(), search: async () => [TOWN], now: async () => RAIN };
+  const withWeather = (weather: WeatherSources) => {
     const t = makeApp();
     const app = createApp(t.db, testConfig, t.notifier, undefined, undefined, null, weather);
     const call = (path: string, method = "GET", body?: unknown) =>

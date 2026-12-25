@@ -309,6 +309,72 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
       min-height: 130px;
     }
   }
+  /* ------------------------------------------------------- the weather page
+     The picture is the forecast there, so the words leave more of it in view. A drag on it
+     goes through the days. */
+  & .shell:has(.page.scenic) {
+    --sky-top: 78px;
+    --scene: 186px;
+    /* The scene starts lower, under the words, and its sky goes on above it. */
+    & .pnw-top {
+      top: var(--sky-top);
+      height: var(--scene);
+      -webkit-mask: linear-gradient(transparent, #000 30%);
+      mask: linear-gradient(transparent, #000 30%);
+    }
+    & .pnw-bare-sky {
+      height: calc(var(--sky-top) + var(--scene));
+    }
+    & .pnw-land {
+      background: linear-gradient(
+        180deg,
+        var(--pnw-sky) calc(var(--sky-top) + 40px),
+        var(--pnw-near) 330px,
+        var(--pnw-deep) max(700px, 100%)
+      );
+    }
+    & .page-head {
+      min-height: calc(var(--sky-top) + var(--scene));
+      touch-action: pan-y;
+      cursor: grab;
+      user-select: none;
+    }
+    & .page-head:active {
+      cursor: grabbing;
+    }
+    /* The haze is as tall as the words, because they take one more line on a small phone. */
+    & .page-head::before {
+      display: none;
+    }
+    & .page-head > div {
+      position: relative;
+    }
+    & .page-head > div::before {
+      content: "";
+      position: absolute;
+      inset: -40px auto -36px calc(-1 * var(--page-x));
+      z-index: -1;
+      width: calc(100vw - var(--side-w));
+      background: linear-gradient(90deg, var(--pnw-haze) 74%, transparent 125%);
+      -webkit-mask: linear-gradient(#000 calc(100% - 38px), transparent);
+      mask: linear-gradient(#000 calc(100% - 38px), transparent);
+      opacity: 0.88;
+    }
+    & .weather-said > p {
+      color: var(--pnw-on-sky);
+    }
+    & .pnw-page-print {
+      height: 40px;
+    }
+    @media (min-width: 900px) {
+      --sky-top: 60px;
+      --scene: 240px;
+      & .page-head > div::before {
+        width: calc(var(--page-x) + 520px);
+        background: linear-gradient(90deg, var(--pnw-haze) 60%, transparent);
+      }
+    }
+  }
   /* -------------------------------------------------------- the side menu
      The same trees, water and boats as shapes in the bar's own color, behind the links. */
   & .sidemenu {
