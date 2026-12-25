@@ -61,16 +61,20 @@ function read<T>(key: string): T | null {
     return null;
   }
 }
-function write(key: string, value: unknown): void {
+/** Whether this device took it. A private window and a full one don't. */
+function write(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Private browsing. It lasts until the page closes.
+    return false;
   }
 }
 
 let kept = read<Kept>(LIST_KEY);
 let ops = read<GroceryOp[]>(OPS_KEY) ?? [];
+/** The changes that are only in this page, because the device couldn't keep them. */
+let loose: ReadonlySet<string> = new Set();
 let refused: string | null = null;
 /** True once a change has waited longer than a moment. */
 let slow = ops.length > 0;
@@ -99,10 +103,27 @@ function tell(): void {
   for (const listener of listeners) listener();
 }
 
+/**
+ * Every change that waits. What the device kept counts first, because another tab may have
+ * added to it or sent some. A change it couldn't keep is only here, and comes after.
+ */
+function waitingOps(): GroceryOp[] {
+  const stored = read<GroceryOp[]>(OPS_KEY) ?? [];
+  const there = new Set(stored.map((op) => op.key));
+  return [...stored, ...ops.filter((op) => loose.has(op.key) && !there.has(op.key))];
+}
+function keepOps(next: GroceryOp[]): void {
+  const stored = new Set((read<GroceryOp[]>(OPS_KEY) ?? []).map((op) => op.key));
+  ops = next;
+  loose = write(OPS_KEY, next)
+    ? new Set()
+    : new Set(next.filter((op) => !stored.has(op.key)).map((op) => op.key));
+}
+
 /** Another tab of this browser shares the list and what waits. */
 function readAgain(): void {
   kept = read<Kept>(LIST_KEY) ?? kept;
-  ops = read<GroceryOp[]>(OPS_KEY) ?? [];
+  ops = waitingOps();
 }
 
 let under: Promise<void> | null = null;
@@ -139,8 +160,7 @@ async function exchange(): Promise<void> {
     }
     const done = new Set(sent.map((op) => op.key));
     const same = answer.list === null && answer.past === null && sent.length === 0;
-    ops = (read<GroceryOp[]>(OPS_KEY) ?? ops).filter((op) => !done.has(op.key));
-    write(OPS_KEY, ops);
+    keepOps(waitingOps().filter((op) => !done.has(op.key)));
     kept = {
       version: answer.version,
       list: answer.list ?? kept?.list ?? { items: [], stores: [] },
@@ -169,8 +189,7 @@ export function changeGroceries(changes: ReadonlyArray<NewOp>): GroceryOp[] {
   }
   const at = new Date().toISOString();
   const made = changes.map((change) => ({ ...change, key: crypto.randomUUID(), at }) as GroceryOp);
-  ops = [...(read<GroceryOp[]>(OPS_KEY) ?? ops), ...made];
-  write(OPS_KEY, ops);
+  keepOps([...waitingOps(), ...made]);
   refused = null;
   tell();
   void syncGroceries();

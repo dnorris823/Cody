@@ -27,31 +27,63 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+/**
+ * What this phone keeps. A browser can refuse all of it, such as when its storage is full.
+ * Then nothing is kept, and what the server answers still gets through.
+ */
+const kept = {
+  async get(key) {
+    try {
+      return await (await caches.open(APP)).match(key);
+    } catch {
+      return undefined;
+    }
+  },
+  async put(key, res) {
+    try {
+      await (await caches.open(APP)).put(key, res);
+    } catch {
+      // Not kept this time. The next visit tries again.
+    }
+  },
+};
+
+/** Whether an answer is the app itself. A visit can be to a picture or another page too. */
+const isApp = (res, text) =>
+  (res.headers.get("content-type") || "").startsWith("text/html") && text.includes('id="root"');
+
 /** The page from the server, or the kept one when that fails or takes too long. */
 async function openApp(event) {
-  const cache = await caches.open(APP);
-  const kept = await cache.match(PAGE);
-  const fresh = fetch(event.request).then(async (res) => {
-    if (!res.ok) return kept || res;
-    const html = await res.clone().text();
-    if (kept && (await kept.clone().text()) !== html) {
-      await cache.put(NEW_VERSION, new Response(""));
-    }
-    await cache.put(PAGE, res.clone());
+  const old = await kept.get(PAGE);
+  const fresh = fetch(event.request).then((res) => {
+    if (!res.ok) return old || res;
+    event.waitUntil(keepPage(res.clone()));
     return res;
   });
-  if (!kept) return fresh;
+  if (!old) return fresh;
   event.waitUntil(fresh.catch(() => {}));
-  const late = new Promise((resolve) => setTimeout(() => resolve(kept.clone()), PATIENCE_MS));
-  return Promise.race([fresh.catch(() => kept.clone()), late]);
+  const late = new Promise((resolve) => setTimeout(() => resolve(old.clone()), PATIENCE_MS));
+  return Promise.race([fresh.catch(() => old.clone()), late]);
+}
+
+/** Keeps the app's page, and notes when it is another version than the one before. */
+async function keepPage(res) {
+  try {
+    const html = await res.clone().text();
+    if (!isApp(res, html)) return;
+    const old = await kept.get(PAGE);
+    if (old && (await old.text()) !== html) await kept.put(NEW_VERSION, new Response(""));
+    await kept.put(PAGE, res);
+  } catch {
+    // The signal went away halfway through the page.
+  }
 }
 
 async function keptFile(request) {
-  const cache = await caches.open(APP);
-  const kept = await cache.match(request.url);
-  if (kept) return kept;
+  const old = await kept.get(request.url);
+  if (old) return old;
   const res = await fetch(request);
-  if (isFile(res)) await cache.put(request.url, res.clone());
+  if (isFile(res)) await kept.put(request.url, res.clone());
   return res;
 }
 
@@ -66,25 +98,29 @@ self.addEventListener("message", (event) => {
 });
 
 async function keepFiles(paths) {
-  const cache = await caches.open(APP);
-  if (!(await cache.match(PAGE))) {
-    const res = await fetch(PAGE);
-    if (res.ok) await cache.put(PAGE, res);
+  if (!(await kept.get(PAGE))) {
+    const res = await fetch(PAGE).catch(() => null);
+    if (res?.ok) await keepPage(res);
   }
   // The files the kept page starts with. After an update an open page is still the old one.
-  const page = await cache.match(PAGE);
+  const page = await kept.get(PAGE);
   const html = page ? await page.text() : "";
   const first = [...html.matchAll(/\/assets\/[^"'\s>]+/g)].map((m) => m[0]);
   for (const path of new Set([...first, ...paths])) {
-    if (await cache.match(path)) continue;
-    const res = await fetch(path);
-    if (isFile(res)) await cache.put(path, res);
+    if (await kept.get(path)) continue;
+    const res = await fetch(path).catch(() => null);
+    if (res && isFile(res)) await kept.put(path, res);
   }
   const isNew = first.every((path) => paths.includes(path));
-  if (!isNew || !(await cache.match(NEW_VERSION))) return;
-  const wanted = new Set([PAGE, ...paths]);
-  for (const request of await cache.keys()) {
-    if (!wanted.has(new URL(request.url).pathname)) await cache.delete(request);
+  if (!isNew || !(await kept.get(NEW_VERSION))) return;
+  try {
+    const cache = await caches.open(APP);
+    const wanted = new Set([PAGE, ...paths]);
+    for (const request of await cache.keys()) {
+      if (!wanted.has(new URL(request.url).pathname)) await cache.delete(request);
+    }
+  } catch {
+    // Old files take room and do no harm.
   }
 }
 

@@ -141,7 +141,7 @@ describe("the service worker", () => {
 describe("opening the app without a signal", () => {
   const ORIGIN = "https://cody.example.ts.net";
   const page = (version: number) =>
-    new Response(`<script src="/assets/app-${version}.js"></script>`, {
+    new Response(`<div id="root"></div><script src="/assets/app-${version}.js"></script>`, {
       headers: { "content-type": "text/html" },
     });
 
@@ -151,12 +151,17 @@ describe("opening the app without a signal", () => {
     const path = (key: string | { url: string }) =>
       new URL(typeof key === "string" ? key : key.url, ORIGIN).pathname;
     const cache = {
-      match: async (key: string | { url: string }) => kept.get(path(key))?.clone(),
-      put: async (key: string | { url: string }, res: Response) => void kept.set(path(key), res),
+      match: async (key: string | { url: string }) =>
+        refuses.match ? no() : kept.get(path(key))?.clone(),
+      put: async (key: string | { url: string }, res: Response) =>
+        refuses.put ? no() : void kept.set(path(key), res),
       delete: async (key: { url: string }) => kept.delete(path(key)),
       keys: async () => [...kept.keys()].map((p) => ({ url: ORIGIN + p })),
     };
     const server = { up: true, slow: false, version: 1 };
+    // What the browser refuses, such as a save when its storage is full.
+    const refuses = { open: false, match: false, put: false };
+    const no = () => Promise.reject(new Error("QuotaExceededError"));
     const asked: string[] = [];
     const handlers = new Map<string, Handler>();
     const self = {
@@ -167,13 +172,19 @@ describe("opening the app without a signal", () => {
       asked.push(path(what));
       if (server.slow) await new Promise(() => {});
       if (!server.up) throw new TypeError("offline");
+      if (path(what).endsWith(".png")) {
+        return new Response("a picture", { headers: { "content-type": "image/png" } });
+      }
+      if (path(what) === "/other.html") {
+        return new Response("<p>Not the app</p>", { headers: { "content-type": "text/html" } });
+      }
       if (!path(what).startsWith("/assets/")) return page(server.version);
       return new Response("code", { headers: { "content-type": "text/javascript" } });
     };
     runInNewContext(readFileSync(new URL("../public/sw.js", import.meta.url), "utf8"), {
       self,
       fetch,
-      caches: { open: async () => cache },
+      caches: { open: async () => (refuses.open ? no() : cache) },
       URL,
       Response,
       Set,
@@ -187,8 +198,13 @@ describe("opening the app without a signal", () => {
       const respondWith = (r: Promise<Response>) => {
         answer = r;
       };
-      handlers.get("fetch")?.({ request, respondWith, waitUntil: () => {} });
-      return answer as Promise<Response> | null;
+      const after: Array<Promise<unknown>> = [];
+      const waitUntil = (work: Promise<unknown>) => void after.push(work);
+      handlers.get("fetch")?.({ request, respondWith, waitUntil });
+      const res = await (answer as Promise<Response> | null);
+      // What the worker does after it answered. A server that never answers would hold it up.
+      if (!server.slow) await Promise.all(after);
+      return res;
     }
     async function keep(paths: string[]) {
       let work: Promise<unknown> = Promise.resolve();
@@ -198,7 +214,7 @@ describe("opening the app without a signal", () => {
       handlers.get("message")?.({ data: { keep: paths }, waitUntil });
       await work;
     }
-    return { kept, server, asked, get, keep };
+    return { kept, server, refuses, asked, get, keep };
   }
 
   it("keeps the page and its files, and opens them when nothing answers", async () => {
@@ -235,4 +251,27 @@ describe("opening the app without a signal", () => {
     await p.keep(["/assets/app-2.js"]);
     expect([...p.kept.keys()].sort()).toEqual(["/", "/assets/app-2.js"]);
   });
+
+  it.each(["/icon-192.png", "/other.html"])("never keeps %s as the app", async (url) => {
+    const p = phone();
+    await p.keep(["/assets/app-1.js"]);
+    await p.get(url, "navigate");
+    p.server.up = false;
+    expect(await (await p.get("/groceries", "navigate"))?.text()).toContain("app-1.js");
+
+    const first = phone();
+    await first.get(url, "navigate");
+    expect([...first.kept.keys()]).toEqual([]);
+  });
+
+  it.each(["open", "match", "put"] as const)(
+    "gives the server's answer when the browser refuses %s",
+    async (what) => {
+      const p = phone();
+      p.refuses[what] = true;
+      expect(await (await p.get("/groceries", "navigate"))?.text()).toContain("app-1.js");
+      expect(await (await p.get("/assets/app-1.js"))?.text()).toBe("code");
+      await p.keep(["/assets/app-1.js", "/assets/theme-1.js"]);
+    },
+  );
 });
