@@ -22,6 +22,36 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-25 The grocery list works with no signal
+
+Decision: a phone keeps the grocery list and every change to it, and sends the changes when it
+can. Each change says one thing about one item and has a random key, so the server does it once
+however often it comes. The phone and the server run the same code, `applyOp` in
+`shared/groceries.ts`. When two people did opposite things, the item stays on the list. A removal
+counts only when nobody changed the item since that phone last saw it.
+Reason: a store has bad signal. Something extra on the list is a small thing. Something missing
+is a second trip.
+
+## 2026-12-25 The service worker keeps the app's own files
+
+Decision: `public/sw.js` keeps the page and the files in `/assets/`, and opens them when the
+server doesn't answer within 3 seconds. It never keeps an answer from `/api`. The browser also
+keeps the names of the people in the family, so the page knows who is using it. This replaces
+the rule that the service worker keeps nothing.
+Reason: a phone drops a page it isn't showing. Without this the grocery list was gone when
+somebody opened Cody again in the store. The old rule was there so nobody sees old chores, and
+that still holds: the other pages say that Cody isn't reachable.
+
+## 2026-12-25 What the grocery list never does
+
+Decision: nothing goes on the list by itself. "Running low?" offers what the family buys about
+that often, once they bought it on three days. Two changes to one item that both ask for more
+join into one line. No page says who added or bought something, and the tables don't hold it.
+Only the history does, where a trip is one line with one undo. There is no link to a store or a
+delivery service, because the family shops in the store.
+Reason: Dominic chose this on December 25. The findings behind it are in
+[food/research.md](food/research.md).
+
 ## 2026-12-25 A weather page, where the picture is the forecast
 
 Decision: `/weather` has the weather now, the hours and seven days ahead, official warnings, air
