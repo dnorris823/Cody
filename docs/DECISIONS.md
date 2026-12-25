@@ -22,6 +22,35 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-25 A weather page, where the picture is the forecast
+
+Decision: `/weather` has the weather now, the hours and seven days ahead, official warnings, air
+quality, mountains and tides for up to six places, and the sun, the moon and rain totals. In
+Rainier, Orcas Island and Bainbridge the scene shows the hour somebody drags to, whatever hour or
+weather they picked for their pictures. The other themes have the same page without a scene.
+Reason: Dominic chose all of it on issue 240. On this page the picture is information, so it has
+to show the forecast. Everywhere else a person's pick stays.
+
+## 2026-12-25 Four services for the weather page, and what each may know
+
+Decision: Open-Meteo gives the forecast, the air quality from Copernicus, and the freezing level.
+The National Weather Service gives warnings. NOAA gives tides. Only the server asks. Each gets a
+place rounded to 0.02 degrees and the client name `weather-client`. The National Weather Service
+suggests a contact address in that name, and Cody gives none. The nearest tide station is worked
+out here from NOAA's whole list, so NOAA never gets the town. `weather_places` holds the places,
+and each change is a line in the history. The forecasts themselves are never stored.
+Reason: all of them are free and need no key, so no account and no secret goes with a request.
+Their terms ask for a credit or for unchanged words, and the foot of the page has the credits.
+
+## 2026-12-25 Old weather disappears, and an unknown warning is said out loud
+
+Decision: each part of the page can fail alone. The weather now counts for 90 minutes, a forecast
+for six hours, and a check for warnings for 15 minutes. After that the number goes away, also on
+a page that stays open. A warning goes away when it ends. "No warnings" shows only after a check
+that worked. A failed check says that there may be one, and links to weather.gov.
+Reason: an old number looks the same as a new one. A missing warning looks the same as no
+warning, and that one could hurt somebody.
+
 ## 2026-12-24 Every page is one tap from the menu, and House is gone
 
 Decision: a phone's bar is Today, List, Add, Menu and the Cody button. Menu slides up a sheet

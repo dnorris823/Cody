@@ -115,6 +115,7 @@ there, or tap the X to stay.
 | Page                                    | What it's for                               |
 | --------------------------------------- | ------------------------------------------- |
 | [Calendar](#calendar)                   | The day, the week or the month in full      |
+| [Weather](#weather)                     | The hours and days ahead, and warnings      |
 | [Plans](#plans)                         | Trips, birthdays and visits, and going away |
 | [Areas](#areas)                         | Who looks after what                        |
 | [Notes](#notes)                         | What Cody knows about us                    |
@@ -1070,6 +1071,37 @@ it repeats. Cody fetches these from Google when you tap and doesn't keep them.
 - A calendar shared as "free and busy only" shows its events as Busy.
 
 Cody can't find a private or Busy event by name when you ask about it in chat.
+
+## Weather
+
+The Weather page is about the town you pick. Pick it here the first time, or later with
+"Change the town" at the foot of the page. One town counts for the whole family.
+
+![The Weather page in Bainbridge, at sunset tomorrow](images/weather-page.webp)
+
+- **The hours.** Drag the strip sideways to go through the next seven days. The red line marks
+  the hour at the top of the page. "Back to now" brings you back. On a keyboard, use the
+  arrow keys for an hour and Page Up or Page Down for a day.
+- **The picture is the forecast** in Rainier, Orcas Island and Bainbridge. It has the light,
+  the clouds, the rain or the snow of the hour you drag to. You can drag the picture too. On
+  this page it shows the forecast even if you picked other weather or another hour in
+  [Themes](#what-you-can-change-about-a-theme). A holiday stays.
+- **The next seven days.** Tap a day to go to its midday.
+- **Official warnings** come from the National Weather Service, in its own words, with a link
+  to weather.gov. They go away when they end. "No warnings" shows only after a check that
+  worked. When Cody couldn't check, it says so.
+- **Air and smoke** has the air quality index. It comes from a model of a wide area, so for
+  smoke from a fire nearby, follow the link to AirNow's map.
+- **Sun, moon and rain** has the length of the day, the next full and new moon, and how much
+  rain fell and is to come.
+- **Mountains and tides.** Tap "Add mountains and tides" to pick up to six places. A mountain
+  shows its weather for three days and how far down it snows. A tide station shows the next
+  high and low tides.
+
+A part that Cody can't get says so, and the rest still works. Cody asks the weather services
+itself, about the area around each place. They never learn who asks or where your phone is.
+
+Cody is no safety service. In danger, follow the official warnings.
 
 ## Ask Cody
 
