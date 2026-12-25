@@ -42,6 +42,18 @@ Reason: Today ran the full width, List and House kept to the left, and the rest 
 centered column. The page jumped sideways on every move, and a wide screen showed no more
 than a narrow one.
 
+## 2026-12-25 One tall picture behind every page of the Washington themes
+
+Decision: Rainier, Orcas Island and Bainbridge hang one picture behind the whole page, and the
+page's content lies on a sheet of paper in front of it. Each page has a small print in its
+header, and so has each empty list. Lists stay still. Only the picture and the answer to a
+tap move. The pictures wait for the page's words.
+
+Reason: Dominic liked the picture over Today and found the rest flat. For one person on a wide
+screen, more than half of the page was empty paper, and now that half is the view. A sheet
+between the words and the picture means the lists read the way they did, in any light and any
+weather. The first screen holds as many rows as before, but for one row on the wide List.
+
 ## 2026-12-24 The weather comes from Open-Meteo, for one town
 
 Decision: the server asks Open-Meteo for the weather in one town for the whole family. It sends

@@ -238,14 +238,13 @@ default is today's behaviour.
 `theme` is there for a touch that several themes share, as Rainier, Orcas Island and
 Bainbridge do.
 
-Four more belong to Today's line of days:
+Three more belong to Today's line of days:
 
 | Touch      | What it draws                                                                                               | Default            |
 | ---------- | ----------------------------------------------------------------------------------------------------------- | ------------------ |
 | `DayLine`  | The picture over the seven days, from your minutes on each. `width`, `height` and `tail` are its size in px | A bar for each day |
 | `DayMark`  | What stands on the chosen day, such as Rainier's sun or the ferry                                           | Nothing            |
 | `markDrop` | How far down the mark sits on a day with that many minutes, in px                                           | 0                  |
-| `Foot`     | The end of the page, under the last line                                                                    | Nothing            |
 
 For the same 1.6 seconds the row carries the class `just-done`, so a done
 animation can be pure CSS. `.chore` is `position: relative`, so a mark can sit
@@ -258,6 +257,13 @@ Less motion:
   done. When `reducedMotion` is true, show the end state with no movement.
 - Guard any CSS animation with `@media (prefers-reduced-motion: no-preference)`
   or turn it off under `reduce`.
+
+Two are small pictures:
+
+| Touch       | Where it shows                                                                | Default |
+| ----------- | ----------------------------------------------------------------------------- | ------- |
+| `Print`     | In an empty list, an empty day and "Just one". Put it there with `SmallPrint` | Nothing |
+| `HeadPrint` | In the header of every page but Today, beside the buttons                     | Nothing |
 
 Two belong to a theme whose picture follows the clock. See "The time of day":
 
@@ -488,10 +494,20 @@ The evening ferry across the Sound. No real ferry line's name, logo or livery.
   windows lit at night. The line of days is a route, with cars waiting on a full day.
 
 Rainier, Orcas Island and Bainbridge are built, and they share one folder,
-`src/themes/pnw/`. Three things to know before changing them:
+`src/themes/pnw/`. What to know before changing them:
 
+- One tall picture hangs behind every page (`Land.tsx`, `land.css`): the sky at the top, land
+  or water going down, and a wide view at the foot. It stays while pages change. The page's
+  content lies on a sheet of paper in front of it, the `::before` of `.page-body`. Today has
+  two sheets, `.today-now` and `.today-next`, with the line of days between them.
 - Every surface is paper: its color, uneven ink, fibers, and its color again. Words go
-  over that, never under it. `--pnw-hush` sets how much fiber shows.
+  over that, never under it. `--pnw-hush` sets how much fiber shows. The words in a page's
+  header are the one exception. A haze in `.page-head::before` lies between them and the sky.
+  Measure them at midday, dusk and night, in rain and snow, before you change either.
+- Lists stay still. What moves is in the picture, in the menu's art, or answers a tap.
+- The words come first. The picture waits until the page has its content.
+- `prints.ts` says which small print belongs to which page. A new page needs a line there for
+  each theme, and a name in `PrintName`. An empty list shows a print with `SmallPrint`.
 - One image serves every hour. `print.ts` changes its inks on the phone, and `press.ts` does
   that on the graphics chip. Never add a second image for the night.
 - Move a box, never the picture in it.

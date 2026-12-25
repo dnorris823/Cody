@@ -22,6 +22,7 @@ import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
 import { useLoad } from "../lib/useLoad.ts";
 import { Rest } from "../themes/Rest.tsx";
+import { SmallPrint } from "../themes/SmallPrint.tsx";
 import { useStage } from "../themes/stage.ts";
 
 /** How long "Done" shows before "One more?". */
@@ -201,6 +202,7 @@ export function JustOnePage() {
   } else if (phase === "pause" && lastDone) {
     body = (
       <div className="one-card" key="pause">
+        <SmallPrint name="one" />
         <p className="one-done">
           <Icon name="chores" size={28} /> Done
         </p>
@@ -251,6 +253,7 @@ export function JustOnePage() {
     const estimate = estimateLabel(current);
     body = (
       <div className="one-card" key={current.id}>
+        <SmallPrint name="one" />
         <p className="one-tags">
           {current.tags.map((tag) => (
             <TagChip key={tag.id} tag={tag} />

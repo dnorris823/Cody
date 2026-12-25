@@ -18,7 +18,7 @@ interface Press {
   canvas: HTMLCanvasElement;
   gl: WebGL2RenderingContext;
   cut: WebGLUniformLocation | null;
-  arts: Map<HTMLImageElement, WebGLTexture>;
+  arts: Map<HTMLImageElement | ImageBitmap, WebGLTexture>;
   inks: string;
   idle?: ReturnType<typeof setTimeout>;
 }
@@ -84,7 +84,7 @@ export interface Inks {
  */
 export function pressed(
   to: CanvasRenderingContext2D,
-  image: HTMLImageElement,
+  image: HTMLImageElement | ImageBitmap,
   cut: readonly [number, number],
   inks: Inks,
 ): boolean {

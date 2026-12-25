@@ -161,13 +161,22 @@ const FILES = import.meta.glob<string>(["./art/*.webp", "!./art/*-{ink,edge,cut}
 });
 const urlOf = (art: string) => FILES[`./art/${art}.webp`];
 
-const loaded = new Map<string, Promise<HTMLImageElement>>();
-function load(art: string): Promise<HTMLImageElement> {
+type Picture = HTMLImageElement | ImageBitmap;
+/** Unpacks a picture beside the page's own work. Without this the page stops for it. */
+const RAW: ImageBitmapOptions = { premultiplyAlpha: "none", colorSpaceConversion: "none" };
+const unpack = async (image: HTMLImageElement): Promise<Picture> => {
+  await image.decode();
+  if (typeof createImageBitmap === "undefined") return image;
+  return createImageBitmap(image, RAW).catch(() => image);
+};
+
+const loaded = new Map<string, Promise<Picture>>();
+function load(art: string): Promise<Picture> {
   const known = loaded.get(art);
   if (known) return known;
   const image = new Image();
   image.src = urlOf(art) ?? "";
-  const ready = image.decode().then(() => image);
+  const ready = unpack(image);
   // Tried again the next time it is asked for, once Cody can be reached.
   ready.catch(() => loaded.delete(art));
   loaded.set(art, ready);
@@ -249,10 +258,10 @@ export async function print(
       (image) => {
         if (printing.get(c)?.key !== key) return true;
         const [a = 0, b = 1] = (c.dataset.cut ?? "0,1").split(",").map(Number);
-        const w = Math.round(image.naturalWidth * (b - a));
-        if (c.width !== w || c.height !== image.naturalHeight) {
+        const w = Math.round(image.width * (b - a));
+        if (c.width !== w || c.height !== image.height) {
           c.width = w;
-          c.height = image.naturalHeight;
+          c.height = image.height;
         }
         const g = c.getContext("2d");
         if (!g) return false;
@@ -260,7 +269,7 @@ export async function print(
         const out = () => table(theme, mode, inks, look).out;
         if (!plain && pressed(g, image, [a, b], { key, steps: PRESS_STEPS, out })) return true;
         g.clearRect(0, 0, c.width, c.height);
-        g.drawImage(image, -Math.round(image.naturalWidth * a), 0);
+        g.drawImage(image, -Math.round(image.width * a), 0);
         if (plain) return true;
         if (last?.key !== key) last = { key, table: table(theme, mode, inks, { air: look.air }) };
         const pixels = g.getImageData(0, 0, c.width, c.height);

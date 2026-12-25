@@ -11,7 +11,7 @@ picture is a new one.
 | Version | Revision `e7b7dc27f91deacad38e78976d1f2b499d76a294` |
 | License | Apache 2.0, for the model |
 | Run with | diffusers 0.43.0 `Flux2KleinPipeline`, torch 2.11.0, bfloat16, 4 steps, guidance 1.0 |
-| Made on | 2026-12-23, and the weather on 2026-12-24 |
+| Made on | 2026-12-23, and the weather, the views and the small prints on 2026-12-24 |
 
 The model is not in this repo and the app never needs it. The paper, the uneven ink, the
 brush edges, the sun and the row of trees came from numbers instead. `paper.py` makes them.
@@ -64,12 +64,6 @@ Seed 121, 1536 by 448. Green ground taken out, one file each.
 Seed 201, 1536 by 832. Border trimmed, sky taken out, blacks and greys moved to fir green and cream.
 
 > A small still alpine lake at Mount Rainier in the evening. The enormous wide dome-shaped glacier-covered mountain, broad and rounded at the top, not a cone, stands behind the lake and is reflected in it. Dark subalpine firs on both sides, a stack of five flat stones on the near shore, meadow grass and lupine in front. Plain flat pale tan empty sky with nothing in it, no sun, no clouds.
-
-### r-foot
-
-Seed 251, 1792 by 512, *alone*. Ground taken out.
-
-> Sword ferns, huckleberry twigs with small rust red berries and one old mossy log along the bottom edge, low and wide, sage and dark fir green.
 
 ### o-clouds
 
@@ -209,3 +203,66 @@ Rainier's paper, seed 323, 1792 by 512. Ground taken out, and the lower edges so
 Rainier's paper, seed 341, 768 by 768, *alone*. Ground taken out.
 
 > One bigleaf maple leaf with five deep lobes and a long stem, ochre and rust, tumbling in the wind, seen at a slant.
+
+## The view at the foot
+
+### r-low
+
+Seed 602, 2048 by 896. Sky taken out. My script gave its gray forest the greens.
+
+> A very wide valley in the Cascade mountains: five ridges of Douglas fir forest one behind the other with pale mist lying between them, each nearer ridge darker, a small still lake far below in the middle, and in front a subalpine meadow slope with purple lupine and red paintbrush, a group of tall narrow subalpine firs at the far right and two at the far left. The top third of the picture is plain flat empty pale mist. Flat printed shapes with no black outlines, seen from far away, quiet and spacious.
+
+### o-low
+
+Seed 611, 2048 by 896. Its open water fades out at the top.
+
+> Under water off the San Juan Islands, very wide: tall golden ochre bull kelp stems and ribbons rising from dark boulders at the far left and the far right, wide open deep teal water in the middle, purple and orange sea stars and white anemones on the low rocks along the bottom, a loose school of small silver herring far off, soft slanting shafts of pale light. The top third of the picture is plain flat empty teal water. Flat printed shapes with no black outlines, seen from far away, quiet and spacious.
+
+### b-low
+
+Seed 624, 2048 by 896. Everything over the far edge of the water taken out, but the trees.
+
+> A quiet cove on Puget Sound at evening, very wide: calm deep teal water with long thin horizontal strokes of peach light, a wooden dock on weathered pilings coming in from the left with one rowing boat tied to it, two small sailboats at anchor far off, a low dark forested point at the right with one small cabin, and a pebble beach with silver driftwood logs along the bottom. The top third of the picture is plain flat empty teal water with a few strokes of light. Flat printed shapes with no black outlines, seen from far away, quiet and spacious.
+
+### r-ridge
+
+Seed 432, 1792 by 512. Sky taken out, and the mist fades at the bottom.
+
+> One long distant ridge crowded with small pointed fir trees, uneven tops, sage grey green, its lower half dissolving into pale mist. Everything above and below is plain flat empty pale tan paper.
+
+## The small prints
+
+All 768 by 640, *alone*, with the ground taken out. I painted two of each. Their files start with
+`rp-`, `op-` and `bp-`.
+
+| Print | Prompt |
+|---|---|
+| `rp-trillium` | One white trillium flower with three broad green leaves. |
+| `rp-chickadee` | One small chestnut-backed chickadee sitting on a short fir twig, side view. |
+| `rp-cone` | One Douglas fir cone on a short twig with needles. |
+| `rp-lantern` | One old brass camping lantern, lit. |
+| `rp-boots` | One pair of worn leather hiking boots with red laces. |
+| `rp-goat` | One mountain goat with a shaggy cream coat standing on a grey rock, side view. |
+| `rp-lupine` | Three stems of purple blue lupine with leaves. |
+| `rp-cabin` | One small log cabin with a stone chimney and a lit window, three firs beside it. |
+| `rp-cup` | One enamel camp mug with steam rising, dark green with a cream rim. |
+| `rp-sign` | One wooden trail signpost with two blank arrow boards, moss at its foot. |
+| `op-star` | One purple ochre sea star, seen from above. |
+| `op-heron` | One great blue heron standing on one leg, side view, long neck folded. |
+| `op-seal` | One harbor seal resting on a rock, side view, spotted grey. |
+| `op-crab` | One red rock crab, seen from above. |
+| `op-shell` | One moon snail shell, cream and grey. |
+| `op-kayak` | One narrow wooden kayak with a paddle laid across it, seen from the side. |
+| `op-light` | One small white lighthouse with a black lantern room and a red roofed keeper's house. |
+| `op-jelly` | One lion's mane jellyfish with a rust bell and long trailing threads. |
+| `op-puffin` | One tufted puffin standing, side view, orange bill. |
+| `bp-buoy` | One red harbor buoy with a small light on top, leaning a little. |
+| `bp-rope` | One neat coil of thick old rope. |
+| `bp-gull` | One gull standing on the top of a wooden piling, side view. |
+| `bp-bell` | One brass ship's bell with a short rope. |
+| `bp-oyster` | Two open oyster shells with pearly insides. |
+| `bp-crab` | One Dungeness crab, seen from above, orange brown. |
+| `bp-boat` | One small wooden rowing boat with two oars, seen from the side. |
+| `bp-thermos` | One green steel thermos and its cup with steam. |
+| `bp-bike` | One old bicycle with a wicker basket, side view. |
+| `bp-berry` | One madrona twig with red berries and glossy leaves. |

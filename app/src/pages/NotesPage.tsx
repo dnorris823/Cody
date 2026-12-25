@@ -8,6 +8,7 @@ import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
+import { SmallPrint } from "../themes/SmallPrint.tsx";
 
 interface Draft {
   title: string;
@@ -103,6 +104,7 @@ export function NotesPage() {
         </Card>
         {selected === null && (
           <Card>
+            <SmallPrint name="notes" />
             <Empty>Pick a note, or start a new one.</Empty>
           </Card>
         )}

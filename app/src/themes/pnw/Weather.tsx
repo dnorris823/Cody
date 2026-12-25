@@ -165,24 +165,28 @@ const Leaves = () => (
   </div>
 );
 
-/** Whatever falls or blows, in front of the land. */
-export function Falling({ now, wide }: { now: WeatherNow | null; wide: boolean }) {
-  if (!now) return null;
-  const { kind, strength } = now;
+/** Fog on the land. */
+export function Fog({ now, wide }: { now: WeatherNow | null; wide: boolean }) {
+  if (now?.kind !== "fog") return null;
   return (
     <>
-      {kind === "fog" && (
-        <>
-          <Cloud art="w-mist" w={250} l={wide ? 40 : 30} t={38} see={0.8} />
-          <Cloud art="w-mist" w={210} l={wide ? 78 : 96} t={56} see={0.7} move="drift b" flip />
-          {wide && <Cloud art="w-mist" w={230} l={10} t={62} see={0.6} move="drift c" />}
-        </>
-      )}
-      {(kind === "rain" || kind === "drizzle" || kind === "thunder") && (
-        <Rain strength={strength} />
-      )}
+      <Cloud art="w-mist" w={250} l={wide ? 40 : 30} t={38} see={0.8} />
+      <Cloud art="w-mist" w={210} l={wide ? 78 : 96} t={56} see={0.7} move="drift b" flip />
+      {wide && <Cloud art="w-mist" w={230} l={10} t={62} see={0.6} move="drift c" />}
+    </>
+  );
+}
+
+/** Whatever falls or blows, in front of the land. */
+export function Falling({ now }: { now: WeatherNow | null }) {
+  if (!now) return null;
+  const { kind, strength } = now;
+  const wet = kind === "rain" || kind === "drizzle" || kind === "thunder";
+  return (
+    <>
+      {wet && <Rain strength={strength} />}
       {kind === "snow" && <Snow strength={strength} />}
-      {isWindy(now) && kind !== "snow" && kind !== "rain" && <Leaves />}
+      {isWindy(now) && !wet && kind !== "snow" && <Leaves />}
     </>
   );
 }

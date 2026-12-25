@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { WeatherNow } from "../../../shared/weather.ts";
 import type { PnwTheme } from "./light.ts";
-import { Clouds, Falling } from "./Weather.tsx";
+import { Clouds, Falling, Fog } from "./Weather.tsx";
 
 // The pictures of the three Pacific Northwest themes, as layers. PnwAmbient prints them,
 // and pnw.css moves them.
@@ -9,7 +9,7 @@ import { Clouds, Falling } from "./Weather.tsx";
 // Each thing that moves is a box of its own with a canvas inside, and only the box's
 // transform or opacity changes. Chrome moves a box without any work on the page.
 
-interface LayerProps {
+export interface LayerProps {
   art: string;
   /** Width, in hundredths of the scene's height, so a picture keeps its size on any screen. */
   w?: number;
@@ -36,7 +36,17 @@ interface LayerProps {
   still?: boolean;
 }
 
-function Layer({ art, w = 100, least, span, move = "", cut, melt, still, ...at }: LayerProps) {
+export function Layer({
+  art,
+  w = 100,
+  least,
+  span,
+  move = "",
+  cut,
+  melt,
+  still,
+  ...at
+}: LayerProps) {
   const fade =
     melt && `linear-gradient(90deg, transparent, #000 ${melt[0]}%, #000 ${melt[1]}%, transparent)`;
   const style: CSSProperties = {
@@ -313,39 +323,18 @@ const RESTS: Record<PnwTheme, ReactNode> = {
 const SCENES = { rainier: Rainier, "orcas-island": OrcasIsland, bainbridge: Bainbridge };
 
 /** The scene over the first page. */
-export function Scene({ theme, ...rest }: SceneProps & { theme: PnwTheme }) {
+export function Scene({
+  theme,
+  falling,
+  ...rest
+}: SceneProps & { theme: PnwTheme /** Whether the rain is in here too. */; falling: boolean }) {
   const Layers = SCENES[theme];
   return (
     <>
       <Layers {...rest} />
-      <Falling now={rest.weather} wide={rest.wide} />
-      {rest.weather && <div className="pnw-layer pnw-quiet" />}
+      <Fog now={rest.weather} wide={rest.wide} />
+      {falling && <Falling now={rest.weather} />}
     </>
   );
 }
 export const Rest = ({ theme }: { theme: PnwTheme }) => RESTS[theme];
-
-/** The foot of the first page. These pictures keep the inks of midday. */
-export function Foot({ theme }: { theme: PnwTheme }) {
-  switch (theme) {
-    case "rainier":
-      return <Layer still art="r-foot" w={236} l={3} b={0} />;
-    case "orcas-island":
-      return (
-        <>
-          <Layer still art="o-salmon" w={74} l={34} t={20} move="swim s1" />
-          <Layer still art="o-salmon" w={56} l={55} t={47} move="swim s2" />
-          <Layer still art="o-salmon" w={48} l={24} t={60} move="swim s3" />
-          <Layer still art="o-kelp" w={62} r={6} b={-40} move="leafy low" />
-          <Layer still art="o-kelp" w={44} l={3} b={-44} move="leafy low" flip />
-        </>
-      );
-    case "bainbridge":
-      return (
-        <>
-          <Layer still art="b-madrona" w={128} r={0} dr={-6} b={-14} move="leafy" />
-          <Layer still art="gull" w={58} l={18} t={26} />
-        </>
-      );
-  }
-}

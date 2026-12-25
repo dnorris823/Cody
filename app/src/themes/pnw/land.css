@@ -1,0 +1,632 @@
+/* The tall picture behind every page of Rainier, Orcas Island and Bainbridge, and the sheet
+   of paper each page's content lies on. Land.tsx has the parts. */
+
+html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bainbridge"]) {
+  & .shell {
+    position: relative;
+  }
+  & .pnw-land {
+    position: absolute;
+    inset: 0 0 0 var(--side-w);
+    z-index: -1;
+    overflow: hidden;
+    contain: strict;
+    background: linear-gradient(var(--pnw-near) 320px, var(--pnw-deep) max(700px, 100%));
+    pointer-events: none;
+  }
+  & .pnw-land::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      var(--pnw-paper) 0 0 / 192px,
+      var(--pnw-ink) 0 0 / 420px 300px;
+    opacity: 0.5;
+  }
+  & .pnw-fall {
+    position: fixed;
+    inset: 0 0 0 var(--side-w);
+    z-index: -1;
+    overflow: hidden;
+    contain: strict;
+    container-type: size;
+    pointer-events: none;
+  }
+  & .pnw-fall canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  & .pnw-land .pnw-scene {
+    position: absolute;
+    inset-inline: 0;
+  }
+  & .pnw-top {
+    top: 0;
+    height: 138px;
+  }
+  /* The sky before its picture is there. The scene fades in over the same colors. */
+  & .pnw-bare-sky {
+    height: 138px;
+    background: linear-gradient(var(--pnw-sky), var(--pnw-sky2) 82%);
+  }
+  /* The scene runs out into the mist or the water under it. */
+  & .pnw-land .pnw-scene::after {
+    inset: auto 0 0;
+    height: 46px;
+    background: linear-gradient(transparent, var(--pnw-near));
+    -webkit-mask: none;
+    mask: none;
+  }
+  & .pnw-low {
+    /* On a phone the bar is in front of the page. */
+    bottom: calc(var(--bar-h) - 10px + env(safe-area-inset-bottom, 0px));
+    height: 236px;
+    background: none;
+  }
+  & .pnw-land .pnw-low::after {
+    display: none;
+  }
+  /* The paper over the middle and over the foot meet without a line. */
+  & .pnw-low::before {
+    -webkit-mask: linear-gradient(transparent, #000 40%);
+    mask: linear-gradient(transparent, #000 40%);
+  }
+  & .pnw-low .view {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--pnw-low-at, 50%) 100%;
+  }
+
+  /* ------------------------------------------------------------- the page */
+  @media (max-width: 719px) {
+    & .shell {
+      --page-x: max(19px, env(safe-area-inset-left, 0px));
+    }
+  }
+  & .shell > main {
+    padding-top: 0;
+    padding-bottom: calc(var(--bar-h) + 150px + env(safe-area-inset-bottom, 0px));
+  }
+  & .page-head {
+    position: relative;
+    isolation: isolate;
+    align-items: flex-start;
+    min-height: 92px;
+    padding-block: calc(14px + env(safe-area-inset-top, 0px)) 18px;
+  }
+  & .page-head :is(h1, .back-link, .intro) {
+    color: var(--pnw-on-sky);
+  }
+  /* What isn't a word on the sky is a piece of paper. */
+  & .page .page-head :is(select, .list-tool, .list-find label, .reset-steps) {
+    background-color: var(--surface);
+    border-radius: var(--radius-md);
+    color: var(--text);
+  }
+  /* A haze behind the words. Whatever falls goes behind it. */
+  & .page-head::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: -1;
+    width: 100%;
+    background: linear-gradient(90deg, var(--pnw-haze) 72%, transparent);
+    -webkit-mask: linear-gradient(#000 70%, transparent);
+    mask: linear-gradient(#000 70%, transparent);
+    opacity: 0.87;
+  }
+  /* The sheet each page's content lies on. Today has two, with the line of days between.
+     `--hang` is how far it reaches past the words, so no word moves on a wide page. */
+  & .page {
+    --hang: 11px;
+    --out: calc(var(--page-x) - var(--hang));
+  }
+  & .page:not(.front) > .page-body,
+  & .today-now,
+  & .today-next {
+    position: relative;
+    isolation: isolate;
+    margin-inline: var(--out);
+    --page-x: var(--hang);
+    --today-x: var(--hang);
+  }
+  & .page:not(.front) > .page-body {
+    padding-block: 12px 24px;
+  }
+  & .page > .list-top {
+    min-height: 80px;
+  }
+  & .page:not(.front) > .page-body::before,
+  & .today-now::before,
+  & .today-next::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    --on: var(--canvas);
+    background:
+      linear-gradient(
+        color-mix(in srgb, var(--on) var(--pnw-hush), transparent),
+        color-mix(in srgb, var(--on) var(--pnw-hush), transparent)
+      ),
+      var(--pnw-paper) 0 0 / 192px,
+      var(--pnw-ink) 0 0 / 380px 260px,
+      var(--on);
+    -webkit-mask-box-image: var(--pnw-cut) 72 fill / 24px round;
+  }
+  & .today-now {
+    padding-block: 6px 14px;
+  }
+  & .page.front {
+    min-height: 0;
+  }
+  & .today-next {
+    flex: none;
+    min-height: 0;
+    padding-bottom: 18px;
+    background: none;
+  }
+
+  /* -------------------------------------------------------- small prints */
+  & .pnw-page-print {
+    flex: 0 1 auto;
+    align-self: flex-end;
+    min-width: 0;
+    max-width: 96px;
+    height: 60px;
+    /* It stands on the sheet. */
+    margin: 0 2px -18px auto;
+    opacity: 0;
+  }
+  /* A line under the title takes the whole width, so the print goes up beside the title. */
+  @media (max-width: 899px) {
+    & .page-head:has(.intro) .pnw-page-print {
+      position: absolute;
+      top: calc(7px + env(safe-area-inset-top, 0px));
+      right: var(--page-x);
+      height: 38px;
+      margin: 0;
+    }
+    /* The line goes on over the trees, so the haze does too. */
+    & .page-head:has(.intro)::before {
+      background: linear-gradient(90deg, var(--pnw-haze) 90%, transparent 115%);
+      -webkit-mask: linear-gradient(#000 80%, transparent);
+      mask: linear-gradient(#000 80%, transparent);
+      opacity: 0.9;
+    }
+    & .page-head .back-link {
+      font-weight: 600;
+    }
+    /* Only the title is there to read, so the picture may come closer. */
+    & .page-head:not(:has(.intro))::before {
+      width: 72%;
+      opacity: 0.8;
+    }
+  }
+  & .pnw-page-print.ready {
+    opacity: 1;
+    animation: pnw-arrive 0.7s var(--ease-settle) both;
+  }
+  & .pnw-page-print canvas,
+  & .pnw-print canvas {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: 50% 100%;
+  }
+  & .page-actions {
+    margin-left: 0;
+  }
+  & .pnw-print {
+    display: block;
+    height: 96px;
+    margin: 4px 0;
+    animation: pnw-arrive 0.7s var(--ease-settle) both;
+  }
+
+  & .pnw-print-one {
+    height: 132px;
+    margin-bottom: 14px;
+  }
+
+  @media (min-width: 900px) {
+    & .pnw-top {
+      height: 176px;
+    }
+    & .page {
+      --hang: 28px;
+    }
+    & .pnw-low {
+      bottom: 0;
+      height: auto;
+      max-height: 72vh;
+      aspect-ratio: var(--pnw-low-shape);
+    }
+    & .shell > main {
+      padding-bottom: 190px;
+    }
+    & .page-head::before {
+      width: calc(var(--page-x) + 420px);
+      background: linear-gradient(90deg, var(--pnw-haze) 60%, transparent);
+    }
+    & .page-head:has(.intro)::before {
+      width: calc(var(--page-x) + 800px);
+      background: linear-gradient(90deg, var(--pnw-haze) 74%, transparent);
+      -webkit-mask: linear-gradient(#000 82%, transparent);
+      mask: linear-gradient(#000 82%, transparent);
+      opacity: 0.9;
+    }
+    & .page-head {
+      min-height: 112px;
+      padding-block: 20px 16px;
+    }
+    & .pnw-page-print {
+      max-width: 210px;
+      height: 98px;
+      margin: -10px 18px -16px auto;
+    }
+    & .board {
+      min-height: 130px;
+    }
+  }
+  /* -------------------------------------------------------- the side menu
+     The same trees, water and boats as shapes in the bar's own color, behind the links. */
+  & .sidemenu {
+    isolation: isolate;
+    overflow: hidden auto;
+  }
+  & .sidemenu::before,
+  & .sidemenu::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    background: var(--pnw-on-bar);
+    pointer-events: none;
+  }
+
+  /* ------------------------------------------------------ a hand on paper
+     A press pushes the block into the sheet, and letting go lifts it. */
+  @media (prefers-reduced-motion: no-preference) {
+    &
+      :is(
+        .primary,
+        .secondary,
+        .today-time,
+        .pill,
+        .chat-fab,
+        .sidemenu-add,
+        .check,
+        .segmented button
+      ) {
+      transition:
+        transform 260ms var(--ease-settle),
+        background-color var(--duration-short);
+    }
+    & :is(.primary, .secondary, .today-time, .pill, .sidemenu-add):active {
+      transform: translateY(1.5px) rotate(-0.4deg) scale(0.975);
+      transition-duration: 60ms;
+    }
+    & :is(.check, .chat-fab, .segmented button):active {
+      transform: scale(0.9);
+      transition-duration: 60ms;
+    }
+    /* The mark comes down like a stamp. */
+    & .chore.just-done .check svg {
+      animation: pnw-stamp 0.42s var(--ease-settle) both;
+    }
+    /* A new page is a sheet laid down. */
+    & .page:not(.front) > .page-body,
+    & .today-now {
+      animation: pnw-lay 0.36s var(--ease-out) both;
+    }
+    /* The picture goes up slower than the page in front of it. */
+    @supports (animation-timeline: scroll()) {
+      & .pnw-top {
+        animation: pnw-sink linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 260px;
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------ headings */
+  & :is(.today-head h2, .list h2, .nobody-has h3)::after {
+    content: "";
+    display: inline-block;
+    width: 34px;
+    height: 13px;
+    margin-left: 9px;
+    vertical-align: -1px;
+    background: currentColor;
+    opacity: 0.55;
+    -webkit-mask: var(--pnw-flourish) 0 100% / auto 100% no-repeat;
+    mask: var(--pnw-flourish) 0 100% / auto 100% no-repeat;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & .pnw-page-print.ready,
+    & .pnw-print {
+      animation: none;
+    }
+  }
+}
+html[data-theme="rainier"] {
+  --pnw-low-shape: 1700 / 580;
+  --pnw-flourish: url("./art/r-three.svg");
+  /* The forest's edge, and a ridge behind it in the mist. */
+  & .sidemenu::before {
+    inset: auto -60px 92px -90px;
+    height: 74px;
+    opacity: 0.07;
+    -webkit-mask: url("./art/r-ridge.webp") 50% 100% / auto 100% no-repeat;
+    mask: url("./art/r-ridge.webp") 50% 100% / auto 100% no-repeat;
+  }
+  & .sidemenu::after {
+    inset: auto 0 0;
+    height: 190px;
+    opacity: 0.1;
+    -webkit-mask: url("./art/r-firs.webp") 100% 100% / auto 100% no-repeat;
+    mask: url("./art/r-firs.webp") 100% 100% / auto 100% no-repeat;
+  }
+}
+html[data-theme="orcas-island"] {
+  --pnw-low-shape: 1600 / 707;
+  --pnw-low-at: 6%;
+  --pnw-flourish: url("./art/o-wave.svg");
+  /* Kelp from the bottom, and an orca going by. */
+  & .sidemenu::before {
+    left: 0;
+    bottom: 220px;
+    width: 58px;
+    height: 28px;
+    opacity: 0.16;
+    -webkit-mask: url("./art/o-orca.webp") 0 0 / 100% 100%;
+    mask: url("./art/o-orca.webp") 0 0 / 100% 100%;
+    animation: pnw-pass 70s linear infinite;
+  }
+  & .sidemenu::after {
+    right: 6px;
+    bottom: -40px;
+    width: 112px;
+    height: 300px;
+    opacity: 0.1;
+    -webkit-mask: url("./art/o-kelp.webp") 0 0 / 100% 100%;
+    mask: url("./art/o-kelp.webp") 0 0 / 100% 100%;
+    transform-origin: 50% 100%;
+    animation: pnw-leafy 14s ease-in-out infinite alternate;
+  }
+}
+html[data-theme="bainbridge"] {
+  --pnw-low-shape: 1700 / 511;
+  --pnw-low-at: 8%;
+  --pnw-flourish: url("./art/b-floats.svg");
+  /* The ferry on its way over the dark water. */
+  & .sidemenu::before {
+    left: 0;
+    bottom: 128px;
+    width: 104px;
+    height: 24px;
+    opacity: 0.2;
+    -webkit-mask: url("./art/b-ferry.webp") 0 0 / 100% 100%;
+    mask: url("./art/b-ferry.webp") 0 0 / 100% 100%;
+    animation: pnw-pass 110s linear infinite reverse;
+  }
+  & .sidemenu::after {
+    inset: auto -40px 0;
+    height: 134px;
+    opacity: 0.13;
+    -webkit-mask: url("./art/b-glint.webp") 50% 0 / auto 100% no-repeat;
+    mask: url("./art/b-glint.webp") 50% 0 / auto 100% no-repeat;
+    animation: pnw-shimmer-low 9s ease-in-out infinite alternate;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] .sidemenu::before,
+  html[data-theme] .sidemenu::after {
+    animation: none;
+  }
+}
+@keyframes pnw-pass {
+  from {
+    transform: translateX(-120px);
+  }
+  to {
+    transform: translateX(260px);
+  }
+}
+@keyframes pnw-shimmer-low {
+  from {
+    transform: translateX(-8px);
+  }
+  to {
+    transform: translateX(10px);
+  }
+}
+@keyframes pnw-stamp {
+  from {
+    transform: scale(1.7) rotate(-14deg);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(0.92);
+    opacity: 1;
+  }
+}
+@keyframes pnw-lay {
+  from {
+    transform: translateY(9px);
+  }
+}
+@keyframes pnw-sink {
+  to {
+    transform: translateY(70px);
+  }
+}
+@keyframes pnw-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px) rotate(-2deg);
+  }
+}
+
+/* ---------------------------------------------------------- the way down */
+.pnw-between,
+.pnw-middle {
+  position: absolute;
+  inset: 0;
+}
+.pnw-between canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pnw-between .flip {
+  transform: scaleX(-1);
+}
+.pnw-at {
+  position: absolute;
+  inset-inline: 0;
+  opacity: 0.75;
+}
+.pnw-at.left,
+.pnw-at.right {
+  inset-inline: 14px auto;
+  width: 128px;
+  transform-origin: 50% 100%;
+}
+.pnw-at.right {
+  inset-inline: auto 14px;
+}
+.pnw-at.sway {
+  animation: pnw-leafy 13s ease-in-out infinite alternate;
+}
+.pnw-at.sway.b {
+  animation-duration: 17s;
+  animation-direction: alternate-reverse;
+}
+.pnw-at.bank {
+  opacity: 0.5;
+  animation: pnw-bank 90s ease-in-out infinite alternate;
+}
+.pnw-at.bank.b {
+  animation-duration: 120s;
+  animation-direction: alternate-reverse;
+}
+@keyframes pnw-bank {
+  from {
+    transform: translateX(-6%);
+  }
+  to {
+    transform: translateX(6%);
+  }
+}
+
+/* ---------------------------------------------------------- at the foot */
+.pnw-layer.pnw-hawk > b {
+  top: 8%;
+  width: 34px;
+  animation: pnw-hawk 58s ease-in-out infinite;
+}
+/* The mist in the valley, moving on. */
+.pnw-layer.pnw-fog {
+  inset: 40% -10% 30%;
+  background: radial-gradient(36% 46% at 46% 50%, var(--pnw-near), transparent);
+  opacity: 0.6;
+}
+.pnw-fireflies {
+  opacity: calc(var(--pnw-night, 0) * 0.9);
+}
+.pnw-fireflies i {
+  position: absolute;
+  left: calc(9% + var(--n) * 12.5%);
+  bottom: calc(9% + (var(--n) * 7%) - (var(--n) * var(--n) * 0.8%));
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f7e08a;
+  opacity: 0;
+  animation: pnw-firefly calc(5s + var(--n) * 0.7s) calc(var(--n) * -1.9s) ease-in-out infinite;
+}
+.pnw-bubbles i {
+  position: absolute;
+  left: calc(18% + var(--n) * 9.3%);
+  bottom: 6%;
+  width: calc(4px + var(--n) * 0.6px);
+  aspect-ratio: 1;
+  border: 1px solid #eef4ea;
+  border-radius: 50%;
+  opacity: 0;
+  animation: pnw-bubble calc(11s + var(--n) * 1.3s) calc(var(--n) * -3.7s) ease-in infinite;
+}
+/* The cabin on the point has its lamp on after dark. */
+.pnw-window {
+  inset: 27.5% 9.6% auto auto;
+  width: 0.9%;
+  height: 3.4%;
+  background: #ffd684;
+  opacity: var(--pnw-lit, 0);
+}
+@keyframes pnw-hawk {
+  0% {
+    transform: translate(18cqw, 10cqh);
+  }
+  25% {
+    transform: translate(44cqw, -2cqh) scaleX(-1);
+  }
+  26% {
+    transform: translate(44cqw, -2cqh);
+  }
+  55% {
+    transform: translate(70cqw, 14cqh);
+  }
+  80% {
+    transform: translate(38cqw, 18cqh);
+  }
+  100% {
+    transform: translate(18cqw, 10cqh);
+  }
+}
+@keyframes pnw-firefly {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  35%,
+  60% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0;
+    transform: translate(26px, -22px);
+  }
+}
+@keyframes pnw-bubble {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  12% {
+    opacity: 0.8;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(12px, -62cqh) scale(1.15);
+  }
+}
+.pnw-between.off * {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pnw-between * {
+    animation: none !important;
+  }
+}
