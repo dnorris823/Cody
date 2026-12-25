@@ -128,7 +128,7 @@ export interface ThemeTouches {
    * with nothing on it, and then `n` picks one of several.
    */
   Print?: ComponentType<PrintProps>;
-  /** A small picture in the header of every page but Today, beside its buttons. */
+  /** A small picture beside the title of every main page but Today. */
   HeadPrint?: ComponentType<RestProps>;
   /**
    * Mounted once for the whole app while the theme is active. Use it for a

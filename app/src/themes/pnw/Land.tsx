@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { useWide } from "../look.ts";
 import type { PnwTheme } from "./light.ts";
-import { Art, Layer, type LayerProps } from "./Scene.tsx";
+import { Art, Layer, type LayerProps, Strip } from "./Scene.tsx";
 
 // Everything under the sky: the picture that goes on behind the whole page, down to a wide
 // view at its foot. The page's own words are on a sheet of paper in front of it.
@@ -83,6 +84,16 @@ export function Middle({ theme }: { theme: PnwTheme }) {
 const layer = (props: LayerProps) => <Layer {...props} />;
 const bubble = (n: number) => ({ "--n": n }) as CSSProperties;
 
+/** The hills across the Sound. Without them the water ends in a bare line. */
+function FarShore() {
+  const at = { art: "isles", b: 64 };
+  return useWide() ? (
+    <Strip {...at} n={2} step={50.5} span={51} l={-1} />
+  ) : (
+    <Layer {...at} least={104} l={-2} />
+  );
+}
+
 /** The view at the foot, and what lives there. It is as wide as the page. */
 export const LOWS: Record<PnwTheme, ReactNode> = {
   rainier: (
@@ -119,6 +130,7 @@ export const LOWS: Record<PnwTheme, ReactNode> = {
   ),
   bainbridge: (
     <>
+      <FarShore />
       <Art name="b-low" className="view" />
       <div className="pnw-layer pnw-window" />
       {layer({ art: "b-glint", w: 190, l: 24, t: 44, move: "shimmer a", melt: [8, 92] })}

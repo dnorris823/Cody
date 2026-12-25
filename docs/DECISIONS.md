@@ -45,9 +45,9 @@ than a narrow one.
 ## 2026-12-25 One tall picture behind every page of the Washington themes
 
 Decision: Rainier, Orcas Island and Bainbridge hang one picture behind the whole page, and the
-page's content lies on a sheet of paper in front of it. Each page has a small print in its
-header, and so has each empty list. Lists stay still. Only the picture and the answer to a
-tap move. The pictures wait for the page's words.
+page's content lies on a sheet of paper in front of it. Main pages have a small print beside
+their title, where the sky is clear. An empty list has one too. Lists stay still. Only the
+picture and the answer to a tap move. The pictures wait for the page's words.
 
 Reason: Dominic liked the picture over Today and found the rest flat. For one person on a wide
 screen, more than half of the page was empty paper, and now that half is the view. A sheet
