@@ -76,6 +76,8 @@ The TypeScript app in `app/` is the MVP. It has:
 - art for fifteen holidays in three themes, by the calendar or picked by each person
 - the weather in one town, in the pictures of three themes and beside the date. The words
   always say the real weather, whatever the picture shows
+- the weather page: now, the hours, seven days, official warnings, the air, mountains, tides, sun,
+  moon and rain. In three themes the picture is the forecast, and dragging goes through the days
 - push notifications for the evening nudge, assignments and handoffs
 - the read-only Google Calendar page
 - chat with Cody
@@ -144,8 +146,9 @@ a chore title would leave the house. In the app:
 The Python versions, `cody.classification.guard_write` and `Memory.audit`, guard
 the old code until it is removed. Never weaken any of these to make a test pass.
 
-**Nothing compares two people.** The costs page and its API never say who asked. No page, theme, brief or chat answer shows a percentage, a
+**Nothing compares two people.** No page, theme, brief or chat answer shows a percentage, a
 bar or a total for each person. A person's minutes for an evening go to that person alone.
+The costs page and its API never say who asked.
 History says who made a change, because undo needs it.
 
 **Tonight's list comes from the server.** `server/tonight.ts` sets it once an evening. A theme
@@ -155,6 +158,14 @@ or a page that picks chores by itself would show two people different evenings.
 goes to the model with each request. Never write it to the database, the history,
 `agent_runs` or a log, and never log an error's message from that run. The database
 goes into the backups.
+
+**Where the family lives stays home.** Only the server asks a weather service, with a place
+rounded to 0.02 degrees and the client name `weather-client`. Never add an email or a name to
+that, and never log an address or a coordinate. The town and the places are never in an answer
+of the API as numbers.
+
+**Never show old weather as new.** `inTime` in `app/shared/forecast.ts` decides what counts. A
+warning that couldn't be checked must say so. It is not the same as no warning.
 
 **Bind every published container port to `127.0.0.1`.** Docker writes iptables
 rules that bypass UFW, so a bare port mapping exposes the service on the LAN
@@ -201,6 +212,8 @@ app/
     tell.ts          Saving what came out of Tell Cody, and its one undo
     check.ts         What Cody made that nobody has checked: keep it or remove it
     weather.ts       The weather in the family's town, and the town itself
+    outlook.ts       Everything else on the weather page, from four services
+    weatherPlaces.ts The mountains and tide stations a family picked
     costs.ts         What Cody costs: the sums and the runs, with no names
     costAlerts.ts    The notifications at 80% and 100% of the monthly limit
     db.ts            SQLite connection and migrations
@@ -210,6 +223,7 @@ app/
     pages/           One component per page, listed in registry.tsx
     today/           The parts of Today, the chore's card and the Add box
     list/            The List's views, filters and rows
+    weather/         The parts of the weather page
     house/           The areas on the Areas page, and pausing the house
     costs/           The parts of the costs page
     components/      Shared UI pieces, with the charts in components/charts/

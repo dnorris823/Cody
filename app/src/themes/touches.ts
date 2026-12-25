@@ -51,6 +51,7 @@ export type PrintName =
   | "me"
   | "history"
   | "themes"
+  | "weather"
   | "settings"
   | "perks"
   | "one"

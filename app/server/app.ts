@@ -128,6 +128,7 @@ import {
   offersFor,
   settleOffer,
 } from "./offers.ts";
+import { type WeatherSources, weatherPage, weatherSources } from "./outlook.ts";
 import { createPause, currentPause, endPause, PauseError, updatePause } from "./pause.ts";
 import {
   archivePerk,
@@ -179,7 +180,8 @@ import {
   tonight,
 } from "./tonight.ts";
 import { notDone, UndoError, undo } from "./undo.ts";
-import { openMeteo, setTown, type Weather, WeatherError, weatherNow } from "./weather.ts";
+import { readTown, setTown, WeatherError, weatherNow } from "./weather.ts";
+import { addPlace, PlaceError, removePlace } from "./weatherPlaces.ts";
 import { AHEAD_DAYS, WEEK_DAYS, week } from "./week.ts";
 
 /** A phone gives up on a connection that stays quiet for about a minute. */
@@ -519,6 +521,30 @@ const townChoice = z
     longitude: z.number().min(-180).max(180),
   })
   .nullable();
+const placeSearch = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("mountain"), text: z.string().trim().min(2).max(80) }),
+  z.object({ kind: z.literal("water"), text: z.string().trim().max(80) }),
+]);
+const isZone = (name: string) => {
+  try {
+    return Boolean(new Intl.DateTimeFormat("en-US", { timeZone: name }));
+  } catch {
+    return false;
+  }
+};
+const placeChoice = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("mountain"),
+    name: z.string().trim().min(1).max(80),
+    region: z.string().trim().max(120).nullable(),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+    elevation: z.number().int().min(-2000).max(30_000).nullable(),
+    zone: z.string().max(60).refine(isZone),
+  }),
+  // The rest of a tide station comes from NOAA's own list.
+  z.object({ kind: z.literal("water"), station: z.string().regex(/^[A-Za-z0-9]{1,12}$/) }),
+]);
 const settingUpdate = z.object({
   scope: z.enum(["family", "mine"]),
   value: z.union([z.string().max(50), z.boolean(), z.number(), z.null()]),
@@ -561,7 +587,7 @@ export function createApp(
     ? anthropicWriter(config.anthropicApiKey, config.briefModel)
     : null,
   /** Asks for the weather. Tests pass a fake. */
-  weather: Weather = openMeteo(),
+  weather: WeatherSources = weatherSources(),
 ): Hono<Env> {
   const app = new Hono<Env>().basePath("/api");
   const tz = config.timezone;
@@ -577,6 +603,7 @@ export function createApp(
     // Not 503: the frontend reads 502 to 504 as "Cody's server is down".
     if (error instanceof StockPerksError) return c.json({ error: error.message }, 424);
     if (error instanceof DraftPlanError) return c.json({ error: error.message }, 424);
+    if (error instanceof PlaceError) return c.json({ error: error.message }, 409);
     if (error instanceof WeatherError) return c.json({ error: error.message }, 424);
     if (error instanceof BreakDownError) return c.json({ error: error.message }, 424);
     if (error instanceof BriefError) return c.json({ error: error.message }, error.status);
@@ -1051,6 +1078,29 @@ export function createApp(
   app.put("/weather/town", async (c) => {
     setTown(db, c.var.actor, townChoice.parse(await c.req.json()));
     return c.json(await weatherNow(db, weather));
+  });
+  app.get("/weather/page", async (c) => c.json(await weatherPage(db, weather, tz)));
+  app.post("/weather/places/find", async (c) => {
+    const { kind, text } = placeSearch.parse(await c.req.json());
+    guardWrite(text);
+    return c.json(
+      await (kind === "mountain"
+        ? weather.findMountains(text)
+        : weather.findStations(text, readTown(db))),
+    );
+  });
+  app.post("/weather/places", async (c) => {
+    const choice = placeChoice.parse(await c.req.json());
+    if (choice.kind === "mountain") addPlace(db, c.var.actor, { ...choice, station: null });
+    else {
+      const found = await weather.station(choice.station);
+      addPlace(db, c.var.actor, { ...found, zone: found.zone ?? tz });
+    }
+    return c.json(await weatherPage(db, weather, tz));
+  });
+  app.delete("/weather/places/:id", async (c) => {
+    removePlace(db, c.var.actor, id.parse(c.req.param("id")));
+    return c.json(await weatherPage(db, weather, tz));
   });
 
   app.get("/jobs", (c) => c.json(jobStatuses(db)));

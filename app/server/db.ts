@@ -817,6 +817,23 @@ export const MIGRATIONS: Array<string | Rebuild> = [
     longitude REAL NOT NULL
   );
   `,
+  // The mountains and tide stations on the weather page. They belong to the whole family. The
+  // numbers are rounded to 0.02 degrees, elevation is in feet, and station is NOAA's number.
+  //
+  // This only adds, so the version tagged before-redesign still runs on the same data.
+  `
+  CREATE TABLE weather_places (
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL CHECK (kind IN ('mountain', 'water')),
+    name TEXT NOT NULL,
+    region TEXT,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    elevation INTEGER,
+    station TEXT,
+    zone TEXT NOT NULL
+  );
+  `,
   // Which notifications about the monthly limit went out (issue 144). A person hears about
   // each share of the limit once a month. month is YYYY-MM in the family's timezone.
   //

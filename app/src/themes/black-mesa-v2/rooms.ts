@@ -220,6 +220,7 @@ const PLACES: Record<string, Room> = {
   "/settings": "machines",
   "/reset": "topside",
   "/tell": "topside",
+  "/weather": "topside",
   "/check": "control",
   "/costs": "control",
 };

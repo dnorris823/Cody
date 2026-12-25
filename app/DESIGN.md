@@ -98,12 +98,31 @@ A picked kind has no temperature, on purpose. Nobody can read it out as the real
 
 - A theme joins in with the touch `Weather`, the words beside the date. That also puts the
   weather and the town on the Themes page, and Open-Meteo's credit at the foot of Today. Their terms ask for the
-  credit on every page that shows their weather, so a new page needs `WeatherCredit` too.
+  credit on every page that shows their weather, so a new page needs `WeatherCredit` too. The weather page has its own, in
+  `src/weather/Sources.tsx`, because its numbers come from four services.
 - `shared/weather.ts` turns a code into a kind and into words. Use `weatherWords`. Don't write
   a second list.
 - `PICTURE_WEATHER` in `shared/weather.ts` lists the kinds a person can pick. Add one there
   when a picture learns a new kind.
 - To see each kind, pick it on the Themes page. Look at a new picture in every kind, at midday, dusk and night, in light and dark.
+
+### The weather page
+
+`src/pages/WeatherPage.tsx` and `src/weather/`. It works in every theme with tokens alone.
+
+- The tape of hours is a plain scroller under a fixed line, so a thumb gets the phone's own
+  feel. A range input over the same hours takes the keyboard and the screen reader. Keep both.
+- In a theme with the touch `Weather` the page has the class `scenic`, and the picture shows the
+  hour at the line. `showMoment` in `hour.ts` and `showForecast` in `sceneWeather.ts` do that.
+  They count for more than what a person picked, only while this page is open. Nothing else may
+  call them.
+- The page changes on every frame of a drag. Whatever stays the same is in `Parts`, which is
+  memoized. At a quarter of the speed a frame takes about 30 ms.
+- Ask `inTime` in `shared/forecast.ts` what still counts. Never show a number from an answer
+  without it.
+- `WeatherMark` draws a kind of weather. The words beside it always say it too.
+- On a phone the scene starts 78 px down, under the words, and a haze as tall as the words lies
+  between. Measure the words in snow and at night after a change. The lowest is 5.1:1.
 
 ## The holidays
 

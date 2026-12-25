@@ -1,8 +1,10 @@
 // The two notifications about the monthly limit. Invented runs only.
 
+import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
 import { recordRun } from "../server/chat.ts";
 import { sendLimitAlerts } from "../server/costAlerts.ts";
+import { type Db, MIGRATIONS, migrate } from "../server/db.ts";
 import { saveSubscription } from "../server/push.ts";
 import * as repo from "../server/repo.ts";
 import type { User } from "../shared/types.ts";
@@ -129,5 +131,20 @@ describe("who gets them", () => {
     expect(() =>
       repo.setSetting(t.db, { userId: 1, via: "app" }, { userId: null }, "notifyOnLimit", true),
     ).toThrow(TypeError);
+  });
+});
+
+describe("the table that remembers them", () => {
+  it("is added to a database that already has the weather page", () => {
+    const at = (words: string) =>
+      MIGRATIONS.findIndex((m) => typeof m === "string" && m.includes(words));
+    const before = at("CREATE TABLE weather_places");
+    expect(at("CREATE TABLE cost_alerts")).toBeGreaterThan(before);
+    const db: Db = new DatabaseSync(":memory:");
+    migrate(db, before + 1);
+    const has = () => db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'cost_alerts'").get();
+    expect(has()).toBeUndefined();
+    migrate(db);
+    expect(has()).toBeDefined();
   });
 });
