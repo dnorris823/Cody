@@ -254,6 +254,7 @@ Sunday too. It stays under "The rest can wait".
 The line shows seven days, with your minutes on each. A higher ridge is a fuller day. Under
 the minutes is the day's [weather](#weather): a mark, the high and the low. It shows once
 somebody picks a town. A very small phone leaves out the low.
+Today's weather is for the hours that are left.
 
 ![The days ahead on Today](images/today-week.webp)
 
@@ -1094,7 +1095,8 @@ The Weather page is about the town you pick. Pick it here the first time, or lat
   the clouds, the rain or the snow of the hour you drag to. You can drag the picture too. On
   this page it shows the forecast even if you picked other weather or another hour in
   [Themes](#what-you-can-change-about-a-theme). A holiday stays.
-- **The next seven days.** Tap a day to go to its midday.
+- **The next seven days.** Tap a day to go to its midday. The first row is only about the
+  hours that are left today, so rain that is over isn't in it.
 - **Official warnings** come from the National Weather Service, in its own words, with a link
   to weather.gov. They go away when they end. "No warnings" shows only after a check that
   worked. When Cody couldn't check, it says so.

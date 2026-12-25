@@ -13,6 +13,7 @@ import {
   dayOf,
   FORECAST_DAYS,
   type Forecast,
+  forecastInTime,
   HOUR_MS,
   inTime,
   type MountainDay,
@@ -127,6 +128,7 @@ const forecastAnswer = z.object({
     wind_gusts_10m: nums,
     precipitation_probability: nums,
     precipitation: nums,
+    snowfall: nums,
     is_day: nums,
   }),
   daily: z.object({
@@ -281,9 +283,10 @@ export function outlook(fetchFn: typeof fetch = fetch): Outlook {
         cloud: percent(h.cloud_cover[n] ?? 0),
         wind: Math.round(h.wind_speed_10m[n] ?? 0),
         gusts: Math.round(h.wind_gusts_10m[n] ?? 0),
-        // These two are about the hour before their time, so the next one is about this hour.
+        // These three are about the hour before their time, so the next one is about this hour.
         chance: h.precipitation_probability[n + 1] ?? h.precipitation_probability[n] ?? null,
         rain: h.precipitation[n + 1] ?? h.precipitation[n] ?? 0,
+        snow: h.snowfall[n + 1] ?? h.snowfall[n] ?? 0,
         light: h.is_day[n] === 1,
       };
     });
@@ -559,7 +562,9 @@ export async function weatherNow(
 ): Promise<WeatherAnswer> {
   const town = readTown(db);
   if (!town) return { town: null, now: null, ahead: null };
-  const [now, forecast] = await Promise.all([sources.now(town), sources.forecast(town, zone)]);
+  const at = Date.now();
+  const [now, all] = await Promise.all([sources.now(town, at), sources.forecast(town, zone, at)]);
+  const forecast = all && forecastInTime(all, at, zone);
   return {
     town: townInFull(town),
     now,

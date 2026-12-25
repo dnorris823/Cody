@@ -43,6 +43,14 @@ one line in a morning brief.
 Reason: all of them are free and need no key, so no account and no secret goes with a request.
 Their terms ask for a credit or for unchanged words, and the foot of the page has the credits.
 
+## 2026-12-25 Today's weather is what is still to come
+
+Decision: today's row, the mark on Today, the brief and the chat count only the hours that are
+left. The row on the weather page is called "Rest of today". When no rain is in the forecast but
+the chance is 30% or more, the sentence says "Probably dry" and gives the chance.
+Reason: Open-Meteo's day is the whole day. A morning's drizzle stood beside "Dry for the rest of
+the day" and looked like a mistake.
+
 ## 2026-12-25 The weather in other places, and what it never does
 
 Decision: the seven days on Today have a mark, the high and the low, in every theme. The morning

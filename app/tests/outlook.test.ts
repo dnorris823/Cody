@@ -23,6 +23,7 @@ import {
   driestDay,
   FORECAST_GONE_MS,
   type Forecast,
+  forecastInTime,
   type HourAhead,
   inches,
   inTime,
@@ -128,6 +129,7 @@ function services() {
             // Each is about the hour before, so the hour from 1 PM has the numbers of 2 PM.
             precipitation_probability: time.map((t) => (t * 1000 - NOW > 0 ? 70 : 5)),
             precipitation: time.map((t) => (t * 1000 - NOW > 0 ? 0.1 : 0)),
+            snowfall: all(time, 0),
             is_day: all(time, 1),
             freezing_level_height: time.map((_, n) => (n % 24 < 12 ? 4210 : 6890)),
           },
@@ -481,8 +483,9 @@ describe("the rest of the day in one sentence", () => {
       cloud: 1,
       wind: 5,
       gusts: 8,
-      chance: 50,
+      chance: letter === "." ? 5 : 80,
       rain: 0,
+      snow: 0,
       light: true,
     }));
   };
@@ -504,6 +507,37 @@ describe("the rest of the day in one sentence", () => {
     ["19:00", ".....rrr", "Dry for the rest of the day."],
   ])("from %s with %j", (clock, letters, words) => {
     expect(wetWords(from(clock, letters), ZONE)).toBe(words);
+  });
+  it("isn't sure about dry when the chance is high", () => {
+    const hours = from("08:00", "").map((h) => ({ ...h, chance: 53 }));
+    expect(wetWords(hours, ZONE)).toBe(
+      "Probably dry for the rest of the day, with a 53% chance of rain.",
+    );
+  });
+  it("agrees with today's row, which leaves out the rain that is over", () => {
+    const hours = from("08:00", "rrr...........d").map((h, n) => ({
+      ...h,
+      temperature: 40 + n,
+      rain: n < 3 ? 0.2 : n === 14 ? 0.03 : 0,
+    }));
+    const day = { date: "2027-04-13", kind: "rain", strength: 1, high: 60, low: 30, rain: 0.63 };
+    const f = {
+      at: hours[0]?.at,
+      hours,
+      days: [{ ...day, chance: 90, snow: 0, wind: 9, gusts: 12, sunrise: "", sunset: "" }],
+      rainBefore: 1,
+    } as Forecast;
+    const start = Date.parse(f.at);
+    const at = (n: number) => forecastInTime(f, start + n * HOUR, ZONE);
+    expect(at(0)?.days[0]).toMatchObject({ kind: "rain", rain: expect.closeTo(0.63), low: 40 });
+    // From noon on there is one hour of drizzle, at ten in the evening.
+    expect(at(4)?.days[0]).toMatchObject({ kind: "drizzle", rain: 0.03, chance: 80, low: 44 });
+    expect(at(5)?.days[0]?.high).toBe(55);
+    const dry = { ...f, hours: hours.map((h, n) => (n > 2 ? { ...h, kind: "cloudy" } : h)) };
+    const left = forecastInTime(dry as Forecast, start + 4 * HOUR, ZONE);
+    expect(left?.days[0]).toMatchObject({ kind: "cloudy", rain: 0 });
+    // The service's own numbers stay as they came, for the next time somebody asks.
+    expect(f.days[0]?.rain).toBe(0.63);
   });
   it("has nothing to say without hours", () => expect(wetWords([], ZONE)).toBeNull());
 });
@@ -588,7 +622,7 @@ describe("the weather in other places", () => {
     it("ends with one line about the weather, which the model never sees", async () => {
       const { body, asked } = await brief();
       expect(body).toBe(
-        "A calm day.\n\nThe forecast at 1:40 PM: rain for the rest of the day. 41° to 55°.",
+        "A calm day.\n\nThe forecast at 1:40 PM: rain for the rest of the day. 50°.",
       );
       expect(asked.join()).not.toMatch(/forecast|Fernhollow/);
     });

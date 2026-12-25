@@ -119,6 +119,8 @@ A picked kind has no temperature, on purpose. Nobody can read it out as the real
   call them.
 - The page changes on every frame of a drag. Whatever stays the same is in `Parts`, which is
   memoized. At a quarter of the speed a frame takes about 30 ms.
+- Today covers only the hours that are left, everywhere. `forecastInTime` in
+  `shared/forecast.ts` works it out from the hours. Never show the service's own day for today.
 - Ask `inTime` in `shared/forecast.ts` what still counts. Never show a number from an answer
   without it.
 - `useDaysWeather` in `src/lib/weather.ts` has the seven days by date, for every theme. On Today

@@ -605,7 +605,7 @@ function weatherTool({ db, timezone: tz, onTool }: ToolContext, sources: Weather
   return tool(
     "read_weather",
     "The weather where the household lives: now, the rest of today in one sentence, the next seven days, official warnings and the air quality. " +
-      "It is read-only. Temperatures are in Fahrenheit, rain and snow in inches, wind in miles an hour, and times are local. " +
+      "It is read-only. The first day covers only the hours that are left. Temperatures are in Fahrenheit, rain and snow in inches, wind in miles an hour, and times are local. " +
       "hours adds each of the next 24 hours. places adds the mountains and tide stations the household follows, with their names. " +
       "with_town adds the town's name. Leave places and with_town out unless the question needs them. " +
       "warnings.state 'unknown' means that the check failed. Say then that there may be a warning, and to look at weather.gov. Never call that no warning. " +
