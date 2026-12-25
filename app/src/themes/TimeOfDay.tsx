@@ -33,30 +33,28 @@ export function TimeOfDay({
   theme: ThemeId;
   mode: Mode;
   skyAt: NonNullable<ThemeTouches["skyAt"]>;
-  save: (value: string) => void;
+  save: (value: string) => Promise<boolean>;
 }) {
   const saved = minutesOf(setting.effective);
   const [picked, setPicked] = useState(saved);
   useEffect(() => setPicked(saved), [saved]);
 
+  /** The light goes back to the saved hour only when this one couldn't be saved. */
+  const keep = async (value: string) => {
+    if (!(await save(value))) tryHour(null);
+  };
   const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; send: () => void } | null>(null);
   const later = (value: string) => {
     clearTimeout(waiting.current?.timer);
     const send = () => {
       clearTimeout(waiting.current?.timer);
       waiting.current = null;
-      save(value);
+      void keep(value);
     };
     waiting.current = { send, timer: setTimeout(send, REST_MS) };
   };
-  // Leaving the page saves what the slider says.
-  useEffect(
-    () => () => {
-      waiting.current?.send();
-      tryHour(null);
-    },
-    [],
-  );
+  // Leaving the page saves what the slider says. The light stays there until the save is back.
+  useEffect(() => () => waiting.current?.send(), []);
 
   const pick = (minutes: number) => {
     setPicked(minutes);
@@ -68,7 +66,7 @@ export function TimeOfDay({
     waiting.current = null;
     setPicked(null);
     tryHour(null);
-    save(CLOCK);
+    void keep(CLOCK);
   };
   const hold = () => {
     pick((Math.round(sceneTime().minutes / STEP) * STEP) % (LAST + STEP));

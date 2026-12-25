@@ -8,6 +8,7 @@ import {
   DEFAULT_CHAT_MODEL,
 } from "./chatModels.ts";
 import { CHAT_STYLES, DEFAULT_CHAT_STYLE } from "./chatStyles.ts";
+import { BY_CALENDAR, HOLIDAYS, NO_HOLIDAY } from "./holidays.ts";
 import { APPEARANCES, DEFAULT_THEME, THEMES } from "./themes.ts";
 import { OUTSIDE, PICTURE_WEATHER } from "./weather.ts";
 
@@ -82,6 +83,12 @@ const OFFER_MODES = [
 const PICTURE_WEATHERS: readonly SettingChoice[] = [
   { value: OUTSIDE, label: "Follow the weather outside" },
   ...Object.entries(PICTURE_WEATHER).map(([value, { label }]) => ({ value, label })),
+];
+
+const PICTURE_HOLIDAYS: readonly SettingChoice[] = [
+  { value: BY_CALENDAR, label: "Follow the calendar" },
+  { value: NO_HOLIDAY, label: "No holiday art" },
+  ...Object.entries(HOLIDAYS).map(([value, { label }]) => ({ value, label })),
 ];
 
 /** How many weeks before one kind of event Cody offers a plan for it. */
@@ -296,6 +303,16 @@ export const SETTINGS = {
     default: OUTSIDE,
     kind: "choice",
     choices: PICTURE_WEATHERS,
+    personal: true,
+  } satisfies SettingDef<string>,
+  // Read it with useSceneHoliday in src/themes/sceneHoliday.ts.
+  pictureHoliday: {
+    label: "Holiday in the picture",
+    help: "The picture dresses up for each holiday, for the one you pick, or for none.",
+    group: "look",
+    default: BY_CALENDAR,
+    kind: "choice",
+    choices: PICTURE_HOLIDAYS,
     personal: true,
   } satisfies SettingDef<string>,
 } as const;

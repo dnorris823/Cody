@@ -25,6 +25,8 @@ import { useHost } from "../useHost.ts";
 import { WeatherWords } from "../WeatherWords.tsx";
 import { type Air, airClass, airOf } from "./air.ts";
 import { DayLine, dayMarkDrop } from "./DayLine.tsx";
+import { HolidayContext } from "./holidays/holidays.ts";
+import { useHolidayArt } from "./holidays/useHolidayArt.ts";
 import { LOWS, Middle } from "./Land.tsx";
 import { groundOf, hazeOn, inkOn, type Light, lightAt, type PnwTheme, skyOf } from "./light.ts";
 import { loadAll, print, wipe } from "./print.ts";
@@ -176,7 +178,8 @@ function PnwHeadPrint({ theme: id, mode }: RestProps) {
   const theme = id as PnwTheme;
   const sight = useSight();
   const place = placeOf(useLocation().pathname);
-  const art = place && headPrint(theme, place);
+  const holiday = useHolidayArt();
+  const art = place && headPrint(theme, place, holiday?.prints);
   if (!art) return null;
   return (
     <Part key={art} theme={theme} mode={mode} sight={sight} className="pnw-page-print">
@@ -239,6 +242,7 @@ function PnwAmbient({ mode, theme: id }: AmbientProps) {
   const sight = useSight();
   const top = useSky(theme, mode, sight);
   const words = useWords();
+  const holiday = useHolidayArt();
   useTurn();
   useEffect(() => {
     const timer = setTimeout(() => loadAll(theme), LATER_MS);
@@ -252,26 +256,28 @@ function PnwAmbient({ mode, theme: id }: AmbientProps) {
   if (!shell) return null;
   const all = { theme, mode, sight };
   const land = createPortal(
-    <div className="pnw-land" aria-hidden="true">
-      {/* On a phone the sheet covers all of it but the edges. */}
-      {wide && words && (
-        <Part {...all} className="pnw-between">
-          <Middle theme={theme} />
-        </Part>
-      )}
-      {words && (
-        <Part {...all} className="pnw-scene pnw-low">
-          {LOWS[theme]}
-        </Part>
-      )}
-      {words ? (
-        <Part {...all} className="pnw-scene pnw-top">
-          <Scene theme={theme} wide={wide} weather={sight.weather} falling={!falls(theme)} />
-        </Part>
-      ) : (
-        <div className="pnw-bare-sky" />
-      )}
-    </div>,
+    <HolidayContext value={holiday}>
+      <div className="pnw-land" aria-hidden="true">
+        {/* On a phone the sheet covers all of it but the edges. */}
+        {wide && words && (
+          <Part {...all} className="pnw-between">
+            <Middle theme={theme} />
+          </Part>
+        )}
+        {words && (
+          <Part {...all} className="pnw-scene pnw-low">
+            {LOWS[theme]}
+          </Part>
+        )}
+        {words ? (
+          <Part {...all} className="pnw-scene pnw-top">
+            <Scene theme={theme} wide={wide} weather={sight.weather} falling={!falls(theme)} />
+          </Part>
+        ) : (
+          <div className="pnw-bare-sky" />
+        )}
+      </div>
+    </HolidayContext>,
     shell,
   );
   if (!falls(theme)) return land;
@@ -341,13 +347,15 @@ function PnwPrint({ mode, theme: id, name, n }: PrintProps) {
   const theme = id as PnwTheme;
   const ref = useRef<HTMLSpanElement>(null);
   useWiped(ref);
-  const art = emptyPrint(theme, name, n);
+  const holiday = useHolidayArt();
+  const art = emptyPrint(theme, name, n, holiday?.prints);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: another picture is printed too
   useEffect(() => {
     if (ref.current) print(ref.current, theme, mode, lightAt(sceneTime().at).mix);
-  }, [theme, mode]);
+  }, [theme, mode, art]);
   return (
     <span ref={ref} className={`pnw-print pnw-print-${name}`} aria-hidden="true">
-      <Art name={art} still />
+      <Art key={art} name={art} still />
     </span>
   );
 }
@@ -357,10 +365,13 @@ function PnwHourView({ mode, theme: id }: RestProps) {
   const theme = id as PnwTheme;
   const ref = useRef<HTMLDivElement>(null);
   const light = useSight();
+  const holiday = useHolidayArt();
   usePrinted(ref, theme, mode, light);
   return (
     <div ref={ref} className={`pnw-scene pnw-hour ${airClass(light.weather)}`} aria-hidden="true">
-      <Scene theme={theme} wide={false} weather={light.weather} falling />
+      <HolidayContext value={holiday}>
+        <Scene theme={theme} wide={false} weather={light.weather} falling />
+      </HolidayContext>
     </div>
   );
 }
@@ -394,4 +405,5 @@ export const pnwTouches: ThemeTouches = {
   markDrop: dayMarkDrop,
   Print: PnwPrint,
   HeadPrint: PnwHeadPrint,
+  holidays: true,
 };

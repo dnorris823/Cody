@@ -72,7 +72,7 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
     -webkit-mask: linear-gradient(transparent, #000 40%);
     mask: linear-gradient(transparent, #000 40%);
   }
-  & .pnw-low .view {
+  & .pnw-low canvas.view {
     inset: 0;
     width: 100%;
     height: 100%;

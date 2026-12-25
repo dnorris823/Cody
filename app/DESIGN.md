@@ -105,6 +105,24 @@ A picked kind has no temperature, on purpose. Nobody can read it out as the real
   when a picture learns a new kind.
 - To see each kind, pick it on the Themes page. Look at a new picture in every kind, at midday, dusk and night, in light and dark.
 
+## The holidays
+
+Rainier, Orcas Island and Bainbridge dress up for a holiday. `shared/holidays.ts` says which
+days each one has, in the family's timezone. Each person can pick another holiday, or none,
+with the setting `pictureHoliday`. Only `useSceneHoliday` in `src/themes/sceneHoliday.ts`
+knows the answer.
+
+- A holiday adds to the scenes that are there. Its file in `src/themes/pnw/holidays/` says
+  what lies over which picture, in that picture's own pixels. The app puts it wherever the
+  picture is, on a phone and on a wide screen. So a tree keeps its lights when it moves.
+- Its art starts with `h-`, and its code is a file of its own. Neither loads on another day.
+  Don't import a holiday from anything but `HOLIDAY_ART`.
+- `prints` take the place of each page's small print while the holiday lasts.
+- `Lights` draws a string of bulbs. They are paint by day and glow after dark. They fade
+  slowly and never blink. Reduced motion holds them still.
+- To add one, add its days, its file and its art. The setting, the Themes page and the tests
+  find it on their own. When two overlap, the one whose own day is nearest shows.
+
 ## The token contract
 
 ### Set by every theme

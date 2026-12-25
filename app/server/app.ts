@@ -592,8 +592,9 @@ export function createApp(
     return c.json({ error: "Something went wrong on Cody's side." }, 500);
   });
 
-  // No identity needed: the frontend polls this to show the offline banner.
-  app.get("/health", (c) => c.json({ ok: true, dev: config.dev }));
+  // No identity needed: the frontend polls this to show the offline banner. The timezone is
+  // for the pictures, which change at the family's midnight.
+  app.get("/health", (c) => c.json({ ok: true, dev: config.dev, timezone: config.timezone }));
 
   app.use("*", async (c, next) => {
     const user = identify(db, config, (name) => c.req.header(name));

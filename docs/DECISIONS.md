@@ -42,6 +42,15 @@ Reason: Today ran the full width, List and House kept to the left, and the rest 
 centered column. The page jumped sideways on every move, and a wide screen showed no more
 than a narrow one.
 
+## 2026-12-25 The Washington themes dress up for the holidays
+
+Decision: Rainier, Orcas Island and Bainbridge get art for each major United States holiday,
+in the same printed style, over the scenes that are there. It follows the calendar in the
+family's timezone. Each person can pick a holiday on any day, or none. Christmas is the first.
+The art for a holiday loads only while it shows.
+Reason: Dominic asked for it, with a setting like the ones for the hour and the weather. Art
+that lies over a picture works on every page and every screen without a second set of scenes.
+
 ## 2026-12-25 Themes have a page of their own, and a person can pick the weather in the picture
 
 Decision: everything about the look is on `/themes`, next to Settings in the menu, and nothing

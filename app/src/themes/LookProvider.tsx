@@ -23,7 +23,8 @@ import {
 } from "./look.ts";
 import { loadParts, NO_PARTS, type ThemeParts } from "./parts.ts";
 import { type BuiltTheme, builtTheme } from "./registry.ts";
-import { holdWeather } from "./sceneWeather.ts";
+import { pickedHoliday } from "./sceneHoliday.ts";
+import { pickedWeather } from "./sceneWeather.ts";
 import type { ThemeTouches } from "./touches.ts";
 
 interface ActiveLook {
@@ -88,8 +89,12 @@ export function LookProvider({ children }: { children: ReactNode }) {
   }, [hour]);
   const weather = data?.find((s) => s.key === "pictureWeather")?.effective;
   useEffect(() => {
-    if (weather !== undefined) holdWeather(weather);
+    if (weather !== undefined) pickedWeather.hold(weather);
   }, [weather]);
+  const holiday = data?.find((s) => s.key === "pictureHoliday")?.effective;
+  useEffect(() => {
+    if (holiday !== undefined) pickedHoliday.hold(holiday);
+  }, [holiday]);
 
   const theme = builtTheme(look.theme);
   const mode = resolveMode(look.appearance, systemDark);

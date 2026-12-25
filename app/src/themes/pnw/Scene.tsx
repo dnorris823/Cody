@@ -1,6 +1,8 @@
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useContext, useLayoutEffect, useRef } from "react";
 import type { SkyNow } from "../../../shared/weather.ts";
+import { HolidayContext } from "./holidays/holidays.ts";
 import type { PnwTheme } from "./light.ts";
+import { wipe } from "./print.ts";
 import { Clouds, Falling, Fog } from "./Weather.tsx";
 
 // The pictures of the three Pacific Northwest themes, as layers. PnwAmbient prints them,
@@ -62,8 +64,50 @@ export function Layer({
   return (
     <div className={`pnw-layer ${move}`}>
       <Art name={art} cut={cut} still={still} style={style} />
+      <Dressed art={art} cut={cut} style={style} />
     </div>
   );
+}
+
+/** What the holiday puts on a picture, in the same place and at the same size. */
+export function Dressed({
+  art,
+  cut = "0,1",
+  style,
+  className = "",
+}: {
+  art: string;
+  cut?: string | undefined;
+  style?: CSSProperties;
+  className?: string;
+}) {
+  const over = useContext(HolidayContext)?.over[art];
+  if (!over) return null;
+  const [from = 0, to = 1] = cut.split(",").map(Number);
+  const [width, height] = over.box;
+  const part = to - from;
+  return (
+    <Wiped
+      className={`pnw-over ${className}`}
+      style={{ ...style, aspectRatio: `${width * part} / ${height}` }}
+    >
+      <div style={{ left: `${(-from / part) * 100}%`, width: `${100 / part}%` }}>
+        {over.draw([from, to])}
+      </div>
+    </Wiped>
+  );
+}
+
+/** A box that gives its pictures' memory back when the holiday is over. */
+function Wiped(props: { className: string; style: CSSProperties; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    return () => {
+      if (el) wipe(el);
+    };
+  }, []);
+  return <div ref={ref} {...props} />;
 }
 
 /** One printed image. It is empty until print.ts has given it its inks. */
@@ -139,6 +183,7 @@ function Ferry({ b, size, rest }: { b: number; size: number; rest?: boolean }) {
       <b>
         <Art name="b-ferry" />
         <Art name="b-lit" plain className="lit" />
+        <Dressed art="b-ferry" />
       </b>
     </div>
   );

@@ -96,6 +96,8 @@ export interface ThemeTouches {
    * always the real weather. See `useWeather` in lib/weather.ts.
    */
   Weather?: ComponentType;
+  /** Its pictures dress up for a holiday. It puts the holidays on the Themes page. */
+  holidays?: true;
   /** A small piece of the picture over the controls, so each one shows what it does. */
   HourView?: ComponentType<RestProps>;
   /**

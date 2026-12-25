@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { useWide } from "../look.ts";
 import type { PnwTheme } from "./light.ts";
-import { Art, Layer, type LayerProps, Strip } from "./Scene.tsx";
+import { Art, Dressed, Layer, type LayerProps, Strip } from "./Scene.tsx";
 
 // Everything under the sky: the picture that goes on behind the whole page, down to a wide
 // view at its foot. The page's own words are on a sheet of paper in front of it.
@@ -84,6 +84,14 @@ export function Middle({ theme }: { theme: PnwTheme }) {
 const layer = (props: LayerProps) => <Layer {...props} />;
 const bubble = (n: number) => ({ "--n": n }) as CSSProperties;
 
+/** The wide picture itself, and what the holiday puts on it. */
+const View = ({ art }: { art: string }) => (
+  <>
+    <Art name={art} className="view" />
+    <Dressed art={art} className="view" />
+  </>
+);
+
 /** The hills across the Sound. Without them the water ends in a bare line. */
 function FarShore() {
   const at = { art: "isles", b: 64 };
@@ -103,7 +111,7 @@ export const LOWS: Record<PnwTheme, ReactNode> = {
           <Art name="gull" />
         </b>
       </div>
-      <Art name="r-low" className="view" />
+      <View art="r-low" />
       <div className="pnw-layer pnw-fog drift b" />
       <div className="pnw-layer pnw-fireflies">
         {[0, 1, 2, 3, 4, 5, 6].map((n) => (
@@ -117,7 +125,7 @@ export const LOWS: Record<PnwTheme, ReactNode> = {
       <div className="pnw-layer pnw-rays">
         <i />
       </div>
-      <Art name="o-low" className="view" />
+      <View art="o-low" />
       {layer({ art: "o-salmon", w: 15, l: 30, t: 34, move: "swim s1" })}
       {layer({ art: "o-salmon", w: 12, l: 42, t: 46, move: "swim s2" })}
       {layer({ art: "o-salmon", w: 10, l: 25, t: 52, move: "swim s3" })}
@@ -131,7 +139,7 @@ export const LOWS: Record<PnwTheme, ReactNode> = {
   bainbridge: (
     <>
       <FarShore />
-      <Art name="b-low" className="view" />
+      <View art="b-low" />
       <div className="pnw-layer pnw-window" />
       {layer({ art: "b-glint", w: 190, l: 24, t: 44, move: "shimmer a", melt: [8, 92] })}
       {layer({

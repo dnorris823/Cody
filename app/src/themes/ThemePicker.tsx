@@ -6,6 +6,7 @@ import { Card } from "../components/ui.tsx";
 import { coverOf } from "./covers.ts";
 import { type Look, resolveMode, toLook, useReducedMotion, useSystemDark } from "./look.ts";
 import { type ThemeOption, useThemeOption, writeThemeOption } from "./options.ts";
+import { PictureHoliday } from "./PictureHoliday.tsx";
 import { PictureWeather } from "./PictureWeather.tsx";
 import { builtTheme, builtThemes } from "./registry.ts";
 import { TimeOfDay } from "./TimeOfDay.tsx";
@@ -140,6 +141,9 @@ export function ThemePicker({
             skyAt={touches.skyAt}
             save={(value) => save("timeOfDay", "mine", value)}
           />
+        )}
+        {!forAll && touches.holidays && (
+          <PictureHoliday save={(value) => save("pictureHoliday", "mine", value)} />
         )}
         {touches.Weather && (
           <>
