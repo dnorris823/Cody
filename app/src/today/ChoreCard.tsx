@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect } from "react";
 import { Link } from "react-router";
+import { driestDay, hourIn, isOutdoors } from "../../shared/forecast.ts";
 import { minutesFor } from "../../shared/load.ts";
 import { oftenLabel } from "../../shared/reset.ts";
 import { isTask } from "../../shared/tasks.ts";
@@ -11,9 +12,11 @@ import { PointsChip } from "../components/PointsChip.tsx";
 import { timeAgo } from "../components/ui.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
 import { api, sendUndoable } from "../lib/api.ts";
+import { familyZone } from "../lib/connection.ts";
 import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useOpenSessions } from "../lib/sessions.ts";
 import { useLoad } from "../lib/useLoad.ts";
+import { useDaysWeather } from "../lib/weather.ts";
 import { DayPicker, Stepper, TodaySheet } from "./parts.tsx";
 import { useToday } from "./TodayContext.tsx";
 import type { Change } from "./useDo.ts";
@@ -181,6 +184,7 @@ function Card({
       )}
       <section>
         <h3>Move this one to</h3>
+        {!done && isOutdoors(chore) && <DriestDay chore={chore} today={today} />}
         <DayPicker
           from={today}
           chosen={chore.points.dueOn && chore.points.dueOn < today ? today : chore.points.dueOn}
@@ -216,6 +220,33 @@ function Card({
         </button>
       </footer>
     </>
+  );
+}
+
+/** From this hour on, today is over for work outdoors. */
+const TOO_LATE = 17;
+
+/** The best day for a chore outdoors. It is only a hint. The buttons under it move the chore. */
+function DriestDay({ chore, today }: { chore: Chore; today: string }) {
+  const weather = useDaysWeather();
+  // A task is in time only until the day it is due by.
+  const until = isTask(chore) && chore.dueOn && chore.dueOn >= today ? chore.dueOn : null;
+  const late = hourIn(Date.now(), familyZone()) >= TOO_LATE;
+  const best = driestDay(
+    [...weather.values()].filter(
+      (d) => (d.date > today || !late) && (until === null || d.date <= until),
+    ),
+  );
+  if (!best) return null;
+  const { day, dry } = best;
+  const word = dayWord(day.date, today);
+  const chance = day.chance === null ? "" : `, with a ${day.chance}% chance of rain`;
+  return (
+    <p className="muted small">
+      {dry
+        ? `${word[0]?.toUpperCase()}${word.slice(1)} looks driest${chance}.`
+        : `No day looks dry. The best is ${word}${chance}.`}
+    </p>
   );
 }
 

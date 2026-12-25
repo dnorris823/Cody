@@ -251,7 +251,9 @@ Sunday too. It stays under "The rest can wait".
 
 ### The days ahead
 
-The line shows seven days, with your minutes on each. A higher ridge is a fuller day.
+The line shows seven days, with your minutes on each. A higher ridge is a fuller day. Under
+the minutes is the day's [weather](#weather): a mark, the high and the low. It shows once
+somebody picks a town. A very small phone leaves out the low.
 
 ![The days ahead on Today](images/today-week.webp)
 
@@ -260,7 +262,9 @@ The line shows seven days, with your minutes on each. A higher ridge is a fuller
 - **Show everyone's chores too** opens every day at once. It stays on, on this device.
 - **The button at the end of the line** opens the month. Pick any day in it.
 - **"Same time"** marks two events that overlap.
-- **To move a chore**, tap its name and pick a day under "Move this one to".
+- **To move a chore**, tap its name and pick a day under "Move this one to". For a chore
+  with the tag Outside, Outdoor or Outdoors, a line there names the driest day. Cody never
+  moves a chore because of the weather.
 - **Plans** has a line for each plan that is coming up. See [Plans](#plans).
 - **Nobody has these yet** lists tasks without a person. See
   [When nobody has a task](#when-nobody-has-a-task).
@@ -279,6 +283,10 @@ Cody writes you a short message about your day and another about your week.
   comes at 7:00 a.m.
 - **Weekly brief.** The next 7 days, what got done and what is waiting. It comes
   on Sunday at 6:00 p.m.
+
+The morning brief has one line about the weather, such as "The forecast at 7 AM: rain until
+3 PM, then dry. 35° to 49°." It says when Cody asked. For now, look at the
+[Weather](#weather) page.
 
 When Cody starts to offer a [plan](#when-cody-spots-an-event), your next morning
 brief ends with one sentence about it.
@@ -1098,6 +1106,11 @@ The Weather page is about the town you pick. Pick it here the first time, or lat
   shows its weather for three days and how far down it snows. A tide station shows the next
   high and low tides.
 
+The weather is in other places too: on [the seven days](#the-days-ahead) on Today, in the
+[morning brief](#your-briefs), on the card of a chore with the tag Outside, and in the
+[chat](#ask-cody). In Rainier, Orcas Island and Bainbridge it is also under the date on Today,
+and a tap on it opens this page.
+
 A part that Cody can't get says so, and the rest still works. Cody asks the weather services
 itself, about the area around each place. They never learn who asks or where your phone is.
 
@@ -1126,6 +1139,7 @@ Tap the round button on any page to chat with Cody.
 - Write the list of tasks for a [plan](#look-over-codys-list). You look it over
   and save it. If you don't say when it is, Cody looks on the calendar, or asks.
   It starts from one of our [templates](#templates) or past plans when one fits.
+- Tell you the weather: now, the week, warnings, the air, and your mountains and tides.
 - Look something up on the web. The answer ends with the pages it used.
 - Answer questions about how Cody works, from this guide.
 
@@ -1145,6 +1159,7 @@ Some things to try:
 - "Give the bathroom chores to me."
 - "Break down cleaning the garage."
 - "We're going to the coast on June 12 for a week. Help us get ready."
+- "Which day this week is best to mow the lawn?"
 - "What size air filter do most furnaces take?"
 - "How do I turn off the evening reminder?"
 

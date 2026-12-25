@@ -31,16 +31,28 @@ weather they picked for their pictures. The other themes have the same page with
 Reason: Dominic chose all of it on issue 240. On this page the picture is information, so it has
 to show the forecast. Everywhere else a person's pick stays.
 
-## 2026-12-25 Four services for the weather page, and what each may know
+## 2026-12-25 Three services for the weather page, and what each may know
 
 Decision: Open-Meteo gives the forecast, the air quality from Copernicus, and the freezing level.
 The National Weather Service gives warnings. NOAA gives tides. Only the server asks. Each gets a
 place rounded to 0.02 degrees and the client name `weather-client`. The National Weather Service
 suggests a contact address in that name, and Cody gives none. The nearest tide station is worked
 out here from NOAA's whole list, so NOAA never gets the town. `weather_places` holds the places,
-and each change is a line in the history. The forecasts themselves are never stored.
+and each change is a line in the history. The forecasts themselves are never stored, but for the
+one line in a morning brief.
 Reason: all of them are free and need no key, so no account and no secret goes with a request.
 Their terms ask for a credit or for unchanged words, and the foot of the page has the credits.
+
+## 2026-12-25 The weather in other places, and what it never does
+
+Decision: the seven days on Today have a mark, the high and the low, in every theme. The morning
+brief ends with one line that code writes, with the time of the forecast. The card of a chore
+tagged Outside, Outdoor or Outdoors names the driest day over the buttons that move it. The chat
+has the tool `read_weather`. It gives no coordinates, and the names of the town and the places
+only when the model asks for them. Cody never moves a chore because of the weather.
+Reason: a line from code is always there, costs nothing and can't be wrong about the forecast. It
+has a time because a brief is read all day. The brief leaves out official warnings, because a
+stored warning would still be there after it ended.
 
 ## 2026-12-25 Old weather disappears, and an unknown warning is said out loud
 

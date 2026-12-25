@@ -97,9 +97,10 @@ There are two ways to ask, and they are not the same:
 A picked kind has no temperature, on purpose. Nobody can read it out as the real weather.
 
 - A theme joins in with the touch `Weather`, the words beside the date. That also puts the
-  weather and the town on the Themes page, and Open-Meteo's credit at the foot of Today. Their terms ask for the
-  credit on every page that shows their weather, so a new page needs `WeatherCredit` too. The weather page has its own, in
-  `src/weather/Sources.tsx`, because its numbers come from four services.
+  weather and the town on the Themes page, and the forecast in the picture on the weather page.
+- Open-Meteo's terms ask for the credit on every page that shows their weather, so a new page
+  needs `WeatherCredit`. Today has it at its foot in every theme. The weather page has its own,
+  in `src/weather/Sources.tsx`, because its numbers come from three services.
 - `shared/weather.ts` turns a code into a kind and into words. Use `weatherWords`. Don't write
   a second list.
 - `PICTURE_WEATHER` in `shared/weather.ts` lists the kinds a person can pick. Add one there
@@ -120,6 +121,9 @@ A picked kind has no temperature, on purpose. Nobody can read it out as the real
   memoized. At a quarter of the speed a frame takes about 30 ms.
 - Ask `inTime` in `shared/forecast.ts` what still counts. Never show a number from an answer
   without it.
+- `useDaysWeather` in `src/lib/weather.ts` has the seven days by date, for every theme. On Today
+  the mark is a third line on each day of the line of days. A phone has 49 px for a day, so it
+  leaves out the degree signs, and under 380 px the low too. A screen reader gets all of it.
 - `WeatherMark` draws a kind of weather. The words beside it always say it too.
 - On a phone the scene starts 78 px down, under the words, and a haze as tall as the words lies
   between. Measure the words in snow and at night after a change. The lowest is 5.1:1.

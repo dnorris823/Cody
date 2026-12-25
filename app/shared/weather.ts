@@ -2,6 +2,8 @@
 // Nothing here draws. A theme reads `kind` and the numbers and makes its own picture, and a
 // page about the weather can read the same answer.
 
+import type { DayAhead } from "./forecast.ts";
+
 export type WeatherKind =
   | "clear"
   | "partly"
@@ -85,6 +87,8 @@ export interface WeatherAnswer {
   town: string | null;
   /** Null when there is no town, or the forecast service didn't answer. */
   now: WeatherNow | null;
+  /** The seven days, for the marks on Today and the hint on an outdoor chore. */
+  ahead: { at: string; days: DayAhead[] } | null;
 }
 
 /** Older weather than this is a guess, so nobody sees it. */

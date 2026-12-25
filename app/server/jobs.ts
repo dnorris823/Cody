@@ -3,7 +3,7 @@
 import { env } from "node:process";
 import { expireAttachmentsJob } from "./attachments.ts";
 import { backupNow, backupsEnabled } from "./backup.ts";
-import { type BriefWriter, briefJobs } from "./briefs.ts";
+import { type BriefDeps, type BriefWriter, briefJobs } from "./briefs.ts";
 import type { Calendar } from "./calendar.ts";
 import { closePlansJob } from "./closePlans.ts";
 import type { Db } from "./db.ts";
@@ -24,10 +24,12 @@ export interface JobOptions {
   briefWriter?: BriefWriter | null;
   /** With this and a calendar, Cody looks for events to plan for. */
   config?: OfferJobDeps["config"];
+  /** For the line about the weather in the morning brief. */
+  weather?: BriefDeps["weather"];
 }
 
 export function allJobs(db: Db, options: JobOptions): Job[] {
-  const { notifier, timezone, calendar, briefWriter, config } = options;
+  const { notifier, timezone, calendar, briefWriter, config, weather } = options;
   const jobs = [
     ...nudgeJobs(db, notifier, timezone, calendar),
     // The reset needs Cody, so without an API key nobody hears about it.
@@ -35,7 +37,7 @@ export function allJobs(db: Db, options: JobOptions): Job[] {
     // Before the briefs, which name a new offer. Jobs due in one tick run in this order.
     ...(calendar && config ? [offerJob({ db, config, calendar })] : []),
     ...(calendar
-      ? briefJobs({ db, timezone, calendar, notifier, writer: briefWriter ?? null })
+      ? briefJobs({ db, timezone, calendar, notifier, writer: briefWriter ?? null, weather })
       : []),
     laterJob(db, notifier),
     expireSessionsJob,

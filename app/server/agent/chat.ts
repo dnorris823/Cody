@@ -58,6 +58,7 @@ import {
 } from "../chat.ts";
 import type { Config } from "../config.ts";
 import type { Db } from "../db.ts";
+import type { WeatherSources } from "../outlook.ts";
 import type { Notifier } from "../push.ts";
 import { listUsers, resolveSettings, showsPoints } from "../repo.ts";
 import { chatStyleFor, styleInstruction } from "./chatStyle.ts";
@@ -92,6 +93,7 @@ export interface ChatDeps {
   config: Config;
   notifier: Notifier;
   calendar: Calendar;
+  weather?: WeatherSources | undefined;
   /** Replaced in tests. CI never calls the API. */
   queryFn?: QueryFn;
 }
@@ -162,6 +164,7 @@ export function systemPrompt(
     "Use your tools for every fact about the household. Never guess at chores, events or notes. If a tool doesn't have the answer, say so.",
     "For a question about how Cody itself works, such as a page, a button, a setting, notifications, setup or privacy, read the guide with read_guide and answer from it. Name the page and the buttons to tap. If the guide doesn't cover it, say so.",
     "For what to do now or tonight, use the tonight tool, so your answer is the list the app shows. The rest can wait, so don't push it.",
+    "For the weather, use read_weather and not a web search. It never moves a chore, and neither do you because of the weather. Suggest a day, and move the chore only when they ask.",
     "Never compare the people in the household, or count who does more. If someone asks for that, say that Cody doesn't keep score, and offer to change who does what.",
     "When you change something, say plainly what you changed. Every change is logged and can be undone from the History page.",
     showPoints
@@ -319,12 +322,13 @@ export function chatOptions(
   onSteps?: (proposal: StepProposal) => void,
   onPlan?: (draft: PlanDraft) => void,
 ): Options {
-  const { db, config, notifier, calendar } = deps;
+  const { db, config, notifier, calendar, weather } = deps;
   const { tools, server } = codyServer({
     db,
     timezone: config.timezone,
     notifier,
     calendar,
+    weather,
     user: me,
     onTool,
     ...(onSteps ? { onSteps } : {}),

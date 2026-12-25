@@ -9,6 +9,7 @@ import { z } from "zod";
 import { addDays } from "../shared/calendarDates.ts";
 import {
   type Air,
+  briefWeather,
   dayOf,
   FORECAST_DAYS,
   type Forecast,
@@ -22,7 +23,7 @@ import {
   type Warnings,
   type WeatherPage,
 } from "../shared/forecast.ts";
-import { kindOf, type Town } from "../shared/weather.ts";
+import { kindOf, type Town, type WeatherAnswer } from "../shared/weather.ts";
 import type { Db } from "./db.ts";
 import {
   HEADERS,
@@ -549,6 +550,34 @@ export const weatherSources = (fetchFn: typeof fetch = fetch): WeatherSources =>
   ...openMeteo(fetchFn),
   ...outlook(fetchFn),
 });
+
+/** The weather now and the seven days, for the pictures and for Today. */
+export async function weatherNow(
+  db: Db,
+  sources: Pick<WeatherSources, "now" | "forecast">,
+  zone: string,
+): Promise<WeatherAnswer> {
+  const town = readTown(db);
+  if (!town) return { town: null, now: null, ahead: null };
+  const [now, forecast] = await Promise.all([sources.now(town), sources.forecast(town, zone)]);
+  return {
+    town: townInFull(town),
+    now,
+    ahead: forecast && { at: forecast.at, days: forecast.days },
+  };
+}
+
+/** The line about today's weather in a morning brief. Null when nobody knows it. */
+export async function weatherLine(
+  db: Db,
+  sources: Pick<WeatherSources, "forecast">,
+  zone: string,
+  now: Date,
+): Promise<string | null> {
+  const town = readTown(db);
+  const forecast = town && (await sources.forecast(town, zone, now.getTime()));
+  return forecast && briefWeather(forecast, now.getTime(), zone);
+}
 
 /** The whole page. Every part is asked for at once, and none of them holds up another's answer. */
 export async function weatherPage(

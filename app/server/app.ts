@@ -126,7 +126,7 @@ import {
   offersFor,
   settleOffer,
 } from "./offers.ts";
-import { type WeatherSources, weatherPage, weatherSources } from "./outlook.ts";
+import { type WeatherSources, weatherNow, weatherPage, weatherSources } from "./outlook.ts";
 import { createPause, currentPause, endPause, PauseError, updatePause } from "./pause.ts";
 import {
   archivePerk,
@@ -178,7 +178,7 @@ import {
   tonight,
 } from "./tonight.ts";
 import { notDone, UndoError, undo } from "./undo.ts";
-import { readTown, setTown, WeatherError, weatherNow } from "./weather.ts";
+import { readTown, setTown, WeatherError } from "./weather.ts";
 import { addPlace, PlaceError, removePlace } from "./weatherPlaces.ts";
 import { AHEAD_DAYS, WEEK_DAYS, week } from "./week.ts";
 
@@ -774,7 +774,7 @@ export function createApp(
   // Break it down (issue 90). Proposing saves nothing. Only the person's save writes.
   app.post("/chores/:id/breakdown", async (c) => {
     const { detail, hint } = breakDown.parse(await c.req.json());
-    const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
+    const deps = { db, config, notifier, calendar, weather, ...(queryFn ? { queryFn } : {}) };
     const choreId = id.parse(c.req.param("id"));
     const steps = await proposeSteps(deps, c.var.user, choreId, detail, hint ?? "");
     return c.json({ steps });
@@ -904,7 +904,7 @@ export function createApp(
   ) => {
     // Refuse a secret with a status code, before the stream starts.
     guardWrite(body.talk, ...body.answers.map((a) => a.answer));
-    const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
+    const deps = { db, config, notifier, calendar, weather, ...(queryFn ? { queryFn } : {}) };
     const fallback = defaultChoice(db, c.var.user.id);
     const choice = { model: model ?? fallback.model, effort: effort ?? fallback.effort };
     return streamSSE(c, async (stream) => {
@@ -1052,7 +1052,7 @@ export function createApp(
     return c.json(repo.resolveSettings(db, c.var.user.id));
   });
 
-  app.get("/weather", async (c) => c.json(await weatherNow(db, weather)));
+  app.get("/weather", async (c) => c.json(await weatherNow(db, weather, tz)));
   // A POST, so what somebody types about where they live is in no address and no log.
   app.post("/weather/towns", async (c) => {
     const { text } = townSearch.parse(await c.req.json());
@@ -1061,7 +1061,7 @@ export function createApp(
   });
   app.put("/weather/town", async (c) => {
     setTown(db, c.var.actor, townChoice.parse(await c.req.json()));
-    return c.json(await weatherNow(db, weather));
+    return c.json(await weatherNow(db, weather, tz));
   });
   app.get("/weather/page", async (c) => c.json(await weatherPage(db, weather, tz)));
   app.post("/weather/places/find", async (c) => {
@@ -1119,7 +1119,7 @@ export function createApp(
       return c.json({ error: "Type a message or attach a file." }, 400);
     }
     return streamSSE(c, async (stream) => {
-      const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
+      const deps = { db, config, notifier, calendar, weather, ...(queryFn ? { queryFn } : {}) };
       const choice = {
         ...(body.model ? { model: body.model } : {}),
         ...(body.effort ? { effort: body.effort } : {}),
@@ -1188,7 +1188,7 @@ export function createApp(
     return c.body(null, 204);
   });
 
-  const briefDeps = { db, timezone: tz, calendar, notifier, writer: briefWriter };
+  const briefDeps = { db, timezone: tz, calendar, notifier, writer: briefWriter, weather };
   app.get("/briefs", (c) => c.json(briefsFor(briefDeps, c.var.user)));
   app.post("/briefs/:kind", async (c) => {
     const kind = z.enum(["morning", "weekly"]).parse(c.req.param("kind"));
@@ -1297,7 +1297,7 @@ export function createApp(
   app.get("/perks/suggest", (c) => c.json({ enabled: config.anthropicApiKey !== null }));
   app.post("/perks/suggest", async (c) => {
     const body = perkSuggest.parse(await c.req.json());
-    const deps = { db, config, notifier, calendar, ...(queryFn ? { queryFn } : {}) };
+    const deps = { db, config, notifier, calendar, weather, ...(queryFn ? { queryFn } : {}) };
     return c.json(await proposePerks(deps, c.var.user, body.span, body.ideas));
   });
   app.post("/perks/offers", async (c) => {

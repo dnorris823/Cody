@@ -321,6 +321,45 @@ export function wetWords(hours: HourAhead[], zone: string | undefined): string |
     : `${what} from ${at(one.from)} to ${at(one.to)}. Dry before and after.`;
 }
 
+/** "35° to 49°". */
+export const rangeWords = (day: Pick<DayAhead, "low" | "high">): string =>
+  `${day.low}° to ${day.high}°`;
+
+/** Tags that say a chore is outdoors. A family makes the tag itself. */
+const OUTDOORS = ["outside", "outdoor", "outdoors"];
+export const isOutdoors = (chore: { tags: ReadonlyArray<{ name: string }> }): boolean =>
+  chore.tags.some((tag) => OUTDOORS.includes(tag.name.trim().toLowerCase()));
+
+/** Rain under this doesn't stop anybody. */
+const DRY = 0.02;
+const isDry = (day: DayAhead) => day.rain < DRY && day.snow < 0.1 && (day.chance ?? 0) < 40;
+/** Lower is better outdoors. Every inch counts for more than any chance does. */
+const badness = (day: DayAhead) =>
+  day.rain * 300 + day.snow * 100 + (day.chance ?? 0) + (isWindy(day) ? 60 : 0);
+
+/**
+ * The best day for a chore outdoors, and whether it is a dry one. The earliest wins when two
+ * are about as good. Null without days.
+ */
+export function driestDay(days: readonly DayAhead[]): { day: DayAhead; dry: boolean } | null {
+  const [first, ...rest] = days;
+  if (!first) return null;
+  const day = rest.reduce((best, d) => (badness(d) < badness(best) - 10 ? d : best), first);
+  return { day, dry: isDry(day) };
+}
+
+/**
+ * The line in the morning brief. It says when it was asked, because a brief is read all day:
+ * "The forecast at 7 AM: rain until 3 PM, then dry. 35° to 49°."
+ */
+export function briefWeather(f: Forecast, when: number, zone: string): string | null {
+  const now = forecastInTime(f, when, dayOf(when, zone));
+  const [today] = now?.days ?? [];
+  const words = now && wetWords(now.hours, zone);
+  if (!today || !words) return null;
+  return `The forecast at ${clockOf(f.at, zone)}: ${words[0]?.toLowerCase()}${words.slice(1)} ${rangeWords(today)}.`;
+}
+
 /** The names the Environmental Protection Agency gives to each part of the index. */
 const AQI: ReadonlyArray<readonly [upTo: number, name: string]> = [
   [50, "Good"],

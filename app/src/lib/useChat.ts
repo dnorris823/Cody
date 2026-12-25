@@ -39,6 +39,7 @@ const TOOL_LABEL: Record<string, string> = {
   draft_plan: "Writing the list",
   list_plan_templates: "Checking templates",
   read_guide: "Reading the guide",
+  read_weather: "Checking the weather",
   WebSearch: "Searching the web",
 };
 

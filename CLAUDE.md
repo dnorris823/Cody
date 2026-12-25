@@ -77,7 +77,8 @@ The TypeScript app in `app/` is the MVP. It has:
 - the weather in one town, in the pictures of three themes and beside the date. The words
   always say the real weather, whatever the picture shows
 - the weather page: now, the hours, seven days, official warnings, the air, mountains, tides, sun,
-  moon and rain. In three themes the picture is the forecast, and dragging goes through the days
+  moon and rain. Weather also on the seven days, in the morning brief, as a hint for outdoor
+  chores and in the chat. In three themes the picture is the forecast, and dragging goes through the days
 - push notifications for the evening nudge, assignments and handoffs
 - the read-only Google Calendar page
 - chat with Cody
@@ -209,7 +210,7 @@ app/
     tell.ts          Saving what came out of Tell Cody, and its one undo
     check.ts         What Cody made that nobody has checked: keep it or remove it
     weather.ts       The weather in the family's town, and the town itself
-    outlook.ts       Everything else on the weather page, from four services
+    outlook.ts       Everything else on the weather page, from three services
     weatherPlaces.ts The mountains and tide stations a family picked
     db.ts            SQLite connection and migrations
     dates.ts         When a chore is due, in the family's timezone

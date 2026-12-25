@@ -153,7 +153,7 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
               <MadeLine />
             </>
           )}
-          {Weather && <WeatherCredit />}
+          <WeatherCredit />
         </section>
       </div>
     </>

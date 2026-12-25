@@ -2,19 +2,31 @@
 // the page says. Every place is invented, and nothing here calls a service.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { codyTools } from "../server/agent/tools.ts";
 import { createApp } from "../server/app.ts";
-import { KEEP, outlook, RETRY, type WeatherSources, weatherSources } from "../server/outlook.ts";
+import { writeBrief } from "../server/briefs.ts";
+import {
+  KEEP,
+  outlook,
+  RETRY,
+  type WeatherSources,
+  weatherNow,
+  weatherSources,
+} from "../server/outlook.ts";
 import { setTown } from "../server/weather.ts";
-import { listPlaces } from "../server/weatherPlaces.ts";
+import { addPlace, listPlaces } from "../server/weatherPlaces.ts";
 import {
   aqiName,
   CHECK_GONE_MS,
   clockOf,
+  type DayAhead,
+  driestDay,
   FORECAST_GONE_MS,
   type Forecast,
   type HourAhead,
   inches,
   inTime,
+  isOutdoors,
   MOST_PLACES,
   type PlaceFound,
   type WeatherPage,
@@ -494,6 +506,149 @@ describe("the rest of the day in one sentence", () => {
     expect(wetWords(from(clock, letters), ZONE)).toBe(words);
   });
   it("has nothing to say without hours", () => expect(wetWords([], ZONE)).toBeNull());
+});
+
+describe("the weather in other places", () => {
+  const day = (date: string, more: Partial<DayAhead> = {}): DayAhead => ({
+    date,
+    kind: "cloudy",
+    strength: 0,
+    high: 50,
+    low: 40,
+    chance: 5,
+    rain: 0,
+    snow: 0,
+    wind: 5,
+    gusts: 10,
+    sunrise: "",
+    sunset: "",
+    ...more,
+  });
+
+  it("knows a chore outdoors by its tag, however the family writes it", () => {
+    const tagged = (...names: string[]) => ({ tags: names.map((name) => ({ name })) });
+    expect(isOutdoors(tagged("Minimum", "Outside"))).toBe(true);
+    expect(isOutdoors(tagged(" outdoors "))).toBe(true);
+    expect(isOutdoors(tagged("Outside the box"))).toBe(false);
+  });
+
+  it("picks the driest day, and the earliest of two that are as good", () => {
+    const wet = { rain: 0.5, chance: 90 };
+    const best = (...days: DayAhead[]) => driestDay(days)?.day.date;
+    expect(best(day("a", wet), day("b"), day("c", { chance: 0 }))).toBe("b");
+    expect(best(day("a", { gusts: 40 }), day("b"))).toBe("b");
+    expect(driestDay([day("a", wet), day("b", { rain: 0.1, chance: 60 })])).toMatchObject({
+      day: { date: "b" },
+      dry: false,
+    });
+    expect(driestDay([])).toBeNull();
+  });
+
+  it("gives Today the seven days, and nothing about the place", async () => {
+    const s = services();
+    const t = makeApp();
+    setTown(t.db, { userId: t.sam.id, via: "app" }, TOWN);
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const answer = await weatherNow(t.db, weatherSources(s.fetchFn), ZONE).finally(() =>
+      vi.useRealTimers(),
+    );
+    expect(answer.ahead?.days).toHaveLength(7);
+    expect(JSON.stringify(answer)).not.toMatch(/latitude|12\.3/);
+  });
+
+  describe("the morning brief", () => {
+    const brief = async (off: string[] = [], kind: "morning" | "weekly" = "morning") => {
+      const s = services();
+      for (const name of off) s.state.off.add(name);
+      const t = makeApp();
+      setTown(t.db, { userId: t.sam.id, via: "app" }, TOWN);
+      const asked: string[] = [];
+      const written = await writeBrief(
+        {
+          db: t.db,
+          timezone: ZONE,
+          calendar: { eventsBetween: async () => [] } as never,
+          notifier: t.notifier,
+          writer: {
+            model: "claude-sonnet-5-5",
+            write: async ({ prompt }) => {
+              asked.push(prompt);
+              return { text: "A calm day.", problem: null, inputTokens: 1, outputTokens: 1 };
+            },
+          },
+          weather: weatherSources(s.fetchFn),
+        },
+        t.sam,
+        kind,
+        "scheduled",
+        new Date(NOW),
+      );
+      return { body: written.body, asked };
+    };
+    it("ends with one line about the weather, which the model never sees", async () => {
+      const { body, asked } = await brief();
+      expect(body).toBe(
+        "A calm day.\n\nThe forecast at 1:40 PM: rain for the rest of the day. 41° to 55°.",
+      );
+      expect(asked.join()).not.toMatch(/forecast|Fernhollow/);
+    });
+    it("goes out without the line when there is no forecast", async () => {
+      expect((await brief(["forecast"])).body).toBe("A calm day.");
+    });
+    it("leaves the weekly brief alone", async () => {
+      expect((await brief([], "weekly")).body).toBe("A calm day.");
+    });
+  });
+
+  describe("the chat's tool", () => {
+    const ask = async (args: object, prepare?: (s: ReturnType<typeof services>) => void) => {
+      const s = services();
+      prepare?.(s);
+      const t = makeApp();
+      const actor = { userId: t.sam.id, via: "app" } as const;
+      setTown(t.db, actor, TOWN);
+      addPlace(t.db, actor, {
+        kind: "water",
+        name: "Otter Bay",
+        region: "OR",
+        latitude: 12,
+        longitude: -65,
+        elevation: null,
+        station: "8",
+        zone: ZONE,
+      });
+      const tool = codyTools({
+        db: t.db,
+        timezone: ZONE,
+        notifier: t.notifier,
+        calendar: {} as never,
+        weather: weatherSources(s.fetchFn),
+        user: t.sam,
+      }).find((one) => one.name === "read_weather");
+      const result = await tool?.handler(args as never, {});
+      const [part] = result?.content ?? [];
+      return part?.type === "text" ? part.text : "";
+    };
+    it("gives the forecast without the coordinates or a name", async () => {
+      vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+      try {
+        const text = await ask({ hours: true });
+        expect(text).not.toMatch(/latitude|12\.3|65\.|Fernhollow|Otter/);
+        const answer = JSON.parse(text);
+        expect(answer.restOfToday).toBe("Rain for the rest of the day.");
+        expect(answer.days).toHaveLength(7);
+        expect(answer.hours).toHaveLength(24);
+        expect(answer.warnings).toMatchObject({ state: "checked", list: [{}] });
+        expect(await ask({ places: true, with_town: true })).toMatch(/Fernhollow.*Otter Bay/s);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+    it("tells the model when a check failed", async () => {
+      const text = await ask({}, (s) => s.state.off.add("warnings"));
+      expect(JSON.parse(text).warnings.state).toBe("unknown");
+    });
+  });
 });
 
 describe("small words", () => {

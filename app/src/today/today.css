@@ -58,6 +58,16 @@ body main:where(:has(> .today)) {
   line-height: 1.3;
   color: var(--today-on-top, var(--text));
 }
+.today-weather a {
+  display: inline-block;
+  padding-block: 4px;
+  margin-block: -4px;
+  color: inherit;
+  text-decoration: none;
+}
+.today-weather a:hover {
+  text-decoration: underline;
+}
 .today-credit {
   margin: 10px var(--today-x) 0;
   font-size: var(--type-sm);
@@ -370,6 +380,39 @@ body main:where(:has(> .today)) {
   color: var(--on-band);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* A third line on each day. A phone has room for the mark and two bare numbers. */
+.line-sky {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 2px;
+  font-size: calc(var(--type-base) * 0.75);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.line-sky svg {
+  flex: none;
+  margin-right: -1px;
+}
+.line-sky i {
+  color: var(--band-soft);
+  font-style: normal;
+}
+.line-sky u {
+  text-decoration: none;
+}
+@media (max-width: 899px) {
+  .line-sky u {
+    display: none;
+  }
+}
+@media (max-width: 379px) {
+  .line-sky i {
+    display: none;
+  }
 }
 .line-days .line-month {
   display: grid;
@@ -983,6 +1026,14 @@ body main:where(:has(> .today)) {
   }
   .line-days b {
     font-size: var(--type-base);
+  }
+  .line-sky {
+    gap: 5px;
+    font-size: calc(var(--type-base) * 0.85);
+  }
+  .line-sky svg {
+    width: 19px;
+    height: 19px;
   }
   .today-next {
     flex: 1;
