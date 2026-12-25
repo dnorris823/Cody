@@ -302,3 +302,19 @@ Made on 2026-12-25. The fireworks, the rainbow and the bubbles are numbers, in
 | `h-shamrock` | 734 | 1152 by 896 | A wild shamrock plant growing from the ground: many thin stems, each with one three-part leaf of three rounded heart-shaped leaflets, and three round white clover blossoms standing among them. Seen from the side. |
 
 The model left the shamrock gray, so my script moved its inks to green.
+
+### Easter to Juneteenth
+
+Made on 2026-12-25. The flag, the small flags on strings and the sun are numbers, in
+`holidays/Flag.tsx` and `holidays/things.tsx`. The orca and her calf are `o-leap` again, and the
+two seals are `op-seal`.
+
+| File | Seed | Size | Prompt |
+|---|---|---|---|
+| `h-eggs` | 722 | 1152 by 896 | Five painted eggs lying in a tuft of spring grass, each egg in one soft color with simple bands and dots: rose, sky blue, butter yellow, cream and lilac. Seen from the front at ground level. |
+| `h-rabbit` | 723 | 1024 by 1024 | One wild brown cottontail rabbit sitting in profile, upright ears, soft and calm. Seen from the side. |
+| `h-blossom` | 722 | 1408 by 768 | One branch of a wild cherry tree in bloom reaching in from the right to the left, dark bark, clusters of pale pink five-petal blossoms. |
+| `h-bouquet` | 721 | 1024 by 1152 | A big loose bouquet of garden flowers in a plain glass jar: pink peonies, white daisies, blue cornflowers and yellow ranunculus with green leaves. Seen from the front. |
+| `h-fawn` | 742 | 1152 by 1024 | A warm brown deer doe and her small spotted fawn standing side by side in profile, the doe touching the fawn's head with her nose. Light tan and russet coats, cream bellies. |
+| `h-poppies` | 721 | 1024 by 1024 | A small group of red field poppies on thin green stems, five open flowers and two buds. Seen from the front. |
+| `h-bunting` | 741 | 1152 by 768 | One half-round fan of cloth bunting, pleated, with three broad bands in brick red, cream and deep blue. Seen straight from the front. I turned it over, so the red is at the bottom. |

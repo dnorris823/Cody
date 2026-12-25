@@ -42,6 +42,14 @@ Reason: Today ran the full width, List and House kept to the left, and the rest 
 centered column. The page jumped sideways on every move, and a wide screen showed no more
 than a narrow one.
 
+## 2026-12-25 The flag is drawn from its numbers, and follows the flag code
+
+Decision: the flag in the pictures is code, with the sizes from Executive Order 10834. On
+Memorial Day it is at half-staff until noon, then at the top for the rest of the day. The hour
+in the picture decides, so a person who holds the picture at noon or later sees it at the top.
+Reason: an image model gets the stripes and the stars wrong. The United States flag code, 4
+U.S.C. 7(m), sets the noon rule.
+
 ## 2026-12-25 The Washington themes dress up for the holidays
 
 Decision: Rainier, Orcas Island and Bainbridge get art for each major United States holiday,

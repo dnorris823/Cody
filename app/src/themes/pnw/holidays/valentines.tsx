@@ -1,9 +1,13 @@
 import type { HolidayArt } from "./holidays.ts";
-import { COVE, KELP, POINT, Thing, VALLEY } from "./things.tsx";
+import { COVE, KELP, POINT, Stand, Thing, VALLEY } from "./things.tsx";
 
 // Two herons, and wild bleeding hearts in bloom around them. Under water, two seals.
 
 export const art: HolidayArt = {
+  Front: ({ theme, wide }) =>
+    theme === "orcas-island" ? null : (
+      <Stand art="h-herons" w={wide ? 58 : 44} x={wide ? 47 : 52} />
+    ),
   over: {
     "r-low": {
       box: VALLEY,

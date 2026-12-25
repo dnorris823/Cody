@@ -1,6 +1,8 @@
 // The holidays the pictures dress up for, and when. A day here is YYYY-MM-DD in the family's
 // timezone. A new holiday is one entry here and its art in src/themes/pnw/holidays/.
 
+import { addDays } from "./calendarDates.ts";
+
 interface Season {
   /** The first and the last day its art shows. */
   from: string;
@@ -22,7 +24,33 @@ export function nth(n: number, weekday: number, month: number, year: number): st
   const wait = (weekday - new Date(first).getUTCDay() + 7) % 7;
   return ymd(first + (wait + (n - 1) * 7) * MS_A_DAY);
 }
+/** The last of a weekday in a month. */
+export function last(weekday: number, month: number, year: number): string {
+  const fifth = nth(5, weekday, month, year);
+  return Number(fifth.slice(5, 7)) === month ? fifth : nth(4, weekday, month, year);
+}
+/** Easter Sunday in the Gregorian calendar, by the rule of Meeus, Jones and Butcher. */
+export function easter(year: number): string {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const g = Math.floor((8 * b + 13) / 25);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const m = Math.floor((a + 11 * h) / 319);
+  const l = (2 * (b % 4) + 2 * Math.floor(c / 4) - (c % 4) - h + m + 32) % 7;
+  const month = Math.floor((h - m + l + 90) / 25);
+  const day = (h - m + l + month + 19) % 32;
+  return ymd(Date.UTC(year, month - 1, day, 12));
+}
 const only = (day: string): Season => ({ from: day, to: day, days: [day] });
+
+/** A Sunday and the day before it. */
+const weekend = (sunday: string): Season => ({
+  from: addDays(sunday, -1),
+  to: sunday,
+  days: [sunday],
+});
 
 /** The ones with art, in the order of the year. */
 export const HOLIDAYS = {
@@ -44,6 +72,22 @@ export const HOLIDAYS = {
   "st-patricks": {
     label: "St. Patrick's Day",
     in: (y) => ({ from: `${y}-03-15`, to: `${y}-03-17`, days: [`${y}-03-17`] }),
+  },
+  easter: {
+    label: "Easter",
+    in: (y) => ({ from: addDays(easter(y), -7), to: easter(y), days: [easter(y)] }),
+  },
+  "mothers-day": {
+    label: "Mother's Day",
+    in: (y) => weekend(nth(2, 0, 5, y)),
+  },
+  "memorial-day": {
+    label: "Memorial Day",
+    in: (y) => only(last(1, 5, y)),
+  },
+  juneteenth: {
+    label: "Juneteenth",
+    in: (y) => ({ from: `${y}-06-17`, to: `${y}-06-19`, days: [`${y}-06-19`] }),
   },
   christmas: {
     label: "Christmas",

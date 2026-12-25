@@ -74,7 +74,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - Themes, a page with seven of them. Rainier is the default. Each person can hold the light in
   a theme's picture at one hour, and pick the weather in it
 - art for the holidays in three themes, by the calendar or picked by each person. Christmas to
-  St. Patrick's Day are built. The rest follow in the order of the year
+  Juneteenth are built. The rest follow in the order of the year
 - the weather in one town, in the pictures of three themes and beside the date. The words
   always say the real weather, whatever the picture shows
 - push notifications for the evening nudge, assignments and handoffs

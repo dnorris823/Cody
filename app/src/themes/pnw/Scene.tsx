@@ -98,14 +98,26 @@ export function Dressed({
   );
 }
 
-/** What the holiday puts in the sky, such as fireworks. */
-function Festive(props: { theme: PnwTheme; wide: boolean }) {
-  const Sky = useContext(HolidayContext)?.Sky;
-  return Sky ? <Sky {...props} /> : null;
+/** What the holiday puts in the sky, such as fireworks, or in front of everything. */
+function Festive({
+  at = "Sky",
+  ...props
+}: {
+  at?: "Sky" | "Front";
+  theme: PnwTheme;
+  wide: boolean;
+}) {
+  const Part = useContext(HolidayContext)?.[at];
+  if (!Part) return null;
+  return (
+    <Wiped className="pnw-festive">
+      <Part {...props} />
+    </Wiped>
+  );
 }
 
 /** A box that gives its pictures' memory back when the holiday is over. */
-function Wiped(props: { className: string; style: CSSProperties; children: ReactNode }) {
+function Wiped(props: { className: string; style?: CSSProperties; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -387,6 +399,7 @@ export function Scene({
   return (
     <>
       <Layers {...rest} />
+      <Festive at="Front" theme={theme} wide={rest.wide} />
       <Fog now={rest.weather} wide={rest.wide} />
       {falling && <Falling now={rest.weather} />}
     </>

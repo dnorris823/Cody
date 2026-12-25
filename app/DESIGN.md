@@ -117,10 +117,17 @@ knows the answer.
   picture is, on a phone and on a wide screen. So a tree keeps its lights when it moves.
 - Its art starts with `h-`, and its code is a file of its own. Neither loads on another day.
   Don't import a holiday from anything but `HOLIDAY_ART`.
-- `Sky` is in the header, behind the land. `Air` is in the open air over the view at the foot,
+- `Sky` is in the header, behind the land. `Front` is in the header, before it. `Air` is in the open air over the view at the foot,
   on land only. `bubble` is what rises through the water in Orcas Island.
+- On a phone, Today covers the view at the foot. So every holiday needs something in the header
+  too, in all three themes. `Stand` puts a picture there, to the right of the shade behind the
+  words. A test checks that no theme goes without.
 - `holidays/things.tsx` has the parts several holidays share: `Thing` stands a picture in the
-  scene, and there are `Glow`, `Fireworks` and `Rainbow`.
+  scene, and there are `Glow`, `Fireworks`, `Rainbow`, `Corner`, `Pennants` and `Sunburst`.
+- Draw a flag only with `holidays/Flag.tsx`. It has the numbers from Executive Order 10834, and a
+  test counts the stripes and the stars. Never print a flag from an image model, flip one or
+  cover one. On Memorial Day it is at half-staff until noon, then at the top, as the flag code
+  says. The picture's own hour decides, so a held hour holds the flag too.
 - Fireworks open over two seconds and fade over four. Never make light flash.
 - Three holidays are quiet: Martin Luther King Jr. Day, Memorial Day and Veterans Day. They
   get one still picture, with nothing that moves, no animals and no jokes. A test checks it.
