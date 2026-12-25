@@ -245,10 +245,10 @@ Less motion:
 
 Two belong to a theme whose picture follows the clock. See "The time of day":
 
-| Touch      | What it does                                                                      | Default                   |
-| ---------- | --------------------------------------------------------------------------------- | ------------------------- |
-| `skyAt`    | The color of the sky at a time. Null when a mode has only one light               | No "Time of day" at all   |
-| `HourView` | The small picture over the slider                                                 | The slider alone          |
+| Touch      | What it does                                                        | Default                 |
+| ---------- | ------------------------------------------------------------------- | ----------------------- |
+| `skyAt`    | The color of the sky at a time. Null when a mode has only one light | No "Time of day" at all |
+| `HourView` | The small picture over the slider                                   | The slider alone        |
 
 ## A theme with its own layout
 
