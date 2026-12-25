@@ -26,7 +26,7 @@ export interface ThemeEntry {
    * row. It runs only while the theme is on screen. See parts.ts.
    */
   parts?: () => Promise<ThemeParts>;
-  /** The theme's own switches, for the Theme card in Settings. All start off. */
+  /** The theme's own switches, for the Themes page. All start off. */
   options?: readonly ThemeOption[];
 }
 

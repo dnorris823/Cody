@@ -28,6 +28,49 @@ export interface WeatherNow {
   gusts: number;
 }
 
+/**
+ * What a picture needs of the weather. It has no temperature, because a person can pick the
+ * weather in a picture, and then nobody may read it out as the real one.
+ */
+export type SkyNow = Pick<WeatherNow, "kind" | "strength" | "cloud" | "wind" | "gusts">;
+
+/** The picture has the weather outside. Any other value is a key of `PICTURE_WEATHER`. */
+export const OUTSIDE = "outside";
+const sky = (kind: WeatherKind, cloud: number, strength = 0, wind = 5): SkyNow => ({
+  kind,
+  cloud,
+  strength,
+  wind,
+  gusts: Math.round(wind * 1.5),
+});
+/** The weather a person can pick for the picture. Each one looks different. */
+export const PICTURE_WEATHER = {
+  clear: { label: "Clear", sky: sky("clear", 0) },
+  partly: { label: "Partly cloudy", sky: sky("partly", 0.45) },
+  cloudy: { label: "Cloudy", sky: sky("cloudy", 1) },
+  wind: { label: "Wind", sky: sky("clear", 0.3, 0, 26) },
+  fog: { label: "Fog", sky: sky("fog", 0.8) },
+  drizzle: { label: "Drizzle", sky: sky("drizzle", 1, 0.25) },
+  rain: { label: "Rain", sky: sky("rain", 1, 0.7) },
+  "hard-rain": { label: "Hard rain", sky: sky("rain", 1, 1, 18) },
+  thunder: { label: "Thunder", sky: sky("thunder", 1, 0.7, 14) },
+  snow: { label: "Snow", sky: sky("snow", 1, 0.7) },
+  "hard-snow": { label: "Hard snow", sky: sky("snow", 1, 1, 16) },
+} as const satisfies Record<string, { label: string; sky: SkyNow }>;
+export type PictureWeather = keyof typeof PICTURE_WEATHER;
+
+export const isPictureWeather = (value: unknown): value is PictureWeather =>
+  typeof value === "string" && Object.hasOwn(PICTURE_WEATHER, value);
+
+/** The choice that looks most like the weather outside. Rain when nobody knows it. */
+export function pictureLike(now: SkyNow | null): PictureWeather {
+  if (!now) return "rain";
+  if (now.kind === "rain") return now.strength >= 1 ? "hard-rain" : "rain";
+  if (now.kind === "snow") return now.strength >= 1 ? "hard-snow" : "snow";
+  if (["clear", "partly", "cloudy"].includes(now.kind) && isWindy(now)) return "wind";
+  return now.kind;
+}
+
 /** A place somebody can pick. The search finds several with one name. */
 export interface Town {
   name: string;

@@ -3,7 +3,7 @@ import type { ThemeId } from "../../shared/themes.ts";
 
 // Switches that belong to one theme, such as its sounds. Each is a choice for
 // one device, not family data, so it lives in localStorage. The Theme card in
-// Settings shows the ones the active theme lists in its registry entry.
+// The Themes page shows the ones the active theme lists in its registry entry.
 
 export interface ThemeOption {
   key: string;

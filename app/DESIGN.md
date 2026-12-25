@@ -36,9 +36,7 @@ ids are in `shared/themes.ts`.
 | `data-appearance` | `auto`, `light`, `dark`                                                                         | The person's setting.                                                                               |
 | `data-mode`       | `light`, `dark`                                                                                 | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
 
-Theme CSS keys on `data-mode`, so each theme writes its dark values once. The
-theme picker draws previews by putting `data-theme` and `data-mode` on a small
-element, so theme rules must never be tied to `:root` or `html`.
+Theme CSS keys on `data-mode`, so each theme writes its dark values once.
 
 `look.ts` also keeps a copy in `localStorage` under `cody.look`. The inline
 script in `index.html` reads it before the first paint, so the page never
@@ -53,35 +51,59 @@ else writes those tags.
 `public/manifest.webmanifest` carries the default theme's colours, and a test
 checks they match.
 
+## The Themes page
+
+Everything about the look is on `/themes`, and nothing about it is in Settings:
+`src/pages/ThemesPage.tsx` and `src/themes/ThemePicker.tsx`. A setting with `group: "look"`
+belongs there, and has a control of its own.
+
+- The choices are covers: the first page in each theme, in light and in dark, in
+  `src/themes/covers/`. A test fails while a theme has none. Take one again when the theme's
+  first page changes. Open Today on invented data at 390 px wide and twice the size, at 17:40
+  in light and 22:00 in dark, and keep the top 390x260. Save it as WebP, 480x320.
+- Under the covers is one card with what the chosen theme lets a person set. Each control
+  shows only when the theme has the touch or the option for it.
+- On a phone the covers are two rows that go on past the edge, so the card is on the first
+  screen. From 900 px every cover is in view, because a mouse can't swipe.
+
 ## The time of day
 
 A picture that follows the clock asks `useSceneTime` in `src/themes/hour.ts` for its time,
-or `sceneTime` outside a component. Each person can hold that time at an hour in Settings,
-with the setting `timeOfDay`. A held hour is always on March 21 in Seattle, so a sunset
+or `sceneTime` outside a component. Each person can hold that time at an hour on the Themes
+page, with the setting `timeOfDay`. A held hour is always on March 21 in Seattle, so a sunset
 picked in December is still a sunset in June, and on a trip. Use `at` to work out the sun,
 and `minutes` for a picture that only needs the hour.
 
 - Only the light asks for this time. A clock face, a greeting and everything that moves use
   the real clock.
-- A theme joins in with the touch `skyAt`. Settings then shows the control, with the theme's
-  own sky along the slider. `HourView` puts a small picture over it.
+- A theme joins in with the touch `skyAt`. The Themes page then shows the control, with the
+  theme's own sky along the slider. `HourView` puts a small picture over the controls.
 - The picture changes while the thumb moves, before anything is saved. Test a new one on a
   processor slowed down four times. A frame over 50 ms shows.
 
 ## The weather
 
 The server asks for the weather in the family's town and shares one answer
-(`server/weather.ts`). `useWeather` in `src/lib/weather.ts` gives it to a page or a theme. It is
-null when there is no town, no answer, or only an old one. Everything has to look finished
-without it.
+(`server/weather.ts`). It is null when there is no town, no answer, or only an old one.
+Everything has to look finished without it.
+
+There are two ways to ask, and they are not the same:
+
+| Ask with          | In                           | It gives                                                                                                  |
+| ----------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `useWeather`      | `src/lib/weather.ts`         | The real weather. Words and numbers use only this                                                         |
+| `useSceneWeather` | `src/themes/sceneWeather.ts` | What the picture shows: the real weather, or the kind the person picked with the setting `pictureWeather` |
+
+A picked kind has no temperature, on purpose. Nobody can read it out as the real weather.
 
 - A theme joins in with the touch `Weather`, the words beside the date. That also puts the
-  town in Settings, and Open-Meteo's credit at the foot of Today. Their terms ask for the
+  weather and the town on the Themes page, and Open-Meteo's credit at the foot of Today. Their terms ask for the
   credit on every page that shows their weather, so a new page needs `WeatherCredit` too.
 - `shared/weather.ts` turns a code into a kind and into words. Use `weatherWords`. Don't write
   a second list.
-- To see each kind, run the app with `CODY_DEV=1` and pick one under Development in Settings.
-  Look at a new picture in every kind, at midday, dusk and night, in light and dark.
+- `PICTURE_WEATHER` in `shared/weather.ts` lists the kinds a person can pick. Add one there
+  when a picture learns a new kind.
+- To see each kind, pick it on the Themes page. Look at a new picture in every kind, at midday, dusk and night, in light and dark.
 
 ## The token contract
 
@@ -186,7 +208,8 @@ without a conflict, apart from `package.json` (see Fonts).
    type check fails until the theme has one.
 5. Run `npm test`. `tests/themes.test.ts` finds the new theme on its own and
    checks it in light and dark.
-6. Screenshot Today, List, Areas, a chore's card and Settings at 390x844,
+6. Take its two covers. See "The Themes page".
+7. Screenshot Today, List, Areas, a chore's card and Settings at 390x844,
    light and dark. Compare against the plan and references, fix, and stop
    after three rounds.
 
@@ -215,8 +238,7 @@ and Cody must work offline.
    fallback: `--font-body: "Literata", Georgia, serif;`.
 
 Vite copies the font files into the build. A browser downloads a font only
-when text on screen uses it, so an inactive theme costs nothing. The picker's
-previews do download each theme's display font when Settings opens.
+when text on screen uses it, so an inactive theme costs nothing.
 
 If `package.json` or `package-lock.json` conflicts after another theme merged,
 take main's copy of both and run your `npm install` again.
@@ -354,7 +376,7 @@ Rules for a theme that uses them:
 Some small helpers go with it:
 
 - `options` in the registry entry lists the theme's own switches, such as its
-  sounds. The Theme card shows them. Each one starts off and belongs to the
+  sounds. The Themes page shows them. Each one starts off and belongs to the
   device. Read one with `useThemeOption`.
 - `useStagedArea` and `useStagedChore` in `src/themes/stage.ts` are the area and
   the chore the page is about, for a page whose address doesn't say, such as "Just

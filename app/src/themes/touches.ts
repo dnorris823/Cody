@@ -50,6 +50,7 @@ export type PrintName =
   | "check"
   | "me"
   | "history"
+  | "themes"
   | "settings"
   | "perks"
   | "one"
@@ -85,16 +86,17 @@ export interface DayBrief {
 export interface ThemeTouches {
   /**
    * The colour of the theme's sky at a time, for a theme with a picture that follows the
-   * clock. It is what puts "Time of day" in Settings, and it colours that slider. Null when
+   * clock. It is what puts "Time of day" on the Themes page, and it colours that slider. Null when
    * this mode has only one light. The picture asks `useSceneTime` in hour.ts for its time.
    */
   skyAt?: (theme: ThemeId, mode: Mode, time: SceneTime) => string | null;
   /**
    * The weather in a few words, beside the date on Today, for a theme whose picture shows
-   * the weather. It is what puts the town in Settings. See `useWeather` in lib/weather.ts.
+   * the weather. It is what puts the weather and the town on the Themes page. The words are
+   * always the real weather. See `useWeather` in lib/weather.ts.
    */
   Weather?: ComponentType;
-  /** A small piece of the picture over that slider, so the light changes under the thumb. */
+  /** A small piece of the picture over the controls, so each one shows what it does. */
   HourView?: ComponentType<RestProps>;
   /**
    * Plays when a chore's surprise is a celebration. The default is confetti in

@@ -10,10 +10,10 @@ import {
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
 import type { Mode } from "../../../shared/themes.ts";
-import type { WeatherNow } from "../../../shared/weather.ts";
-import { useWeather } from "../../lib/weather.ts";
+import type { SkyNow } from "../../../shared/weather.ts";
 import { sceneTime, useSceneTime } from "../hour.ts";
 import { setStatusBar, useReducedMotion, useWide } from "../look.ts";
+import { useSceneWeather } from "../sceneWeather.ts";
 import type {
   AmbientProps,
   DoneMarkProps,
@@ -44,14 +44,14 @@ const LATER_MS = 3000;
 const RETRY_MS = 2000;
 const RETRY_MAX_MS = 60_000;
 
-/** The light over Puget Sound now, or at the hour the person holds it at, in this weather. */
+/** The light over Puget Sound, at the hour and in the weather the picture shows. */
 interface Sight extends Light {
   air: Air;
-  weather: WeatherNow | null;
+  weather: SkyNow | null;
 }
 function useSight(): Sight {
   const time = useSceneTime();
-  const weather = useWeather();
+  const weather = useSceneWeather();
   return useMemo(() => ({ ...lightAt(time.at), air: airOf(weather), weather }), [time, weather]);
 }
 
@@ -352,7 +352,7 @@ function PnwPrint({ mode, theme: id, name, n }: PrintProps) {
   );
 }
 
-/** A small piece of the scene over the slider in Settings, so the light has a place to show. */
+/** A small piece of the scene over the controls on the Themes page. It shows what each one does. */
 function PnwHourView({ mode, theme: id }: RestProps) {
   const theme = id as PnwTheme;
   const ref = useRef<HTMLDivElement>(null);

@@ -1,7 +1,7 @@
 import { readThemeOption } from "../options.ts";
 
 // Every sound is made here, from noise and tones. Nothing plays until someone
-// turns sounds on in Settings, and a phone on silent keeps it silent.
+// turns sounds on in Themes, and a phone on silent keeps it silent.
 
 export const SOUND = "sound";
 

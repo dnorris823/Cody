@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 // The time of day the pictures show. It is the real time, unless the person holds it at an
-// hour in Settings. Only the light asks this file. A clock face or a greeting asks the clock.
+// hour on the Themes page. Only the light asks this file. A clock face or a greeting asks the clock.
 
 /** The setting's value when the light follows the clock. Anything else is an hour, "15:40". */
 export const CLOCK = "clock";

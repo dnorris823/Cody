@@ -367,7 +367,7 @@ main:focus {
   }
 }
 /* A low screen gets shorter rows before it has to scroll. */
-@media (min-width: 900px) and (max-width: 1139px) and (max-height: 840px) {
+@media (min-width: 900px) and (max-width: 1139px) and (max-height: 920px) {
   .sidemenu {
     padding-top: 8px;
   }
@@ -386,13 +386,23 @@ main:focus {
     padding-block: 2px;
   }
 }
-@media (min-width: 1140px) and (max-height: 780px) {
+@media (min-width: 900px) and (max-width: 1139px) and (max-height: 800px) {
+  .sidemenu .menu-group a {
+    min-height: 40px;
+  }
+}
+@media (min-width: 1140px) and (max-height: 890px) {
   .sidemenu {
     gap: 6px;
     padding-top: 10px;
   }
   .sidemenu .menu-group a {
     min-height: 34px;
+  }
+}
+@media (min-width: 1140px) and (max-height: 760px) {
+  .sidemenu .menu-group a {
+    min-height: 30px;
   }
 }
 /* With this much room the open chat stands beside the page and not over it. */
@@ -927,6 +937,12 @@ main:focus {
 .settings-scope p {
   margin: 0;
 }
+/* A phone has no line to spare for what "For me" says already. */
+@media (max-width: 719px) {
+  .settings-scope p[data-scope="mine"] {
+    display: none;
+  }
+}
 /* Each group is one line until someone opens it. */
 .setting-group {
   border-top: 1px solid var(--line);
@@ -966,6 +982,30 @@ main:focus {
 }
 .setting-group > .card {
   margin-bottom: 14px;
+}
+/* The way to the Themes page looks like one more group, but it goes somewhere. */
+.to-themes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  line-height: 1.25;
+  text-decoration: none;
+}
+.to-themes b {
+  font-weight: 620;
+}
+.to-themes small {
+  display: block;
+  color: color-mix(in srgb, var(--text-muted) 85%, var(--text));
+  font-size: calc(var(--type-base) * 0.88);
+}
+.to-themes svg {
+  flex: none;
+  color: var(--text-muted);
 }
 .setting {
   display: grid;
@@ -2976,28 +3016,49 @@ textarea.plain-text {
 
 /* ------------------------------------------------------------ themes */
 
-/* The theme picker. Each preview sets its own data-theme and data-mode, so it
-   draws with that theme's tokens whatever the page's theme is. */
+/* The choices, and what the chosen theme lets a person set. On a phone the choices are two
+   rows that go on past the edge, so the controls stay on the first screen. A wide page has
+   the controls beside them. */
+.themes {
+  display: grid;
+  gap: var(--space-page);
+}
 .theme-picker {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
-  margin: 0 0 16px;
-  padding: 0;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: 134px;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--page-x, 0px));
+  padding: 3px var(--page-x, 0px);
   border: 0;
   min-inline-size: 0;
+  overflow-x: auto;
+  scroll-padding-inline: var(--page-x, 0px);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
 }
 .theme-option {
+  position: relative;
   display: grid;
-  gap: 8px;
-  padding: 8px;
+  align-content: start;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
+  background: var(--surface);
   cursor: pointer;
+  scroll-snap-align: start;
+}
+.theme-option img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  image-rendering: auto;
 }
 .theme-option:has(.theme-radio:checked) {
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 .theme-option:has(.theme-radio:focus-visible) {
   outline: 2px solid var(--accent);
@@ -3006,76 +3067,40 @@ textarea.plain-text {
 .theme-option-label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 7px;
+  font-size: var(--type-sm);
   font-weight: 600;
+  white-space: nowrap;
 }
 .theme-radio {
-  width: 20px;
-  height: 20px;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
   margin: 0;
   accent-color: var(--accent);
 }
-.theme-previews {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+.roomy .themes {
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
+  align-items: start;
+  column-gap: 32px;
 }
-.theme-preview {
-  display: grid;
-  gap: 6px;
-  padding: 6px;
-  border-radius: var(--radius-sm);
-  background: var(--canvas);
-  border: 1px solid var(--line);
+/* A mouse can't swipe, so from here every choice is in view. */
+@media (min-width: 900px) {
+  .theme-picker {
+    grid-template-rows: none;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 3px;
+    overflow: visible;
+  }
 }
-.theme-preview-card {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px;
-  border-radius: calc(var(--radius-xl) / 2);
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-.theme-preview-check {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border-radius: var(--radius-round);
-  background: var(--good);
-}
-.theme-preview-lines {
-  display: grid;
-  gap: 3px;
-  flex: 1;
-}
-.theme-preview-title {
-  font-family: var(--font-display);
-  font-size: var(--type-sm);
-  font-weight: 600;
-  line-height: 1;
-  color: var(--text);
-}
-.theme-preview-muted {
-  height: 4px;
-  width: 80%;
-  border-radius: var(--radius-pill);
-  background: var(--text-muted);
-}
-.theme-preview-buttons {
-  display: flex;
-  gap: 4px;
-}
-.theme-preview-button {
-  flex: 1;
-  height: 10px;
-  border-radius: calc(var(--radius-md) / 2);
-}
-.theme-preview-accent {
-  background: var(--accent);
-}
-.theme-preview-cody {
-  background: var(--cody);
+.roomy .theme-picker {
+  gap: 16px;
 }
 .look-appearance {
   display: flex;
@@ -3097,10 +3122,21 @@ textarea.plain-text {
 .look-option > span {
   display: grid;
 }
-.look-hour {
+.look-part {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin-top: 14px;
+}
+.look-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.look-kinds .pill {
+  min-height: 38px;
 }
 /* The track is the theme's own sky from midnight to midnight. */
 .hour-slider {
@@ -3130,11 +3166,6 @@ textarea.plain-text {
   border-radius: var(--radius-round);
   background: var(--accent);
   box-shadow: var(--shadow-float);
-}
-.look-town {
-  display: grid;
-  gap: 8px;
-  margin-top: 14px;
 }
 .look-town-now {
   display: flex;
@@ -3801,6 +3832,13 @@ textarea.plain-text {
 }
 .settings-nav button[aria-current="true"] {
   background: var(--accent-soft);
+}
+.settings-nav .to-themes {
+  min-height: 52px;
+  margin-top: 8px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
 }
 .settings-nav small {
   color: var(--text-muted);

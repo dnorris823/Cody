@@ -1,6 +1,6 @@
 // The theme's sounds: a jet going over, the board turning, the type ball, paper
 // tearing and the cabin chime. All made in the browser, so no sound file ships.
-// They stay off until someone turns on "Sounds" in Settings.
+// They stay off until someone turns on "Sounds" in Themes.
 
 import { readThemeOption } from "../options.ts";
 

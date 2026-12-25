@@ -9,6 +9,7 @@ import {
 } from "./chatModels.ts";
 import { CHAT_STYLES, DEFAULT_CHAT_STYLE } from "./chatStyles.ts";
 import { APPEARANCES, DEFAULT_THEME, THEMES } from "./themes.ts";
+import { OUTSIDE, PICTURE_WEATHER } from "./weather.ts";
 
 export interface SettingChoice {
   value: string;
@@ -17,7 +18,7 @@ export interface SettingChoice {
 
 /**
  * The group a setting is in on the Settings page. "admin" settings come last, for whoever
- * runs Cody. "look" settings have controls of their own.
+ * runs Cody. "look" settings are on the Themes page, with controls of their own.
  */
 export type SettingGroup =
   | "notifications"
@@ -31,7 +32,6 @@ export type SettingGroup =
 /** The Settings page's groups, in order. Each one is a line until someone opens it. */
 export const SETTING_GROUPS: ReadonlyArray<{ group: SettingGroup; title: string; about: string }> =
   [
-    { group: "look", title: "Theme", about: "Colors, type, and light or dark" },
     {
       group: "notifications",
       title: "Notifications",
@@ -78,6 +78,11 @@ const OFFER_MODES = [
   { value: "offer", label: "Offer a plan" },
   { value: "draft", label: "Draft a plan" },
 ] as const satisfies ReadonlyArray<{ value: OfferMode; label: string }>;
+
+const PICTURE_WEATHERS: readonly SettingChoice[] = [
+  { value: OUTSIDE, label: "Follow the weather outside" },
+  ...Object.entries(PICTURE_WEATHER).map(([value, { label }]) => ({ value, label })),
+];
 
 /** How many weeks before one kind of event Cody offers a plan for it. */
 const offerWeeks = (what: string, weeks: number) =>
@@ -280,6 +285,17 @@ export const SETTINGS = {
     group: "look",
     default: "clock",
     kind: "hour",
+    personal: true,
+  } satisfies SettingDef<string>,
+  // Read it with useSceneWeather in src/themes/sceneWeather.ts. It changes a picture and
+  // never a word: what a page says about the weather comes from useWeather.
+  pictureWeather: {
+    label: "Weather in the picture",
+    help: "The picture has the weather outside, or the weather you pick.",
+    group: "look",
+    default: OUTSIDE,
+    kind: "choice",
+    choices: PICTURE_WEATHERS,
     personal: true,
   } satisfies SettingDef<string>,
 } as const;

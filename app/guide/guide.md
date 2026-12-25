@@ -124,7 +124,8 @@ there, or tap the X to stay.
 | [Check its work](#check-what-cody-made) | What Cody made that nobody has looked at    |
 | [You](#you)                             | Your totals                                 |
 | [History](#history-and-undo)            | Every change, with undo                     |
-| [Settings](#settings)                   | Theme, notifications and Cody               |
+| [Themes](#themes)                       | How Cody looks                              |
+| [Settings](#settings)                   | Notifications, briefs, chat and Cody        |
 
 Perks is there too, once you turn on [points and perks](#points-and-perks).
 
@@ -1348,67 +1349,37 @@ With [points and perks](#points-and-perks) on, it also shows:
 - **My points.** Your balance and your recent points.
 - **My perks.** Perks you bought and haven't used yet.
 
-## Settings
+## Themes
 
-Settings has a few groups. Tap one to open it. The switch at the top says whose choice you
-change:
+Pick how Cody looks. Each theme changes color, type, shape and motion, and each has a light
+and a dark version. The page shows the first page of Cody in every theme. Tap one to use it.
+On a phone, swipe sideways to see the rest.
 
-- **For me** changes it for you alone. When yours differs from the family's, a line says so
-  and offers to go back to the family's choice.
-- **For the family** changes it for everyone who hasn't picked their own.
+![The Themes page](images/themes.webp)
 
-![The Settings page](images/settings.webp)
+Pick under "For me" for yourself, or under "For the family" for everyone who hasn't picked
+their own.
 
-### Notifications on this device
+### What you can change about a theme
 
-At the top of the Notifications group. It says whether notifications are on for the phone in your hand,
-with buttons to turn them on, turn them off, or send a test. Each phone is set
-separately.
+These are under the themes, or beside them on a computer. Each theme shows only what it has.
 
-### Notifications
-
-| Setting                             | What it does                                                             | Starts    |
-| ----------------------------------- | ------------------------------------------------------------------------ | --------- |
-| Evening nudge                       | One notification with tonight's list. Nothing comes if nothing is left   | On        |
-| Nudge time                          | When the nudge comes                                                     | 8:00 p.m. |
-| Days of warning for a task          | How many days before a [task](#tasks) is due the nudge starts to name it | 3         |
-| Sunday reset                        | One notification to plan the week. Nothing comes once someone has        | On        |
-| Sunday reset time                   | When it comes on Sunday                                                  | 6:00 p.m. |
-| Tell me when I'm assigned a chore   | When someone gives you a chore, a task or an area. Handoffs too          | On        |
-| Tell me when someone starts a chore | So you can join in                                                       | Off       |
-| Tell me when someone high-fives me  | When someone high-fives a chore you did                                  | On        |
-| Tell me when someone buys a perk    | When someone else spends points                                          | Off       |
-| Tell me when someone uses a perk    | So you know to honor it                                                  | On        |
-| Tell me about new perks             | When a new set goes on sale                                              | Off       |
-
-The three about perks show only if you turned on [points and perks](#points-and-perks).
-
-### Theme
-
-Pick how Cody looks. Each theme changes colour, type, shape and motion, and
-each has a light and a dark version.
-
-![The theme choices](images/themes.webp)
-
-- **Themes.** Rainier, Orcas Island, Bainbridge, Black Mesa, Black Mesa v2, Jet Age
-  and Jet Age v2.
 - **Light or dark.** Auto follows your phone.
 - **Time of day.** Some themes have a picture that follows the sun. Choose "Hold it still",
   then move the slider to the hour you like. The light stays there, in every season.
-  Everything else in the picture still moves. You see this only with a theme that has such a
-  picture: Rainier, Orcas Island, Bainbridge or Black Mesa v2.
-- **Weather in the picture.** Rainier, Orcas Island and Bainbridge can show the weather
-  outside. Tap "Pick a town", type your town or ZIP code, and pick it from the list. The
-  list says the state, because many towns share a name. One town counts for the whole
-  family.
-- **The theme's own switches.** Black Mesa v2 has two, for sounds and for smoother
-  graphics. Jet Age v2 has one, for sounds. They start off, and each one is for this
-  phone only.
+  Everything else in the picture still moves. Rainier, Orcas Island, Bainbridge and Black
+  Mesa v2 have it.
+- **Weather.** The picture in Rainier, Orcas Island and Bainbridge follows the weather
+  outside. To have another, tap "Pick one" and choose a kind, such as snow. Only your picture
+  changes. The words by the date always say the real weather. It works with a held hour, and
+  without a town.
+- **Town for the weather.** Tap "Pick a town", type your town or ZIP code, and pick it from
+  the list. The list says the state, because many towns share a name. One town counts for the
+  whole family.
+- **The theme's own switches.** Black Mesa v2 has two, for sounds and for smoother graphics.
+  Jet Age v2 has one, for sounds. They start off, and each one is for this phone only.
 
-![The light held at seven in the evening](images/time-of-day.webp)
-
-Pick under "For me" for yourself, or under "For the family" for everyone who hasn't
-picked their own.
+![Snow picked for the picture, with the light held at seven in the evening](images/time-of-day.webp)
 
 ### Rainier, Orcas Island and Bainbridge
 
@@ -1419,11 +1390,12 @@ Three themes from Washington, printed on paper. Rainier is the one you start wit
   such as a lantern for History.
 - **The picture follows the sun** over Puget Sound. It goes from
   morning to night with the real sky, whichever of Light or Dark you use. To keep it at
-  one hour, use [Time of day](#theme) in Settings.
-- **The picture shows the weather** once somebody picks a town in
-  [Settings](#theme). It rains, snows and clouds over in the picture when it does outside,
-  and the temperature is under the date. Cody looks again every 15 minutes. When it can't
-  find out, the picture is as it was before. Cody never uses where your phone is.
+  one hour, use [Time of day](#what-you-can-change-about-a-theme) on this page.
+- **The picture shows the weather** once somebody picks a town. It rains, snows and clouds
+  over in the picture when it does outside, and the temperature is under the date. Cody looks
+  again every 15 minutes. When it can't find out, the picture is as it was before. Cody never
+  uses where your phone is. You can also
+  [pick the weather](#what-you-can-change-about-a-theme) for the picture yourself.
 - **Finish a chore** and something crosses it: the trail, an orca or the ferry.
 - **The line of days** is a ridge in Rainier, the waterline in Orcas Island, and a queue of
   cars for the ferry in Bainbridge. A higher ridge, deeper water or more cars is a fuller
@@ -1469,6 +1441,43 @@ This theme changes the layout too. The house is a globe on an airline's desk in 
 - **The amber key** with the spark opens the chat with Cody.
 - **The crew** is a page with everyone's evening. Tap a person to see only their week on the
   globe. The button is under your board.
+
+## Settings
+
+Settings has a few groups. Tap one to open it. The switch at the top says whose choice you
+change:
+
+- **For me** changes it for you alone. When yours differs from the family's, a line says so
+  and offers to go back to the family's choice.
+- **For the family** changes it for everyone who hasn't picked their own.
+
+The theme has [a page of its own](#themes), next to Settings in the menu.
+
+![The Settings page](images/settings.webp)
+
+### Notifications on this device
+
+At the top of the Notifications group. It says whether notifications are on for the phone in your hand,
+with buttons to turn them on, turn them off, or send a test. Each phone is set
+separately.
+
+### Notifications
+
+| Setting                             | What it does                                                             | Starts    |
+| ----------------------------------- | ------------------------------------------------------------------------ | --------- |
+| Evening nudge                       | One notification with tonight's list. Nothing comes if nothing is left   | On        |
+| Nudge time                          | When the nudge comes                                                     | 8:00 p.m. |
+| Days of warning for a task          | How many days before a [task](#tasks) is due the nudge starts to name it | 3         |
+| Sunday reset                        | One notification to plan the week. Nothing comes once someone has        | On        |
+| Sunday reset time                   | When it comes on Sunday                                                  | 6:00 p.m. |
+| Tell me when I'm assigned a chore   | When someone gives you a chore, a task or an area. Handoffs too          | On        |
+| Tell me when someone starts a chore | So you can join in                                                       | Off       |
+| Tell me when someone high-fives me  | When someone high-fives a chore you did                                  | On        |
+| Tell me when someone buys a perk    | When someone else spends points                                          | Off       |
+| Tell me when someone uses a perk    | So you know to honor it                                                  | On        |
+| Tell me about new perks             | When a new set goes on sale                                              | Off       |
+
+The three about perks show only if you turned on [points and perks](#points-and-perks).
 
 ### Briefs
 

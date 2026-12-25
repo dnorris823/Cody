@@ -19,8 +19,6 @@ function kept(): WeatherNow | null {
 }
 
 let now: WeatherNow | null = kept();
-/** Development only: weather that isn't there, to look at its picture. */
-let pretend: WeatherNow | null = null;
 let asked = 0;
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -67,16 +65,14 @@ function subscribe(listener: () => void) {
     document.removeEventListener("visibilitychange", look);
   };
 }
-const snapshot = () => pretend ?? now;
+const snapshot = () => now;
 
-/** The weather in the family's town, or null when Cody has no town or no answer. */
+/**
+ * The weather in the family's town, or null when Cody has no town or no answer. It is always
+ * the real one. A picture asks useSceneWeather, because a person can pick its weather.
+ */
 export const useWeather = (): WeatherNow | null =>
   useSyncExternalStore(subscribe, snapshot, snapshot);
-
-export function pretendWeather(weather: WeatherNow | null): void {
-  pretend = weather;
-  tell();
-}
 
 export const findTowns = (text: string) => send<Town[]>("POST", "/weather/towns", { text });
 /** Sets the family's town, or takes it away with null. */

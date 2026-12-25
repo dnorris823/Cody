@@ -23,7 +23,7 @@ export const skyAt: ThemeTouches["skyAt"] = (_theme, mode, time) =>
 
 export const CASCADE_EVENT = "cody:black-mesa-cascade";
 
-/** The desert's two skies over the slider in Settings, one fading into the other. */
+/** The desert's two skies over the controls on the Themes page, one fading into the other. */
 export function DesertSky({ mode }: { mode: "light" | "dark" }) {
   const pm = pmAt(useSceneTime());
   if (mode === "dark") return null;

@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
+import { Link } from "react-router";
 import {
-  choiceLabel,
   type ResolvedSetting,
   SETTING_GROUPS,
   SETTINGS,
@@ -12,13 +12,18 @@ import type { AgentSpend } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
 import { NotificationsCard } from "../components/NotificationsCard.tsx";
 import { useRoomy } from "../components/PageFrame.tsx";
+import {
+  Differs,
+  type SaveSetting,
+  type Scope,
+  ScopePicker,
+  useSettings,
+} from "../components/SettingScope.tsx";
 import { Card, CodyLegend, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
-import { api, notifyChanged, send, setDevUser } from "../lib/api.ts";
+import { api, notifyChanged, setDevUser } from "../lib/api.ts";
 import { useDevMode } from "../lib/connection.ts";
 import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
-import { PretendWeather } from "../themes/PretendWeather.tsx";
-import { LookCard } from "../themes/ThemePicker.tsx";
 
 function Control({
   setting,
@@ -101,86 +106,55 @@ function NumberControl({
   );
 }
 
-/** Whose choice the page changes: only yours, or the default for everyone. */
-export type Scope = "mine" | "family";
-export type SaveSetting = (key: string, scope: Scope, value: SettingValue | null) => void;
-
 export function SettingsPage() {
-  const { users } = useSession();
   const showPoints = useShowsPoints();
-  const { data, error } = useLoad(() => api<ResolvedSetting[]>("/settings"));
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const { settings, error, save } = useSettings();
   const [scope, setScope] = useState<Scope>("mine");
-  const alone = users.length === 1;
-
-  const save: SaveSetting = async (key, scope, value) => {
-    setSaveError(null);
-    try {
-      await send("PUT", `/settings/${key}`, { scope, value });
-      notifyChanged();
-    } catch (e) {
-      setSaveError(e instanceof Error ? e.message : String(e));
-    }
-  };
 
   const inGroup = (group: SettingGroup) =>
-    data?.filter(({ key }) => {
+    settings?.filter(({ key }) => {
       const def: SettingDef<SettingValue> = SETTINGS[key];
       return def.group === group && (showPoints || !def.needsPoints);
     }) ?? [];
 
-  const content = (group: SettingGroup): ReactNode =>
-    data && (
-      <>
-        {group === "notifications" && <NotificationsCard />}
-        {group === "look" ? (
-          <LookCard settings={data} scope={scope} save={save} />
-        ) : (
-          <SettingsCard settings={inGroup(group)} scope={scope} save={save} />
-        )}
-        {group === "admin" && (
-          <>
-            <SpendCard />
-            <JobsCard />
-          </>
-        )}
-      </>
-    );
+  const content = (group: SettingGroup): ReactNode => (
+    <>
+      {group === "notifications" && <NotificationsCard />}
+      <SettingsCard settings={inGroup(group)} scope={scope} save={save} />
+      {group === "admin" && (
+        <>
+          <SpendCard />
+          <JobsCard />
+        </>
+      )}
+    </>
+  );
 
   return (
     <Page title="Settings">
-      <ErrorNote error={error ?? saveError} />
-      {!alone && (
-        <div className="settings-scope">
-          <fieldset className="segmented" aria-label="Whose settings">
-            <button type="button" aria-pressed={scope === "mine"} onClick={() => setScope("mine")}>
-              For me
-            </button>
-            <button
-              type="button"
-              aria-pressed={scope === "family"}
-              onClick={() => setScope("family")}
-            >
-              For the family
-            </button>
-          </fieldset>
-          <p className="muted small">
-            {scope === "mine"
-              ? "What you change here is only for you."
-              : "What you change here is for everyone who hasn't set their own."}
-          </p>
-        </div>
-      )}
-      {data && <Groups content={content} />}
+      <ErrorNote error={error} />
+      <ScopePicker scope={scope} onChange={setScope} />
+      {settings && <Groups content={content} />}
       <DevSwitcher />
     </Page>
   );
 }
 
+/** The theme used to be here, and now has a page of its own. */
+const ToThemes = () => (
+  <Link to="/themes" className="to-themes">
+    <span>
+      <b>Themes</b>
+      <small>Colors, pictures, and light or dark</small>
+    </span>
+    <Icon name="forward" />
+  </Link>
+);
+
 /** The groups. On a phone each one unfolds. A wide page has them at the side of the open one. */
 function Groups({ content }: { content: (group: SettingGroup) => ReactNode }) {
   const roomy = useRoomy();
-  const [open, setOpen] = useState<SettingGroup>("look");
+  const [open, setOpen] = useState<SettingGroup>("notifications");
   if (roomy) {
     return (
       <div className="settings-split">
@@ -196,6 +170,7 @@ function Groups({ content }: { content: (group: SettingGroup) => ReactNode }) {
               <small>{about}</small>
             </button>
           ))}
+          <ToThemes />
         </nav>
         <div className="stack">{content(open)}</div>
       </div>
@@ -215,6 +190,7 @@ function Groups({ content }: { content: (group: SettingGroup) => ReactNode }) {
           {content(group)}
         </details>
       ))}
+      <ToThemes />
     </div>
   );
 }
@@ -270,44 +246,6 @@ function SettingsCard({
   );
 }
 
-/** Says so when yours isn't the family's, and offers the family's. */
-export function Differs({
-  setting,
-  scope,
-  save,
-}: {
-  setting: ResolvedSetting;
-  scope: Scope;
-  save: SaveSetting;
-}) {
-  const def: SettingDef<SettingValue> = SETTINGS[setting.key];
-  if (def.personal || setting.mine === null) return null;
-  if (scope === "family") {
-    return (
-      <p className="setting-differs">You have your own: {shownValue(setting, setting.mine)}.</p>
-    );
-  }
-  return (
-    <p className="setting-differs">
-      Only for you. The family has {shownValue(setting, setting.family)}.
-      <button type="button" className="today-link" onClick={() => save(setting.key, "mine", null)}>
-        Use the family's
-      </button>
-    </p>
-  );
-}
-
-/** "8:00 PM", "off", "Draft a plan". */
-function shownValue({ key }: ResolvedSetting, value: SettingValue): string {
-  const def: SettingDef<SettingValue> = SETTINGS[key];
-  if (def.kind !== "time") return choiceLabel(key, value);
-  const [hours = 0, minutes = 0] = String(value).split(":").map(Number);
-  return new Date(2027, 0, 1, hours, minutes).toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
 /** Development only: act as a different person without a second device. */
 function DevSwitcher() {
   const dev = useDevMode();
@@ -332,7 +270,6 @@ function DevSwitcher() {
           ))}
         </select>
       </label>
-      <PretendWeather />
     </Card>
   );
 }

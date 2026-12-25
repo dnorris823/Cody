@@ -70,9 +70,11 @@ The TypeScript app in `app/` is the MVP. It has:
 - tags on chores, with optional points. "Minimum" is the built-in one
 - points and perks, off for each person until they turn them on
 - a history log of every change, with undo
-- family and per-person settings, with seven themes. Rainier is the default. Each person can
-  hold the light in a theme's picture at one hour
-- the weather in one town, in the pictures of three themes and beside the date
+- family and per-person settings
+- Themes, a page with seven of them. Rainier is the default. Each person can hold the light in
+  a theme's picture at one hour, and pick the weather in it
+- the weather in one town, in the pictures of three themes and beside the date. The words
+  always say the real weather, whatever the picture shows
 - push notifications for the evening nudge, assignments and handoffs
 - the read-only Google Calendar page
 - chat with Cody
