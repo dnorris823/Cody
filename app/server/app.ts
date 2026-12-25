@@ -15,6 +15,7 @@ import {
   CHAT_MODELS,
   currentEffort,
 } from "../shared/chatModels.ts";
+import { MAX_COST_DAYS, RUN_ENDS, RUN_SORTS, RUNS_MAX, RUNS_PAGE } from "../shared/costs.ts";
 import { TYPED_MAX } from "../shared/estimate.ts";
 import { HISTORY_GROUPS, HISTORY_MAX, WHEN_DAYS } from "../shared/history.ts";
 import {
@@ -96,7 +97,8 @@ import {
 import { keepMade, removeMade, toCheck } from "./check.ts";
 import { closePlan } from "./closePlans.ts";
 import type { Config } from "./config.ts";
-import { addDays, localDate, localMidnight } from "./dates.ts";
+import { costMonths, costReport, costRuns, monthlyLimit } from "./costs.ts";
+import { addDays, daysBetween, localDate, localMidnight } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { DocxError } from "./docx.ts";
 import { timerStarted } from "./evening.ts";
@@ -391,6 +393,20 @@ const questionnaireAnswers = z.object({
   answers: z.record(z.string().max(40), z.string().max(ANSWER_MAX)),
 });
 const perkCreate = z.object({ title: text, price: z.number().int().min(1).max(10_000) });
+const costRange = z
+  .object({ from: ymd, to: ymd })
+  .refine(({ from, to }) => from <= to && daysBetween(from, to) < MAX_COST_DAYS, {
+    message: `Ask for 1 to ${MAX_COST_DAYS} days.`,
+  });
+const runsQuery = z.object({
+  kind: z.string().max(40).optional(),
+  model: z.string().max(80).optional(),
+  end: z.enum(RUN_ENDS).optional(),
+  sort: z.enum(RUN_SORTS).default("when"),
+  dir: z.enum(["asc", "desc"]).default("desc"),
+  limit: z.coerce.number().int().min(1).max(RUNS_MAX).default(RUNS_PAGE),
+});
+
 const perkSpan = z.enum(PERK_SPANS);
 const perkSuggest = z.object({ span: perkSpan, ideas: z.string().trim().max(1000).default("") });
 const perkOffers = z.object({
@@ -1089,7 +1105,15 @@ export function createApp(
 
   app.get("/jobs", (c) => c.json(jobStatuses(db)));
   // Everyone in the family sees what Cody costs, not only adults (issue 137).
-  app.get("/agent/spend", (c) => c.json(repo.agentSpend(db, tz)));
+  app.get("/agent/spend", (c) =>
+    c.json({ ...repo.agentSpend(db, tz), limitUsd: monthlyLimit(db) }),
+  );
+  // The page "What Cody costs" (issue 144). None of these answers names a person.
+  app.get("/agent/costs", (c) => c.json(costReport(db, tz, costRange.parse(c.req.query()))));
+  app.get("/agent/costs/months", (c) => c.json(costMonths(db, tz, 6)));
+  app.get("/agent/costs/runs", (c) =>
+    c.json(costRuns(db, tz, costRange.and(runsQuery).parse(c.req.query()))),
+  );
 
   // Chats are private: every route below reads and writes only the person's own.
   const chatState = (userId: number, conversationId: number | null): ChatState => {

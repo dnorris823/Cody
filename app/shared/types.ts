@@ -522,6 +522,8 @@ export interface AgentSpend {
   runs: number;
   /** Highest cost first. */
   byKind: SpendByKind[];
+  /** The family's monthly limit in dollars. The server's own sums leave it out. */
+  limitUsd?: number;
 }
 
 export type Via = "app" | "cody" | "system";

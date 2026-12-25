@@ -18,6 +18,7 @@ import { AreasPage } from "./AreasPage.tsx";
 import { CalendarPage } from "./CalendarPage.tsx";
 import { CheckPage } from "./CheckPage.tsx";
 import { ChorePage } from "./ChorePage.tsx";
+import { CostsPage } from "./CostsPage.tsx";
 import { HistoryPage } from "./HistoryPage.tsx";
 import { JustOnePage } from "./JustOnePage.tsx";
 import { ListPage } from "./ListPage.tsx";
@@ -137,6 +138,15 @@ export const pages: PageDef[] = [
     icon: "checklist",
     nav: "cody",
     component: CheckPage,
+  },
+  {
+    path: "/costs",
+    title: "What Cody costs",
+    short: "Costs",
+    description: "What Cody has spent, on what, and how close it is to the limit",
+    icon: "costs",
+    nav: "cody",
+    component: CostsPage,
   },
   {
     path: "/me",

@@ -58,6 +58,13 @@ export interface SettingDef<T> {
   choices?: readonly SettingChoice[];
   /** Each person sets this for themselves, so there is no family default to change. */
   personal?: true;
+  /** One value for the whole family, so nobody has their own. */
+  familyOnly?: true;
+  /**
+   * A personal switch that starts on for the person who was added first, because they set
+   * Cody up. `default` is for everyone after them.
+   */
+  onForFirstPerson?: true;
   /** Hidden from a person who has points and perks off. */
   needsPoints?: true;
 }
@@ -261,6 +268,25 @@ export const SETTINGS = {
     kind: "choice",
     choices: CHAT_EFFORTS,
   } satisfies SettingDef<string>,
+  // Read it with monthlyLimit in server/costs.ts.
+  monthlyLimit: {
+    label: "Monthly limit",
+    help: "In dollars, for the whole family. The costs page measures against it. Cody keeps working past it. The limit that stops Cody is in the Anthropic console.",
+    group: "admin",
+    default: 40,
+    kind: "number",
+    range: { min: 1, max: 1000 },
+    familyOnly: true,
+  } satisfies SettingDef<number>,
+  notifyOnLimit: {
+    label: "Tell me when Cody nears its limit",
+    help: "One notification at 80% of the monthly limit and one at 100%, each once a month.",
+    group: "admin",
+    default: false,
+    kind: "boolean",
+    personal: true,
+    onForFirstPerson: true,
+  } satisfies SettingDef<boolean>,
   chatStyle: {
     label: "How Cody talks in chat",
     help: "Only Cody's chat replies change. Chores, notes and everything else Cody writes for you stay plain.",

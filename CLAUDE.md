@@ -84,6 +84,8 @@ The TypeScript app in `app/` is the MVP. It has:
 - Tell Cody: say everything about the house, and one save sets up areas, chores, tasks,
   plans and notes, with one undo
 - a page to check what Cody made, by area, and a mark on everything Cody made
+- What Cody costs: totals, charts to tap and every run, with a monthly limit and a notification
+  at 80% and 100% of it. No name anywhere on it
 - morning and weekly briefs, per person, at the top of the chat
 - the Sunday reset: two people talk, Cody asks, and they approve its changes
 
@@ -146,6 +148,7 @@ the old code until it is removed. Never weaken any of these to make a test pass.
 
 **Nothing compares two people.** No page, theme, brief or chat answer shows a percentage, a
 bar or a total for each person. A person's minutes for an evening go to that person alone.
+The costs page and its API never say who asked.
 History says who made a change, because undo needs it.
 
 **Tonight's list comes from the server.** `server/tonight.ts` sets it once an evening. A theme
@@ -211,6 +214,8 @@ app/
     weather.ts       The weather in the family's town, and the town itself
     outlook.ts       Everything else on the weather page, from four services
     weatherPlaces.ts The mountains and tide stations a family picked
+    costs.ts         What Cody costs: the sums and the runs, with no names
+    costAlerts.ts    The notifications at 80% and 100% of the monthly limit
     db.ts            SQLite connection and migrations
     dates.ts         When a chore is due, in the family's timezone
   shared/            Types, settings and the never-store guard, used by both sides
@@ -220,7 +225,8 @@ app/
     list/            The List's views, filters and rows
     weather/         The parts of the weather page
     house/           The areas on the Areas page, and pausing the house
-    components/      Shared UI pieces
+    costs/           The parts of the costs page
+    components/      Shared UI pieces, with the charts in components/charts/
     lib/             API client, session, connection state
   scripts/           seed.ts for invented dev data, add-user.ts for real logins
   tests/
