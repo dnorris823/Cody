@@ -65,7 +65,7 @@ export function Facility({ children }: ShellProps) {
   const staged = useStagedArea();
   const { pathname, search } = useLocation();
   const params = new URLSearchParams(search);
-  const pm = pmAt(new Date(useSceneTime()));
+  const pm = pmAt(useSceneTime());
 
   const week = useWeek(pathname, params);
   const area = roomInView(pathname, building, staged);

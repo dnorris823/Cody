@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { Mode, ThemeId } from "../../shared/themes.ts";
+import type { SceneTime } from "./hour.ts";
 
 // A theme's special touches: the parts of a theme that CSS tokens can't do on
 // their own. Each one is optional. A theme without one gets today's behaviour.
@@ -65,7 +66,7 @@ export interface ThemeTouches {
    * clock. It is what puts "Time of day" in Settings, and it colours that slider. Null when
    * this mode has only one light. The picture asks `useSceneTime` in hour.ts for its time.
    */
-  skyAt?: (theme: ThemeId, mode: Mode, when: Date) => string | null;
+  skyAt?: (theme: ThemeId, mode: Mode, time: SceneTime) => string | null;
   /** A small piece of the picture over that slider, so the light changes under the thumb. */
   HourView?: ComponentType<RestProps>;
   /**

@@ -25,8 +25,8 @@ const RETRY_MAX_MS = 60_000;
 
 /** The light over Puget Sound now, or at the hour the person holds it at. */
 function useLight(): Light {
-  const at = useSceneTime();
-  return useMemo(() => lightAt(new Date(at)), [at]);
+  const time = useSceneTime();
+  return useMemo(() => lightAt(time.at), [time]);
 }
 
 const VARS = ["sky", "sky2", "on-sky", "disc", "dx", "dy", "night", "lit"] as const;
@@ -155,7 +155,7 @@ function PnwDone({ mode, theme: id, reducedMotion }: DoneMarkProps) {
   const theme = id as PnwTheme;
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    if (ref.current) print(ref.current, theme, mode, lightAt(sceneTime()).mix);
+    if (ref.current) print(ref.current, theme, mode, lightAt(sceneTime().at).mix);
   }, [theme, mode]);
   if (reducedMotion) return null;
   return (
@@ -193,7 +193,7 @@ function PnwDayMark({ mode, theme: id }: RestProps) {
   const theme = id as PnwTheme;
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (ref.current) print(ref.current, theme, mode, lightAt(sceneTime()).mix);
+    if (ref.current) print(ref.current, theme, mode, lightAt(sceneTime().at).mix);
   }, [theme, mode]);
   return (
     <i ref={ref} className="pnw-mark">
@@ -205,7 +205,7 @@ function PnwDayMark({ mode, theme: id }: RestProps) {
 
 /** One set for all three. `theme` says which one is on. */
 export const pnwTouches: ThemeTouches = {
-  skyAt: (theme, mode, when) => skyOf(theme as PnwTheme, mode, lightAt(when).mix)[0],
+  skyAt: (theme, mode, { at }) => skyOf(theme as PnwTheme, mode, lightAt(at).mix)[0],
   HourView: PnwHourView,
   Ambient: PnwAmbient,
   DoneMark: PnwDone,

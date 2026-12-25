@@ -25,7 +25,7 @@ were passed over.
 ## 2026-12-24 A held hour is a day in March
 
 Decision: `timeOfDay` is a setting for each person, "clock" or an hour. While it holds an hour,
-the pictures show March 21 at that hour. Clock faces, greetings and everything that moves keep
+the pictures show March 21 in Seattle at that hour. Clock faces, greetings and everything that moves keep
 the real time.
 
 Reason: the light depends on the season as well as the hour. Without a fixed day, a sunset picked

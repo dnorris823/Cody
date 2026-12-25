@@ -6,13 +6,27 @@ import { useSyncExternalStore } from "react";
 /** The setting's value when the light follows the clock. Anything else is an hour, "15:40". */
 export const CLOCK = "clock";
 
+export interface SceneTime {
+  /** The moment, for a picture that works out where the sun is. */
+  at: Date;
+  /** Minutes since midnight on the clock, for a picture that only needs the hour. */
+  minutes: number;
+}
+
 /**
  * A held hour is on the first day of spring, when day and night are as long as each other.
- * Somebody who picks a sunset in December then still has that sunset in June.
+ * Somebody who picks a sunset in December then still has that sunset in June. It is Seattle's
+ * midnight, so a phone on a trip keeps the same sunset too.
  */
-const HELD_DAY = [2027, 2, 21] as const;
-export const heldAt = (minutes: number): Date =>
-  new Date(...HELD_DAY, Math.floor(minutes / 60), minutes % 60);
+const HELD_DAY = Date.parse("2027-03-21T00:00:00-07:00");
+export const heldAt = (minutes: number): SceneTime => ({
+  at: new Date(HELD_DAY + minutes * 60_000),
+  minutes,
+});
+function clock(): SceneTime {
+  const at = new Date();
+  return { at, minutes: at.getHours() * 60 + at.getMinutes() };
+}
 
 /** The light changes slowly. At dusk the sun moves about one degree in this time. */
 const TICK_MS = 5 * 60_000;
@@ -38,20 +52,20 @@ function cached(): number | null {
 /** What the person saved, and where their thumb is on the slider now. */
 let held = cached();
 let trying: number | null = null;
-let now = 0;
+let now: SceneTime | null = null;
 
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setInterval> | undefined;
 
 /** The time the picture shows: the held hour, or the real time. */
-export function sceneTime(): Date {
+export function sceneTime(): SceneTime {
   const minutes = trying ?? held;
-  return minutes === null ? new Date() : heldAt(minutes);
+  return minutes === null ? clock() : heldAt(minutes);
 }
 
 function update() {
-  const next = sceneTime().getTime();
-  if (next === now) return;
+  const next = sceneTime();
+  if (next.at.getTime() === now?.at.getTime()) return;
   now = next;
   for (const tell of listeners) tell();
 }
@@ -70,13 +84,19 @@ function subscribe(tell: () => void) {
     document.removeEventListener("visibilitychange", onVisible);
   };
 }
-function snapshot() {
-  if (listeners.size === 0) now = sceneTime().getTime();
+function snapshot(): SceneTime {
+  // Nobody listened for a while, so what is here may be old. It stays the same for a minute,
+  // because React asks twice and wants one answer.
+  if (!now || (listeners.size === 0 && isOld(now))) now = sceneTime();
   return now;
 }
+function isOld(time: SceneTime): boolean {
+  const next = sceneTime();
+  return next.minutes !== time.minutes || next.at.getTime() - time.at.getTime() > 60_000;
+}
 
-/** The time the picture shows, in milliseconds. New every five minutes, and after a nap. */
-export const useSceneTime = (): number => useSyncExternalStore(subscribe, snapshot, snapshot);
+/** The time the picture shows. New every five minutes, and after a nap. */
+export const useSceneTime = (): SceneTime => useSyncExternalStore(subscribe, snapshot, snapshot);
 
 /** Takes the setting: an hour like "15:40", or the clock. */
 export function holdHour(value: unknown): void {

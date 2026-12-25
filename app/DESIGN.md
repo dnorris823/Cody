@@ -57,8 +57,9 @@ checks they match.
 
 A picture that follows the clock asks `useSceneTime` in `src/themes/hour.ts` for its time,
 or `sceneTime` outside a component. Each person can hold that time at an hour in Settings,
-with the setting `timeOfDay`. A held hour is always on March 21, so a sunset picked in
-December is still a sunset in June.
+with the setting `timeOfDay`. A held hour is always on March 21 in Seattle, so a sunset
+picked in December is still a sunset in June, and on a trip. Use `at` to work out the sun,
+and `minutes` for a picture that only needs the hour.
 
 - Only the light asks for this time. A clock face, a greeting and everything that moves use
   the real clock.

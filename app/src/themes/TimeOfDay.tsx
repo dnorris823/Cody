@@ -13,7 +13,10 @@ const REST_MS = 600;
 const STOPS = 48;
 
 const shown = (minutes: number) =>
-  heldAt(minutes).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  new Date(2027, 0, 1, 0, minutes).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
 /**
  * Follow the clock, or hold the light at an hour. Moving the slider moves the sun at once,
@@ -68,8 +71,7 @@ export function TimeOfDay({
     save(CLOCK);
   };
   const hold = () => {
-    const now = sceneTime();
-    pick((Math.round((now.getHours() * 60 + now.getMinutes()) / STEP) * STEP) % (LAST + STEP));
+    pick((Math.round(sceneTime().minutes / STEP) * STEP) % (LAST + STEP));
   };
 
   const { skyAt, HourView } = touches;

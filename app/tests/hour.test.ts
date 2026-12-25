@@ -3,7 +3,15 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ResolvedSetting } from "../shared/settings.ts";
-import { heldAt, holdHour, hourValue, minutesOf, sceneTime, tryHour } from "../src/themes/hour.ts";
+import {
+  heldAt,
+  holdHour,
+  hourValue,
+  minutesOf,
+  type SceneTime,
+  sceneTime,
+  tryHour,
+} from "../src/themes/hour.ts";
 import { builtThemes } from "../src/themes/registry.ts";
 import { makeApp } from "./helpers.ts";
 
@@ -16,15 +24,15 @@ afterEach(() => {
   holdHour("clock");
   vi.useRealTimers();
 });
-const shown = () => hourValue(sceneTime().getHours() * 60 + sceneTime().getMinutes());
+const shown = () => hourValue(sceneTime().minutes);
 
 describe("the time a picture shows", () => {
   it("is the real time until somebody holds it", () => {
-    expect(sceneTime()).toEqual(NOW);
+    expect(sceneTime()).toEqual({ at: NOW, minutes: 17 * 60 + 5 });
     holdHour("06:40");
     expect(shown()).toBe("06:40");
     holdHour("clock");
-    expect(sceneTime()).toEqual(NOW);
+    expect(sceneTime().at).toEqual(NOW);
   });
 
   it("shows where the thumb is before anything is saved, and lets go", () => {
@@ -58,7 +66,7 @@ describe("the time a picture shows", () => {
 
 describe("a held hour", () => {
   const themes = builtThemes().filter((t) => t.touches?.skyAt);
-  const sky = (id: string, when: Date) =>
+  const sky = (id: string, when: SceneTime) =>
     themes.find((t) => t.id === id)?.touches?.skyAt?.(id as never, "light", when);
 
   it("is offered by each theme whose picture follows the clock, and by no other", () => {
