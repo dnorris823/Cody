@@ -3,17 +3,15 @@ import { COVE, KELP, POINT, Stand, Thing, VALLEY } from "./things.tsx";
 
 // Mothers with their young: a doe and a fawn, an orca and a calf, two seals. And flowers.
 
-const InHeader: HolidayArt["Front"] = ({ theme, wide }) => {
-  if (theme === "orcas-island") return null;
-  return theme === "rainier" ? (
-    <Stand art="h-fawn" w={wide ? 60 : 44} x={wide ? 38 : 51} />
-  ) : (
-    <Stand art="h-bouquet" w={wide ? 48 : 36} x={wide ? 47 : 52} />
-  );
+const InHeader: HolidayArt["Near"] = ({ theme, wide }) => {
+  if (theme === "rainier") return <Stand art="h-fawn" w={wide ? 60 : 48} x={wide ? 38 : 50} />;
+  if (theme === "bainbridge")
+    return <Stand art="h-bouquet" w={wide ? 48 : 40} x={wide ? 47 : 51} />;
+  return wide ? null : <Stand art="h-bouquet" w={40} x={62} y={80} />;
 };
 
 export const art: HolidayArt = {
-  Front: InHeader,
+  Near: InHeader,
   over: {
     "r-low": {
       box: VALLEY,
@@ -25,6 +23,7 @@ export const art: HolidayArt = {
       ),
     },
     "o-point": {
+      wide: true,
       box: POINT,
       draw: () => <Thing art="h-bouquet" x={846} y={352} w={72} box={POINT} />,
     },

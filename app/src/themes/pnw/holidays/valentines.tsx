@@ -4,9 +4,16 @@ import { COVE, KELP, POINT, Stand, Thing, VALLEY } from "./things.tsx";
 // Two herons, and wild bleeding hearts in bloom around them. Under water, two seals.
 
 export const art: HolidayArt = {
-  Front: ({ theme, wide }) =>
-    theme === "orcas-island" ? null : (
-      <Stand art="h-herons" w={wide ? 58 : 44} x={wide ? 47 : 52} />
+  Near: ({ theme, wide }) =>
+    wide && theme === "orcas-island" ? null : (
+      <Stand
+        art="h-herons"
+        {...(wide
+          ? { w: 58, x: 47 }
+          : theme === "orcas-island"
+            ? { w: 46, x: 55, y: 80 }
+            : { w: 46, x: 51 })}
+      />
     ),
   over: {
     "r-low": {
@@ -21,6 +28,7 @@ export const art: HolidayArt = {
       ),
     },
     "o-point": {
+      wide: true,
       box: POINT,
       draw: () => <Thing art="h-herons" x={742} y={374} w={78} box={POINT} />,
     },
