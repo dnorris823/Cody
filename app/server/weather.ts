@@ -9,13 +9,7 @@
 
 import { z } from "zod";
 import { guardWrite } from "../shared/neverStore.ts";
-import {
-  isFresh,
-  kindOf,
-  type Town,
-  type WeatherAnswer,
-  type WeatherNow,
-} from "../shared/weather.ts";
+import { isFresh, kindOf, type Town, type WeatherNow } from "../shared/weather.ts";
 import { type Db, transaction } from "./db.ts";
 import { type Actor, recordChange } from "./repo.ts";
 
@@ -195,9 +189,4 @@ export function setTown(db: Db, actor: Actor, town: Town | null): void {
       summary: town ? `Town for the weather: ${townInFull(town)}` : "Town for the weather: none",
     });
   });
-}
-
-export async function weatherNow(db: Db, weather: Weather): Promise<WeatherAnswer> {
-  const town = readTown(db);
-  return { town: town && townInFull(town), now: town && (await weather.now(town)) };
 }

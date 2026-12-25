@@ -9,6 +9,7 @@ import { openDb } from "./db.ts";
 import { frontend } from "./frontend.ts";
 import { googleFor, tokenPath } from "./google.ts";
 import { allJobs } from "./jobs.ts";
+import { weatherSources } from "./outlook.ts";
 import { webPushNotifier } from "./push.ts";
 import { startScheduler } from "./scheduler.ts";
 
@@ -23,6 +24,9 @@ const briefWriter = config.anthropicApiKey
   ? anthropicWriter(config.anthropicApiKey, config.briefModel)
   : null;
 
+// One for the pages and the briefs, so they share each answer.
+const weather = weatherSources();
+
 startScheduler(
   db,
   config.timezone,
@@ -34,12 +38,13 @@ startScheduler(
       calendar,
       briefWriter,
       config,
+      weather,
     }),
   config.tickMinutes * 60_000,
 );
 
 const root = new Hono();
-root.route("/", createApp(db, config, notifier, calendar, undefined, briefWriter));
+root.route("/", createApp(db, config, notifier, calendar, undefined, briefWriter, weather));
 
 // The built frontend, when there is one. In development Vite serves it instead.
 if (existsSync("./dist/index.html")) root.route("/", frontend("./dist"));

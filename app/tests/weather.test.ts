@@ -125,7 +125,12 @@ describe("asking for the weather", () => {
 });
 
 describe("the family's town", () => {
-  const fake = { ...weatherSources(), search: async () => [TOWN], now: async () => RAIN };
+  const fake = {
+    ...weatherSources(),
+    search: async () => [TOWN],
+    now: async () => RAIN,
+    forecast: async () => null,
+  };
   const withWeather = (weather: WeatherSources) => {
     const t = makeApp();
     const app = createApp(t.db, testConfig, t.notifier, undefined, undefined, null, weather);
@@ -143,12 +148,12 @@ describe("the family's town", () => {
 
   it("has no weather until somebody picks one", async () => {
     const t = withWeather(fake);
-    expect(await t.json(t.call("/weather"))).toEqual({ town: null, now: null });
+    expect(await t.json(t.call("/weather"))).toEqual({ town: null, now: null, ahead: null });
     const answer = await t.json<WeatherAnswer>(t.call("/weather/town", "PUT", TOWN));
-    expect(answer).toEqual({ town: "Fernhollow, Oregon", now: RAIN });
+    expect(answer).toEqual({ town: "Fernhollow, Oregon", now: RAIN, ahead: null });
     expect(readTown(t.db)).toMatchObject({ latitude: 12.34, longitude: -65.44 });
     await t.call("/weather/town", "PUT", null);
-    expect(await t.json(t.call("/weather"))).toEqual({ town: null, now: null });
+    expect(await t.json(t.call("/weather"))).toEqual({ town: null, now: null, ahead: null });
   });
 
   it("writes every change in the history", async () => {

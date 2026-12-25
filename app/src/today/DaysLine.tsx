@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type DayAhead, kindWord, rangeWords } from "../../shared/forecast.ts";
 import type { WeekDay } from "../../shared/types.ts";
 import { Icon } from "../components/Icon.tsx";
+import { WeatherMark } from "../components/WeatherMark.tsx";
+import { useDaysWeather } from "../lib/weather.ts";
 import { useLook } from "../themes/LookProvider.tsx";
 import { useWide } from "../themes/look.ts";
 import type { DayLineProps } from "../themes/touches.ts";
@@ -84,13 +87,17 @@ export function DaysLine({
   const { peg, atTop } = useHeld();
   const { row, size } = useSize(useWide());
   const minutes = days.map((d) => d.minutes);
+  const weather = useDaysWeather();
   const at = days.findIndex((d) => d.date === chosen);
   const drop = at < 0 ? 0 : (touches.markDrop?.(minutes[at] ?? 0, theme) ?? 0);
   const Art = touches.DayLine ?? Bars;
   const Mark = touches.DayMark;
   return (
     <>
-      <nav className={atTop ? "days-line at-top" : "days-line"} aria-label="The next seven days">
+      <nav
+        className={`days-line${atTop ? " at-top" : ""}${weather.size ? " skies" : ""}`}
+        aria-label="The next seven days"
+      >
         {Mark && at >= 0 && (
           <div
             className="day-mark"
@@ -116,6 +123,7 @@ export function DaysLine({
                   {weekday} <span>{number}</span>
                 </b>
                 <small>{brief(minutes)}</small>
+                <DaySky day={weather.get(date)} />
               </button>
             );
           })}
@@ -132,6 +140,21 @@ export function DaysLine({
       </nav>
       <i ref={peg} className="line-peg" />
     </>
+  );
+}
+
+/** The day's weather, small: a mark, the high, and the low where there is room. */
+function DaySky({ day }: { day: DayAhead | undefined }) {
+  if (!day) return null;
+  return (
+    <span className="line-sky">
+      <WeatherMark sky={day} size={15} />
+      <span className="sr-only">
+        {kindWord(day)}, {rangeWords(day)}
+      </span>
+      <span aria-hidden="true">{day.high}°</span>
+      <i aria-hidden="true">{day.low}°</i>
+    </span>
   );
 }
 

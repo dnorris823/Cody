@@ -267,6 +267,9 @@
 .weather-days li:last-child button {
   border-bottom: 0;
 }
+.weather-days b {
+  line-height: 1.2;
+}
 .weather-day-words {
   line-height: 1.25;
 }

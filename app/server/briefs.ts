@@ -33,6 +33,7 @@ import { type Db, transaction } from "./db.ts";
 import { taskNudgeDays } from "./evening.ts";
 import { notesForAgent } from "./notes.ts";
 import { offersToTell } from "./offers.ts";
+import { type WeatherSources, weatherLine } from "./outlook.ts";
 import { pauseLine } from "./pause.ts";
 import { type Notifier, notifyUser } from "./push.ts";
 import * as repo from "./repo.ts";
@@ -112,6 +113,8 @@ export interface BriefDeps {
   notifier: Notifier;
   /** Null when no API key is set. Briefs are off. */
   writer: BriefWriter | null;
+  /** Leave it out for a brief without a line about the weather. */
+  weather?: Pick<WeatherSources, "forecast"> | undefined;
 }
 
 // ---------------------------------------------------------------- settings
@@ -363,14 +366,18 @@ export async function writeBrief(
     const people = repo.listUsers(db);
     const prompt = briefPrompt(db, deps.timezone, kind, { user, people, today, days }, now);
     const written = await writeAndRecord(db, writer, user, briefSystemPrompt(kind), prompt);
-    const news = kind === "morning" ? await newOffers(deps, user, today, now) : null;
+    const morning = kind === "morning";
+    const news = morning ? await newOffers(deps, user, today, now) : null;
+    // Code writes it, not the model, so it is always there once and says what the page says.
+    const sky =
+      morning && deps.weather ? await weatherLine(db, deps.weather, deps.timezone, now) : null;
     return transaction(db, () => {
       news?.told();
       return repo.saveBrief(db, {
         userId: user.id,
         kind,
         forDate: today,
-        body: news ? `${written.text}\n\n${news.sentence}` : written.text,
+        body: [written.text, sky, news?.sentence].filter(Boolean).join("\n\n"),
         trigger,
         model: writer.model,
         inputTokens: written.inputTokens,

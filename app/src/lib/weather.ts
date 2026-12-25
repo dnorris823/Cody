@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
+  type DayAhead,
+  dayOf,
+  FORECAST_GONE_MS,
   inTime,
   type PlaceFound,
   type PlaceKind,
@@ -27,6 +30,8 @@ function kept(): WeatherNow | null {
 }
 
 let now: WeatherNow | null = kept();
+/** The seven days. They come with the first answer, a moment after the page. */
+let ahead: WeatherAnswer["ahead"] = null;
 let asked = 0;
 const listeners = new Set<() => void>();
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -34,8 +39,12 @@ const tell = () => {
   for (const listener of listeners) listener();
 };
 
-function take(answer: WeatherNow | null) {
-  now = answer && isFresh(answer) ? answer : null;
+type Answer = Pick<WeatherAnswer, "now" | "ahead">;
+const stillAhead = (it: Answer["ahead"]) =>
+  it !== null && Date.now() - Date.parse(it.at) < FORECAST_GONE_MS;
+function take(answer: Answer) {
+  now = answer.now && isFresh(answer.now) ? answer.now : null;
+  ahead = stillAhead(answer.ahead) ? answer.ahead : null;
   try {
     if (now) localStorage.setItem(KEY, JSON.stringify(now));
     else localStorage.removeItem(KEY);
@@ -48,15 +57,15 @@ function take(answer: WeatherNow | null) {
 function ask() {
   asked = Date.now();
   api<WeatherAnswer>("/weather").then(
-    (answer) => take(answer.now),
+    take,
     // Cody can't be reached. What is here counts until it is too old.
-    () => take(now),
+    () => take({ now, ahead }),
   );
 }
 const look = () => {
   if (document.visibilityState !== "visible") return;
   if (Date.now() - asked >= ASK_MS) ask();
-  else if (now && !isFresh(now)) take(null);
+  else if ((now && !isFresh(now)) || (ahead && !stillAhead(ahead))) take({ now, ahead });
 };
 
 function subscribe(listener: () => void) {
@@ -82,12 +91,24 @@ const snapshot = () => now;
 export const useWeather = (): WeatherNow | null =>
   useSyncExternalStore(subscribe, snapshot, snapshot);
 
+const NO_DAYS: ReadonlyMap<string, DayAhead> = new Map();
+const readAhead = () => ahead;
+/** The weather on each of the seven days, by date. Empty when nobody knows it. */
+export function useDaysWeather(): ReadonlyMap<string, DayAhead> {
+  const it = useSyncExternalStore(subscribe, readAhead, readAhead);
+  return useMemo(() => {
+    if (!it) return NO_DAYS;
+    const today = dayOf(Date.now(), familyZone());
+    return new Map(it.days.filter((d) => d.date >= today).map((d) => [d.date, d]));
+  }, [it]);
+}
+
 export const findTowns = (text: string) => send<Town[]>("POST", "/weather/towns", { text });
 /** Sets the family's town, or takes it away with null. */
 export async function saveTown(town: Town | null): Promise<string | null> {
   const answer = await send<WeatherAnswer>("PUT", "/weather/town", town);
   asked = Date.now();
-  take(answer.now);
+  take(answer);
   return answer.town;
 }
 

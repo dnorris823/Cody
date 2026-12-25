@@ -18,13 +18,13 @@ export function DaysCard({
   return (
     <Card title="The next seven days">
       <ul className="weather-days">
-        {days.map((day) => {
+        {days.map((day, n) => {
           const falls = day.snow >= 0.1 ? `${day.snow.toFixed(1)} in of snow` : inches(day.rain);
           const chance = day.chance !== null && day.chance >= 10 && `${day.chance}%`;
           return (
             <li key={day.date}>
               <button type="button" onClick={() => onDay(day.date)}>
-                <b>{dayName(day.date, zone)}</b>
+                <b>{n === 0 ? "Rest of today" : dayName(day.date, zone)}</b>
                 <WeatherMark sky={day} size={24} />
                 <span className="weather-day-words">
                   {kindWord(day)}

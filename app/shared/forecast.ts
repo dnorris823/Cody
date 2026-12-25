@@ -26,6 +26,8 @@ export interface HourAhead extends SkyNow {
   chance: number | null;
   /** Inches of rain and melted snow. */
   rain: number;
+  /** Inches of new snow. */
+  snow: number;
   /** Whether the sun is up. */
   light: boolean;
 }
@@ -169,11 +171,10 @@ const running = (at: string, when: number) => Date.parse(at) + HOUR_MS > when;
 /** What still counts at this moment. The server and the page both ask. */
 export function inTime(page: WeatherPage, when: number, zone: string | undefined): WeatherPage {
   const { forecast, warnings, air } = page;
-  const today = dayOf(when, zone);
   return {
     ...page,
     now: page.now && isFresh(page.now, when) ? page.now : null,
-    forecast: forecast && forecastInTime(forecast, when, today),
+    forecast: forecast && forecastInTime(forecast, when, zone),
     warnings: {
       ...warnings,
       state:
@@ -202,11 +203,54 @@ export function inTime(page: WeatherPage, when: number, zone: string | undefined
 const some = <T>(part: T, list: (part: T) => unknown[]): T | null =>
   list(part).length ? part : null;
 
+/** The most of these that falls in a day is what the day is called. */
+const WETTEST: readonly WeatherKind[] = ["thunder", "snow", "rain", "drizzle"];
+
+/**
+ * Today, for the hours that are left. The service counts the whole day, so rain that is over
+ * would stand beside "Dry for the rest of the day".
+ */
+function restOf(day: DayAhead, hours: readonly HourAhead[]): DayAhead {
+  if (!hours.length) return day;
+  const most = (of: (h: HourAhead) => number) => Math.max(...hours.map(of));
+  const wet = WETTEST.find((kind) => hours.some((h) => h.kind === kind));
+  const count = (kind: WeatherKind) => hours.filter((h) => h.kind === kind).length;
+  const kind =
+    wet ??
+    hours.reduce(
+      (best, h) => (count(h.kind) > count(best) ? h.kind : best),
+      hours[0]?.kind ?? day.kind,
+    );
+  const chances = hours.flatMap((h) => h.chance ?? []);
+  const sum = (of: (h: HourAhead) => number) => hours.reduce((all, h) => all + of(h), 0);
+  return {
+    ...day,
+    kind,
+    strength: Math.max(...hours.map((h) => (h.kind === kind ? h.strength : 0))),
+    high: most((h) => h.temperature),
+    low: -most((h) => -h.temperature),
+    chance: chances.length ? Math.max(...chances) : null,
+    // What a dry hour measures is too little to call rain.
+    rain: wet ? sum((h) => h.rain) : 0,
+    snow: wet ? sum((h) => h.snow) : 0,
+    wind: most((h) => h.wind),
+    gusts: most((h) => h.gusts),
+  };
+}
+
 /** The forecast from this hour on, or null when it is too old to use. */
-export function forecastInTime(f: Forecast, when: number, today: string): Forecast | null {
+export function forecastInTime(
+  f: Forecast,
+  when: number,
+  zone: string | undefined,
+): Forecast | null {
   if (age(f.at, when) >= FORECAST_GONE_MS) return null;
+  const today = dayOf(when, zone);
   const hours = f.hours.filter((h) => running(h.at, when));
-  const days = f.days.filter((d) => d.date >= today);
+  const left = hours.filter((h) => dayOf(h.at, zone) === today);
+  const days = f.days
+    .filter((d) => d.date >= today)
+    .map((d) => (d.date === today ? restOf(d, left) : d));
   // After midnight the seven days before today are other days.
   const rainBefore = f.days[0]?.date === today ? f.rainBefore : null;
   return hours.length && days.length ? { ...f, hours, days, rainBefore } : null;
@@ -266,6 +310,8 @@ export const hourWords = (hour: HourAhead | WeatherNow): string =>
 
 /** A dry hour between two wet ones doesn't end the rain. */
 const GAP = 2;
+/** From this chance on, a dry forecast isn't sure enough to say "dry" and no more. */
+const UNSURE = 30;
 /** From this hour on, "today" is over soon, so the sentence is about the night. */
 const EVENING = 20;
 
@@ -292,7 +338,12 @@ export function wetWords(hours: HourAhead[], zone: string | undefined): string |
     else spells.push({ from: n, to: n + 1 });
   });
   const [one, two] = spells;
-  if (!one) return `Dry ${span}.`;
+  if (!one) {
+    const chance = Math.max(0, ...rest.map((h) => h.chance ?? 0));
+    return chance < UNSURE
+      ? `Dry ${span}.`
+      : `Probably dry ${span}, with a ${chance}% chance of rain.`;
+  }
   const wet = rest.filter(isWet);
   const kinds = new Set(wet.map((h) => h.kind));
   const what =
@@ -319,6 +370,45 @@ export function wetWords(hours: HourAhead[], zone: string | undefined): string |
   return goesOn(one)
     ? `Dry until ${at(one.from)}, then ${what.toLowerCase()}.`
     : `${what} from ${at(one.from)} to ${at(one.to)}. Dry before and after.`;
+}
+
+/** "35° to 49°", or "49°" when it stays the same, as late in the evening. */
+export const rangeWords = (day: Pick<DayAhead, "low" | "high">): string =>
+  day.low === day.high ? `${day.high}°` : `${day.low}° to ${day.high}°`;
+
+/** Tags that say a chore is outdoors. A family makes the tag itself. */
+const OUTDOORS = ["outside", "outdoor", "outdoors"];
+export const isOutdoors = (chore: { tags: ReadonlyArray<{ name: string }> }): boolean =>
+  chore.tags.some((tag) => OUTDOORS.includes(tag.name.trim().toLowerCase()));
+
+/** Rain under this doesn't stop anybody. */
+const DRY = 0.02;
+const isDry = (day: DayAhead) => day.rain < DRY && day.snow < 0.1 && (day.chance ?? 0) < 40;
+/** Lower is better outdoors. Every inch counts for more than any chance does. */
+const badness = (day: DayAhead) =>
+  day.rain * 300 + day.snow * 100 + (day.chance ?? 0) + (isWindy(day) ? 60 : 0);
+
+/**
+ * The best day for a chore outdoors, and whether it is a dry one. The earliest wins when two
+ * are about as good. Null without days.
+ */
+export function driestDay(days: readonly DayAhead[]): { day: DayAhead; dry: boolean } | null {
+  const [first, ...rest] = days;
+  if (!first) return null;
+  const day = rest.reduce((best, d) => (badness(d) < badness(best) - 10 ? d : best), first);
+  return { day, dry: isDry(day) };
+}
+
+/**
+ * The line in the morning brief. It says when it was asked, because a brief is read all day:
+ * "The forecast at 7 AM: rain until 3 PM, then dry. 35° to 49°."
+ */
+export function briefWeather(f: Forecast, when: number, zone: string): string | null {
+  const now = forecastInTime(f, when, zone);
+  const [today] = now?.days ?? [];
+  const words = now && wetWords(now.hours, zone);
+  if (!today || !words) return null;
+  return `The forecast at ${clockOf(f.at, zone)}: ${words[0]?.toLowerCase()}${words.slice(1)} ${rangeWords(today)}.`;
 }
 
 /** The names the Environmental Protection Agency gives to each part of the index. */

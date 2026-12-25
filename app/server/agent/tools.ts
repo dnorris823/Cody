@@ -9,6 +9,7 @@ import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { isYmd } from "../../shared/calendarDates.ts";
 import { closedLabel, whenLabel } from "../../shared/choreDates.ts";
+import { aqiName, clockOf, dayOf, hourWords, kindWord, wetWords } from "../../shared/forecast.ts";
 import { split } from "../../shared/load.ts";
 import { NeverStoreError } from "../../shared/neverStore.ts";
 import { cleanSteps, DETAIL_STEPS, MAX_STEPS } from "../../shared/steps.ts";
@@ -36,6 +37,7 @@ import type { Db } from "../db.ts";
 import { findEvents, MAX_FOUND } from "../findEvents.ts";
 import { guideForAgent } from "../guide.ts";
 import { createNote, notesForAgent, updateNote } from "../notes.ts";
+import { type WeatherSources, weatherPage } from "../outlook.ts";
 import { pauseLine } from "../pause.ts";
 import { perkLibrary, pointsPace } from "../perks.ts";
 import { listPlans } from "../plans.ts";
@@ -59,6 +61,8 @@ export interface ToolContext {
   timezone: string;
   notifier: Notifier;
   calendar: Calendar;
+  /** Left out, there is no tool for the weather. */
+  weather?: WeatherSources | undefined;
   /** The person Cody is working for. Writes are recorded as theirs, via Cody. */
   user: User;
   /** Called with each tool's name as it runs, so the chat can show progress. */
@@ -561,6 +565,7 @@ export function codyTools(ctx: ToolContext) {
         );
       },
     ),
+    ...(ctx.weather ? [weatherTool(ctx, ctx.weather)] : []),
     tool(
       "recent_history",
       "The latest changes anyone made, newest first.",
@@ -590,6 +595,91 @@ export function codyTools(ctx: ToolContext) {
       },
     ),
   ];
+}
+
+/**
+ * The forecast in words and numbers. Where the family lives stays out of it: no coordinates
+ * ever, and the names of the town and the places only when the question needs them.
+ */
+function weatherTool({ db, timezone: tz, onTool }: ToolContext, sources: WeatherSources) {
+  return tool(
+    "read_weather",
+    "The weather where the household lives: now, the rest of today in one sentence, the next seven days, official warnings and the air quality. " +
+      "It is read-only. The first day covers only the hours that are left. Temperatures are in Fahrenheit, rain and snow in inches, wind in miles an hour, and times are local. " +
+      "hours adds each of the next 24 hours. places adds the mountains and tide stations the household follows, with their names. " +
+      "with_town adds the town's name. Leave places and with_town out unless the question needs them. " +
+      "warnings.state 'unknown' means that the check failed. Say then that there may be a warning, and to look at weather.gov. Never call that no warning. " +
+      "For a chore outdoors, suggest the driest day.",
+    {
+      hours: z.boolean().optional(),
+      places: z.boolean().optional(),
+      with_town: z.boolean().optional(),
+    },
+    async (args) => {
+      onTool?.("read_weather");
+      const page = await weatherPage(db, sources, tz);
+      if (page.town === null) {
+        return fail("Nobody has picked a town yet. A person does that on the Weather page.");
+      }
+      const { now, forecast, warnings, air } = page;
+      const local = (at: string) => `${dayOf(at, tz)} ${clockOf(at, tz)}`;
+      const problem = "Cody couldn't get this just now.";
+      return ok({
+        ...(args.with_town && { town: page.town }),
+        now: now ? { words: hourWords(now), feelsLike: now.feelsLike, wind: now.wind } : problem,
+        restOfToday: forecast ? wetWords(forecast.hours, tz) : problem,
+        days:
+          forecast?.days.map((d) => ({
+            date: d.date,
+            weather: kindWord(d),
+            low: d.low,
+            high: d.high,
+            chance: d.chance,
+            rain: d.rain,
+            snow: d.snow,
+            gusts: d.gusts,
+            sunrise: clockOf(d.sunrise, tz),
+            sunset: clockOf(d.sunset, tz),
+          })) ?? problem,
+        ...(args.hours && {
+          hours:
+            forecast?.hours.slice(0, 24).map((h) => ({
+              at: local(h.at),
+              weather: kindWord(h),
+              temperature: h.temperature,
+              chance: h.chance,
+            })) ?? problem,
+        }),
+        warnings: {
+          state: warnings.state,
+          list: warnings.list.map((w) => ({
+            event: w.event,
+            headline: w.headline,
+            starts: local(w.starts),
+            ends: local(w.ends),
+          })),
+        },
+        air: air?.hours[0]
+          ? { index: air.hours[0].aqi, means: aqiName(air.hours[0].aqi) }
+          : problem,
+        ...(args.places && {
+          places: page.places.map((p) =>
+            p.kind === "mountain"
+              ? { name: p.name, days: p.days ?? problem }
+              : {
+                  name: p.name,
+                  tides:
+                    p.tides?.slice(0, 6).map((t) => ({
+                      tide: t.high ? "high" : "low",
+                      at: `${dayOf(t.at, p.zone)} ${clockOf(t.at, p.zone)}`,
+                      feet: t.height,
+                    })) ?? problem,
+                },
+          ),
+        }),
+      });
+    },
+  );
 }
 
 /**

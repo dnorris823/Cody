@@ -9,9 +9,11 @@ import { z } from "zod";
 import { addDays } from "../shared/calendarDates.ts";
 import {
   type Air,
+  briefWeather,
   dayOf,
   FORECAST_DAYS,
   type Forecast,
+  forecastInTime,
   HOUR_MS,
   inTime,
   type MountainDay,
@@ -22,7 +24,7 @@ import {
   type Warnings,
   type WeatherPage,
 } from "../shared/forecast.ts";
-import { kindOf, type Town } from "../shared/weather.ts";
+import { kindOf, type Town, type WeatherAnswer } from "../shared/weather.ts";
 import type { Db } from "./db.ts";
 import {
   HEADERS,
@@ -126,6 +128,7 @@ const forecastAnswer = z.object({
     wind_gusts_10m: nums,
     precipitation_probability: nums,
     precipitation: nums,
+    snowfall: nums,
     is_day: nums,
   }),
   daily: z.object({
@@ -280,9 +283,10 @@ export function outlook(fetchFn: typeof fetch = fetch): Outlook {
         cloud: percent(h.cloud_cover[n] ?? 0),
         wind: Math.round(h.wind_speed_10m[n] ?? 0),
         gusts: Math.round(h.wind_gusts_10m[n] ?? 0),
-        // These two are about the hour before their time, so the next one is about this hour.
+        // These three are about the hour before their time, so the next one is about this hour.
         chance: h.precipitation_probability[n + 1] ?? h.precipitation_probability[n] ?? null,
         rain: h.precipitation[n + 1] ?? h.precipitation[n] ?? 0,
+        snow: h.snowfall[n + 1] ?? h.snowfall[n] ?? 0,
         light: h.is_day[n] === 1,
       };
     });
@@ -549,6 +553,36 @@ export const weatherSources = (fetchFn: typeof fetch = fetch): WeatherSources =>
   ...openMeteo(fetchFn),
   ...outlook(fetchFn),
 });
+
+/** The weather now and the seven days, for the pictures and for Today. */
+export async function weatherNow(
+  db: Db,
+  sources: Pick<WeatherSources, "now" | "forecast">,
+  zone: string,
+): Promise<WeatherAnswer> {
+  const town = readTown(db);
+  if (!town) return { town: null, now: null, ahead: null };
+  const at = Date.now();
+  const [now, all] = await Promise.all([sources.now(town, at), sources.forecast(town, zone, at)]);
+  const forecast = all && forecastInTime(all, at, zone);
+  return {
+    town: townInFull(town),
+    now,
+    ahead: forecast && { at: forecast.at, days: forecast.days },
+  };
+}
+
+/** The line about today's weather in a morning brief. Null when nobody knows it. */
+export async function weatherLine(
+  db: Db,
+  sources: Pick<WeatherSources, "forecast">,
+  zone: string,
+  now: Date,
+): Promise<string | null> {
+  const town = readTown(db);
+  const forecast = town && (await sources.forecast(town, zone, now.getTime()));
+  return forecast && briefWeather(forecast, now.getTime(), zone);
+}
 
 /** The whole page. Every part is asked for at once, and none of them holds up another's answer. */
 export async function weatherPage(
