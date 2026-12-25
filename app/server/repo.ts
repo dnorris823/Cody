@@ -289,6 +289,38 @@ export function recordChange(
   }
 }
 
+/**
+ * Puts the newest history line in one group with this person's last lines like it, if the
+ * latest of those is not older than `withinMs`. So a trip to the store is one line with one
+ * undo, and every change still has an entry of its own. Returns the id of the group's first
+ * line, for its summary. In a bigger change that is under way it does nothing.
+ */
+export function groupChange(
+  db: Db,
+  actor: Actor,
+  entity: string,
+  actions: readonly string[],
+  withinMs: number,
+): number | null {
+  if (batches.has(db)) return null;
+  const { id } = db.prepare("SELECT MAX(id) AS id FROM history").get() as { id: number };
+  const marks = actions.map(() => "?").join(", ");
+  const last = db
+    .prepare(
+      `SELECT h.at, lead.id AS lead FROM history h
+       JOIN history lead ON lead.id = COALESCE(h.batch_id, h.id)
+       WHERE h.id = (SELECT MAX(id) FROM history WHERE id < ? AND entity = ? AND actor_id IS ?
+                       AND via = ? AND action IN (${marks}))
+         AND lead.entity = h.entity AND lead.action IN (${marks}) AND lead.undone_by IS NULL`,
+    )
+    .get(id, entity, actor.userId, actor.via, ...actions, ...actions) as
+    | { at: string; lead: number }
+    | undefined;
+  if (!last || Date.now() - Date.parse(last.at) > withinMs) return id;
+  db.prepare("UPDATE history SET batch_id = ? WHERE id IN (?, ?)").run(last.lead, last.lead, id);
+  return last.lead;
+}
+
 // ---------------------------------------------------------------- users
 
 function toUser(row: Row): User {
@@ -2420,6 +2452,19 @@ const UNDOABLE = new Set([
   "offer:create",
   "event_offer:hide",
   "handoff:agree",
+  "grocery:create",
+  "grocery:add",
+  "grocery:check",
+  "grocery:uncheck",
+  "grocery:edit",
+  "grocery:remove",
+  "grocery:restore",
+  "grocery:clear",
+  "grocery:unclear",
+  "grocery:undo",
+  "grocery_store:create",
+  "grocery_store:update",
+  "grocery_store:archive",
 ]);
 
 function hasDetail(row: Row): boolean {

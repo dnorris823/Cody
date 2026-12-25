@@ -12,7 +12,7 @@ import type { ChatChoice, ChatModelOption, PlanDraft } from "./types.ts";
 export const TELL_ROUNDS = 1;
 export const TELL_QUESTIONS = 5;
 /** What one session can hold. More than anyone says in one go. */
-export const TELL_MAX = { areas: 30, chores: 200, plans: 10, notes: 30 } as const;
+export const TELL_MAX = { areas: 30, chores: 200, plans: 10, notes: 30, groceries: 100 } as const;
 export const NOTE_BODY_MAX = 4000;
 
 export interface TellArea {
@@ -37,6 +37,13 @@ export interface TellNote {
   sensitive: boolean;
 }
 
+/** Something to buy. It goes on the grocery list and never becomes a task as well. */
+export interface TellGrocery {
+  name: string;
+  amount: string;
+  storeId: number | null;
+}
+
 /** Something they said that Cody has already. */
 export interface TellKnown {
   kind: MadeKind;
@@ -52,6 +59,8 @@ export interface TellFound {
   chores: TellChore[];
   plans: PlanDraft[];
   notes: TellNote[];
+  /** Left out in a talk that this device kept from before the grocery list. */
+  groceries?: TellGrocery[];
   known: TellKnown[];
   /** What they said that Cody could make nothing of, in a few words each. */
   leftOut: string[];
@@ -73,6 +82,7 @@ export interface TellSaved {
   tasks: number;
   plans: number;
   notes: number;
+  groceries: number;
   /** Things that were in Cody by the time of the save, so it made no second copy. */
   skipped: number;
   /** The line in the history that undoes all of it. Null when it saved nothing. */
@@ -113,13 +123,16 @@ export function tellGroups(
 const count = (n: number, one: string, many = `${one}s`) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 
 /** "2 areas, 31 chores, 6 tasks, 1 plan and 3 notes". "nothing" for none. */
-export function tellCount(n: Pick<TellSaved, "areas" | "chores" | "tasks" | "plans" | "notes">) {
+export function tellCount(
+  n: Pick<TellSaved, "areas" | "chores" | "tasks" | "plans" | "notes"> & { groceries?: number },
+) {
   const parts = [
     n.areas > 0 && count(n.areas, "area"),
     n.chores > 0 && count(n.chores, "chore"),
     n.tasks > 0 && count(n.tasks, "task"),
     n.plans > 0 && count(n.plans, "plan"),
     n.notes > 0 && count(n.notes, "note"),
+    (n.groceries ?? 0) > 0 && count(n.groceries ?? 0, "grocery", "groceries"),
   ].filter((p) => p !== false);
   const last = parts.pop();
   if (last === undefined) return "nothing";

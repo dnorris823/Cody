@@ -78,6 +78,21 @@ function tools(user = alex, cal = calendar) {
 }
 
 describe("Cody's tools", () => {
+  it("puts things on the grocery list as Cody, and joins what is there", async () => {
+    const call = tools();
+    await call("add_groceries", { items: [{ name: "milk" }, { name: "rice", amount: "2 lb" }] });
+    const again = await call("add_groceries", { items: [{ name: "Rice", amount: "1 lb" }] });
+    expect(again.value).toMatchObject([{ name: "Rice", amount: "3 lb" }]);
+    const { value } = await call("list_groceries");
+    expect(value.items.map((i: { name: string }) => i.name)).toEqual(["Milk", "Rice"]);
+    const [line] = repo.listHistory(db, 5);
+    expect(line).toMatchObject({ via: "cody", summary: "Put Milk and Rice on the grocery list" });
+    await call("change_groceries", { ids: [value.items[0].id], what: "bought" });
+    expect((await call("list_groceries")).value.items).toHaveLength(1);
+    const secret = await call("add_groceries", { items: [{ name: "password: hunter2hunter2" }] });
+    expect(secret.error).toBe(true);
+  });
+
   it("lets a chore take turns, and gives it back to one person", async () => {
     const call = tools();
     const { value } = await call("add_chore", {

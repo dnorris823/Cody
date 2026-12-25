@@ -137,3 +137,102 @@ describe("the service worker", () => {
     expect(sw.shown.at(-1)?.title).toBe("Cody couldn't do that");
   });
 });
+
+describe("opening the app without a signal", () => {
+  const ORIGIN = "https://cody.example.ts.net";
+  const page = (version: number) =>
+    new Response(`<script src="/assets/app-${version}.js"></script>`, {
+      headers: { "content-type": "text/html" },
+    });
+
+  /** A worker with a cache, and a server that can go away. */
+  function phone() {
+    const kept = new Map<string, Response>();
+    const path = (key: string | { url: string }) =>
+      new URL(typeof key === "string" ? key : key.url, ORIGIN).pathname;
+    const cache = {
+      match: async (key: string | { url: string }) => kept.get(path(key))?.clone(),
+      put: async (key: string | { url: string }, res: Response) => void kept.set(path(key), res),
+      delete: async (key: { url: string }) => kept.delete(path(key)),
+      keys: async () => [...kept.keys()].map((p) => ({ url: ORIGIN + p })),
+    };
+    const server = { up: true, slow: false, version: 1 };
+    const asked: string[] = [];
+    const handlers = new Map<string, Handler>();
+    const self = {
+      location: { origin: ORIGIN },
+      addEventListener: (name: string, fn: Handler) => handlers.set(name, fn),
+    };
+    const fetch = async (what: string | { url: string }) => {
+      asked.push(path(what));
+      if (server.slow) await new Promise(() => {});
+      if (!server.up) throw new TypeError("offline");
+      if (!path(what).startsWith("/assets/")) return page(server.version);
+      return new Response("code", { headers: { "content-type": "text/javascript" } });
+    };
+    runInNewContext(readFileSync(new URL("../public/sw.js", import.meta.url), "utf8"), {
+      self,
+      fetch,
+      caches: { open: async () => cache },
+      URL,
+      Response,
+      Set,
+      Promise,
+      // Three seconds of patience take none in a test.
+      setTimeout: (fn: () => void) => setTimeout(fn, 5),
+    });
+    async function get(url: string, mode = "cors", method = "GET") {
+      let answer: Promise<Response> | null = null;
+      const request = { url: ORIGIN + url, mode, method, headers: new Headers() };
+      const respondWith = (r: Promise<Response>) => {
+        answer = r;
+      };
+      handlers.get("fetch")?.({ request, respondWith, waitUntil: () => {} });
+      return answer as Promise<Response> | null;
+    }
+    async function keep(paths: string[]) {
+      let work: Promise<unknown> = Promise.resolve();
+      const waitUntil = (p: Promise<unknown>) => {
+        work = p;
+      };
+      handlers.get("message")?.({ data: { keep: paths }, waitUntil });
+      await work;
+    }
+    return { kept, server, asked, get, keep };
+  }
+
+  it("keeps the page and its files, and opens them when nothing answers", async () => {
+    const p = phone();
+    await p.keep(["/assets/app-1.js", "/assets/theme-1.js"]);
+    p.server.up = false;
+    expect(await (await p.get("/groceries", "navigate"))?.text()).toContain("app-1.js");
+    expect(await (await p.get("/assets/theme-1.js"))?.text()).toBe("code");
+  });
+
+  it("opens the kept page when the signal is too weak to answer", async () => {
+    const p = phone();
+    await p.keep([]);
+    p.server.slow = true;
+    expect(await (await p.get("/", "navigate"))?.text()).toContain("app-1.js");
+  });
+
+  it("never touches an answer about the house, or a change", async () => {
+    const p = phone();
+    expect(await p.get("/api/tonight")).toBeNull();
+    expect(await p.get("/api/groceries/sync", "cors", "POST")).toBeNull();
+    expect([...p.kept.keys()]).toEqual([]);
+  });
+
+  it("shows a new version at once, and drops the old files only once it is open", async () => {
+    const p = phone();
+    await p.get("/", "navigate").then((r) => r);
+    await p.keep(["/assets/app-1.js"]);
+    p.server.version = 2;
+    expect(await (await p.get("/", "navigate"))?.text()).toContain("app-2.js");
+    // A page of the old version is still open. The new one's files have to stay.
+    await p.keep(["/assets/app-1.js"]);
+    expect([...p.kept.keys()]).toEqual(expect.arrayContaining(["/", "/assets/app-2.js"]));
+    await p.keep(["/assets/app-2.js"]);
+    expect([...p.kept.keys()].sort()).toEqual(["/", "/assets/app-2.js"]);
+  });
+});

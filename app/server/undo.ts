@@ -5,6 +5,7 @@
 // history like any other change, and can itself be undone. Several writes in one
 // undo are one batch, so they show as one line too.
 
+import type { GroceryStore } from "../shared/groceries.ts";
 import type { ListView } from "../shared/listView.ts";
 import type { MadeKind } from "../shared/made.ts";
 import type { Area, Chore, Note, Perk, Plan, PlanTemplate, Tag } from "../shared/types.ts";
@@ -12,6 +13,13 @@ import { uncheck } from "./check.ts";
 import { reopenPlan } from "./closePlans.ts";
 import { localDate } from "./dates.ts";
 import type { Db } from "./db.ts";
+import {
+  archiveStore,
+  type LoggedGrocery,
+  putGroceryBack,
+  renameStore,
+  restoreStore,
+} from "./groceries.ts";
 import { undoAgreedHandoff } from "./handoffs.ts";
 import { archiveListView, restoreListView, updateListView } from "./listViews.ts";
 import { archiveNote, restoreNote, updateNote } from "./notes.ts";
@@ -335,6 +343,27 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
       updateListView(db, actor, id, { name, filters });
       break;
     }
+    case "grocery:create":
+    case "grocery:add":
+    case "grocery:check":
+    case "grocery:uncheck":
+    case "grocery:edit":
+    case "grocery:remove":
+    case "grocery:restore":
+    case "grocery:clear":
+    case "grocery:unclear":
+    case "grocery:undo":
+      putGroceryBack(db, actor, id, row.before === null ? null : parse<LoggedGrocery>(row.before));
+      break;
+    case "grocery_store:create":
+      archiveStore(db, actor, id);
+      break;
+    case "grocery_store:archive":
+      restoreStore(db, actor, id);
+      break;
+    case "grocery_store:update":
+      renameStore(db, actor, id, parse<GroceryStore>(row.before).name);
+      break;
     case "tag:create":
       archiveTag(db, actor, id);
       break;
