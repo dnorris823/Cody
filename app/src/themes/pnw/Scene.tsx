@@ -161,8 +161,9 @@ export function Art({
 /** The sun or the moon. `at` holds it still, from the left and up from the bottom, 0 to 1. */
 function Disc({ r, at }: { r: number; at?: [number, number] }) {
   const style = { "--r": r, ...(at && { "--pnw-dx": at[0], "--pnw-dy": at[1] }) };
+  const moon = useContext(HolidayContext)?.moon ?? "";
   return (
-    <div className="pnw-layer pnw-disc" style={style as CSSProperties}>
+    <div className={`pnw-layer pnw-disc ${moon}`} style={style as CSSProperties}>
       <i />
     </div>
   );

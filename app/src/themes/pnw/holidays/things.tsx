@@ -92,6 +92,38 @@ export const Glow = ({
   />
 );
 
+/**
+ * What gives light, for inside the `Thing` with the same `art`. It keeps its own colors after
+ * dark, with its light behind it. `x` and `y` are the middle of the light, in hundredths.
+ */
+export const Lit = ({ art, x, y, w }: { art: string; x: number; y: number; w: number }) => (
+  <>
+    <Art name={art} plain className="lit" />
+    <Glow x={x} y={y} w={w} behind />
+  </>
+);
+
+/** Smoke from a chimney at x, y, in the picture's own pixels. */
+export const Smoke = ({
+  x,
+  y,
+  high,
+  box: [width, height],
+}: {
+  x: number;
+  y: number;
+  high: number;
+  box: Over["box"];
+}) => (
+  <svg className="pnw-smoke" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+    <g transform={`translate(${x} ${y}) scale(${high / 100})`}>
+      <path d="M0 0C-5-12 7-20 3-34-1-48 13-54 9-72" strokeWidth={4} />
+      <path d="M3-34C-1-48 15-56 13-74 12-86 22-90 27-100" strokeWidth={9} opacity={0.55} />
+      <path d="M9-62C6-76 26-80 30-96 33-106 44-108 50-112" strokeWidth={15} opacity={0.3} />
+    </g>
+  </svg>
+);
+
 interface BurstProps {
   /** Its middle, in hundredths of the sky it is in. */
   x: number;

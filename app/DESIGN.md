@@ -128,8 +128,10 @@ knows the answer.
   test counts the stripes and the stars. Never print a flag from an image model, flip one or
   cover one. On Memorial Day it is at half-staff until noon, then at the top, as the flag code
   says. The picture's own hour decides, so a held hour holds the flag too.
-- A fire keeps its own colors after dark. Draw it twice, with a `plain` copy that has the class
-  `lit`, and put its `Glow` `behind` it. A glow in front washes the picture out.
+- What gives light keeps its own colors after dark, such as a fire or a pumpkin. Put `Lit` inside
+  its `Thing`. It adds a copy in daylight colors, with the glow behind it. A glow in front
+  washes the picture out.
+- `moon: "crooked"` makes the moon a crescent after dark. By day the sun stays whole.
 - Fireworks open over two seconds and fade over four. Never make light flash.
 - Three holidays are quiet: Martin Luther King Jr. Day, Memorial Day and Veterans Day. They
   get one still picture, with nothing that moves, no animals and no jokes. A test checks it.

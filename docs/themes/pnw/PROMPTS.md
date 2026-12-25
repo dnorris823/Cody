@@ -332,3 +332,17 @@ low ends and no decoration, so that it does not copy a Native canoe.
 | `h-pie` | 742 | 1024 by 768 | One whole cherry pie with a woven lattice crust in a blue enamel pie dish. Seen from the front and a little above. |
 | `h-campfire` | 722 | 1152 by 896 | One small campfire of crossed logs inside a ring of stones, calm orange and gold flames, a blue enamel coffee pot beside it. Seen from the front. |
 | `h-picnic` | 722 | 1152 by 896 | One open wicker picnic basket on a folded red and cream checked blanket with a loaf of bread, two pears and a blue thermos. Seen from the front. |
+
+### Halloween to Thanksgiving
+
+Made on 2026-12-25. The crescent moon, the smoke and the flag are code. The fog is `w-mist` again.
+
+| File | Seed | Size | Prompt |
+|---|---|---|---|
+| `h-lanterns` | 722 | 1280 by 896 | Three friendly jack-o'-lanterns of different sizes side by side, carved with simple happy smiling faces with triangle eyes, warm yellow light inside. Nothing scary. Seen from the front. |
+| `h-bat` | 741 | 1152 by 768 | One small round friendly brown bat with wide open wings and big ears, smiling gently, cute and not scary. Seen from the front. |
+| `h-laurel` | 723 | 1024 by 1024 | One plain round wreath of green laurel leaves, simple and quiet, no ribbon, no berries. Seen straight from the front. I made its green lighter, so that it shows against the meadow. |
+| `h-maple` | 722 | 1408 by 768 | One branch of vine maple in October reaching in from the right to the left, leaves in bright red, orange and gold. |
+| `h-pumpkins` | 723 | 1280 by 896 | A pile of autumn pumpkins and squash, orange, cream and slate green, with a few red vine maple leaves around them. Not carved. Seen from the front. |
+| `h-turkey` | 721 | 1152 by 1024 | One wild turkey walking in profile with its bronze and rust tail feathers fanned. Seen from the side. |
+| `h-acorn` | 741 | 1024 by 1024 | Two acorns with their caps on a short oak twig with two russet leaves. Seen from the side. |

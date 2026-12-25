@@ -166,13 +166,16 @@ const Leaves = () => (
 );
 
 /** Fog on the land. */
-export function Fog({ now, wide }: { now: SkyNow | null; wide: boolean }) {
-  if (now?.kind !== "fog") return null;
+export const Fog = ({ now, wide }: { now: SkyNow | null; wide: boolean }) =>
+  now?.kind === "fog" ? <Mist wide={wide} /> : null;
+
+/** Low fog, whatever the weather is. `thin` lets more of the picture through. */
+export function Mist({ wide, thin = 1 }: { wide: boolean; thin?: number }) {
   return (
     <>
-      <Cloud art="w-mist" w={250} l={wide ? 40 : 30} t={38} see={0.8} />
-      <Cloud art="w-mist" w={210} l={wide ? 78 : 96} t={56} see={0.7} move="drift b" flip />
-      {wide && <Cloud art="w-mist" w={230} l={10} t={62} see={0.6} move="drift c" />}
+      <Cloud art="w-mist" w={250} l={wide ? 40 : 30} t={38} see={0.8 * thin} />
+      <Cloud art="w-mist" w={210} l={wide ? 78 : 96} t={56} see={0.7 * thin} move="drift b" flip />
+      {wide && <Cloud art="w-mist" w={230} l={10} t={62} see={0.6 * thin} move="drift c" />}
     </>
   );
 }

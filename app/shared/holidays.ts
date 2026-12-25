@@ -105,6 +105,22 @@ export const HOLIDAYS = {
       return { from: addDays(monday, -2), to: monday, days: [monday] };
     },
   },
+  halloween: {
+    label: "Halloween",
+    in: (y) => ({ from: `${y}-10-18`, to: `${y}-10-31`, days: [`${y}-10-31`] }),
+  },
+  "veterans-day": {
+    label: "Veterans Day",
+    in: (y) => only(`${y}-11-11`),
+  },
+  thanksgiving: {
+    label: "Thanksgiving",
+    // The fourth Thursday of November, with its week from Monday to Sunday.
+    in: (y) => {
+      const thursday = nth(4, 4, 11, y);
+      return { from: addDays(thursday, -3), to: addDays(thursday, 3), days: [thursday] };
+    },
+  },
   christmas: {
     label: "Christmas",
     in: (y) => ({ from: `${y}-12-01`, to: `${y}-12-26`, days: [`${y}-12-25`] }),

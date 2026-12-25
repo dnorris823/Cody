@@ -20,6 +20,8 @@ export interface HolidayArt {
   Front?: ComponentType<{ theme: PnwTheme; wide: boolean }>;
   /** In the open air between the page and the view at the foot. Under water there is none. */
   Air?: ComponentType<{ theme: PnwTheme; wide: boolean }>;
+  /** How the moon looks after dark. */
+  moon?: "crooked";
   /** What rises through the water in Orcas Island in place of the bubbles: a path, 10 by 10. */
   bubble?: { d: string; colors: readonly string[] };
   /** By the name of the picture in art/, such as "r-firs". */
@@ -40,6 +42,9 @@ export const HOLIDAY_ART: Record<HolidayId, () => Promise<{ art: HolidayArt }>> 
   "fathers-day": () => import("./fathers-day.tsx"),
   "independence-day": () => import("./independence-day.tsx"),
   "labor-day": () => import("./labor-day.tsx"),
+  halloween: () => import("./halloween.tsx"),
+  "veterans-day": () => import("./veterans-day.tsx"),
+  thanksgiving: () => import("./thanksgiving.tsx"),
   christmas: () => import("./christmas.tsx"),
 };
 
