@@ -1369,10 +1369,9 @@ These are under the themes, or beside them on a computer. Each theme shows only 
   then move the slider to the hour you like. The light stays there, in every season.
   Everything else in the picture still moves. Rainier, Orcas Island, Bainbridge and Black
   Mesa v2 have it.
-- **Holidays.** Rainier, Orcas Island and Bainbridge dress up for a holiday. At Christmas there
-  are lights on the firs, the ferry, the lighthouse and even the kelp. "Follow the calendar"
-  shows each one on its days. "Pick one" shows it on any day, and "None" turns them off.
-  Christmas is the first, from December 1 to 26. More come through the year.
+- **Holidays.** Rainier, Orcas Island and Bainbridge dress up for a holiday. "Follow the
+  calendar" shows each one on its days. "Pick one" shows it on any day, and "None" turns them
+  off. The [table below](#holidays-in-the-picture) has them all. More come through the year.
 - **Weather.** The picture in Rainier, Orcas Island and Bainbridge follows the weather
   outside. To have another, tap "Pick one" and choose a kind, such as snow. Only your picture
   changes. The words by the date always say the real weather. It works with a held hour, and
@@ -1409,9 +1408,19 @@ Three themes from Washington, printed on paper. Rainier is the one you start wit
 
 ![Today in Rainier, on a rainy evening](images/weather.webp)
 
-![Rainier on a Christmas night](images/christmas.webp)
-
 If you had a theme that is gone, you see Rainier now. Your other settings are as they were.
+
+### Holidays in the picture
+
+| Holiday                    | When                        | What you see                                                           |
+| -------------------------- | --------------------------- | ---------------------------------------------------------------------- |
+| New Year's                 | December 31 and January 1   | Fireworks over the mountain and the water, and gold lights             |
+| Martin Luther King Jr. Day | The third Monday of January | Candles at first light                                                 |
+| Valentine's Day            | February 12 to 14           | Two herons and wild flowers. Two seals under water in Orcas Island     |
+| St. Patrick's Day          | March 15 to 17              | Shamrocks and a rainbow                                                |
+| Christmas                  | December 1 to 26            | Lights on the firs, the ferry, the lighthouse and the kelp, and a tree |
+
+![Rainier on a Christmas night](images/christmas.webp)
 
 ### Black Mesa v2
 

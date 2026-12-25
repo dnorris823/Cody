@@ -98,6 +98,12 @@ export function Dressed({
   );
 }
 
+/** What the holiday puts in the sky, such as fireworks. */
+function Festive(props: { theme: PnwTheme; wide: boolean }) {
+  const Sky = useContext(HolidayContext)?.Sky;
+  return Sky ? <Sky {...props} /> : null;
+}
+
 /** A box that gives its pictures' memory back when the holiday is over. */
 function Wiped(props: { className: string; style: CSSProperties; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -213,6 +219,7 @@ function Rainier({ wide, weather }: SceneProps) {
       <>
         <Disc r={0.33} />
         <Clouds now={weather} wide={wide} />
+        <Festive wide={wide} theme="rainier" />
         <Layer art="r-cloud1" w={172} r={7} t={24} move="drift a" />
         <Layer art="r-mountain" w={345} l={3} t={-13} />
         <Layer art="r-cloud2" w={150} r={12} t={58} move="drift b" />
@@ -224,6 +231,7 @@ function Rainier({ wide, weather }: SceneProps) {
     <>
       <Disc r={0.34} />
       <Clouds now={weather} wide={wide} />
+      <Festive wide={wide} theme="rainier" />
       <Layer art="r-cloud1" w={190} l={38} t={26} move="drift a" />
       <Layer art="r-mountain" w={390} l={53} t={-14} melt={[13, 86]} />
       <Layer art="r-cloud2" w={160} l={71} t={56} move="drift b" />
@@ -252,6 +260,7 @@ function OrcasIsland({ wide, weather }: SceneProps) {
     <>
       <Disc r={0.21} />
       <Clouds now={weather} wide={wide} />
+      <Festive wide={wide} theme="orcas-island" />
       {wide ? (
         <>
           <Layer art="o-clouds" w={290} l={46} t={-4} move="drift a" />
@@ -286,6 +295,7 @@ function Bainbridge({ wide, weather }: SceneProps) {
     <>
       <Disc r={0.17} />
       <Clouds now={weather} wide={wide} />
+      <Festive wide={wide} theme="bainbridge" />
       {wide ? (
         <>
           <Layer art="b-streaks" w={560} r={-4} move="drift a" />

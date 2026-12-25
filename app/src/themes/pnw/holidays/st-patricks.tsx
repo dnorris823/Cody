@@ -1,0 +1,36 @@
+import type { HolidayArt } from "./holidays.ts";
+import { COVE, Rainbow, Thing, VALLEY } from "./things.tsx";
+
+// Shamrocks in the meadow and on the beach, and a rainbow behind the mountains.
+
+export const art: HolidayArt = {
+  Sky: ({ wide }) => <Rainbow x={wide ? 62 : 52} w={wide ? 46 : 92} top={wide ? 4 : 6} />,
+  Air: ({ wide }) =>
+    wide ? <Rainbow x={50} w={64} top={2} /> : <Rainbow x={50} w={104} top={20} />,
+  over: {
+    "r-low": {
+      box: VALLEY,
+      draw: () => (
+        <>
+          <Thing art="h-shamrock" x={500} y={582} w={170} box={VALLEY} />
+          <Thing art="h-shamrock" x={742} y={584} w={136} box={VALLEY} flip />
+          <Thing art="h-shamrock" x={1010} y={584} w={160} box={VALLEY} />
+        </>
+      ),
+    },
+    "b-low": {
+      box: COVE,
+      draw: () => (
+        <>
+          <Thing art="h-shamrock" x={700} y={512} w={150} box={COVE} />
+          <Thing art="h-shamrock" x={1190} y={510} w={170} box={COVE} flip />
+        </>
+      ),
+    },
+  },
+  bubble: {
+    d: "M5 5C3.2 5.4 1.2 5 1 3.6.9 2.6 2 2 2.9 2.4 2.7 1.3 3.6.5 5 .5s2.3.8 2.1 1.9C8 2 9.1 2.6 9 3.6 8.8 5 6.8 5.4 5 5zm-.3.2c0 1.7-.4 3-1.2 4.2h.9c.6-1.2.9-2.6.9-4.2z",
+    colors: ["#a3d68f", "#7fc27a", "#c4e3a6"],
+  },
+  prints: ["h-shamrock"],
+};

@@ -117,6 +117,13 @@ knows the answer.
   picture is, on a phone and on a wide screen. So a tree keeps its lights when it moves.
 - Its art starts with `h-`, and its code is a file of its own. Neither loads on another day.
   Don't import a holiday from anything but `HOLIDAY_ART`.
+- `Sky` is in the header, behind the land. `Air` is in the open air over the view at the foot,
+  on land only. `bubble` is what rises through the water in Orcas Island.
+- `holidays/things.tsx` has the parts several holidays share: `Thing` stands a picture in the
+  scene, and there are `Glow`, `Fireworks` and `Rainbow`.
+- Fireworks open over two seconds and fade over four. Never make light flash.
+- Three holidays are quiet: Martin Luther King Jr. Day, Memorial Day and Veterans Day. They
+  get one still picture, with nothing that moves, no animals and no jokes. A test checks it.
 - `prints` take the place of each page's small print while the holiday lasts.
 - `Lights` draws a string of bulbs. They are paint by day and glow after dark. They fade
   slowly and never blink. Reduced motion holds them still.

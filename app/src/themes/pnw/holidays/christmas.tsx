@@ -1,32 +1,17 @@
-import { Art } from "../Scene.tsx";
 import * as bulbs from "./bulbs.ts";
 import type { HolidayArt, Over } from "./holidays.ts";
 import { Lights } from "./Lights.tsx";
+import { COVE, FERRY, FIRS, KELP, POINT, Thing, VALLEY } from "./things.tsx";
 
 // Lights on the firs, the lighthouse, the ferry and the dock, and even on the kelp. A
 // decorated tree in the meadow and at the end of the dock.
 
-const FIRS: Over["box"] = [1240, 407];
-const POINT: Over["box"] = [1240, 506];
-const FERRY: Over["box"] = [640, 147];
-const VALLEY: Over["box"] = [1700, 580];
-const KELP: Over["box"] = [1600, 707];
-const COVE: Over["box"] = [1700, 511];
-
 const FIR: Over["box"] = [380, 589];
-/** A tree with its foot at x, y in the picture's pixels. */
-const Tree = ({ x, y, w, box }: { x: number; y: number; w: number; box: Over["box"] }) => (
-  <div
-    className="pnw-thing"
-    style={{
-      left: `${((x - w / 2) / box[0]) * 100}%`,
-      bottom: `${(1 - y / box[1]) * 100}%`,
-      width: `${(w / box[0]) * 100}%`,
-    }}
-  >
-    <Art name="h-tree" />
+/** The decorated tree, and the lights on it. */
+const Tree = (props: { x: number; y: number; w: number; box: Over["box"] }) => (
+  <Thing art="h-tree" {...props}>
     <Lights at={bulbs.fir} r={5.4} box={FIR} />
-  </div>
+  </Thing>
 );
 
 export const art: HolidayArt = {

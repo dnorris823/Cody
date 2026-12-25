@@ -286,3 +286,19 @@ The lights are numbers, not a picture. My script read the outline of each tree i
 above. It hung swags from edge to edge, one under the other, and put a bulb every 14 to 34
 pixels. The ropes on the ferry, the dock, the boats, the cabin, the lighthouse and the kelp go
 between points I chose. `holidays/bulbs.ts` has the result.
+
+### New Year's to St. Patrick's Day
+
+Made on 2026-12-25. The fireworks, the rainbow and the bubbles are numbers, in
+`holidays/things.tsx`. The two seals are `op-seal` again, and New Year's bell is `bp-bell`.
+
+| File | Seed | Size | Prompt |
+|---|---|---|---|
+| `h-sparkler` | 733 | 1024 by 1024 | One burning hand sparkler on a thin wire, held by nobody, a round burst of many fine warm gold sparks at its tip. Seen from the side. |
+| `h-partyhat` | 731 | 1024 by 1024 | One paper party hat, a plain cone in midnight blue with small mustard gold stars and a soft gold pompom on top. Seen from the side. |
+| `h-candles` | 722 | 1024 by 1024 | Three plain cream beeswax candles of different heights standing close together, each with one small calm flame. Seen from the side. |
+| `h-herons` | 722 | 1152 by 1024 | Two great blue herons standing close together, facing each other, their long necks bent toward each other. Slate blue feathers. Seen from the side. |
+| `h-hearts` | 723 | 1152 by 896 | A low clump of Pacific bleeding heart wildflowers, many small nodding pink and deep rose flowers on arching stems over soft ferny green leaves. Seen from the front. |
+| `h-shamrock` | 734 | 1152 by 896 | A wild shamrock plant growing from the ground: many thin stems, each with one three-part leaf of three rounded heart-shaped leaflets, and three round white clover blossoms standing among them. Seen from the side. |
+
+The model left the shamrock gray, so my script moved its inks to green.

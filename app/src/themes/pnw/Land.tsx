@@ -1,5 +1,6 @@
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { useWide } from "../look.ts";
+import { HolidayContext } from "./holidays/holidays.ts";
 import type { PnwTheme } from "./light.ts";
 import { Art, Dressed, Layer, type LayerProps, Strip } from "./Scene.tsx";
 
@@ -102,6 +103,37 @@ function FarShore() {
   );
 }
 
+/** How high each one of a holiday's is, for a person who asked for less motion. */
+const UP = [16, 52, 30, 64, 22, 44, 34, 58];
+/** Bubbles, or what a holiday sends up instead. */
+function Bubbles() {
+  const festive = useContext(HolidayContext)?.bubble;
+  return (
+    <div className={`pnw-layer pnw-bubbles ${festive ? "festive" : ""}`}>
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
+        <i key={n} style={{ ...bubble(n), ...(festive && { "--up": `${UP[n]}%` }) }}>
+          {festive && (
+            <svg viewBox="0 0 10 10" aria-hidden="true">
+              <path d={festive.d} fill={festive.colors[n % festive.colors.length]} />
+            </svg>
+          )}
+        </i>
+      ))}
+    </div>
+  );
+}
+
+/** What the holiday puts in the open air over the view at the foot. */
+export function OpenAir(props: { theme: PnwTheme; wide: boolean }) {
+  const Festive = useContext(HolidayContext)?.Air;
+  if (!Festive || props.theme === "orcas-island") return null;
+  return (
+    <div className="pnw-air">
+      <Festive {...props} />
+    </div>
+  );
+}
+
 /** The view at the foot, and what lives there. It is as wide as the page. */
 export const LOWS: Record<PnwTheme, ReactNode> = {
   rainier: (
@@ -129,11 +161,7 @@ export const LOWS: Record<PnwTheme, ReactNode> = {
       {layer({ art: "o-salmon", w: 15, l: 30, t: 34, move: "swim s1" })}
       {layer({ art: "o-salmon", w: 12, l: 42, t: 46, move: "swim s2" })}
       {layer({ art: "o-salmon", w: 10, l: 25, t: 52, move: "swim s3" })}
-      <div className="pnw-layer pnw-bubbles">
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
-          <i key={n} style={bubble(n)} />
-        ))}
-      </div>
+      <Bubbles />
     </>
   ),
   bainbridge: (
