@@ -1,14 +1,8 @@
-import {
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router";
 import type { Mode } from "../../../shared/themes.ts";
+import { sceneTime, useSceneTime } from "../hour.ts";
 import { setStatusBar, useWide } from "../look.ts";
 import type { AmbientProps, DoneMarkProps, RestProps, ThemeTouches } from "../touches.ts";
 import { useHost } from "../useHost.ts";
@@ -23,28 +17,16 @@ import "./today.css";
 // scene hangs over the first page only, so no other page gets longer. The
 // plan is docs/themes/pnw/PLAN.md.
 
-/** The light changes slowly. At dusk the sun moves about one degree in this time. */
-const TICK_MS = 5 * 60_000;
 /** The page and its scene load first. The pictures for later wait this long. */
 const LATER_MS = 3000;
 /** When a picture didn't load, the scene tries again after this. Each time it waits twice as long. */
 const RETRY_MS = 2000;
 const RETRY_MAX_MS = 60_000;
 
-/** The light over Puget Sound, now and every five minutes, and at once after a nap. */
+/** The light over Puget Sound now, or at the hour the person holds it at. */
 function useLight(): Light {
-  const [light, setLight] = useState(() => lightAt(new Date()));
-  useEffect(() => {
-    const update = () => setLight(lightAt(new Date()));
-    const timer = setInterval(update, TICK_MS);
-    const onVisible = () => document.visibilityState === "visible" && update();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, []);
-  return light;
+  const at = useSceneTime();
+  return useMemo(() => lightAt(new Date(at)), [at]);
 }
 
 const VARS = ["sky", "sky2", "on-sky", "disc", "dx", "dy", "night", "lit"] as const;
@@ -173,7 +155,7 @@ function PnwDone({ mode, theme: id, reducedMotion }: DoneMarkProps) {
   const theme = id as PnwTheme;
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    if (ref.current) print(ref.current, theme, mode, lightAt(new Date()).mix);
+    if (ref.current) print(ref.current, theme, mode, lightAt(sceneTime()).mix);
   }, [theme, mode]);
   if (reducedMotion) return null;
   return (
@@ -194,12 +176,24 @@ function PnwFoot({ mode, theme: id }: RestProps) {
   );
 }
 
+/** A small piece of the scene over the slider in Settings, so the light has a place to show. */
+function PnwHourView({ mode, theme: id }: RestProps) {
+  const theme = id as PnwTheme;
+  const ref = useRef<HTMLDivElement>(null);
+  usePrinted(ref, theme, mode, useLight());
+  return (
+    <div ref={ref} className="pnw-scene pnw-hour" aria-hidden="true">
+      <Scene theme={theme} wide={false} />
+    </div>
+  );
+}
+
 /** The sun over the ridge, an orca on the water, or the ferry on its route. */
 function PnwDayMark({ mode, theme: id }: RestProps) {
   const theme = id as PnwTheme;
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (ref.current) print(ref.current, theme, mode, lightAt(new Date()).mix);
+    if (ref.current) print(ref.current, theme, mode, lightAt(sceneTime()).mix);
   }, [theme, mode]);
   return (
     <i ref={ref} className="pnw-mark">
@@ -211,6 +205,8 @@ function PnwDayMark({ mode, theme: id }: RestProps) {
 
 /** One set for all three. `theme` says which one is on. */
 export const pnwTouches: ThemeTouches = {
+  skyAt: (theme, mode, when) => skyOf(theme as PnwTheme, mode, lightAt(when).mix)[0],
+  HourView: PnwHourView,
   Ambient: PnwAmbient,
   DoneMark: PnwDone,
   Rest: PnwRest,

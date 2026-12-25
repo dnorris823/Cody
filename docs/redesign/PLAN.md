@@ -15,10 +15,10 @@ now look and work the same until step 9.
 | 3 | Fit tonight to your time | `GET /tonight` gives the list and the reason for each chore on it. Usual minutes for each weekday, and another number for one evening | Done |
 | 4 | Not tonight, slipping, and turns | The three rules below, the Sunday question on the reset page, and undo | Done |
 | 5 | Today, the top half | Tonight, "The rest can wait", done chores that stay, and one line each for a handoff and for what Cody made. It is at `/today`, and no menu has it yet | Done |
-| 6 | Today, the line and the days ahead | Seven days, the month, and each theme's own line. **Then Dominic tries it on this PC, with invented data** | Built. Dominic hasn't tried it yet |
+| 6 | Today, the line and the days ahead | Seven days, the month, and each theme's own line. **Then Dominic tries it on this PC, with invented data** | Done. Dominic saw it on December 24 |
 | 7 | Today on a computer | Each day under its part of the line, and a chore can be dragged to another day | Done |
 | 8 | One Add box, and List with views | Mine, low energy, waiting, asking on Sunday, new from Cody, and your own. It also settles where points and perks show for a person who turned them on | Done |
-| 9 | House, and the switch | The bar becomes Today, List, House and Cody. Settings gets groups. Cody's chat and briefs read tonight's list. The guide says how slips and turns work. **Dominic sees it before it merges** | Merged on December 24. Dominic hasn't seen it yet |
+| 9 | House, and the switch | The bar becomes Today, List, House and Cody. Settings gets groups. Cody's chat and briefs read tonight's list. The guide says how slips and turns work. **Dominic sees it before it merges** | Merged on December 24. Dominic saw it the same day |
 | 10 | Pause the house | From House or from a trip. You pick the days, whose chores stop, and what carries on | Done |
 | 11 | Notifications, the guide, and the numbers | Events first in notifications, new guide pictures, and the mock's measurements taken on the real app | Done |
 

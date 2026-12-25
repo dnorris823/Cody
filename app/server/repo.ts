@@ -2786,6 +2786,13 @@ export function setSetting(
   if (def.kind === "time" && value !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value))) {
     throw new TypeError(`${key} takes a time as HH:MM`);
   }
+  if (
+    def.kind === "hour" &&
+    value !== null &&
+    !/^(clock|([01]\d|2[0-3]):[0-5]\d)$/.test(String(value))
+  ) {
+    throw new TypeError(`${key} takes a time as HH:MM, or "clock"`);
+  }
   if (value !== null && "choices" in def && !def.choices.some((c) => c.value === value)) {
     throw new TypeError(`${key} takes one of ${def.choices.map((c) => c.value).join(", ")}`);
   }

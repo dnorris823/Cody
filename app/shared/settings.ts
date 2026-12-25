@@ -49,7 +49,8 @@ export interface SettingDef<T> {
   help: string;
   group: SettingGroup;
   default: T;
-  kind: "time" | "boolean" | "number" | "choice";
+  /** "hour" is a time, or "clock" to follow the clock. */
+  kind: "time" | "hour" | "boolean" | "number" | "choice";
   /** The smallest and largest value a number setting takes. */
   range?: { min: number; max: number };
   /** Every value a choice setting takes, in the order the page shows them. */
@@ -272,6 +273,15 @@ export const SETTINGS = {
     kind: "choice",
     choices: APPEARANCES,
   } satisfies SettingDef<string>,
+  // Read it with useSceneTime in src/themes/hour.ts.
+  timeOfDay: {
+    label: "Time of day",
+    help: "The light in the picture. It follows the clock, or stays at the hour you pick.",
+    group: "look",
+    default: "clock",
+    kind: "hour",
+    personal: true,
+  } satisfies SettingDef<string>,
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;
@@ -288,6 +298,7 @@ export interface ResolvedSetting {
 export function choiceLabel(key: SettingKey, value: SettingValue): string {
   if (typeof value === "boolean") return value ? "on" : "off";
   const def: SettingDef<SettingValue> = SETTINGS[key];
+  if (def.kind === "hour" && value === "clock") return "follows the clock";
   return def.choices?.find((c) => c.value === value)?.label ?? String(value);
 }
 

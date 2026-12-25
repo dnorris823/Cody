@@ -65,11 +65,11 @@ const SKY_V = `#version 300 es
 layout(location=0) in vec2 p; void main(){ gl_Position=vec4(p*2.-1.,.9999,1.); }`;
 
 const SKY_F = `#version 300 es
-precision highp float; out vec4 o; uniform sampler2D a; uniform vec3 E; uniform vec3 flash;
+precision highp float; out vec4 o; uniform sampler2D a; uniform sampler2D b; uniform float k; uniform vec3 E; uniform vec3 flash;
 ${FINISH}
 void main(){ vec2 n=gl_FragCoord.xy/res*2.-1.; vec2 d=(vec2(V.x+n.x/V.z,V.y+n.y/V.w)-E.xy)/E.z;
   vec2 q=vec2(d.x*.75+.47,.985-d.y*2.4); q.y=clamp(q.y,.004,.996);
-  o=finish(texture(a,q).rgb+flash,1.); }`;
+  o=finish(mix(texture(a,q).rgb,texture(b,q).rgb,k)+flash,1.); }`;
 
 const GLOW_V = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec2 c; layout(location=2) in vec4 r;
@@ -234,7 +234,8 @@ export interface SceneState {
 
 export interface SceneOptions {
   dark: boolean;
-  afternoon: boolean;
+  /** 0 is the morning sun, 1 the afternoon sun. */
+  pm: number;
   ground: string;
   soft: boolean;
   /** Less motion: nothing moves by itself. */
@@ -303,7 +304,7 @@ export async function createScene(canvas: HTMLCanvasElement, opts: SceneOptions)
     soft: opts.soft,
     view: { x: 1, z: -10, ppu: 8.5, d: 62, ex: 1, ez: 2.2 },
     night: opts.dark ? 1 : 0,
-    pm: opts.afternoon ? 1 : 0,
+    pm: opts.pm,
     ground: rgb(opts.ground),
     deep: -33.4,
     edge: [0, 1e5, 1e5],
@@ -388,10 +389,13 @@ export async function createScene(canvas: HTMLCanvasElement, opts: SceneOptions)
     filters();
   }
   type Hour = Pick<SceneState, "night" | "pm">;
-  const skyName = (l: Hour): Sky => (l.night > 0.5 ? "night" : l.pm > 0.5 ? "pm" : "am");
+  /** The skies to draw, the second one over the first. Around midday there are two. */
+  const skiesOf = (l: Hour): Sky[] =>
+    l.night > 0.5 ? ["night"] : l.pm <= 0 ? ["am"] : l.pm >= 1 ? ["pm"] : ["am", "pm"];
   const need = (l: Hour) => {
-    const layers: Layer[] = l.night > 0.5 ? ["night"] : ["day", l.pm > 0.5 ? "pm" : "am"];
-    return Promise.all([...layers.map(loadLight), loadSky(skyName(l))]);
+    const names = skiesOf(l);
+    const layers: Layer[] = l.night > 0.5 ? names : ["day", ...names];
+    return Promise.all([...layers.map(loadLight), ...names.map(loadSky)]);
   };
 
   /** Hard pixels, or the smeared look of a graphics card from the same year. */
@@ -561,7 +565,13 @@ export async function createScene(canvas: HTMLCanvasElement, opts: SceneOptions)
     // The painted sky, behind everything.
     shared(sky, v);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, skies[skyName(S)] ?? Object.values(skies)[0] ?? null);
+    const [under, over = under] = skiesOf(S).map((n) => skies[n] ?? null);
+    gl.bindTexture(gl.TEXTURE_2D, under ?? Object.values(skies)[0] ?? null);
+    gl.uniform1i(at(sky, "a"), 0);
+    gl.uniform1i(at(sky, "b"), 3);
+    gl.uniform1f(at(sky, "k"), over === under || !over ? 0 : S.pm);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, over ?? under ?? null);
     gl.uniform3f(at(sky, "flash"), S.flash * 0.1, S.flash * 0.34, S.flash * 0.06);
     gl.bindVertexArray(quad);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -795,8 +805,8 @@ export async function createScene(canvas: HTMLCanvasElement, opts: SceneOptions)
         S.tram = from + (x - from) * glide(t);
       });
     },
-    async setHour(dark: boolean, afternoon: boolean, ground: string): Promise<void> {
-      const to = { night: dark ? 1 : 0, pm: afternoon ? 1 : 0 };
+    async setHour(dark: boolean, pm: number, ground: string): Promise<void> {
+      const to = { night: dark ? 1 : 0, pm };
       await need(to);
       Object.assign(S, to, { ground: rgb(ground) });
       wake();

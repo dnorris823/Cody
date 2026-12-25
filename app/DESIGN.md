@@ -53,6 +53,20 @@ else writes those tags.
 `public/manifest.webmanifest` carries the default theme's colours, and a test
 checks they match.
 
+## The time of day
+
+A picture that follows the clock asks `useSceneTime` in `src/themes/hour.ts` for its time,
+or `sceneTime` outside a component. Each person can hold that time at an hour in Settings,
+with the setting `timeOfDay`. A held hour is always on March 21, so a sunset picked in
+December is still a sunset in June.
+
+- Only the light asks for this time. A clock face, a greeting and everything that moves use
+  the real clock.
+- A theme joins in with the touch `skyAt`. Settings then shows the control, with the theme's
+  own sky along the slider. `HourView` puts a small picture over it.
+- The picture changes while the thumb moves, before anything is saved. Test a new one on a
+  processor slowed down four times. A frame over 50 ms shows.
+
 ## The token contract
 
 ### Set by every theme
@@ -228,6 +242,13 @@ Less motion:
   done. When `reducedMotion` is true, show the end state with no movement.
 - Guard any CSS animation with `@media (prefers-reduced-motion: no-preference)`
   or turn it off under `reduce`.
+
+Two belong to a theme whose picture follows the clock. See "The time of day":
+
+| Touch      | What it does                                                                      | Default                   |
+| ---------- | --------------------------------------------------------------------------------- | ------------------------- |
+| `skyAt`    | The color of the sky at a time. Null when a mode has only one light               | No "Time of day" at all   |
+| `HourView` | The small picture over the slider                                                 | The slider alone          |
 
 ## A theme with its own layout
 
@@ -422,8 +443,8 @@ Rainier, Orcas Island and Bainbridge are built, and they share one folder,
 
 - Every surface is paper: its color, uneven ink, fibers, and its color again. Words go
   over that, never under it. `--pnw-hush` sets how much fiber shows.
-- One image serves every hour. `print.ts` changes its inks on the phone. Never add a
-  second image for the night.
+- One image serves every hour. `print.ts` changes its inks on the phone, and `press.ts` does
+  that on the graphics chip. Never add a second image for the night.
 - Move a box, never the picture in it.
 
 The plan, how the art was made and its license are in `docs/themes/pnw/`.
@@ -456,7 +477,7 @@ from scratch: no Valve logos, fonts, textures, models or sounds. It is a separat
 theme from Black Mesa, and it brings its own layout.
 
 - Colour: olive and khaki, with amber for a lamp that is on. Light is the desert
-  by day, and the sun follows the clock. Dark is the desert at night, when the lit
+  by day, and the sun crosses over from ten in the morning to two. Dark is the desert at night, when the lit
   rooms show what is done. The Cody tint is the coolant water.
 - Type: National Park for everything, after the routed signs on US federal land.
   No second face, no stencil, no capitals. The type is smooth where the picture is

@@ -22,7 +22,8 @@ import { useOpenSessions } from "../../lib/sessions.ts";
 import { useLoad } from "../../lib/useLoad.ts";
 import { usePages } from "../../lib/usePages.ts";
 import { rowsOf } from "../../today/Row.tsx";
-import { CASCADE_EVENT } from "../black-mesa-v2.tsx";
+import { CASCADE_EVENT, pmAt } from "../black-mesa-v2.tsx";
+import { useSceneTime } from "../hour.ts";
 import { onChoreDone } from "../justDone.tsx";
 import { useLook } from "../LookProvider.tsx";
 import { useReducedMotion } from "../look.ts";
@@ -41,8 +42,6 @@ import { statusLine } from "./words.ts";
 
 /** Pages with wide tables or two columns. On a desktop their sheet is wider. */
 const ROOMY = /^\/(settings|notes|history|perks|reset|me|house)$/;
-
-const hourOf = () => new Date().getHours();
 
 /** The room of the area a page is about, from its address or from the page itself. */
 function roomInView(path: string, building: Building | null, staged: number | null): Room | null {
@@ -66,7 +65,7 @@ export function Facility({ children }: ShellProps) {
   const staged = useStagedArea();
   const { pathname, search } = useLocation();
   const params = new URLSearchParams(search);
-  const afternoon = hourOf() >= 12;
+  const pm = pmAt(new Date(useSceneTime()));
 
   const week = useWeek(pathname, params);
   const area = roomInView(pathname, building, staged);
@@ -81,8 +80,8 @@ export function Facility({ children }: ShellProps) {
   const [director, setDirector] = useState<Director | null>(null);
   const [life, setLife] = useState(0);
   // What a new picture starts with. Changes after that go through the effects below.
-  const start = useRef({ mode, afternoon, soft });
-  start.current = { mode, afternoon, soft };
+  const start = useRef({ mode, pm, soft });
+  start.current = { mode, pm, soft };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new life means a new picture
   useEffect(() => {
@@ -105,7 +104,7 @@ export function Facility({ children }: ShellProps) {
       { root: els.root, view: els.view, glass: els.glass, screen: els.screen },
       {
         dark: start.current.mode === "dark",
-        afternoon: start.current.afternoon,
+        pm: start.current.pm,
         soft: start.current.soft,
         calm,
         onLost: again,
@@ -127,8 +126,8 @@ export function Facility({ children }: ShellProps) {
   }, [life, calm]);
 
   useEffect(() => {
-    void director?.setHour(mode === "dark", afternoon);
-  }, [director, mode, afternoon]);
+    void director?.setHour(mode === "dark", pm);
+  }, [director, mode, pm]);
   useEffect(() => director?.setSoft(soft), [director, soft]);
 
   // --------------------------------------------------------------- the camera
@@ -212,7 +211,7 @@ export function Facility({ children }: ShellProps) {
       if (url) root.current?.style.setProperty("--bm-rocket", `url(${url})`);
     }, 1200);
     return () => clearTimeout(timer);
-  }, [director, building?.plan?.id, mode, afternoon, soft]);
+  }, [director, building?.plan?.id, mode, pm, soft]);
 
   const whole = pathname === "/";
   const pages = usePages();
@@ -271,7 +270,7 @@ function Hello({ director }: { director: Director | null }) {
   useEffect(() => {
     if (left !== undefined) void director?.setAllDone(left === 0);
   }, [director, left]);
-  const hour = hourOf();
+  const hour = new Date().getHours();
   const hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   return (
     <div className="bm-hello">

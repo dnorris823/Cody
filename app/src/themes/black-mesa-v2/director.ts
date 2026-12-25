@@ -44,7 +44,8 @@ export interface Els {
 
 export interface DirectorOptions {
   dark: boolean;
-  afternoon: boolean;
+  /** How far the sun has gone from the morning side to the afternoon side, 0 to 1. */
+  pm: number;
   soft: boolean;
   calm: boolean;
   /** The phone took the picture away. Build a new one. */
@@ -79,7 +80,7 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
   // ------------------------------------------------------------------ scene
   const options: SceneOptions = {
     dark: opts.dark,
-    afternoon: opts.afternoon,
+    pm: opts.pm,
     ground: GROUND[opts.dark ? "dark" : "light"],
     soft: opts.soft,
     calm: opts.calm,
@@ -455,8 +456,8 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
         { silo: 1 },
       );
     },
-    async setHour(dark: boolean, afternoon: boolean) {
-      await scene.setHour(dark, afternoon, GROUND[dark ? "dark" : "light"]);
+    async setHour(dark: boolean, pm: number) {
+      await scene.setHour(dark, pm, GROUND[dark ? "dark" : "light"]);
     },
     setSoft: (soft: boolean) => scene.setSoft(soft, pixel(soft)),
     stir: () => scene.stir(),

@@ -7,6 +7,7 @@
 
 import type { Mode } from "../../../shared/themes.ts";
 import { type Mix, NIGHT_PAGE, PHASES, type Phase, PLUM, type PnwTheme, plumAt } from "./light.ts";
+import { pressed } from "./press.ts";
 
 const KNOTS = [0.2, 0.4, 0.6, 0.8, 0.95];
 const list = (s: string) => s.split(" ").map((c) => `#${c}`);
@@ -74,13 +75,16 @@ function at(inks: Lab[], light: number): Lab {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
+/** The chip blends between two colors of the table, so it needs fewer of them. */
+export const PRESS_STEPS = 16;
+
 interface Table {
-  /** 32 steps each of red, green and blue, and what every one becomes. */
+  /** `steps` each of red, green and blue, and what every one becomes. */
   out: Float32Array;
   /** How much of the difference between two near colors stays. */
   gain: number;
 }
-export function table(theme: PnwTheme, mode: Mode, mix: Mix): Table {
+export function table(theme: PnwTheme, mode: Mode, mix: Mix, steps = 32): Table {
   const p = PRINT[theme];
   const from = p.art.map(ofHex);
   const on = PHASES.filter((n) => mix[n] > 0.004).map((n) => ({
@@ -91,11 +95,12 @@ export function table(theme: PnwTheme, mode: Mode, mix: Mix): Table {
   const under = mode === "dark" ? ofHex(NIGHT_PAGE[theme]) : null;
   const plum = plumAt(mix) * 0.7;
   const [pa, pb] = [PLUM[theme][0] * plum, PLUM[theme][1] * plum];
-  const out = new Float32Array(32 * 32 * 32 * 3);
+  const out = new Float32Array(steps ** 3 * 3);
+  const step = 256 / steps;
   let i = 0;
-  for (let r = 4; r < 256; r += 8) {
-    for (let g = 4; g < 256; g += 8) {
-      for (let b = 4; b < 256; b += 8) {
+  for (let r = step / 2; r < 256; r += step) {
+    for (let g = step / 2; g < 256; g += step) {
+      for (let b = step / 2; b < 256; b += step) {
         const c = lab(r, g, b);
         const plain = at(from, c[0]);
         const to: Lab = [0, pa, pb];
@@ -216,11 +221,14 @@ export async function print(
           c.width = w;
           c.height = image.naturalHeight;
         }
-        const g = c.getContext("2d", { willReadFrequently: true });
+        const g = c.getContext("2d");
         if (!g) return false;
+        const plain = "plain" in c.dataset;
+        const out = () => table(theme, mode, inks, PRESS_STEPS).out;
+        if (!plain && pressed(g, image, [a, b], { key, steps: PRESS_STEPS, out })) return true;
         g.clearRect(0, 0, c.width, c.height);
         g.drawImage(image, -Math.round(image.naturalWidth * a), 0);
-        if ("plain" in c.dataset) return true;
+        if (plain) return true;
         if (last?.key !== key) last = { key, table: table(theme, mode, inks) };
         const pixels = g.getImageData(0, 0, c.width, c.height);
         recolor(pixels.data, last.table);
