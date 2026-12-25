@@ -13,6 +13,7 @@ import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { useLook } from "../themes/LookProvider.tsx";
 import { useWide } from "../themes/look.ts";
+import { WeatherCredit } from "../themes/WeatherWords.tsx";
 import { Board } from "../today/Board.tsx";
 import { NobodyHas, PlanLines } from "../today/Coming.tsx";
 import { DaysAhead } from "../today/DaysAhead.tsx";
@@ -51,7 +52,7 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
   const roomForTidy = plans.length + (summary?.upForGrabs.length ?? 0) < 2;
   const wide = useWide();
   const { touches, theme, mode } = useLook();
-  const { Foot } = touches;
+  const { Foot, Weather } = touches;
   const [picked, setDay] = useState<string | null>(null);
   const [openDays, setOpenDays] = useState<ReadonlySet<string>>(new Set());
   const [month, setMonth] = useState(false);
@@ -94,6 +95,7 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
         <h1>
           <b>{weekday}</b>, {date}
         </h1>
+        {Weather && <Weather />}
       </header>
       <div className="page-body">
         <div className="today-tidy">
@@ -153,6 +155,7 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
             </>
           )}
           {Foot && <Foot theme={theme} mode={mode} />}
+          {Weather && <WeatherCredit />}
         </section>
       </div>
     </>

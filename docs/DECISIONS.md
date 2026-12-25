@@ -42,6 +42,20 @@ Reason: Today ran the full width, List and House kept to the left, and the rest 
 centered column. The page jumped sideways on every move, and a wide screen showed no more
 than a narrow one.
 
+## 2026-12-24 The weather comes from Open-Meteo, for one town
+
+Decision: the server asks Open-Meteo for the weather in one town for the whole family. It sends
+the town rounded to 0.02 degrees and a client name that says nothing. It asks at most every 15
+minutes, and only while somebody looks. The answer stays in memory. `weather_town` holds the town,
+and choosing one is a line in the history. Weather older than 90 minutes counts as none.
+
+Reason: their terms allow a private app without ads, with no key and no account, so no secret
+and no name goes with a request. They keep coordinates in their logs for 90 days, and rounding
+means those say an area and not a house. The town search sends what somebody typed, so it is the
+one time a town's name leaves the server. A phone never asks, because its own address and place
+would go with the question. Their terms ask for a visible credit. It is at the foot of Today and
+in Settings, with the license and GeoNames, who made the list of towns.
+
 ## 2026-12-24 A held hour is a day in March
 
 Decision: `timeOfDay` is a setting for each person, "clock" or an hour. While it holds an hour,

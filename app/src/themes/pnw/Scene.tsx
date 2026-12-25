@@ -1,5 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
+import type { WeatherNow } from "../../../shared/weather.ts";
 import type { PnwTheme } from "./light.ts";
+import { Clouds, Falling } from "./Weather.tsx";
 
 // The pictures of the three Pacific Northwest themes, as layers. PnwAmbient prints them,
 // and pnw.css moves them.
@@ -145,11 +147,17 @@ function Strip({ n, step, ...layer }: LayerProps & { n: number; step: number }) 
   ));
 }
 
-function Rainier({ wide }: { wide: boolean }) {
+interface SceneProps {
+  wide: boolean;
+  weather: WeatherNow | null;
+}
+
+function Rainier({ wide, weather }: SceneProps) {
   if (!wide) {
     return (
       <>
         <Disc r={0.33} />
+        <Clouds now={weather} wide={wide} />
         <Layer art="r-cloud1" w={172} r={7} t={24} move="drift a" />
         <Layer art="r-mountain" w={345} l={3} t={-13} />
         <Layer art="r-cloud2" w={150} r={12} t={58} move="drift b" />
@@ -160,6 +168,7 @@ function Rainier({ wide }: { wide: boolean }) {
   return (
     <>
       <Disc r={0.34} />
+      <Clouds now={weather} wide={wide} />
       <Layer art="r-cloud1" w={190} l={38} t={26} move="drift a" />
       <Layer art="r-mountain" w={390} l={53} t={-14} melt={[13, 86]} />
       <Layer art="r-cloud2" w={160} l={71} t={56} move="drift b" />
@@ -174,7 +183,7 @@ function Rainier({ wide }: { wide: boolean }) {
 /** Where the water starts, down from the top. */
 const SEA = { orcas: 62, bainbridge: 68 };
 
-function OrcasIsland({ wide }: { wide: boolean }) {
+function OrcasIsland({ wide, weather }: SceneProps) {
   const sea = SEA.orcas;
   const point = wide ? 262 : 230;
   const right = wide ? -0.6 : 0;
@@ -187,6 +196,7 @@ function OrcasIsland({ wide }: { wide: boolean }) {
   return (
     <>
       <Disc r={0.21} />
+      <Clouds now={weather} wide={wide} />
       {wide ? (
         <>
           <Layer art="o-clouds" w={290} l={46} t={-4} move="drift a" />
@@ -215,11 +225,12 @@ function OrcasIsland({ wide }: { wide: boolean }) {
   );
 }
 
-function Bainbridge({ wide }: { wide: boolean }) {
+function Bainbridge({ wide, weather }: SceneProps) {
   const sea = SEA.bainbridge;
   return (
     <>
       <Disc r={0.17} />
+      <Clouds now={weather} wide={wide} />
       {wide ? (
         <>
           <Layer art="b-streaks" w={560} r={-4} move="drift a" />
@@ -302,9 +313,15 @@ const RESTS: Record<PnwTheme, ReactNode> = {
 const SCENES = { rainier: Rainier, "orcas-island": OrcasIsland, bainbridge: Bainbridge };
 
 /** The scene over the first page. */
-export function Scene({ theme, wide }: { theme: PnwTheme; wide: boolean }) {
+export function Scene({ theme, ...rest }: SceneProps & { theme: PnwTheme }) {
   const Layers = SCENES[theme];
-  return <Layers wide={wide} />;
+  return (
+    <>
+      <Layers {...rest} />
+      <Falling now={rest.weather} wide={rest.wide} />
+      {rest.weather && <div className="pnw-layer pnw-quiet" />}
+    </>
+  );
 }
 export const Rest = ({ theme }: { theme: PnwTheme }) => RESTS[theme];
 

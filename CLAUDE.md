@@ -72,6 +72,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - a history log of every change, with undo
 - family and per-person settings, with seven themes. Rainier is the default. Each person can
   hold the light in a theme's picture at one hour
+- the weather in one town, in the pictures of three themes and beside the date
 - push notifications for the evening nudge, assignments and handoffs
 - the read-only Google Calendar page
 - chat with Cody
@@ -194,6 +195,7 @@ app/
     reset.ts         The Sunday reset: the agenda, saving it, and the nudge
     tell.ts          Saving what came out of Tell Cody, and its one undo
     check.ts         What Cody made that nobody has checked: keep it or remove it
+    weather.ts       The weather in the family's town, and the town itself
     db.ts            SQLite connection and migrations
     dates.ts         When a chore is due, in the family's timezone
   shared/            Types, settings and the never-store guard, used by both sides

@@ -406,6 +406,10 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   transform: translate(-50%, -50%)
     translate(calc(var(--pnw-dx) * 100cqw), calc((1 - var(--pnw-dy)) * 100cqh));
 }
+.pnw-disc,
+.pnw-stars {
+  opacity: var(--pnw-see, 1);
+}
 .pnw-layer > b {
   position: absolute;
   left: 0;
@@ -484,7 +488,7 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   opacity: var(--pnw-lit, 0);
 }
 .pnw-stars {
-  opacity: var(--pnw-night, 0);
+  opacity: calc(var(--pnw-night, 0) * var(--pnw-see, 1));
 }
 .pnw-stars svg {
   display: block;
@@ -544,6 +548,188 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
 .pnw-layer.leafy.low {
   transform-origin: 20% 110%;
   animation-duration: 14s;
+}
+/* ------------------------------------------------------------ the weather
+   Rain is cut as lines, the way the old prints show it. The lines stand straight in their
+   tile, so the tile repeats without a seam, and the box leans. */
+/* A haze behind the date and the words about the weather. Whatever falls goes behind it. */
+.pnw-quiet {
+  right: auto;
+  width: max(250px, 26cqw);
+  background: linear-gradient(90deg, var(--pnw-haze) 55%, transparent);
+  -webkit-mask: linear-gradient(#000 52%, transparent 78%);
+  mask: linear-gradient(#000 52%, transparent 78%);
+  opacity: 0.8;
+}
+.pnw-rain {
+  inset: -30% -12%;
+  transform: rotate(9deg);
+}
+.pnw-rain i {
+  position: absolute;
+  inset: -260px 0 0;
+  background: var(--pnw-fall, #000);
+  -webkit-mask: url("./art/w-rain.svg") 0 0 / 320px 260px;
+  mask: url("./art/w-rain.svg") 0 0 / 320px 260px;
+  opacity: calc(var(--much) * 0.42);
+  animation: pnw-rain 1.5s linear infinite;
+}
+.pnw-rain i.near {
+  -webkit-mask-size: 448px 364px;
+  mask-size: 448px 364px;
+  inset: -364px 0 0;
+  opacity: calc(var(--much) * 0.34);
+  animation: pnw-rain-near 1.4s linear infinite;
+}
+.pnw-windy .pnw-rain {
+  transform: rotate(18deg);
+}
+.pnw-layer.pnw-snow > b {
+  inset: -280px -20px 0;
+  animation: pnw-sway 9s ease-in-out infinite alternate;
+}
+.pnw-snow i {
+  position: absolute;
+  inset: 0;
+  background: #fbf4e2;
+  -webkit-mask: url("./art/w-snow.svg") 0 0 / 280px;
+  mask: url("./art/w-snow.svg") 0 0 / 280px;
+  animation: pnw-snow 15s linear infinite;
+}
+.pnw-snow .s2 {
+  animation-duration: 13s;
+  animation-direction: alternate-reverse;
+}
+.pnw-snow .s2 i {
+  -webkit-mask-size: 190px;
+  mask-size: 190px;
+  opacity: 0.75;
+  animation: pnw-snow-far 17s linear infinite;
+}
+.pnw-snow .s3 {
+  animation-duration: 7s;
+}
+.pnw-snow .s3 i {
+  -webkit-mask-size: 420px;
+  mask-size: 420px;
+  inset: -140px 0 0;
+  animation: pnw-snow-near 13s linear infinite;
+}
+.pnw-bolt {
+  opacity: 0;
+  animation: pnw-bolt 17s linear infinite;
+}
+.pnw-bolt.b1 {
+  animation-duration: 23s;
+  animation-delay: -9s;
+}
+.pnw-bolt svg {
+  position: absolute;
+  top: 6cqh;
+  width: 74cqh;
+  height: 74cqh;
+  margin-left: -37cqh;
+  fill: #f6e3a6;
+}
+.pnw-layer.pnw-leaves > b {
+  top: 30%;
+  width: 17px;
+  animation: pnw-blow 9s linear infinite;
+}
+.pnw-leaves .l2 {
+  width: 12px;
+  animation-duration: 12s;
+  animation-delay: -5s;
+}
+.pnw-leaves .l3 {
+  width: 14px;
+  animation-duration: 15s;
+  animation-delay: -11s;
+}
+.pnw-leaves i {
+  display: block;
+  animation: pnw-tumble 2.6s ease-in-out infinite;
+}
+.pnw-windy .pnw-layer.drift {
+  animation-duration: 34s;
+}
+.pnw-windy .pnw-layer.leafy {
+  animation-duration: 2.8s;
+}
+@keyframes pnw-rain {
+  to {
+    transform: translateY(260px);
+  }
+}
+@keyframes pnw-rain-near {
+  to {
+    transform: translateY(364px);
+  }
+}
+@keyframes pnw-snow {
+  to {
+    transform: translateY(280px);
+  }
+}
+@keyframes pnw-snow-far {
+  to {
+    transform: translateY(190px);
+  }
+}
+@keyframes pnw-snow-near {
+  to {
+    transform: translateY(420px);
+  }
+}
+@keyframes pnw-sway {
+  from {
+    transform: translateX(-9px);
+  }
+  to {
+    transform: translateX(9px);
+  }
+}
+/* One slow glow far away, never a flash. */
+@keyframes pnw-bolt {
+  0%,
+  80% {
+    opacity: 0;
+  }
+  82% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes pnw-blow {
+  0% {
+    transform: translate(-6cqw, 10cqh);
+  }
+  30% {
+    transform: translate(28cqw, -8cqh);
+  }
+  62% {
+    transform: translate(70cqw, 26cqh);
+  }
+  100% {
+    transform: translate(108cqw, 4cqh);
+  }
+}
+@keyframes pnw-tumble {
+  0% {
+    transform: rotate(-20deg);
+  }
+  50% {
+    transform: rotate(110deg) scaleY(0.5);
+  }
+  100% {
+    transform: rotate(340deg);
+  }
 }
 /* The birds keep to the right, clear of the greeting. */
 @keyframes pnw-fly {
@@ -672,6 +858,18 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   }
   .pnw-fly > b {
     transform: translate(60cqw, -8px);
+  }
+  .pnw-bolt.b0 {
+    opacity: 0.7;
+  }
+  .pnw-leaves .l1 {
+    transform: translate(44cqw, 8cqh);
+  }
+  .pnw-leaves .l2 {
+    transform: translate(72cqw, -10cqh);
+  }
+  .pnw-leaves .l3 {
+    transform: translate(12cqw, 20cqh);
   }
 }
 

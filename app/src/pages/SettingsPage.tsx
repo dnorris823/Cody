@@ -17,6 +17,7 @@ import { api, notifyChanged, send, setDevUser } from "../lib/api.ts";
 import { useDevMode } from "../lib/connection.ts";
 import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
+import { PretendWeather } from "../themes/PretendWeather.tsx";
 import { LookCard } from "../themes/ThemePicker.tsx";
 
 function Control({
@@ -331,6 +332,7 @@ function DevSwitcher() {
           ))}
         </select>
       </label>
+      <PretendWeather />
     </Card>
   );
 }

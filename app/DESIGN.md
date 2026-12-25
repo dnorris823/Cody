@@ -68,6 +68,21 @@ and `minutes` for a picture that only needs the hour.
 - The picture changes while the thumb moves, before anything is saved. Test a new one on a
   processor slowed down four times. A frame over 50 ms shows.
 
+## The weather
+
+The server asks for the weather in the family's town and shares one answer
+(`server/weather.ts`). `useWeather` in `src/lib/weather.ts` gives it to a page or a theme. It is
+null when there is no town, no answer, or only an old one. Everything has to look finished
+without it.
+
+- A theme joins in with the touch `Weather`, the words beside the date. That also puts the
+  town in Settings, and Open-Meteo's credit at the foot of Today. Their terms ask for the
+  credit on every page that shows their weather, so a new page needs `WeatherCredit` too.
+- `shared/weather.ts` turns a code into a kind and into words. Use `weatherWords`. Don't write
+  a second list.
+- To see each kind, run the app with `CODY_DEV=1` and pick one under Development in Settings.
+  Look at a new picture in every kind, at midday, dusk and night, in light and dark.
+
 ## The token contract
 
 ### Set by every theme
@@ -246,10 +261,11 @@ Less motion:
 
 Two belong to a theme whose picture follows the clock. See "The time of day":
 
-| Touch      | What it does                                                        | Default                 |
-| ---------- | ------------------------------------------------------------------- | ----------------------- |
-| `skyAt`    | The color of the sky at a time. Null when a mode has only one light | No "Time of day" at all |
-| `HourView` | The small picture over the slider                                   | The slider alone        |
+| Touch      | What it does                                                        | Default                             |
+| ---------- | ------------------------------------------------------------------- | ----------------------------------- |
+| `skyAt`    | The color of the sky at a time. Null when a mode has only one light | No "Time of day" at all             |
+| `Weather`  | The weather in words, beside the date on Today                      | No weather, and no town in Settings |
+| `HourView` | The small picture over the slider                                   | The slider alone                    |
 
 ## The page grid and the menu
 
@@ -479,6 +495,11 @@ Rainier, Orcas Island and Bainbridge are built, and they share one folder,
 - One image serves every hour. `print.ts` changes its inks on the phone, and `press.ts` does
   that on the graphics chip. Never add a second image for the night.
 - Move a box, never the picture in it.
+- Weather changes the inks first (`air.ts`), and then adds clouds, rain, snow, mist, leaves or
+  lightning (`Weather.tsx`). A haze lies between those and the date, so the words stay easy to
+  read. Lightning is a slow glow, never a flash.
+- `print.ts` has `wipe`. Call it when a picture leaves the page. Chrome keeps the memory of a
+  canvas that is gone, and every visit to Today added 5 MB until it did.
 
 The plan, how the art was made and its license are in `docs/themes/pnw/`.
 

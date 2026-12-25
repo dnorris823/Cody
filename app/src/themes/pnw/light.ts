@@ -2,6 +2,7 @@
 // It uses the date and the clock. It never asks the phone where it is.
 
 import type { Mode } from "../../../shared/themes.ts";
+import { type Air, CLEAR, skyIn } from "./air.ts";
 
 export const PHASES = ["dawn", "day", "dusk", "night"] as const;
 export type Phase = (typeof PHASES)[number];
@@ -103,6 +104,7 @@ export function blendAll(
   parts: ReadonlyArray<readonly [hex: string, weight: number]>,
   a = 0,
   b = 0,
+  air = CLEAR,
 ): string {
   const sum: Oklab = [0, a, b];
   for (const [hex, weight] of parts)
@@ -110,7 +112,7 @@ export function blendAll(
       toLab(hex).forEach((v, n) => {
         sum[n as 0 | 1 | 2] += v * weight;
       });
-  return toHex(sum);
+  return toHex(skyIn(sum, air));
 }
 
 type Sky = readonly [top: string, horizon: string, disc: string];
@@ -141,13 +143,16 @@ export const NIGHT_PAGE: Record<PnwTheme, string> = {
   "orcas-island": "#1b3342",
   bainbridge: "#0f3439",
 };
-export function skyOf(theme: PnwTheme, mode: Mode, mix: Mix): Sky {
+export function skyOf(theme: PnwTheme, mode: Mode, mix: Mix, air: Air = CLEAR): Sky {
   const [a, b] = PLUM[theme].map((v) => v * plumAt(mix)) as [number, number];
   const color = (n: 0 | 1 | 2) => {
     const hex = blendAll(
       PHASES.map((p) => [SKIES[theme][p][n], mix[p]] as const),
       a,
       b,
+      // The sun and the moon keep their color. They go behind the clouds.
+      // The dark is at the top, and the horizon stays light.
+      n === 2 ? CLEAR : n === 1 ? { ...air, dark: air.dark * 0.4 } : air,
     );
     return mode === "dark"
       ? blendAll([
@@ -167,12 +172,26 @@ const luminance = (hex: string) => {
   ) as Oklab;
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a) + 0.05, luminance(b) + 0.05];
+  return Math.max(x, y) / Math.min(x, y);
+}
 /** The ink that reads best on this color, dark or pale. */
-export function inkOn(hex: string): string {
-  const under = luminance(hex) + 0.05;
-  const contrast = (ink: string) => {
-    const over = luminance(ink) + 0.05;
-    return Math.max(under, over) / Math.min(under, over);
-  };
-  return contrast(INKS[0]) >= contrast(INKS[1]) ? INKS[0] : INKS[1];
+export const inkOn = (hex: string): string =>
+  contrast(hex, INKS[0]) >= contrast(hex, INKS[1]) ? INKS[0] : INKS[1];
+
+/** Small words need this much on the plain haze, so that some is left over the picture. */
+const HAZE = 7;
+/** The haze behind small words: the sky, moved away from the ink until the words are easy. */
+export function hazeOn(sky: string): string {
+  const ink = inkOn(sky);
+  const away = ink === INKS[0] ? "#f6ead2" : "#101a1a";
+  let haze = sky;
+  for (let k = 1; k <= 10 && contrast(haze, ink) < HAZE; k++) {
+    haze = blendAll([
+      [sky, 1 - k / 10],
+      [away, k / 10],
+    ]);
+  }
+  return haze;
 }
