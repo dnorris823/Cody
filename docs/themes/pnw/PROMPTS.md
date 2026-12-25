@@ -318,3 +318,17 @@ two seals are `op-seal`.
 | `h-fawn` | 742 | 1152 by 1024 | A warm brown deer doe and her small spotted fawn standing side by side in profile, the doe touching the fawn's head with her nose. Light tan and russet coats, cream bellies. |
 | `h-poppies` | 721 | 1024 by 1024 | A small group of red field poppies on thin green stems, five open flowers and two buds. Seen from the front. |
 | `h-bunting` | 741 | 1152 by 768 | One half-round fan of cloth bunting, pleated, with three broad bands in brick red, cream and deep blue. Seen straight from the front. I turned it over, so the red is at the bottom. |
+
+### Father's Day to Labor Day
+
+Made on 2026-12-25. The flags and the fireworks are numbers, in `holidays/Flag.tsx` and
+`holidays/things.tsx`. The two seals are `op-seal` again. The canoe is a plain strip canoe, with
+low ends and no decoration, so that it does not copy a Native canoe.
+
+| File | Seed | Size | Prompt |
+|---|---|---|---|
+| `h-canoe` | 721 | 1408 by 768 | One cedar strip canoe pulled up on a pebble shore with a fishing rod leaning against it and a small wicker creel beside it. Seen from the side. It came out gray, so I moved its inks to brown. |
+| `h-trout` | 741 | 1152 by 640 | One rainbow trout seen exactly from the side, silver green back, a rose pink stripe, small dark spots. |
+| `h-pie` | 742 | 1024 by 768 | One whole cherry pie with a woven lattice crust in a blue enamel pie dish. Seen from the front and a little above. |
+| `h-campfire` | 722 | 1152 by 896 | One small campfire of crossed logs inside a ring of stones, calm orange and gold flames, a blue enamel coffee pot beside it. Seen from the front. |
+| `h-picnic` | 722 | 1152 by 896 | One open wicker picnic basket on a folded red and cream checked blanket with a loaf of bread, two pears and a blue thermos. Seen from the front. |

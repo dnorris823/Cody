@@ -463,10 +463,19 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
 /* Something that stands in the picture. */
 .pnw-thing {
   position: absolute;
+  isolation: isolate;
 }
 .pnw-scene .pnw-thing canvas {
   position: static;
   width: 100%;
+}
+.pnw-scene .pnw-thing canvas.lit {
+  position: absolute;
+  inset: 0;
+  opacity: var(--pnw-lit, 0);
+}
+.pnw-glow.behind {
+  z-index: -1;
 }
 /* First light, low in the sky. */
 .pnw-dawn {

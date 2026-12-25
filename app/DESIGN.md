@@ -128,6 +128,8 @@ knows the answer.
   test counts the stripes and the stars. Never print a flag from an image model, flip one or
   cover one. On Memorial Day it is at half-staff until noon, then at the top, as the flag code
   says. The picture's own hour decides, so a held hour holds the flag too.
+- A fire keeps its own colors after dark. Draw it twice, with a `plain` copy that has the class
+  `lit`, and put its `Glow` `behind` it. A glow in front washes the picture out.
 - Fireworks open over two seconds and fade over four. Never make light flash.
 - Three holidays are quiet: Martin Luther King Jr. Day, Memorial Day and Veterans Day. They
   get one still picture, with nothing that moves, no animals and no jokes. A test checks it.
@@ -135,7 +137,8 @@ knows the answer.
 - `Lights` draws a string of bulbs. They are paint by day and glow after dark. They fade
   slowly and never blink. Reduced motion holds them still.
 - To add one, add its days, its file and its art. The setting, the Themes page and the tests
-  find it on their own. When two overlap, the one whose own day is nearest shows.
+  find it on their own. When two overlap, the one whose own day is nearest shows. In 2033
+  Father's Day is on June 19, so Father's Day has the 19th and Juneteenth has the 17th and 18th.
 
 ## The token contract
 

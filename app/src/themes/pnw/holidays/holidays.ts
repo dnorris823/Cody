@@ -37,6 +37,9 @@ export const HOLIDAY_ART: Record<HolidayId, () => Promise<{ art: HolidayArt }>> 
   "mothers-day": () => import("./mothers-day.tsx"),
   "memorial-day": () => import("./memorial-day.tsx"),
   juneteenth: () => import("./juneteenth.tsx"),
+  "fathers-day": () => import("./fathers-day.tsx"),
+  "independence-day": () => import("./independence-day.tsx"),
+  "labor-day": () => import("./labor-day.tsx"),
   christmas: () => import("./christmas.tsx"),
 };
 

@@ -89,6 +89,22 @@ export const HOLIDAYS = {
     label: "Juneteenth",
     in: (y) => ({ from: `${y}-06-17`, to: `${y}-06-19`, days: [`${y}-06-19`] }),
   },
+  "fathers-day": {
+    label: "Father's Day",
+    in: (y) => weekend(nth(3, 0, 6, y)),
+  },
+  "independence-day": {
+    label: "Independence Day",
+    in: (y) => ({ from: `${y}-07-01`, to: `${y}-07-04`, days: [`${y}-07-04`] }),
+  },
+  "labor-day": {
+    label: "Labor Day",
+    // The first Monday of September, with the weekend before it.
+    in: (y) => {
+      const monday = nth(1, 1, 9, y);
+      return { from: addDays(monday, -2), to: monday, days: [monday] };
+    },
+  },
   christmas: {
     label: "Christmas",
     in: (y) => ({ from: `${y}-12-01`, to: `${y}-12-26`, days: [`${y}-12-25`] }),
@@ -115,12 +131,20 @@ const seasons = (day: string) => {
   );
 };
 
-/** The holiday to show on a day, or null. Of two at once, the one whose own day is nearest. */
+/**
+ * The holiday to show on a day, or null. Of two at once, the one whose own day is nearest. Some
+ * years Father's Day is on June 19. Then the shorter one has that day, and Juneteenth has the
+ * two days before it, so both of them show.
+ */
 export function holidayOn(day: string): HolidayId | null {
   const far = (days: readonly string[]) => Math.min(...days.map((d) => daysBetween(d, day)));
   const [first] = seasons(day)
     .filter(({ from, to }) => from <= day && day <= to)
-    .sort((a, b) => far(a.days) - far(b.days));
+    .sort(
+      (a, b) =>
+        far(a.days) - far(b.days) ||
+        (far(a.days) === 0 ? daysBetween(a.from, a.to) - daysBetween(b.from, b.to) : 0),
+    );
   return first?.id ?? null;
 }
 
