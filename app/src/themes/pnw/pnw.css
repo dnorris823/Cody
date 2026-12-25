@@ -268,10 +268,10 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
     stroke: var(--on-accent);
   }
 
-  /* The piece of the scene over the slider in Settings. */
+  /* The piece of the scene over the controls on the Themes page. */
   & .pnw-hour {
-    height: 116px;
-    margin: 0 calc(var(--space-card-x) * -1);
+    height: 104px;
+    margin: 0 calc(var(--space-card-x) * -1) 8px;
     --fade-on: var(--surface);
   }
   /* The picture for a finished list. */

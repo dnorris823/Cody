@@ -774,7 +774,8 @@ Add one entry to `SETTINGS` in `shared/settings.ts`. The settings page, the
 family default and each person's override all come from that list. The
 entry's `group` picks its section on the Settings page. Use `admin` for
 something only the person who runs Cody needs, such as the chat model. Those
-sit in a closed section at the bottom. `personal: true` leaves out the family
+sit in a closed section at the bottom. `look` settings are on the Themes page instead, and
+each one needs a control of its own there. `personal: true` leaves out the family
 default, for a setting nobody should make for someone else.
 
 ## Rules for the server

@@ -613,7 +613,7 @@
   & .ghost {
     min-height: 40px;
   }
-  /* The sky over the slider in Settings. */
+  /* The sky over the controls on the Themes page. */
   & .bm-hour {
     position: relative;
     height: 112px;

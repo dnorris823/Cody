@@ -1,7 +1,7 @@
 // What the weather does to the light. The same inks serve every hour and every weather:
 // this file only says how far they move. Weather.tsx draws the rain and the clouds.
 
-import { isWindy, type WeatherNow } from "../../../shared/weather.ts";
+import { isWindy, type SkyNow } from "../../../shared/weather.ts";
 
 export interface Air {
   /** How far the colors go toward gray, 0 to 1. The sun goes behind the clouds with it. */
@@ -15,7 +15,7 @@ export interface Air {
 }
 export const CLEAR: Air = { gray: 0, dark: 0, mist: 0, snow: 0 };
 
-export function airOf(now: WeatherNow | null): Air {
+export function airOf(now: SkyNow | null): Air {
   if (!now) return CLEAR;
   const s = now.strength;
   switch (now.kind) {
@@ -39,8 +39,7 @@ export function airOf(now: WeatherNow | null): Air {
 }
 
 /** The classes a scene gets. pnw.css moves things faster on a windy day. */
-export const airClass = (now: WeatherNow | null): string =>
-  now && isWindy(now) ? "pnw-windy" : "";
+export const airClass = (now: SkyNow | null): string => (now && isWindy(now) ? "pnw-windy" : "");
 
 type Lab = [number, number, number];
 const ramp = (from: number, to: number, v: number) => {

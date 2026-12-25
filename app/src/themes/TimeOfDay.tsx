@@ -20,19 +20,19 @@ const shown = (minutes: number) =>
 
 /**
  * Follow the clock, or hold the light at an hour. Moving the slider moves the sun at once,
- * on this page and in the small picture over it.
+ * behind the page and in the small picture over the controls.
  */
 export function TimeOfDay({
   setting,
   theme,
   mode,
-  touches,
+  skyAt,
   save,
 }: {
   setting: ResolvedSetting;
   theme: ThemeId;
   mode: Mode;
-  touches: ThemeTouches;
+  skyAt: NonNullable<ThemeTouches["skyAt"]>;
   save: (value: string) => void;
 }) {
   const saved = minutesOf(setting.effective);
@@ -74,16 +74,14 @@ export function TimeOfDay({
     pick((Math.round(sceneTime().minutes / STEP) * STEP) % (LAST + STEP));
   };
 
-  const { skyAt, HourView } = touches;
   const sky = useMemo(
     () =>
-      Array.from({ length: STOPS + 1 }, (_, n) => skyAt?.(theme, mode, heldAt(n * (1440 / STOPS)))),
+      Array.from({ length: STOPS + 1 }, (_, n) => skyAt(theme, mode, heldAt(n * (1440 / STOPS)))),
     [skyAt, theme, mode],
   );
-  if (!skyAt) return null;
   const oneLight = sky.includes(null);
   return (
-    <div className="look-hour">
+    <div className="look-part">
       <div className="look-appearance">
         <strong id="hour-label">Time of day</strong>
         <fieldset className="segmented" aria-labelledby="hour-label">
@@ -103,7 +101,6 @@ export function TimeOfDay({
         <p className="muted small look-note">In dark, this theme is always at night.</p>
       ) : (
         <>
-          {HourView && <HourView theme={theme} mode={mode} />}
           {picked !== null && (
             <input
               type="range"

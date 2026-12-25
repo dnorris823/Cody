@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { WeatherNow } from "../../../shared/weather.ts";
+import type { SkyNow } from "../../../shared/weather.ts";
 import type { PnwTheme } from "./light.ts";
 import { Clouds, Falling, Fog } from "./Weather.tsx";
 
@@ -159,7 +159,7 @@ export function Strip({ n, step, ...layer }: LayerProps & { n: number; step: num
 
 interface SceneProps {
   wide: boolean;
-  weather: WeatherNow | null;
+  weather: SkyNow | null;
 }
 
 function Rainier({ wide, weather }: SceneProps) {

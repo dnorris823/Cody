@@ -216,6 +216,7 @@ const PLACES: Record<string, Room> = {
   "/me": "bunks",
   "/perks": "archive",
   "/notes": "control",
+  "/themes": "machines",
   "/settings": "machines",
   "/reset": "topside",
   "/tell": "topside",

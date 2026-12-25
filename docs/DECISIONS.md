@@ -42,6 +42,15 @@ Reason: Today ran the full width, List and House kept to the left, and the rest 
 centered column. The page jumped sideways on every move, and a wide screen showed no more
 than a narrow one.
 
+## 2026-12-25 Themes have a page of their own, and a person can pick the weather in the picture
+
+Decision: everything about the look is on `/themes`, next to Settings in the menu, and nothing
+about it is in Settings. Each theme shows as a picture of its own first page. A person can pick
+the weather in the picture, as they can hold the hour. It is theirs alone, and it changes only
+the picture. The words by the date always say the real weather in the family's town.
+Reason: Dominic wanted snow on demand, and a readout to trust. The look also had more controls
+than one group in Settings could hold.
+
 ## 2026-12-25 One tall picture behind every page of the Washington themes
 
 Decision: Rainier, Orcas Island and Bainbridge hang one picture behind the whole page, and the

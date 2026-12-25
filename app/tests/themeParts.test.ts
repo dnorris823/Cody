@@ -82,6 +82,8 @@ describe("an address from before", () => {
     ["/today", "", "", "/"],
     ["/family", "", "", "/"],
     ["/more", "", "", "/#menu"],
+    ["/theme", "", "", "/themes"],
+    ["/settings", "", "#theme", "/themes"],
     ["/house", "", "", "/areas"],
     ["/house", "", "#plans", "/plans"],
     ["/chores", "", "", "/list"],

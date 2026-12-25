@@ -6,7 +6,7 @@ import { findTowns, saveTown } from "../lib/weather.ts";
 
 const inFull = (town: Town) => [town.name, town.region].filter(Boolean).join(", ");
 
-/** The town the weather in the picture is for. One for the whole family. */
+/** The town whose weather Cody shows and says. One for the whole family. */
 export function TownSetting() {
   const { data } = useLoad(() => api<WeatherAnswer>("/weather"));
   const [saved, setSaved] = useState<string | null>();
@@ -39,12 +39,12 @@ export function TownSetting() {
   };
 
   return (
-    <div className="look-town">
+    <div className="look-part look-town">
       <div className="look-appearance">
-        <strong>Weather in the picture</strong>
+        <strong>Town for the weather</strong>
         {text === null && (
           <span className="look-town-now">
-            {town ?? "Off"}
+            {town ?? "None"}
             <button type="button" className="today-link" onClick={() => setText("")}>
               {town ? "Change" : "Pick a town"}
             </button>

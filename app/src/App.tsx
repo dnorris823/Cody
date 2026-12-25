@@ -86,7 +86,7 @@ function Elsewhere() {
 /** The page for the address, in the app's frame or the theme's own. */
 export function Screen() {
   const { parts } = useLook();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const mine = usePages();
   // A theme with its own layout is still loading. The page keeps the theme's
   // background, which beats a flash of another layout.
@@ -97,9 +97,12 @@ export function Screen() {
       <PageBoundary resetKey={pathname}>
         <Routes>
           {pages.map((p) => {
+            const part = p.path === pathname && movedAddress(pathname, "", hash) !== null;
             if (!mine.includes(p)) {
               return <Route key={p.path} path={p.path} element={<Navigate to="/" replace />} />;
             }
+            // A part of this page that has a page of its own now.
+            if (part) return <Route key={p.path} path={p.path} element={<Elsewhere />} />;
             const Content = parts.pages?.[p.path] ?? p.component;
             return <Route key={p.path} path={p.path} element={<Content />} />;
           })}

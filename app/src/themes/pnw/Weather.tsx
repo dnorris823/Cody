@@ -3,7 +3,7 @@
 // inks. Each thing here is one box that moves, like everything in Scene.tsx.
 
 import type { CSSProperties } from "react";
-import type { WeatherNow } from "../../../shared/weather.ts";
+import type { SkyNow } from "../../../shared/weather.ts";
 import { isWindy } from "../../../shared/weather.ts";
 import { broken, random } from "./draw.ts";
 import { Art } from "./Scene.tsx";
@@ -85,7 +85,7 @@ function Lightning({ wide }: { wide: boolean }) {
 }
 
 /** The clouds, between the sun and the land. */
-export function Clouds({ now, wide }: { now: WeatherNow | null; wide: boolean }) {
+export function Clouds({ now, wide }: { now: SkyNow | null; wide: boolean }) {
   if (!now) return null;
   const { kind } = now;
   // On a wide screen the clouds go on to the right, and the date keeps a quiet sky.
@@ -166,7 +166,7 @@ const Leaves = () => (
 );
 
 /** Fog on the land. */
-export function Fog({ now, wide }: { now: WeatherNow | null; wide: boolean }) {
+export function Fog({ now, wide }: { now: SkyNow | null; wide: boolean }) {
   if (now?.kind !== "fog") return null;
   return (
     <>
@@ -178,7 +178,7 @@ export function Fog({ now, wide }: { now: WeatherNow | null; wide: boolean }) {
 }
 
 /** Whatever falls or blows, in front of the land. */
-export function Falling({ now }: { now: WeatherNow | null }) {
+export function Falling({ now }: { now: SkyNow | null }) {
   if (!now) return null;
   const { kind, strength } = now;
   const wet = kind === "rain" || kind === "drizzle" || kind === "thunder";

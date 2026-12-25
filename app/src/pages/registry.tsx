@@ -29,6 +29,7 @@ import { PlansPage } from "./PlansPage.tsx";
 import { ResetPage } from "./ResetPage.tsx";
 import { SettingsPage } from "./SettingsPage.tsx";
 import { TellPage } from "./TellPage.tsx";
+import { ThemesPage } from "./ThemesPage.tsx";
 import { TodayPage } from "./TodayPage.tsx";
 
 export interface PageDef {
@@ -145,9 +146,17 @@ export const pages: PageDef[] = [
     component: HistoryPage,
   },
   {
+    path: "/themes",
+    title: "Themes",
+    description: "How Cody looks: the theme, light or dark, and its picture",
+    icon: "themes",
+    nav: "you",
+    component: ThemesPage,
+  },
+  {
     path: "/settings",
     title: "Settings",
-    description: "Theme, notifications, calendars and Cody",
+    description: "Notifications, briefs, chat and Cody",
     icon: "settings",
     nav: "you",
     component: SettingsPage,
@@ -216,6 +225,10 @@ export function movedAddress(path: string, search: string, hash: string): string
       return `/${search}${hash}`;
     case "/more":
       return `/${MENU_HASH}`;
+    case "/theme":
+      return "/themes";
+    case "/settings":
+      return ["#theme", "#themes", "#look"].includes(hash) ? "/themes" : null;
     case "/house":
       return hash === "#plans" ? "/plans" : "/areas";
     case "/chores": {
