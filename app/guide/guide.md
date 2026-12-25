@@ -253,9 +253,9 @@ Sunday too. It stays under "The rest can wait".
 ### The days ahead
 
 The line shows seven days, with your minutes on each. A higher ridge is a fuller day. Under
-the minutes is the day's [weather](#weather): a mark, the high and the low. It shows once
-somebody picks a town. A very small phone leaves out the low.
-Today's weather is for the hours that are left.
+the minutes is the day's [weather](#weather): a mark and the high, and on a computer
+the low too. It shows once somebody picks a town. Today's weather is for the hours that are
+left. Black Mesa v2 and Jet Age v2 have a first page of their own, without the weather.
 
 ![The days ahead on Today](images/today-week.webp)
 

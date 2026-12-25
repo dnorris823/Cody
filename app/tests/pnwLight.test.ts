@@ -186,6 +186,8 @@ describe("the pictures", () => {
         "/areas",
         "/chores/areas/2",
         "/check",
+        "/costs",
+        "/weather",
       ]) {
         const place = placeOf(path);
         if (!place) throw new Error(`${path} has no print`);

@@ -125,7 +125,7 @@ A picked kind has no temperature, on purpose. Nobody can read it out as the real
   without it.
 - `useDaysWeather` in `src/lib/weather.ts` has the seven days by date, for every theme. On Today
   the mark is a third line on each day of the line of days. A phone has 49 px for a day, so it
-  leaves out the degree signs, and under 380 px the low too. A screen reader gets all of it.
+  shows the mark and the high. A screen reader gets the low too.
 - `WeatherMark` draws a kind of weather. The words beside it always say it too.
 - On a phone the scene starts 78 px down, under the words, and a haze as tall as the words lies
   between. Measure the words in snow and at night after a change. The lowest is 5.1:1.

@@ -143,7 +143,7 @@ export function DaysLine({
   );
 }
 
-/** The day's weather, small: a mark, the high and the low. */
+/** The day's weather, small: a mark, the high, and the low where there is room. */
 function DaySky({ day }: { day: DayAhead | undefined }) {
   if (!day) return null;
   return (
@@ -152,14 +152,8 @@ function DaySky({ day }: { day: DayAhead | undefined }) {
       <span className="sr-only">
         {kindWord(day)}, {rangeWords(day)}
       </span>
-      <span aria-hidden="true">
-        {day.high}
-        <u>°</u>
-      </span>
-      <i aria-hidden="true">
-        {day.low}
-        <u>°</u>
-      </i>
+      <span aria-hidden="true">{day.high}°</span>
+      <i aria-hidden="true">{day.low}°</i>
     </span>
   );
 }

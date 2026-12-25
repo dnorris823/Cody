@@ -381,7 +381,7 @@ body main:where(:has(> .today)) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-/* A third line on each day. A phone has room for the mark and two bare numbers. */
+/* A third line on each day. A phone has 49 px for a day, so it shows the mark and the high. */
 .line-sky {
   display: flex;
   align-items: center;
@@ -401,15 +401,7 @@ body main:where(:has(> .today)) {
   color: var(--band-soft);
   font-style: normal;
 }
-.line-sky u {
-  text-decoration: none;
-}
 @media (max-width: 899px) {
-  .line-sky u {
-    display: none;
-  }
-}
-@media (max-width: 379px) {
   .line-sky i {
     display: none;
   }
