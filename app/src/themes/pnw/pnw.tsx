@@ -27,7 +27,7 @@ import { type Air, airClass, airOf } from "./air.ts";
 import { DayLine, dayMarkDrop } from "./DayLine.tsx";
 import { HolidayContext } from "./holidays/holidays.ts";
 import { useHolidayArt } from "./holidays/useHolidayArt.ts";
-import { LOWS, Middle } from "./Land.tsx";
+import { LOWS, Middle, OpenAir } from "./Land.tsx";
 import { groundOf, hazeOn, inkOn, type Light, lightAt, type PnwTheme, skyOf } from "./light.ts";
 import { loadAll, print, wipe } from "./print.ts";
 import { emptyPrint, headPrint, placeOf } from "./prints.ts";
@@ -264,6 +264,7 @@ function PnwAmbient({ mode, theme: id }: AmbientProps) {
             <Middle theme={theme} />
           </Part>
         )}
+        {words && <OpenAir theme={theme} wide={wide} />}
         {words && (
           <Part {...all} className="pnw-scene pnw-low">
             {LOWS[theme]}

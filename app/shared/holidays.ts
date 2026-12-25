@@ -14,8 +14,37 @@ interface Holiday {
   in: (year: number) => Season;
 }
 
+const MS_A_DAY = 86_400_000;
+const ymd = (time: number) => new Date(time).toISOString().slice(0, 10);
+/** The nth of a weekday in a month, such as the third Monday of January. 0 is Sunday. */
+export function nth(n: number, weekday: number, month: number, year: number): string {
+  const first = Date.UTC(year, month - 1, 1, 12);
+  const wait = (weekday - new Date(first).getUTCDay() + 7) % 7;
+  return ymd(first + (wait + (n - 1) * 7) * MS_A_DAY);
+}
+const only = (day: string): Season => ({ from: day, to: day, days: [day] });
+
 /** The ones with art, in the order of the year. */
 export const HOLIDAYS = {
+  "new-year": {
+    label: "New Year's",
+    in: (y) => {
+      const days = [`${y}-12-31`, `${y + 1}-01-01`] as const;
+      return { from: days[0], to: days[1], days };
+    },
+  },
+  "mlk-day": {
+    label: "Martin Luther King Jr. Day",
+    in: (y) => only(nth(3, 1, 1, y)),
+  },
+  valentines: {
+    label: "Valentine's Day",
+    in: (y) => ({ from: `${y}-02-12`, to: `${y}-02-14`, days: [`${y}-02-14`] }),
+  },
+  "st-patricks": {
+    label: "St. Patrick's Day",
+    in: (y) => ({ from: `${y}-03-15`, to: `${y}-03-17`, days: [`${y}-03-17`] }),
+  },
   christmas: {
     label: "Christmas",
     in: (y) => ({ from: `${y}-12-01`, to: `${y}-12-26`, days: [`${y}-12-25`] }),
@@ -32,7 +61,7 @@ export const BY_CALENDAR = "calendar";
 export const NO_HOLIDAY = "none";
 
 const daysBetween = (a: string, b: string) =>
-  Math.abs(Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 86_400_000;
+  Math.abs(Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / MS_A_DAY;
 
 /** Every season around a day. New Year's Eve starts in the year before. */
 const seasons = (day: string) => {

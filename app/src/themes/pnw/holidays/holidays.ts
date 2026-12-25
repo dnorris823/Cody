@@ -1,5 +1,6 @@
-import { createContext, type ReactNode } from "react";
+import { type ComponentType, createContext, type ReactNode } from "react";
 import type { HolidayId } from "../../../../shared/holidays.ts";
+import type { PnwTheme } from "../light.ts";
 
 // What a holiday adds to the scenes. Its art lies over the pictures that are there already,
 // so a tree keeps its lights wherever the tree stands, on a phone and on a wide screen. Each
@@ -13,6 +14,12 @@ export interface Over {
   draw: (cut: readonly [number, number]) => ReactNode;
 }
 export interface HolidayArt {
+  /** In the sky of the header, behind the land and in front of the sun. */
+  Sky?: ComponentType<{ theme: PnwTheme; wide: boolean }>;
+  /** In the open air between the page and the view at the foot. Under water there is none. */
+  Air?: ComponentType<{ theme: PnwTheme; wide: boolean }>;
+  /** What rises through the water in Orcas Island in place of the bubbles: a path, 10 by 10. */
+  bubble?: { d: string; colors: readonly string[] };
   /** By the name of the picture in art/, such as "r-firs". */
   over: Partial<Record<string, Over>>;
   /** Small prints. They take turns in the headers and in the empty lists. */
@@ -20,6 +27,10 @@ export interface HolidayArt {
 }
 
 export const HOLIDAY_ART: Record<HolidayId, () => Promise<{ art: HolidayArt }>> = {
+  "new-year": () => import("./new-year.tsx"),
+  "mlk-day": () => import("./mlk-day.tsx"),
+  valentines: () => import("./valentines.tsx"),
+  "st-patricks": () => import("./st-patricks.tsx"),
   christmas: () => import("./christmas.tsx"),
 };
 

@@ -17,17 +17,19 @@ export function Lights({
   at,
   r,
   box: [width, height],
+  colors = COLORS,
   still,
 }: {
   at: readonly number[];
   r: number;
   box: Over["box"];
+  colors?: readonly string[];
   /** For the small ones far away. They don't change, and cost the phone nothing. */
   still?: boolean;
 }) {
   const bulbs = Array.from({ length: at.length / 2 }, (_, n) => ({
     at: [at[n * 2], at[n * 2 + 1]] as [number, number],
-    color: n % COLORS.length,
+    color: n % colors.length,
     group: still ? 0 : n % GROUPS,
   }));
   return Array.from({ length: still ? 1 : GROUPS }, (_, group) => (
@@ -38,7 +40,7 @@ export function Lights({
       viewBox={`0 0 ${width} ${height}`}
       aria-hidden="true"
     >
-      {COLORS.map((color, c) => {
+      {colors.map((color, c) => {
         const d = dots(bulbs.filter((b) => b.color === c && b.group === group).map((b) => b.at));
         return (
           d && (

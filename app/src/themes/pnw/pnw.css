@@ -468,6 +468,112 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   position: static;
   width: 100%;
 }
+/* First light, low in the sky. */
+.pnw-dawn {
+  background: linear-gradient(transparent 22%, rgb(244 190 142 / 0.5) 86%);
+}
+/* The light of a flame, after dark. */
+.pnw-glow {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(
+    circle,
+    rgb(255 224 150 / 0.8),
+    rgb(255 196 100 / 0.28) 34%,
+    transparent 68%
+  );
+  opacity: calc(0.25 + var(--pnw-lit, 0) * 0.75);
+}
+/* Fireworks open slowly and fade slowly. Nothing here is ever a flash. */
+.pnw-burst {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0.9;
+  animation: pnw-bloom 17s cubic-bezier(0.2, 0.7, 0.3, 1) infinite both;
+}
+.pnw-burst::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  background: radial-gradient(circle, rgb(255 236 190 / 0.34), transparent 66%);
+  opacity: var(--pnw-night, 0);
+}
+.pnw-burst svg,
+.pnw-rainbow {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+}
+/* Light by night. By day the same sparks are in deep ink, so a pale sky shows them. */
+.pnw-burst g {
+  stroke: color-mix(
+    in oklab,
+    var(--spark),
+    #6e2214 calc((1 - max(var(--pnw-night, 0), 0.06)) * 60%)
+  );
+}
+.pnw-fireworks {
+  opacity: calc(0.8 + var(--pnw-night, 0) * 0.2);
+}
+@keyframes pnw-bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.12);
+  }
+  12% {
+    opacity: 0.95;
+  }
+  26% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  52%,
+  100% {
+    opacity: 0;
+    transform: translateY(5%) scale(1.06);
+  }
+}
+.pnw-rainbow {
+  inset: auto;
+  stroke-width: 3.8;
+  opacity: 0.42;
+  -webkit-mask: linear-gradient(90deg, transparent 4%, #000 24% 76%, transparent 96%);
+  mask: linear-gradient(90deg, transparent 4%, #000 24% 76%, transparent 96%);
+}
+/* The open air over the view at the foot. It starts at the ridge or the horizon. */
+.pnw-air {
+  position: absolute;
+  inset: auto 0 calc(var(--bar-h) + 150px);
+  height: 270px;
+  container-type: size;
+}
+@media (min-width: 900px) {
+  .pnw-air {
+    bottom: 0;
+    height: auto;
+    aspect-ratio: var(--pnw-low-shape);
+    translate: 0 -66%;
+  }
+}
+.pnw-bubbles.festive i {
+  width: calc(14px + var(--n) * 1.4px);
+  border: 0;
+  border-radius: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pnw-bubbles.festive i {
+    bottom: var(--up);
+    opacity: 0.8;
+  }
+}
+.pnw-bubbles svg {
+  display: block;
+  width: 100%;
+}
 .pnw-ferry > b .pnw-over {
   inset: 0;
 }
@@ -862,6 +968,7 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
 @media (prefers-reduced-motion: reduce) {
   /* It has to win over every rule above, whatever its weight. */
   .pnw-scene *,
+  .pnw-air *,
   .pnw-fall *,
   .pnw-mark {
     animation: none !important;
