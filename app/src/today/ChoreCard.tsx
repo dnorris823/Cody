@@ -16,7 +16,7 @@ import { familyZone } from "../lib/connection.ts";
 import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useOpenSessions } from "../lib/sessions.ts";
 import { useLoad } from "../lib/useLoad.ts";
-import { useDaysWeather } from "../lib/weather.ts";
+import { useHomeWeather } from "../lib/weather.ts";
 import { DayPicker, Stepper, TodaySheet } from "./parts.tsx";
 import { useToday } from "./TodayContext.tsx";
 import type { Change } from "./useDo.ts";
@@ -226,9 +226,9 @@ function Card({
 /** From this hour on, today is over for work outdoors. */
 const TOO_LATE = 17;
 
-/** The best day for a chore outdoors. It is only a hint. The buttons under it move the chore. */
+/** The best day at home for a chore outdoors. It is only a hint. The buttons under it move the chore. */
 function DriestDay({ chore, today }: { chore: Chore; today: string }) {
-  const weather = useDaysWeather();
+  const weather = useHomeWeather();
   // A task is in time only until the day it is due by.
   const until = isTask(chore) && chore.dueOn && chore.dueOn >= today ? chore.dueOn : null;
   const late = hourIn(Date.now(), familyZone()) >= TOO_LATE;

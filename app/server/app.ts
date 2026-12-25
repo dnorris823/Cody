@@ -77,6 +77,7 @@ import {
   type User,
   WHO_DOES,
 } from "../shared/types.ts";
+import { rounded } from "../shared/weather.ts";
 import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
 import { answer, type ChatDeps, defaultChoice, isBusy, type QueryFn } from "./agent/chat.ts";
 import { DinnersError, fillInMeals, suggestDinners } from "./agent/dinners.ts";
@@ -487,6 +488,17 @@ const pushSubscription = z.object({
   endpoint: z.url().max(2000),
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
 });
+/**
+ * Where the device that asks is. It comes in the body, so it is in no address and no log, and
+ * nothing here may write it down (docs/DECISIONS.md, 2026-12-25).
+ */
+const deviceAt = z
+  .object({
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+    age: z.number().min(0),
+  })
+  .transform((d) => ({ ...d, latitude: rounded(d.latitude), longitude: rounded(d.longitude) }));
 const chatMessage = z.object({
   /** May be empty when files are attached. */
   text: z.string().trim().max(4000),
@@ -499,6 +511,8 @@ const chatMessage = z.object({
   effort: z.preprocess(currentEffort, z.enum(CHAT_EFFORT_IDS).optional()),
   /** Files uploaded with POST /chat/attachments, to send with this message. */
   attachmentIds: z.array(z.number().int().positive()).max(ATTACHMENTS_PER_MESSAGE).default([]),
+  /** Where this device is, when it has its own weather. For this one answer. It is never saved. */
+  device: deviceAt.optional(),
 });
 const uploadName = z.object({ name: z.string().min(1).max(500) });
 const chatUpdate = z
@@ -587,6 +601,7 @@ const townChoice = z
     longitude: z.number().min(-180).max(180),
   })
   .nullable();
+const forDevice = z.object({ device: deviceAt });
 const placeSearch = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("mountain"), text: z.string().trim().min(2).max(80) }),
   z.object({ kind: z.literal("water"), text: z.string().trim().max(80) }),
@@ -1227,6 +1242,17 @@ export function createApp(
   });
 
   app.get("/weather", async (c) => c.json(await weatherNow(db, weather, tz)));
+  // The same for a device with its own weather. Cody keeps nothing about it but the answers of
+  // the weather services, in memory.
+  app.post("/weather", async (c) => {
+    const { device } = forDevice.parse(await c.req.json());
+    return c.json(await weatherNow(db, weather, tz, device));
+  });
+  // The device moved or turned it off.
+  app.post("/weather/forget", async (c) => {
+    weather.forget(forDevice.parse(await c.req.json()).device);
+    return c.body(null, 204);
+  });
   // A POST, so what somebody types about where they live is in no address and no log.
   app.post("/weather/towns", async (c) => {
     const { text } = townSearch.parse(await c.req.json());
@@ -1238,6 +1264,10 @@ export function createApp(
     return c.json(await weatherNow(db, weather, tz));
   });
   app.get("/weather/page", async (c) => c.json(await weatherPage(db, weather, tz)));
+  app.post("/weather/page", async (c) => {
+    const { device } = forDevice.parse(await c.req.json());
+    return c.json(await weatherPage(db, weather, tz, Date.now(), device));
+  });
   app.post("/weather/places/find", async (c) => {
     const { kind, text } = placeSearch.parse(await c.req.json());
     guardWrite(text);
@@ -1310,6 +1340,7 @@ export function createApp(
         conversationId,
         choice,
         attachmentIds: body.attachmentIds,
+        device: body.device ?? null,
       });
       for await (const event of events) {
         await stream.writeSSE({ data: JSON.stringify(event) });

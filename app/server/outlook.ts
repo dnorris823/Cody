@@ -24,13 +24,22 @@ import {
   type Warnings,
   type WeatherPage,
 } from "../shared/forecast.ts";
-import { kindOf, type Town, type WeatherAnswer } from "../shared/weather.ts";
+import {
+  type DeviceAt,
+  deviceInUse,
+  kindOf,
+  rounded,
+  type Town,
+  type WeatherAnswer,
+} from "../shared/weather.ts";
 import type { Db } from "./db.ts";
+import { nearestTown } from "./towns.ts";
 import {
   HEADERS,
+  keeper,
+  keyOf,
   openMeteo,
   readTown,
-  rounded,
   TIMEOUT_MS,
   townInFull,
   type Weather,
@@ -57,14 +66,8 @@ export const KEEP = {
 };
 /** After no answer, the next question waits this long. */
 export const RETRY = 2 * MINUTE;
-/** How long an old answer can stand in for a new one. `inTime` is stricter where it matters. */
-const GONE = 24 * HOUR_MS;
 
 type Place = Pick<Town, "latitude" | "longitude">;
-interface Kept<T> {
-  at: number;
-  value: T;
-}
 export interface Outlook {
   forecast: (town: Place, zone: string, at?: number) => Promise<Forecast | null>;
   warnings: (town: Place, at?: number) => Promise<Warnings>;
@@ -77,43 +80,13 @@ export interface Outlook {
   findStations: (text: string, near: Place | null, at?: number) => Promise<PlaceFound[]>;
   /** One station, and the timezone it is in. */
   station: (id: string, at?: number) => Promise<PlaceFound>;
+  /** Drops what Cody knows about this place. */
+  forget: (place: Place) => void;
 }
 export type WeatherSources = Weather & Outlook;
 
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
 const percent = (n: number) => Math.min(1, Math.max(0, n / 100));
-
-/** The last answer for each place, so everybody who looks shares one question. */
-function keeper<T>(what: string, keepMs: number) {
-  const MOST = 24;
-  const kept = new Map<string, { last: Kept<T> | null; until: number }>();
-  const asking = new Map<string, Promise<Kept<T> | null>>();
-  return async (key: string, at: number, ask: () => Promise<T>): Promise<Kept<T> | null> => {
-    const old = kept.get(key);
-    const last = old?.last && at - old.last.at < GONE ? old.last : null;
-    if (old && at < old.until) return last;
-    const already = asking.get(key);
-    if (already) return already;
-    const keep = (value: Kept<T> | null, ms: number) => {
-      asking.delete(key);
-      kept.delete(key);
-      kept.set(key, { last: value, until: at + ms });
-      const oldest = kept.keys().next().value;
-      if (kept.size > MOST && oldest !== undefined) kept.delete(oldest);
-      return value;
-    };
-    const answer = ask().then(
-      (value) => keep({ at, value }, keepMs),
-      (error) => {
-        // Only the kind of error. Its words can have the address in them, and that has the place.
-        console.error(`No ${what} this time:`, error instanceof Error ? error.name : "");
-        return keep(last, RETRY);
-      },
-    );
-    asking.set(key, answer);
-    return answer;
-  };
-}
 
 const list = (item: z.ZodType<number>) => z.array(item.nullable());
 const nums = list(z.number());
@@ -241,7 +214,6 @@ export function outlook(fetchFn: typeof fetch = fetch): Outlook {
     latitude: rounded(place.latitude).toFixed(2),
     longitude: rounded(place.longitude).toFixed(2),
   });
-  const keyOf = (place: Place) => Object.values(at2(place)).join();
   const UNITS = {
     temperature_unit: "fahrenheit",
     wind_speed_unit: "mph",
@@ -249,14 +221,19 @@ export function outlook(fetchFn: typeof fetch = fetch): Outlook {
     timeformat: "unixtime",
   };
 
-  const keptForecast = keeper<Forecast>("forecast", KEEP.forecast);
-  const keptWarnings = keeper<Warning[] | "elsewhere">("answer about warnings", KEEP.warnings);
-  const keptAir = keeper<Air>("air quality", KEEP.air);
-  const keptMountain = keeper<MountainDay[]>("mountain weather", KEEP.mountain);
-  const keptTides = keeper<Tide[]>("tides", KEEP.tides);
+  const keptForecast = keeper<Forecast>("forecast", KEEP.forecast, RETRY);
+  const keptWarnings = keeper<Warning[] | "elsewhere">(
+    "answer about warnings",
+    KEEP.warnings,
+    RETRY,
+  );
+  const keptAir = keeper<Air>("air quality", KEEP.air, RETRY);
+  const keptMountain = keeper<MountainDay[]>("mountain weather", KEEP.mountain, RETRY);
+  const keptTides = keeper<Tide[]>("tides", KEEP.tides, RETRY);
   const keptStations = keeper<z.infer<typeof stationsAnswer>["stations"]>(
     "list of tide stations",
     KEEP.stations,
+    RETRY,
   );
 
   async function askForecast(place: Place, zone: string, at: number): Promise<Forecast> {
@@ -545,31 +522,59 @@ export function outlook(fetchFn: typeof fetch = fetch): Outlook {
         throw new WeatherError("Cody couldn't look that place up. Try again in a minute.");
       }
     },
+    forget(place) {
+      for (const kept of [keptForecast, keptWarnings, keptAir]) kept.forget(keyOf(place));
+    },
   };
 }
 
 /** Every service the weather comes from. */
-export const weatherSources = (fetchFn: typeof fetch = fetch): WeatherSources => ({
-  ...openMeteo(fetchFn),
-  ...outlook(fetchFn),
-});
+export function weatherSources(fetchFn: typeof fetch = fetch): WeatherSources {
+  const [now, ahead] = [openMeteo(fetchFn), outlook(fetchFn)];
+  const forget = (place: Place) => {
+    now.forget(place);
+    ahead.forget(place);
+  };
+  return { ...now, ...ahead, forget };
+}
+
+/** Where a request wants the weather for: the device that sent it, or the family's town. */
+function whereFor(db: Db, zone: string, device: DeviceAt | null) {
+  const town = readTown(db);
+  const inUse = device && deviceInUse(device) ? device : null;
+  const near = inUse && nearestTown(inUse);
+  return {
+    town,
+    at: inUse ?? town,
+    zone: near?.zone ?? zone,
+    said: {
+      town: town && townInFull(town),
+      device: near,
+    },
+  };
+}
 
 /** The weather now and the seven days, for the pictures and for Today. */
 export async function weatherNow(
   db: Db,
   sources: Pick<WeatherSources, "now" | "forecast">,
   zone: string,
+  device: DeviceAt | null = null,
 ): Promise<WeatherAnswer> {
-  const town = readTown(db);
-  if (!town) return { town: null, now: null, ahead: null };
+  const { town, at: place, said } = whereFor(db, zone, device);
   const at = Date.now();
-  const [now, all] = await Promise.all([sources.now(town, at), sources.forecast(town, zone, at)]);
-  const forecast = all && forecastInTime(all, at, zone);
-  return {
-    town: townInFull(town),
-    now,
-    ahead: forecast && { at: forecast.at, days: forecast.days },
+  // The days on Today are the family's, wherever the device is.
+  const ahead = async (there: Place | null) => {
+    const all = there && (await sources.forecast(there, zone, at));
+    const forecast = all && forecastInTime(all, at, zone);
+    return forecast && { at: forecast.at, days: forecast.days };
   };
+  const [now, days, home] = await Promise.all([
+    place && sources.now(place, at),
+    ahead(place),
+    said.device ? ahead(town) : null,
+  ]);
+  return { ...said, now, ahead: days, ...(said.device && { home }) };
 }
 
 /** The line about today's weather in a morning brief. Null when nobody knows it. */
@@ -588,10 +593,11 @@ export async function weatherLine(
 export async function weatherPage(
   db: Db,
   sources: WeatherSources,
-  zone: string,
+  familyZone: string,
   at = Date.now(),
+  device: DeviceAt | null = null,
 ): Promise<WeatherPage> {
-  const town = readTown(db);
+  const { at: town, zone, said } = whereFor(db, familyZone, device);
   const places = Promise.all(
     listPlaces(db).map(async (place): Promise<PlaceAhead> => {
       const { id, name, region, elevation, zone } = place;
@@ -610,9 +616,5 @@ export async function weatherPage(
     town ? sources.warnings(town, at) : { state: "unknown" as const, at: null, list: [] },
     town && sources.air(town, at),
   ]);
-  return inTime(
-    { town: town && townInFull(town), now, forecast, warnings, air, places: await places },
-    at,
-    zone,
-  );
+  return inTime({ ...said, now, forecast, warnings, air, places: await places }, at, zone);
 }

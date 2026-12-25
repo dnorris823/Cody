@@ -271,6 +271,7 @@ describe("what still counts", () => {
     const ahead = await out.mountain(mountain, NOW);
     return {
       town: "Fernhollow, Oregon",
+      device: null,
       now: null,
       forecast: await out.forecast(TOWN, ZONE, NOW),
       warnings: await out.warnings(TOWN, NOW),

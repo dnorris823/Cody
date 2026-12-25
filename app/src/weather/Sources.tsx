@@ -2,7 +2,9 @@ import { useState } from "react";
 import { SOURCES, type WeatherPage } from "../../shared/forecast.ts";
 import { CREDITS } from "../../shared/weather.ts";
 import { Sheet } from "../components/Sheet.tsx";
+import { useDevice } from "../lib/devicePlace.ts";
 import { TownSetting } from "../themes/TownSetting.tsx";
+import { placeWords } from "./deviceWords.ts";
 
 const Out = ({ to }: { to: { text: string; url: string } }) => (
   <a href={to.url} target="_blank" rel="noreferrer">
@@ -10,15 +12,16 @@ const Out = ({ to }: { to: { text: string; url: string } }) => (
   </a>
 );
 
-/** Whose numbers these are, as each service asks, and the town they are for. */
+/** Whose numbers these are, as each service asks, and the place they are for. */
 export function Sources({ page, onChanged }: { page: WeatherPage; onChanged: () => void }) {
   const [open, setOpen] = useState(false);
+  const device = useDevice();
   return (
     <footer className="weather-sources muted small">
       <p>
-        For {page.town}.{" "}
+        {page.device ? placeWords(page, device) : `For ${page.town}`}.{" "}
         <button type="button" className="today-link" onClick={() => setOpen(true)}>
-          Change the town
+          Change the place
         </button>
       </p>
       <p>
@@ -34,7 +37,7 @@ export function Sources({ page, onChanged }: { page: WeatherPage; onChanged: () 
         Cody is no safety service. In danger, follow the official warnings.
       </p>
       {open && (
-        <Sheet title="Town" onClose={() => setOpen(false)}>
+        <Sheet title="Place for the weather" onClose={() => setOpen(false)}>
           <TownSetting
             onSaved={() => {
               setOpen(false);

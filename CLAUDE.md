@@ -80,6 +80,7 @@ The TypeScript app in `app/` is the MVP. It has:
 - art for fifteen holidays in three themes, by the calendar or picked by each person
 - the weather in one town, in the pictures of three themes and beside the date. The words
   always say the real weather, whatever the picture shows
+- the weather where a device is, for that device alone, once somebody turns it on there
 - the weather page: now, the hours, seven days, official warnings, the air, mountains, tides, sun,
   moon and rain. Weather also on the seven days, in the morning brief, as a hint for outdoor
   chores and in the chat. In three themes the picture is the forecast, and dragging goes through the days
@@ -184,6 +185,14 @@ rounded to 0.02 degrees and the client name `weather-client`. Never add an email
 that, and never log an address or a coordinate. The town and the places are never in an answer
 of the API as numbers.
 
+**Where a device is stays out of the backups.** A person can let the weather on one phone or
+computer follow it. Its place lives in that browser and comes in the body of a request, never in an
+address. Never write it, or the name of the town there, to the database, the history, `agent_runs`
+or a log. One row in the database would leave a trail, because every night has its own backup. The
+server holds only the answers of the weather services, in memory, and `forget` drops them. The chat
+gets the town's name only when the person asks where the weather is for. The name comes from
+`server/towns.tsv.br` and never from a service. The browser asks for permission only after a tap.
+
 **Never show old weather as new.** `inTime` in `app/shared/forecast.ts` decides what counts. A
 warning that couldn't be checked must say so. It is not the same as no warning.
 
@@ -236,6 +245,7 @@ app/
     weather.ts       The weather in the family's town, and the town itself
     outlook.ts       Everything else on the weather page, from three services
     weatherPlaces.ts The mountains and tide stations a family picked
+    towns.ts         The town nearest to a device, from a list that ships with the app
     costs.ts         What Cody costs: the sums and the runs, with no names
     costAlerts.ts    The notifications at 80% and 100% of the monthly limit
     db.ts            SQLite connection and migrations

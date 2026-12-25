@@ -4,9 +4,9 @@
 import type { PlaceKind } from "../shared/forecast.ts";
 import { MOST_PLACES } from "../shared/forecast.ts";
 import { guardWrite } from "../shared/neverStore.ts";
+import { rounded } from "../shared/weather.ts";
 import { type Db, transaction } from "./db.ts";
 import { type Actor, NotFoundError, recordChange } from "./repo.ts";
-import { rounded } from "./weather.ts";
 
 export interface SavedPlace {
   id: number;

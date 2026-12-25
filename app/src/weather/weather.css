@@ -2,6 +2,16 @@
    themes with a picture give it a taller sky in src/themes/pnw/pnw.css. */
 
 /* -------------------------------------------------------- the hour in words */
+.weather-where {
+  margin: 4px 0 0;
+}
+.weather-device {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+}
 .weather-said {
   margin-top: 4px;
 }
@@ -16,7 +26,8 @@
   min-height: 32px;
   font-weight: 650;
 }
-.weather-when button {
+.weather-when button,
+.weather-device button {
   min-height: 32px;
   padding: 0 12px;
   border: 1px solid var(--line);

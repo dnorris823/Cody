@@ -69,7 +69,7 @@ export function NoWarnings({ warnings, zone }: { warnings: Warnings; zone: strin
   if (state === "elsewhere") {
     return (
       <p className="muted small">
-        Cody has official warnings only for the United States. It can't check them for your town.
+        Cody has official warnings only for the United States. It can't check them for this place.
       </p>
     );
   }

@@ -82,13 +82,51 @@ export interface Town {
   longitude: number;
 }
 
+/**
+ * Where a device is. It lives in that browser and in the body of a request, and nowhere else.
+ * An answer never has it.
+ */
+export interface DeviceAt {
+  latitude: number;
+  longitude: number;
+  /** How long ago the device was there, in milliseconds. Its clock may be wrong. */
+  age: number;
+}
+/** From this age on, everything says when the device was there. */
+export const DEVICE_OLD_MS = 60 * 60_000;
+/** After this, a device goes back to the family's town. */
+export const DEVICE_GONE_MS = 24 * 60 * 60_000;
+export const deviceInUse = ({ age }: Pick<DeviceAt, "age">): boolean => age < DEVICE_GONE_MS;
+/** The nearest 0.02 degrees, which is within a mile. The browser and the server both do it. */
+export const rounded = (degrees: number): number => Math.round(degrees * 50) / 50;
+
+/** The place a device's weather is for, in an answer. */
+export interface NearDevice {
+  /** The nearest town, or null when none is near. */
+  name: string | null;
+  region: string | null;
+  /** The timezone there. */
+  zone: string;
+}
+/** "in Fernhollow", or "near this device" when no town is near. */
+export const nearWords = (device: NearDevice): string =>
+  device.name ? `in ${device.name}` : "near this device";
+
 export interface WeatherAnswer {
-  /** The town's name, or null when nobody has picked one. */
+  /** The family's town, or null when nobody has picked one. */
   town: string | null;
-  /** Null when there is no town, or the forecast service didn't answer. */
+  /** Set when this weather is for the place of the device that asked, and not for the town. */
+  device: NearDevice | null;
+  /** Null when there is no place, or the forecast service didn't answer. */
   now: WeatherNow | null;
   /** The seven days, for the marks on Today and the hint on an outdoor chore. */
-  ahead: { at: string; days: DayAhead[] } | null;
+  ahead: DaysAhead | null;
+  /** The same days in the family's town. Only here when `device` is set. The chores are there. */
+  home?: DaysAhead | null;
+}
+export interface DaysAhead {
+  at: string;
+  days: DayAhead[];
 }
 
 /** Older weather than this is a guess, so nobody sees it. */

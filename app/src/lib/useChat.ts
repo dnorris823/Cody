@@ -18,6 +18,7 @@ import { pages } from "../pages/registry.tsx";
 import { useLook } from "../themes/LookProvider.tsx";
 import { api, notifyChanged } from "./api.ts";
 import { useOnline } from "./connection.ts";
+import { deviceAt } from "./devicePlace.ts";
 import { useDictation } from "./dictation.ts";
 import { type PlanReview, startReview } from "./planReview.ts";
 import { stream } from "./stream.ts";
@@ -65,7 +66,14 @@ function ask(
   choice: ChatChoice | null,
   attachmentIds: number[],
 ): AsyncGenerator<ChatEvent | { type: "error"; error: string }> {
-  return stream<ChatEvent>("/chat", { text, page, conversationId, ...choice, attachmentIds });
+  return stream<ChatEvent>("/chat", {
+    text,
+    page,
+    conversationId,
+    ...choice,
+    attachmentIds,
+    device: deviceAt() ?? undefined,
+  });
 }
 
 export type Chat = ReturnType<typeof useChat>;

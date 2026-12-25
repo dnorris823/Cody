@@ -84,7 +84,8 @@ and `minutes` for a picture that only needs the hour.
 ## The weather
 
 The server asks for the weather in the family's town and shares one answer
-(`server/weather.ts`). It is null when there is no town, no answer, or only an old one.
+(`server/weather.ts`). A device can have the weather of where it is instead, and the same hooks
+give it. It is null when there is no town, no answer, or only an old one.
 Everything has to look finished without it.
 
 There are two ways to ask, and they are not the same:
@@ -101,6 +102,9 @@ A picked kind has no temperature, on purpose. Nobody can read it out as the real
 - Open-Meteo's terms ask for the credit on every page that shows their weather, so a new page
   needs `WeatherCredit`. Today has it at its foot in every theme. The weather page has its own,
   in `src/weather/Sources.tsx`, because its numbers come from three services.
+- On a device with its own weather, a page says where the weather is for. `useWeatherPlace` and
+  `useDevice` know it, and `src/weather/deviceWords.ts` has the words. Something about a chore
+  uses `useHomeWeather`, because the chores are at home.
 - `shared/weather.ts` turns a code into a kind and into words. Use `weatherWords`. Don't write
   a second list.
 - `PICTURE_WEATHER` in `shared/weather.ts` lists the kinds a person can pick. Add one there
