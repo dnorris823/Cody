@@ -1,0 +1,225 @@
+/* The page "What Cody costs". The charts themselves are in components/charts. */
+
+.cost-range {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  width: 100%;
+}
+.cost-range select {
+  width: 100%;
+  min-height: 44px;
+}
+.cost-range button {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+.costs {
+  display: grid;
+  gap: var(--space-stack);
+}
+.cost-stale {
+  opacity: 0.55;
+}
+
+/* The tiles. On a phone the first two have a line each, and the short ones share one. */
+.cost-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-stack);
+}
+.cost-tile {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.cost-tile:is(.spent, .pace) {
+  grid-column: 1 / -1;
+}
+.cost-label {
+  color: var(--text-muted);
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+.cost-value {
+  font-size: calc(var(--type-base) * 1.5);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.cost-tile.spent .cost-value {
+  font-size: var(--type-stat);
+}
+.cost-early {
+  color: var(--text-muted);
+  font-size: var(--type-lg);
+}
+.cost-tile p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-md);
+}
+.cost-tile p strong {
+  color: var(--text);
+}
+.cost-tile .today-link {
+  justify-self: start;
+  margin-left: -8px;
+}
+.cost-over,
+.cost-tile p strong.cost-over {
+  color: var(--bad);
+}
+.cost-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+
+.cost-charts {
+  display: grid;
+  gap: var(--space-stack);
+}
+/* The chart fills its card, so two cards side by side end together. */
+.cost-charts > .card {
+  display: flex;
+  flex-direction: column;
+}
+.cost-charts > .card > .chart {
+  flex: 1;
+}
+.segmented.small button {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: var(--type-sm);
+  white-space: nowrap;
+}
+
+.cost-runs h2 {
+  scroll-margin-top: 20px;
+}
+.cost-runs h2:focus {
+  outline: none;
+}
+.cost-order select {
+  min-height: 44px;
+}
+.cost-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: var(--type-sm);
+}
+.cost-chips .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+.cost-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cost-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: var(--type-md);
+}
+.cost-list li > span {
+  grid-column: 1 / -1;
+  font-size: var(--type-sm);
+}
+.cost-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-md);
+}
+.cost-table th {
+  padding: 0;
+  text-align: left;
+}
+.cost-table th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 8px;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.cost-table th button:hover,
+.cost-table th[aria-sort] button {
+  color: var(--text);
+}
+.cost-table td {
+  padding: 8px;
+  border-top: 1px solid var(--line);
+}
+/* How it went is words beside a number, so it stands clear of it. */
+.cost-table td:last-child {
+  padding-left: 24px;
+}
+.cost-table th:last-child {
+  padding-left: 16px;
+}
+.cost-table .number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.cost-sort {
+  display: inline-flex;
+  visibility: hidden;
+}
+.cost-sort[data-dir] {
+  visibility: visible;
+}
+.cost-sort[data-dir="asc"] {
+  transform: rotate(180deg);
+}
+.cost-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.roomy .cost-range {
+  width: auto;
+}
+.roomy .cost-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.roomy .cost-tiles.with-pace {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.3fr) repeat(2, minmax(0, 0.8fr));
+}
+.roomy .cost-tile {
+  grid-column: auto;
+}
+.roomy .cost-charts {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.roomy .cost-charts > .card {
+  grid-column: span 6;
+}
+.roomy .cost-charts > .card:nth-child(1) {
+  grid-column: span 7;
+}
+.roomy .cost-charts > .card:nth-child(2) {
+  grid-column: span 5;
+}
+.roomy .cost-charts > .card:nth-child(5) {
+  grid-column: 1 / -1;
+}
+.roomy.spacious .cost-charts > .card:nth-child(n + 3) {
+  grid-column: span 4;
+}

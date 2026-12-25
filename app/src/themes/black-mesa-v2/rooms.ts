@@ -222,4 +222,5 @@ const PLACES: Record<string, Room> = {
   "/tell": "topside",
   "/weather": "topside",
   "/check": "control",
+  "/costs": "control",
 };

@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import { countRuns, formatUsd, wholeUsd } from "../../shared/costs.ts";
 import {
   type ResolvedSetting,
   SETTING_GROUPS,
@@ -154,7 +155,10 @@ const ToThemes = () => (
 /** The groups. On a phone each one unfolds. A wide page has them at the side of the open one. */
 function Groups({ content }: { content: (group: SettingGroup) => ReactNode }) {
   const roomy = useRoomy();
-  const [open, setOpen] = useState<SettingGroup>("notifications");
+  // A link such as /settings#admin opens that group.
+  const { hash } = useLocation();
+  const asked = SETTING_GROUPS.find(({ group }) => `#${group}` === hash)?.group;
+  const [open, setOpen] = useState<SettingGroup>(asked ?? "notifications");
   if (roomy) {
     return (
       <div className="settings-split">
@@ -179,7 +183,7 @@ function Groups({ content }: { content: (group: SettingGroup) => ReactNode }) {
   return (
     <div className="setting-groups">
       {SETTING_GROUPS.map(({ group, title, about }) => (
-        <details key={group} className="setting-group">
+        <details key={group} id={group} className="setting-group" open={group === asked}>
           <summary>
             <span>
               <b>{title}</b>
@@ -205,15 +209,17 @@ function SettingsCard({
   scope: Scope;
   save: SaveSetting;
 }) {
+  const { users } = useSession();
   if (settings.length === 0) return null;
   return (
     <Card>
       <div className="settings">
         {settings.map((setting) => {
           const def: SettingDef<SettingValue> = SETTINGS[setting.key];
-          const forAll = scope === "family";
+          const forAll = scope === "family" || def.familyOnly === true;
           // Nothing for the family to choose. Each person sets it for themselves.
           if (def.personal && forAll) return null;
+          const saveTo = def.familyOnly ? "family" : scope;
           return (
             <div className="setting" key={setting.key}>
               <div>
@@ -221,6 +227,9 @@ function SettingsCard({
                   <strong>{def.label}</strong>
                 </label>
                 <p className="muted small">{def.help}</p>
+                {def.familyOnly && scope === "mine" && users.length > 1 && (
+                  <p className="setting-differs">The same for everyone.</p>
+                )}
                 <Differs setting={setting} scope={scope} save={save} />
               </div>
               <div className="setting-cell">
@@ -232,7 +241,7 @@ function SettingsCard({
                   onChange={(value) =>
                     save(
                       setting.key,
-                      scope,
+                      saveTo,
                       !forAll && !def.personal && value === setting.family ? null : value,
                     )
                   }
@@ -305,53 +314,17 @@ function JobsCard() {
   );
 }
 
-/** What each kind of agent run is called on screen. */
-const KIND_LABEL: Record<string, string> = {
-  chat: "Chat",
-  tell: "Tell Cody",
-  plan: "Plan drafts",
-  reset: "Sunday reset",
-  offers: "Looking for events",
-  breakdown: "Break down",
-  perks: "Perks",
-  title: "Chat titles",
-  brief: "Briefs",
-};
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-
-/** Dollars to the cent. A cost that rounds to $0.00 but is not zero says so. */
-function formatUsd(amount: number): string {
-  if (amount > 0 && amount < 0.005) return "under $0.01";
-  return usd.format(amount);
-}
-
-function questions(runs: number): string {
-  return `${runs} ${runs === 1 ? "question" : "questions"}`;
-}
-
-/** What Cody has cost this month. Everyone in the family sees it. */
+/** What Cody has cost this month, in a line. The rest is on the Costs page. */
 function SpendCard() {
   const { data } = useLoad(() => api<AgentSpend>("/agent/spend"));
   return (
-    <Card title="What Cody costs">
+    <Card title="What Cody costs" aside={<Link to="/costs">See all costs</Link>}>
       {data && (
-        <p>
-          Cody this month: <strong>{formatUsd(data.costUsd)}</strong> across {questions(data.runs)}
+        <p className="spend-line">
+          <strong>{formatUsd(data.costUsd)}</strong> this month, across {countRuns(data.runs)}
+          {data.limitUsd !== undefined && `. The limit is ${wholeUsd(data.limitUsd)}`}.
         </p>
       )}
-      {data && data.byKind.length === 0 && (
-        <Empty>Nobody has asked Cody anything this month.</Empty>
-      )}
-      <ul className="feed">
-        {data?.byKind.map((k) => (
-          <li key={k.kind}>
-            <strong>{KIND_LABEL[k.kind] ?? k.kind}</strong>
-            <span className="muted">{questions(k.runs)}</span>
-            <span>{formatUsd(k.costUsd)}</span>
-          </li>
-        ))}
-      </ul>
       <CodyLegend />
     </Card>
   );

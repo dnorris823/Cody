@@ -29,6 +29,7 @@ import {
   isSettingKey,
   type ResolvedSetting,
   SETTINGS,
+  type SettingDef,
   type SettingKey,
   type SettingValue,
 } from "../shared/settings.ts";
@@ -2747,11 +2748,19 @@ function readScope(db: Db, scope: string): Map<string, SettingValue> {
   return new Map(rows.map((r) => [r.key as string, JSON.parse(r.value as string) as SettingValue]));
 }
 
+/** Whoever was added first set Cody up. That stays true when others join. */
+function isFirstPerson(db: Db, userId: number): boolean {
+  const { first } = db.prepare("SELECT MIN(id) AS first FROM users").get() as { first: number };
+  return first === userId;
+}
+
 export function resolveSettings(db: Db, userId: number): ResolvedSetting[] {
   const family = readScope(db, "family");
   const mine = readScope(db, `user:${userId}`);
   return (Object.keys(SETTINGS) as SettingKey[]).map((key) => {
-    const familyValue = family.get(key) ?? SETTINGS[key].default;
+    const def: SettingDef<SettingValue> = SETTINGS[key];
+    const familyValue =
+      family.get(key) ?? (def.onForFirstPerson ? isFirstPerson(db, userId) : def.default);
     const mineValue = mine.get(key) ?? null;
     return { key, family: familyValue, mine: mineValue, effective: mineValue ?? familyValue };
   });
@@ -2778,6 +2787,9 @@ export function setSetting(
   const def = SETTINGS[key];
   if (target.userId === null && "personal" in def) {
     throw new TypeError(`${key} is for each person to set, so it has no family default`);
+  }
+  if (target.userId !== null && "familyOnly" in def) {
+    throw new TypeError(`${key} is one value for the whole family`);
   }
   if (value !== null && typeof value !== typeof def.default) {
     throw new TypeError(`${key} takes a ${typeof def.default}`);

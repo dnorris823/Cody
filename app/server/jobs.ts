@@ -6,6 +6,7 @@ import { backupNow, backupsEnabled } from "./backup.ts";
 import { type BriefDeps, type BriefWriter, briefJobs } from "./briefs.ts";
 import type { Calendar } from "./calendar.ts";
 import { closePlansJob } from "./closePlans.ts";
+import { limitAlertsJob } from "./costAlerts.ts";
 import type { Db } from "./db.ts";
 import { nudgeJobs } from "./evening.ts";
 import { laterJob } from "./later.ts";
@@ -40,6 +41,7 @@ export function allJobs(db: Db, options: JobOptions): Job[] {
       ? briefJobs({ db, timezone, calendar, notifier, writer: briefWriter ?? null, weather })
       : []),
     laterJob(db, notifier),
+    limitAlertsJob(db, notifier),
     expireSessionsJob,
     closePlansJob,
     expireAttachmentsJob,
