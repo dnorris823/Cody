@@ -122,6 +122,7 @@ there, or tap the X to stay.
 | [Tell Cody](#tell-cody)                 | Say everything, and Cody sets it up         |
 | [Sunday reset](#sunday-reset)           | Talk the week through together              |
 | [Check its work](#check-what-cody-made) | What Cody made that nobody has looked at    |
+| [Costs](#what-cody-costs)               | What Cody has spent, and on what            |
 | [You](#you)                             | Your totals                                 |
 | [History](#history-and-undo)            | Every change, with undo                     |
 | [Themes](#themes)                       | How Cody looks                              |
@@ -1183,6 +1184,50 @@ answers and how long it thinks. Tap them to change:
 
 Style only changes Cody's chat replies. Chores and notes it saves stay plain.
 
+## What Cody costs
+
+Each time Cody works for us, it costs a little. Open Costs from the menu to see how much,
+when and on what. Everyone sees the same page. Nothing on it says who asked.
+
+![What Cody costs](images/costs.webp)
+
+At the top, pick this month, last month, the last 30 days or the last 6 months. The arrows go
+one month back or forward. Under that:
+
+- **Spent so far** is the month's total, with a bar for how much of the monthly limit is used.
+- **Pace** is what the month comes to if it goes on like this. It needs 7 full days first.
+  Until then it says it's too early.
+- **Runs** is how many times Cody worked. One question in the chat is one run. So is a brief.
+- **Failed** is what the runs that didn't work cost. Tap it to see them.
+
+### The charts
+
+- **Spent each day** has a bar for each day. Tap Adding up to see the total grow through the
+  month. Over 6 months, each bar is a week.
+- **Month by month** has the last 6 months. Tap a month to open it.
+- **What for** and **Which model** show where the money went, highest first.
+- **Tokens** is how much Cody read and wrote. A token is a piece of a word.
+
+Tap a bar and its numbers show above it. The runs at the foot of the page then show only that
+day, kind or model. You can pick one of each at once. Tap the x on a filter to take it off.
+
+![One day, and the months](images/costs-day.webp)
+
+### The runs
+
+Every run, newest first, with its model, how long it took and what it cost. Pick another order
+at the top of the list. On a computer, click a column's name. It never shows what anyone
+wrote or said to Cody.
+
+### The limit
+
+The monthly limit starts at $40. Change it in [Settings](#for-whoever-runs-cody). Cody can
+send one notification at 80% of it and one at 100%. Cody keeps working after that. The limit
+that can stop Cody is a different one, in the Anthropic console.
+
+The costs are what Cody's own software reports. A run that was cut short can say less than it
+cost. The Anthropic console has the real bill.
+
 ## Notes
 
 Notes are what Cody knows about each of you and the house, in plain words.
@@ -1546,8 +1591,14 @@ costs money.
 ### For whoever runs Cody
 
 The last group. It holds the default chat model and thinking
-level, what Cody has cost this month, and whether the background jobs ran,
-such as last night's backup. Everyone can see it. Most people never need it.
+level, this month's cost with a link to [Costs](#what-cody-costs), and whether the
+background jobs ran, such as last night's backup. Everyone can see it. Most people never
+need it.
+
+- **Monthly limit** is in dollars, and starts at 40. It is the same for everyone.
+- **Tell me when Cody nears its limit** sends one notification at 80% of the limit and one at
+  100%. Each person has their own switch. It starts on for whoever was added to Cody first,
+  and off for everyone else.
 
 ## Notifications
 
@@ -1561,6 +1612,8 @@ Cody sends a notification when:
   if nothing is left.
 - **It's evening and nobody has something.** The same nudge tells everyone, such as
   "Nobody has "Book the pet sitter" yet." See [When nobody has a task](#when-nobody-has-a-task).
+- **Cody has used 80% or all of its monthly limit.** Only for people with the switch on. Each
+  comes once a month, and never at night. See [The limit](#the-limit).
 - **It's Sunday at 6:00 p.m.** and nobody has done the week's
   [Sunday reset](#sunday-reset).
 - **A Sunday reset gave you something new.** One notification for all of it.

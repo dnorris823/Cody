@@ -42,6 +42,32 @@ Reason: Today ran the full width, List and House kept to the left, and the rest 
 centered column. The page jumped sideways on every move, and a wide screen showed no more
 than a narrow one.
 
+## 2026-12-25 What Cody costs has a page, and it names nobody
+
+Decision: the costs page shows totals, charts and every run, to everyone. No chart, total,
+filter or column is about a person, and the API sends no name. This replaces the line
+"Everyone sees the by-person split" in the issue
+[Turn what Cody costs into a dashboard](https://github.com/dnorris823/Cody/issues/144), decided
+on 2026-12-07. The API sends no error text either. The page says how a run ended from its code.
+Reason: the family has since decided that nothing in Cody compares two people. Error text from
+a Sunday reset or Tell Cody could repeat what somebody said, and a code can't.
+
+## 2026-12-25 The monthly limit is a family setting, and passing it stops nothing
+
+Decision: the limit starts at $40, and there is one for the whole family. Cody sends one
+notification at 80% and one at 100%, each once a month, and keeps working. Each person has a
+switch for them. It starts on for the person who was added to Cody first, and off for the rest.
+Reason: Dominic wants to hear about costs only as the person who runs Cody. Cody has no such
+role, but that person sets it up and so is added first. In a house with one adult, that is the
+only adult. The switch stays on when a second adult joins.
+
+## 2026-12-25 A pace needs a week of full days
+
+Decision: the page shows no month-end pace until this month has 7 full days since Cody's first
+run, with runs on at least 3 of them. The average counts from that first run.
+Reason: Cody's own work repeats weekly, so a shorter average leaves out the Sunday reset or the
+weekly brief. One busy day times 31 is a number that means nothing.
+
 ## 2026-12-25 The flag is drawn from its numbers, and follows the flag code
 
 Decision: the flag in the pictures is code, with the sizes from Executive Order 10834. On

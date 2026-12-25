@@ -714,9 +714,30 @@ never-store guard before it is saved, and appends a history entry marked as
 Cody. Code adds one sentence to a morning brief when Cody offers a new plan. A saved brief can name calendar events, so those titles reach the
 database and the backups, as they do when you ask about the week in chat.
 
-Each call's cost goes into `agent_runs`, so "What Cody costs" counts it. The
+Each call's cost goes into `agent_runs`, so [What Cody costs](#what-cody-costs) counts it. The
 Messages API reports tokens and not dollars, so the prices are in
 `shared/chatModels.ts`. Update them there when Anthropic's change.
+
+## What Cody costs
+
+`server/costs.ts` does the sums for the page at `/costs`, in SQL, from `agent_runs`. Days and
+months are the family's. Each has its own start and end, so a day the clocks change is whole.
+
+| Path                      | What it returns                                                                   |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `GET /agent/spend`        | This month's total and the limit, for the card in Settings                        |
+| `GET /agent/costs`        | `from` and `to`: totals, one row for each day, and the split by kind and by model |
+| `GET /agent/costs/months` | The last six months                                                               |
+| `GET /agent/costs/runs`   | Single runs. Takes `kind`, `model`, `end`, `sort`, `dir` and `limit`, up to 1,000 |
+
+- None of them sends who asked, or takes a person as a filter.
+- None sends the `error` column. The page says how a run ended from its `outcome` code, in
+  `outcomeName`. A new outcome needs a line there.
+- A new `kind` in `recordRun` needs a name in `RUN_KINDS` in `shared/costs.ts`.
+- `paceOf` needs 7 full days, and runs on 3 of them. It counts from the first run ever, so a
+  start in the middle of a month doesn't look cheap.
+- `server/costAlerts.ts` looks at the total every 15 minutes, from 8 a.m. to 10 p.m. The table
+  `cost_alerts` remembers which notification each person had in which month.
 
 ## The family guide
 

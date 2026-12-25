@@ -444,6 +444,27 @@ one looks and behaves exactly as it would without it.
 | `later`           | A class on a chore row and on a chore's own page             | Neither ready nor done: out of season, before its first day, waiting for another, left over from a plan that is over, or never done and not due yet. It carries neither `due` nor `done`, so it looks like a plain row with an empty check.             |
 | `.tag.area.quiet` | The area tag on a compact chore row, such as in the calendar | The row's area name, hidden by default. Show it with `display: inline-block` when the theme wants the room on short lists, as Jet Age does for its gates.                                                                                               |
 
+## Charts
+
+The charts are in `src/components/charts/`: `Columns` for days, weeks and months, `Bars` for
+kinds and models, and `Meter` for the limit. The arithmetic is in `src/lib/charts.ts`, with
+tests. There is no chart library, and four shapes don't need one.
+
+- A chart has one color, `--accent`, because it shows one thing. Two things get two charts, or
+  a switch between them. Never add a second axis or a color for each kind.
+- Names and numbers are words in `--text` and `--text-muted`, beside the bar and never on it.
+  A chart must say everything it says with the color taken away.
+- `--bad` is only for money over the limit or a run that failed, and words say so too.
+  `--cody` stays on buttons that cost money.
+- Every column is a button as tall as the chart. Its numbers show in the line over the chart,
+  on hover, on focus and after a tap. There is no floating tooltip, because a finger covers it.
+- The Tab key stops once in a chart. The arrow keys, Home and End move inside it.
+- `Columns` has a hidden table with every number. `Bars` needs none, because its rows are words.
+- A day still to come is an empty place, not a zero.
+- A line for a limit shows only when the highest bar reaches a quarter of it. Below that it
+  would press the bars flat, so a sentence says where the limit is.
+- No chart, total or filter is about a person. See `CLAUDE.md`.
+
 ## Contrast
 
 `tests/themes.test.ts` checks every built theme in light and dark:
