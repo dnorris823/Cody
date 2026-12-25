@@ -289,7 +289,7 @@ export function ByModel({
 }
 
 /**
- * Tokens in and tokens out. Cody reads about a hundred times what it writes, so in one
+ * Tokens in and tokens out. Cody reads far more than it writes, so in one
  * stack the writing would be too thin to see. Each has the chart to itself.
  */
 export function Tokens({ report, range, picks, onPick, toRuns }: DayChartProps) {
