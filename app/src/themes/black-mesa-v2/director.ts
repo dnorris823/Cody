@@ -85,7 +85,10 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
     soft: opts.soft,
     calm: opts.calm,
     px: 1,
-    onDraw: label,
+    onDraw: () => {
+      canvas.style.opacity = "";
+      label();
+    },
     onLost: opts.onLost,
   };
   wide = window.matchMedia(WIDE).matches;
@@ -93,6 +96,8 @@ export async function createDirector(els: Els, opts: DirectorOptions) {
   let scene: Stage;
   let ended = false;
   const canvas = document.createElement("canvas");
+  // It is a black box until its first picture.
+  canvas.style.opacity = "0";
   screen.append(canvas);
   try {
     scene = await createScene(canvas, options);
