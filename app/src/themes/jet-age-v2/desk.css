@@ -593,7 +593,8 @@ main.ja2-page {
     display: none;
   }
   main.ja2-page {
-    max-width: 900px;
+    max-width: 1100px;
+    margin: 0;
     padding: 22px 32px 60px;
   }
   /* The menu is the same enamel as the keys, and its pilot lights are the pictures. */

@@ -3738,16 +3738,13 @@ textarea.plain-text {
   font-size: var(--type-sm);
 }
 
-/* The week in the calendar runs down one column and on to the next, like a paper. A busy day
-   then leaves no hole beside a free one. */
-.roomy .cal-week {
-  display: block;
-  columns: 310px auto;
-  column-gap: var(--space-page);
-}
-.roomy .cal-week > .card {
-  margin-bottom: var(--space-page);
-  break-inside: avoid;
+/* The week in the calendar runs down one column and on to the next, like a paper. */
+.cal-week {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-page);
 }
 
 /* History on a wide page: what it is narrowed to at the side, and the changes beside it. */
