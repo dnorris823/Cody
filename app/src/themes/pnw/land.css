@@ -171,25 +171,48 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   }
 
   /* -------------------------------------------------------- small prints */
+  /* The sky is clear beside the title. Further right are the sun, the clouds and the trees,
+     and a print there lands on one of them. */
+  & .page-head h1:has(.pnw-page-print) {
+    position: relative;
+    width: fit-content;
+  }
   & .pnw-page-print {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 12px);
+    width: 84px;
+    height: 48px;
+    translate: 0 -50%;
+    opacity: 0;
+  }
+  & .page-head:has(.intro) .pnw-page-print {
+    height: 38px;
+  }
+  /* On the List the search stands beside the title, and the print between them. */
+  & .list-top > .pnw-page-print {
+    position: static;
     flex: 0 1 auto;
     align-self: flex-end;
+    width: auto;
     min-width: 0;
     max-width: 96px;
     height: 60px;
-    /* It stands on the sheet. */
     margin: 0 2px -18px auto;
-    opacity: 0;
+    translate: none;
   }
-  /* A line under the title takes the whole width, so the print goes up beside the title. */
-  @media (max-width: 899px) {
-    & .page-head:has(.intro) .pnw-page-print {
-      position: absolute;
-      top: calc(7px + env(safe-area-inset-top, 0px));
-      right: var(--page-x);
-      height: 38px;
-      margin: 0;
+  @media (max-width: 349px) {
+    & h1 > .pnw-page-print {
+      display: none;
     }
+  }
+  /* The buttons stand there on a phone, unless a line under the title sends them down. */
+  @media (max-width: 719px) {
+    & .page-head:not(:has(.intro)):has(.page-actions) .pnw-page-print {
+      display: none;
+    }
+  }
+  @media (max-width: 899px) {
     /* The line goes on over the trees, so the haze does too. */
     & .page-head:has(.intro)::before {
       background: linear-gradient(90deg, var(--pnw-haze) 90%, transparent 115%);
@@ -218,6 +241,10 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
     height: 100%;
     object-fit: contain;
     object-position: 50% 100%;
+  }
+  & h1 > .pnw-page-print canvas {
+    width: 100%;
+    object-position: 0 50%;
   }
   & .page-actions {
     margin-left: 0;
@@ -266,6 +293,14 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
       padding-block: 20px 16px;
     }
     & .pnw-page-print {
+      left: calc(100% + 18px);
+      width: 130px;
+      height: 70px;
+    }
+    & .page-head:has(.intro) .pnw-page-print {
+      height: 54px;
+    }
+    & .list-top > .pnw-page-print {
       max-width: 210px;
       height: 98px;
       margin: -10px 18px -16px auto;
@@ -378,6 +413,11 @@ html[data-theme="orcas-island"] {
   --pnw-low-shape: 1600 / 707;
   --pnw-low-at: 6%;
   --pnw-flourish: url("./art/o-wave.svg");
+  /* The kelp goes up into the light. Its picture ends before the leaves do. */
+  & .pnw-low :is(.view, .pnw-rays) {
+    -webkit-mask: linear-gradient(transparent, #000 34%);
+    mask: linear-gradient(transparent, #000 34%);
+  }
   /* Kelp from the bottom, and an orca going by. */
   & .sidemenu::before {
     left: 0;
@@ -488,6 +528,11 @@ html[data-theme="bainbridge"] {
 .pnw-between .flip {
   transform: scaleX(-1);
 }
+/* The mist under a ridge thins out. The picture of it ends in a line. */
+.pnw-between canvas[data-art="r-ridge"] {
+  -webkit-mask: linear-gradient(#000 55%, transparent 98%);
+  mask: linear-gradient(#000 55%, transparent 98%);
+}
 .pnw-at {
   position: absolute;
   inset-inline: 0;
@@ -563,13 +608,19 @@ html[data-theme="bainbridge"] {
   opacity: 0;
   animation: pnw-bubble calc(11s + var(--n) * 1.3s) calc(var(--n) * -3.7s) ease-in infinite;
 }
-/* The cabin on the point has its lamp on after dark. */
+/* The cabin on the point has its lamp on after dark. The picture is as wide as the page and
+   keeps its foot, so the window is a share of the width up from there. */
 .pnw-window {
-  inset: 27.5% 9.6% auto auto;
-  width: 0.9%;
-  height: 3.4%;
+  inset: auto 11% 19.55cqw auto;
+  width: 1.1%;
+  height: 0.55cqw;
   background: #ffd684;
   opacity: var(--pnw-lit, 0);
+}
+@media (max-width: 899px) {
+  .pnw-window {
+    display: none;
+  }
 }
 @keyframes pnw-hawk {
   0% {

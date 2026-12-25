@@ -73,10 +73,13 @@ export function PageHead({
             {back.label}
           </Link>
         )}
-        <h1>{title}</h1>
+        <h1>
+          {title}
+          {/* The clear sky is beside the title. A details page can have a long one. */}
+          {!back && <HeadPrint />}
+        </h1>
         {intro && <p className="intro">{intro}</p>}
       </div>
-      <HeadPrint />
       {actions && <div className="page-actions">{actions}</div>}
     </header>
   );

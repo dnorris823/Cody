@@ -1415,8 +1415,8 @@ picked their own.
 Three themes from Washington, printed on paper. Rainier is the one you start with.
 
 - **One tall picture hangs behind every page**, from the sky down to a wide view at the foot.
-  Your lists lie on paper in front of it. Every page has a small print of its own, such as
-  boots for Plans.
+  Your lists lie on paper in front of it. Most pages have a small print beside their title,
+  such as a lantern for History.
 - **The picture follows the sun** over Puget Sound. It goes from
   morning to night with the real sky, whichever of Light or Dark you use. To keep it at
   one hour, use [Time of day](#theme) in Settings.

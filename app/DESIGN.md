@@ -263,7 +263,7 @@ Two are small pictures:
 | Touch       | Where it shows                                                                | Default |
 | ----------- | ----------------------------------------------------------------------------- | ------- |
 | `Print`     | In an empty list, an empty day and "Just one". Put it there with `SmallPrint` | Nothing |
-| `HeadPrint` | In the header of every page but Today, beside the buttons                     | Nothing |
+| `HeadPrint` | Beside the title of every main page but Today                                 | Nothing |
 
 Two belong to a theme whose picture follows the clock. See "The time of day":
 
@@ -506,6 +506,9 @@ Rainier, Orcas Island and Bainbridge are built, and they share one folder,
   Measure them at midday, dusk and night, in rain and snow, before you change either.
 - Lists stay still. What moves is in the picture, in the menu's art, or answers a tap.
 - The words come first. The picture waits until the page has its content.
+- A print in a header stands beside the title, because the sky is clear there. Further right
+  are the sun, the clouds and the trees. Where the buttons take that spot on a phone, as on
+  Plans and Areas, and on a details page, there is no print.
 - `prints.ts` says which small print belongs to which page. A new page needs a line there for
   each theme, and a name in `PrintName`. An empty list shows a print with `SmallPrint`.
 - One image serves every hour. `print.ts` changes its inks on the phone, and `press.ts` does

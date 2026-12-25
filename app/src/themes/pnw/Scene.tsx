@@ -145,7 +145,7 @@ function Ferry({ b, size, rest }: { b: number; size: number; rest?: boolean }) {
 }
 
 /** Copies side by side across a wide screen. Every other one is flipped, so they meet without a seam. */
-function Strip({ n, step, ...layer }: LayerProps & { n: number; step: number }) {
+export function Strip({ n, step, ...layer }: LayerProps & { n: number; step: number }) {
   return Array.from({ length: n }, (_, k) => (
     <Layer
       // biome-ignore lint/suspicious/noArrayIndexKey: the copies never reorder
