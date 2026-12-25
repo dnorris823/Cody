@@ -544,6 +544,31 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   -webkit-mask: linear-gradient(90deg, transparent 4%, #000 24% 76%, transparent 96%);
   mask: linear-gradient(90deg, transparent 4%, #000 24% 76%, transparent 96%);
 }
+.pnw-sunburst {
+  position: absolute;
+  translate: -50% -50%;
+  overflow: visible;
+  opacity: calc(0.92 - var(--pnw-night, 0) * 0.34);
+}
+/* It holds what a holiday adds to the header, and takes no room. */
+.pnw-festive {
+  display: contents;
+}
+/* A square as tall as the header, for something that stands in it. */
+.pnw-stand {
+  position: absolute;
+  bottom: 0;
+  width: 100cqh;
+  height: 100cqh;
+}
+.pnw-pennants,
+.pnw-flag {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
 /* The open air over the view at the foot. It starts at the ridge or the horizon. */
 .pnw-air {
   position: absolute;

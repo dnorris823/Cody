@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { random } from "../draw.ts";
 import { Art } from "../Scene.tsx";
+import { starPath } from "./Flag.tsx";
 import type { Over } from "./holidays.ts";
 
 // What several holidays share: a picture that stands in the scene, a glow, fireworks and a
@@ -46,6 +47,31 @@ export function Thing({
     </div>
   );
 }
+
+/**
+ * A picture that stands in the header, just above the page, so a phone's first page has the
+ * holiday too. It starts at `x`, clear of the shade behind the words. `w` is in hundredths of
+ * the header's height. On Orcas Island there is only water there, so its art goes on the point.
+ */
+export const Stand = ({
+  art,
+  x,
+  w,
+  children,
+}: {
+  art: string;
+  x: number;
+  w: number;
+  children?: ReactNode;
+}) => (
+  <div className="pnw-layer">
+    <div className="pnw-stand" style={{ left: `${x}cqw` }}>
+      <Thing art={art} x={w / 2} y={82} w={w} box={[100, 100]}>
+        {children}
+      </Thing>
+    </div>
+  </div>
+);
 
 /** Warm light around a flame, after dark. `x` and `y` are in hundredths of what it is in. */
 export const Glow = ({ x, y, w }: { x: number; y: number; w: number }) => (
@@ -121,5 +147,92 @@ export const Rainbow = ({ x, w, top }: { x: number; w: number; top: number }) =>
     {BOW.map((color, n) => (
       <circle key={color} cx={100} cy={100} r={96 - n * 3.6} stroke={color} />
     ))}
+  </svg>
+);
+
+/** A branch that reaches in from the upper right corner of the header. `w` is in hundredths of its height. */
+export const Corner = ({ art, w, t }: { art: string; w: number; t: number }) => (
+  <div className="pnw-layer leafy">
+    <Art name={art} style={{ right: "-1cqw", top: `${t}cqh`, width: `${w}cqh` }} />
+  </div>
+);
+
+const FLAGS = ["#c3452f", "#f6ecd2", "#3f6590"];
+/** Small flags on a string, red, white and blue. `at` is the string: x, y, x, y. */
+export function Pennants({
+  at,
+  posts,
+  size,
+  box: [width, height],
+}: {
+  at: readonly number[];
+  /** Poles to hold the string: x, the top and the foot of each. */
+  posts?: readonly number[];
+  size: number;
+  box: Over["box"];
+}) {
+  const points = Array.from(
+    { length: at.length / 2 },
+    (_, n) => [at[n * 2], at[n * 2 + 1]] as const,
+  );
+  const poles = Array.from({ length: (posts?.length ?? 0) / 3 }, (_, n) =>
+    posts?.slice(n * 3, n * 3 + 3),
+  );
+  return (
+    <svg className="pnw-pennants" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      <path
+        d={poles.map((p) => `M${p?.[0]} ${p?.[1]}V${p?.[2]}`).join("")}
+        stroke="#7a5638"
+        strokeWidth={size * 0.4}
+      />
+      {FLAGS.map((color, c) => (
+        <path
+          key={color}
+          fill={color}
+          d={points
+            .filter((_, n) => n % FLAGS.length === c)
+            .map(([x, y]) => `M${(x ?? 0) - size / 2} ${y}h${size}l${-size / 2} ${size * 1.25}z`)
+            .join("")}
+        />
+      ))}
+    </svg>
+  );
+}
+
+const RAYS = 28;
+/** A sun with a star that bursts out of it. `size` is in hundredths of the sky's height. */
+export const Sunburst = ({ x, y, size }: { x: number; y: number; size: number }) => (
+  <svg
+    className="pnw-sunburst"
+    viewBox="-50 -50 100 100"
+    style={{ left: `${x}%`, top: `${y}%`, width: `${size}cqh` }}
+    aria-hidden="true"
+  >
+    {Array.from({ length: RAYS }, (_, n) => {
+      const a = (n / RAYS) * Math.PI * 2;
+      const w = Math.PI / RAYS / 1.7;
+      const far = n % 2 ? 49 : 41;
+      const p = (d: number, t: number) =>
+        `${(Math.cos(t) * d).toFixed(2)} ${(Math.sin(t) * d).toFixed(2)}`;
+      return (
+        <path
+          // biome-ignore lint/suspicious/noArrayIndexKey: the rays never reorder
+          key={n}
+          d={`M${p(24, a - w)}L${p(far, a - w * 1.5)}L${p(far, a + w * 1.5)}L${p(24, a + w)}Z`}
+          fill={["#cf4a33", "#f6ecd2", "#3f6590", "#f6ecd2"][n % 4]}
+          opacity={0.72}
+        />
+      );
+    })}
+    <circle r={22} fill="#f2b64c" />
+    <path
+      d={Array.from({ length: 24 }, (_, k) => {
+        const a = (k * Math.PI) / 12 - Math.PI / 2;
+        const d = k % 2 ? 11.5 : 17.5;
+        return `${k ? "L" : "M"}${(Math.cos(a) * d).toFixed(2)} ${(Math.sin(a) * d).toFixed(2)}`;
+      }).join("")}
+      fill="#cf4a33"
+    />
+    <path d={starPath(0, 0, 11)} fill="#fbf4e2" />
   </svg>
 );

@@ -15,6 +15,7 @@ import {
   NO_HOLIDAY,
 } from "../shared/holidays.ts";
 import type { ResolvedSetting } from "../shared/settings.ts";
+import { FlagPole, FlagShape, inMourning } from "../src/themes/pnw/holidays/Flag.tsx";
 import { HOLIDAY_ART } from "../src/themes/pnw/holidays/holidays.ts";
 import { makeApp } from "./helpers.ts";
 
@@ -37,6 +38,31 @@ describe("which holiday a day has", () => {
     ["2028-02-14", "valentines"],
     ["2027-03-15", "st-patricks"],
     ["2027-03-18", null],
+    // Easter, by the rule the western churches use.
+    ["2026-03-28", null],
+    ["2026-03-29", "easter"],
+    ["2026-04-05", "easter"],
+    ["2026-04-06", null],
+    ["2027-03-28", "easter"],
+    ["2028-04-16", "easter"],
+    ["2029-04-01", "easter"],
+    ["2030-04-21", "easter"],
+    // As early and as late as it gets in this century.
+    ["2008-03-23", "easter"],
+    ["2038-04-25", "easter"],
+    // The second Sunday of May, and the Saturday before it.
+    ["2026-05-09", "mothers-day"],
+    ["2026-05-10", "mothers-day"],
+    ["2027-05-09", "mothers-day"],
+    ["2027-05-10", null],
+    // The last Monday of May, whether May has four of them or five.
+    ["2026-05-25", "memorial-day"],
+    ["2027-05-24", null],
+    ["2027-05-31", "memorial-day"],
+    ["2027-06-16", null],
+    ["2027-06-17", "juneteenth"],
+    ["2027-06-19", "juneteenth"],
+    ["2027-06-20", null],
     ["2031-12-10", "christmas"],
   ])("%s has %s", (day, id) => {
     expect(holidayOn(day)).toBe(id);
@@ -89,11 +115,57 @@ describe("the art", () => {
     }
   });
 
+  it("shows in the header in all three themes, where a phone's first page has room for it", async () => {
+    const HEADERS = {
+      rainier: ["r-firs"],
+      "orcas-island": ["o-point"],
+      bainbridge: ["b-ferry"],
+    } as const;
+    for (const id of Object.keys(HOLIDAYS) as HolidayId[]) {
+      const { art } = await HOLIDAY_ART[id]();
+      for (const theme of ["rainier", "orcas-island", "bainbridge"] as const) {
+        const parts = [art.Sky, art.Front].map((Part) =>
+          Part ? renderToStaticMarkup(createElement(Part, { theme, wide: false })) : "",
+        );
+        const there = parts.join("") || HEADERS[theme].some((name) => art.over[name]);
+        expect(Boolean(there), `${id} in ${theme}`).toBe(true);
+      }
+    }
+  });
+
+  it("draws the flag right", () => {
+    const html = renderToStaticMarkup(createElement("svg", null, createElement(FlagShape)));
+    // Seven red stripes on white make thirteen, with red at the top and at the bottom.
+    const red = [...html.matchAll(/<rect y="([^"]+)"[^>]*height="([^"]+)" fill="#b5362f"/g)];
+    expect(red).toHaveLength(7);
+    expect(Number(red[0]?.[1])).toBe(0);
+    expect(Number(red[6]?.[1]) + Number(red[6]?.[2])).toBeCloseTo(1);
+    // The blue field starts at the upper left and is seven stripes high.
+    const blue = html.match(/<rect width="([^"]+)" height="([^"]+)" fill="#2c4468"/);
+    expect(Number(blue?.[2])).toBeCloseTo(7 / 13);
+    expect(Number(blue?.[1])).toBeCloseTo(0.76);
+    expect(html.match(/Z/g)).toHaveLength(50);
+  });
+
+  it("flies the flag at half-staff until noon on Memorial Day", () => {
+    const middle = (half: boolean) => {
+      const at = { x: 0, y: 100, high: 100, box: [100, 100] as [number, number], half };
+      const html = renderToStaticMarkup(createElement(FlagPole, at));
+      const [, top, size] = html.match(/translate\(\S+ (\S+)\) scale\((\S+)\)/) ?? [];
+      return Number(top) + Number(size) / 2;
+    };
+    // Half of the way up the pole, and then near the top of it.
+    expect(middle(true)).toBeCloseTo(50);
+    expect(middle(false)).toBeLessThan(20);
+    expect([0, 11 * 60 + 59].every(inMourning)).toBe(true);
+    expect([12 * 60, 23 * 60].some(inMourning)).toBe(false);
+  });
+
   it("keeps the quiet days quiet", async () => {
-    const quiet: HolidayId[] = ["mlk-day"];
+    const quiet: HolidayId[] = ["mlk-day", "memorial-day"];
     for (const id of quiet) {
       const { art } = await HOLIDAY_ART[id]();
-      const parts = [art.Sky, art.Air].map((Part) =>
+      const parts = [art.Sky, art.Front, art.Air].map((Part) =>
         Part ? renderToStaticMarkup(createElement(Part, { theme: "rainier", wide: true })) : "",
       );
       // No fireworks, no lights that breathe, and nothing that rises through the water.

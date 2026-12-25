@@ -16,6 +16,8 @@ export interface Over {
 export interface HolidayArt {
   /** In the sky of the header, behind the land and in front of the sun. */
   Sky?: ComponentType<{ theme: PnwTheme; wide: boolean }>;
+  /** In the header too, in front of everything, such as a branch. */
+  Front?: ComponentType<{ theme: PnwTheme; wide: boolean }>;
   /** In the open air between the page and the view at the foot. Under water there is none. */
   Air?: ComponentType<{ theme: PnwTheme; wide: boolean }>;
   /** What rises through the water in Orcas Island in place of the bubbles: a path, 10 by 10. */
@@ -31,6 +33,10 @@ export const HOLIDAY_ART: Record<HolidayId, () => Promise<{ art: HolidayArt }>> 
   "mlk-day": () => import("./mlk-day.tsx"),
   valentines: () => import("./valentines.tsx"),
   "st-patricks": () => import("./st-patricks.tsx"),
+  easter: () => import("./easter.tsx"),
+  "mothers-day": () => import("./mothers-day.tsx"),
+  "memorial-day": () => import("./memorial-day.tsx"),
+  juneteenth: () => import("./juneteenth.tsx"),
   christmas: () => import("./christmas.tsx"),
 };
 

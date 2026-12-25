@@ -1,10 +1,14 @@
 import type { HolidayArt } from "./holidays.ts";
-import { COVE, Rainbow, Thing, VALLEY } from "./things.tsx";
+import { COVE, POINT, Rainbow, Stand, Thing, VALLEY } from "./things.tsx";
 
 // Shamrocks in the meadow and on the beach, and a rainbow behind the mountains.
 
 export const art: HolidayArt = {
   Sky: ({ wide }) => <Rainbow x={wide ? 62 : 52} w={wide ? 46 : 92} top={wide ? 4 : 6} />,
+  Front: ({ theme, wide }) =>
+    theme === "orcas-island" ? null : (
+      <Stand art="h-shamrock" w={wide ? 48 : 38} x={wide ? 47 : 52} />
+    ),
   Air: ({ wide }) =>
     wide ? <Rainbow x={50} w={64} top={2} /> : <Rainbow x={50} w={104} top={20} />,
   over: {
@@ -17,6 +21,10 @@ export const art: HolidayArt = {
           <Thing art="h-shamrock" x={1010} y={584} w={160} box={VALLEY} />
         </>
       ),
+    },
+    "o-point": {
+      box: POINT,
+      draw: () => <Thing art="h-shamrock" x={838} y={354} w={72} box={POINT} />,
     },
     "b-low": {
       box: COVE,

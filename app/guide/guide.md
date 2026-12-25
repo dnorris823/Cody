@@ -1412,13 +1412,17 @@ If you had a theme that is gone, you see Rainier now. Your other settings are as
 
 ### Holidays in the picture
 
-| Holiday                    | When                        | What you see                                                           |
-| -------------------------- | --------------------------- | ---------------------------------------------------------------------- |
-| New Year's                 | December 31 and January 1   | Fireworks over the mountain and the water, and gold lights             |
-| Martin Luther King Jr. Day | The third Monday of January | Candles at first light                                                 |
-| Valentine's Day            | February 12 to 14           | Two herons and wild flowers. Two seals under water in Orcas Island     |
-| St. Patrick's Day          | March 15 to 17              | Shamrocks and a rainbow                                                |
-| Christmas                  | December 1 to 26            | Lights on the firs, the ferry, the lighthouse and the kelp, and a tree |
+| Holiday                    | When                                       | What you see                                                                 |
+| -------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------- |
+| New Year's                 | December 31 and January 1                  | Fireworks over the mountain and the water, and gold lights                   |
+| Martin Luther King Jr. Day | The third Monday of January                | Candles at first light                                                       |
+| Valentine's Day            | February 12 to 14                          | Two herons and wild flowers. Two seals under water in Orcas Island           |
+| St. Patrick's Day          | March 15 to 17                             | Shamrocks and a rainbow                                                      |
+| Easter                     | The week before, and the day               | Painted eggs, rabbits and cherry blossom. Egg-shaped bubbles in Orcas Island |
+| Mother's Day               | The second Sunday of May, and the Saturday | Flowers, and mothers with their young: deer, orcas and seals                 |
+| Memorial Day               | The last Monday of May                     | The flag and poppies. The flag is at half-staff until noon                   |
+| Juneteenth                 | June 17 to 19                              | A rising sun with a bursting star, and red, white and blue flags             |
+| Christmas                  | December 1 to 26                           | Lights on the firs, the ferry, the lighthouse and the kelp, and a tree       |
 
 ![Rainier on a Christmas night](images/christmas.webp)
 
