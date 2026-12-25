@@ -31,7 +31,7 @@ import { LOWS, Middle, OpenAir } from "./Land.tsx";
 import { groundOf, hazeOn, inkOn, type Light, lightAt, type PnwTheme, skyOf } from "./light.ts";
 import { loadAll, print, wipe } from "./print.ts";
 import { emptyPrint, headPrint, placeOf } from "./prints.ts";
-import { Art, Rest, Scene } from "./Scene.tsx";
+import { Art, Festive, Rest, Scene } from "./Scene.tsx";
 import { Falling } from "./Weather.tsx";
 import "./pnw.css";
 import "./today.css";
@@ -243,6 +243,10 @@ function PnwAmbient({ mode, theme: id }: AmbientProps) {
   const top = useSky(theme, mode, sight);
   const words = useWords();
   const holiday = useHolidayArt();
+  // On a phone the haze behind the date reaches far across. So what a holiday puts nearest
+  // goes in the header itself, in front of the haze and behind the words.
+  const today = useHost(".today-top");
+  const inHead = wide ? null : today;
   useTurn();
   useEffect(() => {
     const timer = setTimeout(() => loadAll(theme), LATER_MS);
@@ -272,7 +276,13 @@ function PnwAmbient({ mode, theme: id }: AmbientProps) {
         )}
         {words ? (
           <Part {...all} className="pnw-scene pnw-top">
-            <Scene theme={theme} wide={wide} weather={sight.weather} falling={!falls(theme)} />
+            <Scene
+              theme={theme}
+              wide={wide}
+              weather={sight.weather}
+              falling={!falls(theme)}
+              near={!inHead}
+            />
           </Part>
         ) : (
           <div className="pnw-bare-sky" />
@@ -281,16 +291,29 @@ function PnwAmbient({ mode, theme: id }: AmbientProps) {
     </HolidayContext>,
     shell,
   );
-  if (!falls(theme)) return land;
+  const near =
+    inHead &&
+    words &&
+    holiday?.Near &&
+    createPortal(
+      <HolidayContext value={holiday}>
+        <Part {...all} className="pnw-scene pnw-near">
+          <Festive at="Near" theme={theme} wide={false} />
+        </Part>
+      </HolidayContext>,
+      inHead,
+    );
   return (
     <>
       {land}
-      {createPortal(
-        <Part {...all} className="pnw-fall">
-          <Falling now={sight.weather} />
-        </Part>,
-        shell,
-      )}
+      {near}
+      {falls(theme) &&
+        createPortal(
+          <Part {...all} className="pnw-fall">
+            <Falling now={sight.weather} />
+          </Part>,
+          shell,
+        )}
     </>
   );
 }

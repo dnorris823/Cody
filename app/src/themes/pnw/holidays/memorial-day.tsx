@@ -8,17 +8,8 @@ const Flag = (props: { x: number; y: number; high: number; box: Over["box"] }) =
   <FlagPole {...props} half={useMourning()} />
 );
 
-// Orcas Island flies its flag on the point, by the lighthouse. Everything else in a header
-// stands clear of the shade behind the words.
-const InHeader: HolidayArt["Front"] = ({ theme, wide }) => {
-  const half = useMourning();
-  if (theme === "orcas-island") return null;
-  const x = !wide ? 55 : theme === "rainier" ? 42 : 47;
-  return <HeaderFlag x={x} high={wide ? 62 : 52} half={half} />;
-};
-
 export const art: HolidayArt = {
-  Front: InHeader,
+  Near: (at) => <HeaderFlag {...at} half={useMourning()} />,
   over: {
     "r-low": {
       box: VALLEY,
@@ -31,7 +22,11 @@ export const art: HolidayArt = {
         </>
       ),
     },
-    "o-point": { box: POINT, draw: () => <Flag x={868} y={338} high={250} box={POINT} /> },
+    "o-point": {
+      wide: true,
+      box: POINT,
+      draw: () => <Flag x={868} y={338} high={250} box={POINT} />,
+    },
     "b-low": {
       box: COVE,
       draw: () => (

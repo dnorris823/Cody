@@ -2,7 +2,7 @@ import * as bulbs from "./bulbs.ts";
 import { FlagPole, HeaderFlag } from "./Flag.tsx";
 import type { HolidayArt } from "./holidays.ts";
 import { Lights } from "./Lights.tsx";
-import { COVE, FERRY, Fireworks, KELP, POINT, VALLEY } from "./things.tsx";
+import { COVE, FERRY, FIRST, Fireworks, KELP, POINT, VALLEY } from "./things.tsx";
 
 // Fireworks, and flags on the cabin, the dock, the ferry and the lighthouse.
 
@@ -24,16 +24,22 @@ export const art: HolidayArt = {
               { x: 91, y: 30, size: 50, colors: CREAM, at: 0.55, seed: 35 },
             ]
           : [
-              { x: 58, y: 26, size: 58, colors: RED, at: 0, seed: 31 },
-              { x: 79, y: 20, size: 46, colors: BLUE, at: 0.35, seed: 33 },
+              { x: 81, y: 22, size: 50, colors: BLUE, at: 0.5, seed: 33 },
               { x: 95, y: 40, size: 42, colors: CREAM, at: 0.7, seed: 35 },
             ]
       }
     />
   ),
-  // The madrona hides most of the sky in this header, so it has a flag as well.
-  Front: ({ theme, wide }) =>
-    theme === "bainbridge" ? <HeaderFlag x={wide ? 47 : 55} high={wide ? 62 : 52} /> : null,
+  Near: ({ theme, wide }) => (
+    <>
+      {!wide && (
+        <Fireworks
+          bursts={[{ ...FIRST[theme], colors: theme === "rainier" ? RED : CREAM, at: 0, seed: 31 }]}
+        />
+      )}
+      <HeaderFlag theme={theme} wide={wide} />
+    </>
+  ),
   Air: ({ wide }) => (
     <Fireworks
       bursts={
@@ -60,7 +66,11 @@ export const art: HolidayArt = {
   },
   over: {
     "r-low": { box: VALLEY, draw: () => <FlagPole x={760} y={566} high={300} box={VALLEY} /> },
-    "o-point": { box: POINT, draw: () => <FlagPole x={868} y={338} high={250} box={POINT} /> },
+    "o-point": {
+      wide: true,
+      box: POINT,
+      draw: () => <FlagPole x={868} y={338} high={250} box={POINT} />,
+    },
     "o-low": {
       box: KELP,
       draw: () => <Lights at={bulbs.kelp} r={4.2} box={KELP} colors={COLORS} />,

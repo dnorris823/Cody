@@ -117,11 +117,17 @@ knows the answer.
   picture is, on a phone and on a wide screen. So a tree keeps its lights when it moves.
 - Its art starts with `h-`, and its code is a file of its own. Neither loads on another day.
   Don't import a holiday from anything but `HOLIDAY_ART`.
-- `Sky` is in the header, behind the land. `Front` is in the header, before it. `Air` is in the open air over the view at the foot,
+- `Sky` is in the header, behind the land. `Front` is in the header, before it. `Near` is in
+  front of everything there. `Air` is in the open air over the view at the foot,
   on land only. `bubble` is what rises through the water in Orcas Island.
 - On a phone, Today covers the view at the foot. So every holiday needs something in the header
-  too, in all three themes. `Stand` puts a picture there, to the right of the shade behind the
-  words. A test checks that no theme goes without.
+  too, in all three themes, that says which holiday it is at a glance and is always there. A
+  ferry that passes by doesn't count. A test checks it.
+- The haze behind the words fades what is under it. So put the main thing in `Near`, with
+  `Stand`. On a phone's Today it lies in front of the haze and behind the words. Keep it to the
+  right of the words or below them. A flag always goes there, with `HeaderFlag`.
+- What stands on the point in Orcas Island is small. If `Near` has it on a phone, mark the small
+  one `wide: true`, so a phone doesn't show both.
 - `holidays/things.tsx` has the parts several holidays share: `Thing` stands a picture in the
   scene, and there are `Glow`, `Fireworks`, `Rainbow`, `Corner`, `Pennants` and `Sunburst`.
 - Draw a flag only with `holidays/Flag.tsx`. It has the numbers from Executive Order 10834, and a

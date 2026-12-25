@@ -45,6 +45,19 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
     top: 0;
     height: 138px;
   }
+  /* The holiday's nearest part, in Today's header on a phone. It is as high as the picture. */
+  & .page-head > .pnw-near {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 138px;
+    background: none;
+    pointer-events: none;
+  }
+  & .page-head > .pnw-near::before,
+  & .page-head > .pnw-near::after {
+    content: none;
+  }
   /* The sky before its picture is there. The scene fades in over the same colors. */
   & .pnw-bare-sky {
     height: 138px;
