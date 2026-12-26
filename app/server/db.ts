@@ -926,6 +926,25 @@ export const MIGRATIONS: Array<string | Rebuild> = [
     avoid TEXT NOT NULL
   );
   `,
+  // "Your brief". One row for each person and each brief they changed. choices is JSON, with
+  // null for everything that is as Cody does it. The mode and the time stay in settings, where
+  // the family's own are. scheduled_at is when somebody last changed the days or the times, so
+  // a day picked on Wednesday never sends Tuesday's brief.
+  //
+  // A brief's sources are the web pages behind its topics, as JSON.
+  //
+  // This only adds, so the version tagged before-redesign still runs on the same data.
+  `
+  CREATE TABLE brief_forms (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('morning', 'weekly')),
+    choices TEXT NOT NULL,
+    scheduled_at TEXT,
+    UNIQUE (user_id, kind)
+  );
+  ALTER TABLE briefs ADD COLUMN sources TEXT;
+  `,
 ];
 
 export function openDb(path: string): Db {

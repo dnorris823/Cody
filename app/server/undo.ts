@@ -5,11 +5,13 @@
 // history like any other change, and can itself be undone. Several writes in one
 // undo are one batch, so they show as one line too.
 
+import type { BriefForm } from "../shared/briefs.ts";
 import type { GroceryStore } from "../shared/groceries.ts";
 import type { ListView } from "../shared/listView.ts";
 import type { MadeKind } from "../shared/made.ts";
 import type { Meal } from "../shared/meals.ts";
 import type { Area, Chore, Note, Perk, Plan, PlanTemplate, Tag } from "../shared/types.ts";
+import { formOwner, saveForm } from "./briefForms.ts";
 import { uncheck } from "./check.ts";
 import { reopenPlan } from "./closePlans.ts";
 import { localDate } from "./dates.ts";
@@ -391,6 +393,12 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
     case "grocery_store:update":
       renameStore(db, actor, id, parse<GroceryStore>(row.before).name);
       break;
+    case "brief_form:update": {
+      const { userId, kind } = formOwner(db, id);
+      if (userId !== actor.userId) throw new UndoError("Only they can undo that.");
+      saveForm(db, actor, kind, parse<BriefForm>(row.before));
+      break;
+    }
     case "tag:create":
       archiveTag(db, actor, id);
       break;

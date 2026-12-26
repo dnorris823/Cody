@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { tellPrompt } from "../server/agent/tellCody.ts";
 import { codyTools } from "../server/agent/tools.ts";
 import { type Pointable, pointsInfo } from "../server/bounty.ts";
-import { briefPrompt } from "../server/briefs.ts";
+import { briefPrompt } from "../server/briefFacts.ts";
 import type { Calendar } from "../server/calendar.ts";
 import { dueNow, nextDueOn, projectDue, type Repeatable } from "../server/dates.ts";
 import { MIGRATIONS, migrate } from "../server/db.ts";

@@ -256,6 +256,29 @@ export function namesAvoided(meal: Pick<MealFields, "name" | "ingredients">, avo
 /** Words that promise more than anyone can know from a list of ingredients. */
 const PROMISES =
   /\b(?:safe (?:for|to eat|if|with)|allerg\w*|free (?:of|from)|(?:nut|peanut|dairy|gluten|egg|soy|milk|wheat|fish|shellfish|sesame)[- ]free|won't (?:trigger|cause)|contains? no)\b/i;
+/** The same promises in a whole text, where "free from 3" and "allergist" are ordinary words. */
+const PROMISE_IN_TEXT =
+  /(?<!\bnot |n't )\bsafe (?:for|to eat|if|with)\b|\b(?:nut|peanut|dairy|gluten|egg|soy|milk|wheat|fish|shellfish|sesame)[- ]free\b|\bwon't (?:trigger|cause)\b|\bcontains? no\b|\bno (?:nuts|peanuts|dairy|gluten|eggs?|soy|milk|wheat|fish|shellfish|sesame|allergens)\b/gi;
+
+/**
+ * A text without the sentences that promise that a food is safe. Words from `facts` are the
+ * family's own, such as an event called "Nut-free snack day", so those stay.
+ */
+export function dropPromises(text: string, facts = ""): string {
+  const known = facts.toLowerCase();
+  const promises = (s: string) =>
+    (s.match(PROMISE_IN_TEXT) ?? []).some((words) => !known.includes(words.toLowerCase()));
+  return text
+    .split("\n")
+    .map((line) =>
+      promises(line)
+        ? (line.match(/[^.!?]+[.!?]*\s*/g) ?? []).filter((s) => !promises(s)).join("")
+        : line,
+    )
+    .join("\n")
+    .trim();
+}
+
 /** Whose evening is how full stays with that person. */
 const ABOUT_PEOPLE =
   /\b(?:chores?|minutes? free|free time|(?:your|his|her|their|\w+'s) (?:evening|night|list|load|plate)|more than|less than|busier|does (?:more|less))\b/i;

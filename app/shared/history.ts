@@ -11,7 +11,7 @@ export const HISTORY_GROUPS = {
   plans: { label: "Plans", entities: ["plan", "plan_template", "event_offer", "reset"] },
   areas: { label: "Areas", entities: ["area"] },
   notes: { label: "Notes", entities: ["note"] },
-  briefs: { label: "Briefs", entities: ["brief"] },
+  briefs: { label: "Briefs", entities: ["brief", "brief_form"] },
   perks: { label: "Perks and points", entities: ["perk", "offer", "purchase", "perk_use"] },
   people: { label: "People and settings", entities: ["user", "setting", "list_view", "pause"] },
   timer: { label: "Tidy timer", entities: ["timer"] },

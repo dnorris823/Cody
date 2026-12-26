@@ -10,6 +10,8 @@ export const RUN_KINDS: Record<string, string> = {
   chat: "Chat",
   title: "Chat titles",
   brief: "Briefs",
+  sample: "Brief samples",
+  topics: "Topics for briefs",
   tell: "Tell Cody",
   reset: "Sunday reset",
   dinners: "Dinner ideas",

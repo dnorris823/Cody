@@ -5,7 +5,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { codyTools } from "../server/agent/tools.ts";
-import { briefPrompt } from "../server/briefs.ts";
+import { briefPrompt } from "../server/briefFacts.ts";
 import type { Calendar } from "../server/calendar.ts";
 import { MIGRATIONS, migrate } from "../server/db.ts";
 import { nudgeJobs } from "../server/evening.ts";
@@ -445,17 +445,19 @@ describe("where a waiting chore shows", () => {
     expect(bodies).not.toMatch(/fold/i);
     expect(bodies).not.toContain("pet sitter");
 
-    const brief = (kind: "morning" | "weekly") =>
+    const brief = (kind: "morning" | "weekly", user = t.alex) =>
       briefPrompt(
         t.db,
         tz,
         kind,
-        { user: t.alex, people: [t.alex, t.sam], today: "2027-05-03", days: [] },
+        { user, people: [t.alex, t.sam], today: "2027-05-03", days: [] },
         new Date(),
       );
     expect(brief("morning")).not.toContain("Fold");
     expect(brief("weekly")).not.toContain("Fold");
-    expect(brief("weekly")).toContain("Wash, for Sam");
+    // Everyone hears about their own, so nobody can count anyone else's.
+    expect(brief("weekly", t.sam)).toContain("Wash, for Sam");
+    expect(brief("weekly")).not.toContain("Wash");
 
     expect(upForGrabs(f.chores())).toEqual([]);
     expect(dueFor(t.db, t.alex, tz)).toEqual([]);

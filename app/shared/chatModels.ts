@@ -68,6 +68,10 @@ export type ChatEffort = (typeof CHAT_EFFORTS)[number]["value"];
 export const CHAT_MODEL_IDS = CHAT_MODELS.map((m) => m.value) as [ChatModelId, ...ChatModelId[]];
 export const CHAT_EFFORT_IDS = CHAT_EFFORTS.map((e) => e.value) as [ChatEffort, ...ChatEffort[]];
 
+/** The levels up to and including `most`, for work that more thinking doesn't help. */
+export const chatEffortsUpTo = (most: ChatEffort) =>
+  CHAT_EFFORTS.slice(0, CHAT_EFFORTS.findIndex((e) => e.value === most) + 1);
+
 /** Sonnet at high, the API's own default effort. This was every chat before issue 170. */
 export const DEFAULT_CHAT_MODEL: ChatModelId = "claude-sonnet-5-5";
 export const DEFAULT_CHAT_EFFORT: ChatEffort = "high";

@@ -5,6 +5,7 @@
 // The history log is what makes undo, the history page and a year-end review
 // possible, so a write that skips it is a bug.
 
+import { BRIEF_NAME } from "../shared/briefs.ts";
 import { isYmd } from "../shared/calendarDates.ts";
 import {
   type ChoreDates,
@@ -41,6 +42,7 @@ import {
   type AreaWithHealth,
   type Brief,
   type BriefKind,
+  type BriefSource,
   type BriefTrigger,
   type Cadence,
   type CalendarChores,
@@ -2382,6 +2384,8 @@ export function listHistory(
         // A used perk can't be refunded until its use is undone (issue 174).
         row.purchase_used !== 1 &&
         isUndoable(row.entity as string, row.action as string) &&
+        // Someone's own brief is theirs to put back, and they made every change to it.
+        (row.entity !== "brief_form" || row.actor_id === viewerId) &&
         // Undo needs the old state, or for a completion, which one to remove.
         (row.action === "create" || row.action === "archive" || hasDetail(row)),
       removesPlan:
@@ -2471,6 +2475,7 @@ const UNDOABLE = new Set([
   "dinner:plan",
   "dinner:clear",
   "food_rules:update",
+  "brief_form:update",
   "reset:finish",
 ]);
 
@@ -2884,7 +2889,11 @@ export function setSetting(
       entity: "setting",
       entityId: null,
       action: "update",
-      summary: `${def.label} for ${who}: ${value === null ? "back to the family default" : choiceLabel(key, value)}`,
+      // What somebody chose about their own brief is nobody else's business.
+      summary:
+        def.group === "briefs" && target.userId !== null
+          ? `Changed how ${who}'s briefs work`
+          : `${def.label} for ${who}: ${value === null ? "back to the family default" : choiceLabel(key, value)}`,
     });
   });
 }
@@ -2898,6 +2907,7 @@ function toBrief(row: Row): Brief {
     kind: row.kind as BriefKind,
     forDate: row.for_date as string,
     body: row.body as string,
+    sources: row.sources ? (JSON.parse(row.sources as string) as BriefSource[]) : [],
     trigger: row.trigger as BriefTrigger,
     createdAt: row.created_at as string,
   };
@@ -2909,13 +2919,12 @@ export interface BriefInput {
   /** The family date the brief is for, YYYY-MM-DD. */
   forDate: string;
   body: string;
+  sources?: readonly BriefSource[];
   trigger: BriefTrigger;
   model: string;
   inputTokens: number;
   outputTokens: number;
 }
-
-const BRIEF_NAME: Record<BriefKind, string> = { morning: "morning brief", weekly: "weekly brief" };
 
 /**
  * Save a brief Cody wrote. The body is model output about the family, so it
@@ -2923,13 +2932,14 @@ const BRIEF_NAME: Record<BriefKind, string> = { morning: "morning brief", weekly
  * saves nothing.
  */
 export function saveBrief(db: Db, input: BriefInput): Brief {
-  guardWrite(input.body);
+  const sources = input.sources ?? [];
+  guardWrite(input.body, ...sources.flatMap((s) => [s.title, s.url]));
   return transaction(db, () => {
     const id = insertId(
       db
         .prepare(
           `INSERT INTO briefs (user_id, kind, for_date, body, trigger, model, input_tokens,
-             output_tokens, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             output_tokens, sources, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           input.userId,
@@ -2940,6 +2950,7 @@ export function saveBrief(db: Db, input: BriefInput): Brief {
           input.model,
           input.inputTokens,
           input.outputTokens,
+          sources.length > 0 ? JSON.stringify(sources) : null,
           now(),
         ),
     );

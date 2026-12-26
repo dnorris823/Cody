@@ -3,6 +3,7 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { createApp } from "./app.ts";
 import { anthropicWriter } from "./briefs.ts";
+import { anthropicSearcher } from "./briefTopics.ts";
 import { calendarFor } from "./calendar.ts";
 import { loadConfig } from "./config.ts";
 import { openDb } from "./db.ts";
@@ -23,6 +24,7 @@ const calendar = calendarFor(
 const briefWriter = config.anthropicApiKey
   ? anthropicWriter(config.anthropicApiKey, config.briefModel)
   : null;
+const topicSearcher = config.anthropicApiKey ? anthropicSearcher(config.anthropicApiKey) : null;
 
 // One for the pages and the briefs, so they share each answer.
 const weather = weatherSources();
@@ -37,6 +39,7 @@ startScheduler(
       dataDir: config.dataDir,
       calendar,
       briefWriter,
+      topicSearcher,
       config,
       weather,
     }),
@@ -44,7 +47,10 @@ startScheduler(
 );
 
 const root = new Hono();
-root.route("/", createApp(db, config, notifier, calendar, undefined, briefWriter, weather));
+root.route(
+  "/",
+  createApp(db, config, notifier, calendar, undefined, briefWriter, weather, topicSearcher),
+);
 
 // The built frontend, when there is one. In development Vite serves it instead.
 if (existsSync("./dist/index.html")) root.route("/", frontend("./dist"));
