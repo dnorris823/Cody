@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Timer } from "../../shared/types.ts";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
@@ -62,20 +62,11 @@ export function TimerCard({ place }: { place: "top" | "below" }) {
 
   if (running) {
     const starter = userById(timer.startedBy)?.name ?? "Someone";
-    // The share of the tidy still to run, from 1 to 0. A theme can draw it as
-    // a bar with var(--timer-left). See "Shared hooks" in app/DESIGN.md.
-    const total = endsAt - Date.parse(timer.startedAt);
-    const left = total > 0 ? Math.min(1, Math.max(0, (endsAt - now) / total)) : 0;
     return (
       <Card>
         <div className="timer">
           <div>
-            <div
-              className="timer-clock"
-              role="timer"
-              aria-live="off"
-              style={{ "--timer-left": left.toFixed(3) } as CSSProperties}
-            >
+            <div className="timer-clock" role="timer" aria-live="off">
               {mmss(endsAt - now)}
             </div>
             <p className="muted small">{starter} started a tidy. Everyone's in until it ends.</p>

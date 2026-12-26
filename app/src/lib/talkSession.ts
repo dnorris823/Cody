@@ -95,10 +95,6 @@ export function talkStore<S extends TalkSession>(
   };
 }
 
-/** A session with something in it, so a page can offer to go back to it. */
-export const hasStarted = (session: Pick<TalkSession, "talk"> | null): boolean =>
-  session !== null && session.talk.trim() !== "";
-
 /**
  * Back to talking. A question nobody got to goes, because leaving it isn't the same
  * as skipping it. If that was the whole round, Cody may ask that round again.

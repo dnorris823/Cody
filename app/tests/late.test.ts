@@ -1,10 +1,11 @@
-// The `late` row class: a chore that has waited since before today.
+// A late chore has waited since before today. And what makes a row look done.
 // Invented values only.
 
 import { describe, expect, it } from "vitest";
 import { ALWAYS } from "../shared/choreDates.ts";
+import { isLate } from "../shared/tasks.ts";
 import type { Chore, PointsInfo } from "../shared/types.ts";
-import { isLate, stateClass } from "../src/lib/late.ts";
+import { stateClass } from "../src/lib/rowState.ts";
 
 const today = "2026-03-05";
 
@@ -44,35 +45,32 @@ describe("a late chore", () => {
 
 describe("the state a row shows", () => {
   const state = (fields: Partial<Chore>) =>
-    stateClass(
-      {
-        ...ALWAYS,
-        cadence: "weekly",
-        due: false,
-        closed: null,
-        waiting: false,
-        flexible: false,
-        lastDoneAt: "2026-03-03T20:00:00.000Z",
-        points: points("2026-03-10"),
-        ...fields,
-      } as Chore,
-      today,
-    );
+    stateClass({
+      ...ALWAYS,
+      cadence: "weekly",
+      due: false,
+      closed: null,
+      waiting: false,
+      flexible: false,
+      lastDoneAt: "2026-03-03T20:00:00.000Z",
+      points: points("2026-03-10"),
+      ...fields,
+    } as Chore);
 
   it("is done once someone did it, until it comes round again", () => {
-    expect(state({})).toBe("done");
-    expect(state({ cadence: "once" })).toBe("done");
-    expect(state({ due: true, points: points("2026-03-04") })).toBe("due late");
+    expect(state({})).toBe(" done");
+    expect(state({ cadence: "once" })).toBe(" done");
+    expect(state({ due: true, points: points("2026-03-04") })).toBe("");
   });
 
   it("never looks ticked off out of season, after its last day or while it waits", () => {
-    expect(state({ closed: { opensOn: "2026-04-01" } })).toBe("later");
-    expect(state({ closed: { opensOn: null } })).toBe("later");
-    expect(state({ waiting: true })).toBe("later");
+    expect(state({ closed: { opensOn: "2026-04-01" } })).toBe("");
+    expect(state({ closed: { opensOn: null } })).toBe("");
+    expect(state({ waiting: true })).toBe("");
   });
 
   it("never looks ticked off when nobody ever did it", () => {
-    expect(state({ lastDoneAt: null })).toBe("later");
-    expect(state({ lastDoneAt: null, cadence: "once" })).toBe("later");
+    expect(state({ lastDoneAt: null })).toBe("");
+    expect(state({ lastDoneAt: null, cadence: "once" })).toBe("");
   });
 });

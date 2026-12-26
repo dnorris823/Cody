@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ResetChange, ResetFields } from "../shared/reset.ts";
 import { resetStore, rowsFor, withFields } from "../src/lib/resetSession.ts";
-import { backToTalk, hasStarted, TALK_KEEP_MS } from "../src/lib/talkSession.ts";
+import { backToTalk, TALK_KEEP_MS } from "../src/lib/talkSession.ts";
 import { tellStore } from "../src/lib/tellSession.ts";
 
 const RESET_KEY = "cody-reset";
@@ -36,13 +36,11 @@ const FIELDS: ResetFields = {
 };
 
 describe("a kept reset", () => {
-  it("comes back after a reload, and says it has started", () => {
+  it("comes back after a reload", () => {
     const session = { ...newReset(1), talk: "we need milk" };
     writeReset(session);
     expect(readReset(1)?.talk).toBe("we need milk");
     expect(readReset(1)?.session).toBe(session.session);
-    expect(hasStarted(readReset(1))).toBe(true);
-    expect(hasStarted(newReset(1))).toBe(false);
   });
 
   it("goes a day after its last change", () => {

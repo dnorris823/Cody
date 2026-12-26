@@ -635,7 +635,7 @@ describe("reading briefs", () => {
     expect(await month.json()).toEqual({ lines: [], next: null });
     const found = await ask(t.sam, "/briefs/search", "POST", { text: "otter" });
     expect(await found.json()).toEqual({ lines: [], next: null });
-    for (const path of ["/briefs", "/history?limit=50", "/completions/week"]) {
+    for (const path of ["/briefs", "/history?limit=50"]) {
       expect(await (await ask(t.sam, path)).text()).not.toContain("otter");
     }
     expect((await read(t.alex, `/${mine.id}`)).body.brief?.body).toBe("The otter came by.");

@@ -1,24 +1,16 @@
 import type { CSSProperties } from "react";
-import { Link } from "react-router";
 import type { AreaWithHealth } from "../../shared/types.ts";
-import { Card } from "./ui.tsx";
 
 /**
  * How fresh an area is, from 0 to 1. The fill fades from green to a muted
  * gray as it falls. It never turns red: a low meter describes the room, not
  * a person.
  */
-export function HealthMeter({
-  area,
-  compact = false,
-}: {
-  area: AreaWithHealth;
-  compact?: boolean;
-}) {
+export function HealthMeter({ area }: { area: AreaWithHealth }) {
   if (area.health === null) return null;
   const percent = Math.round(area.health * 100);
   return (
-    <div className={compact ? "health compact" : "health"}>
+    <div className="health">
       {/* The native meter is for screen readers. The bar below draws it. */}
       <meter
         className="sr-only"
@@ -34,26 +26,5 @@ export function HealthMeter({
         {percent}%
       </span>
     </div>
-  );
-}
-
-/**
- * A small meter for each area that has repeating chores, for a theme's first page.
- * The page loads the areas once and shares them with its chore rows.
- */
-export function HouseHealth({ areas }: { areas: AreaWithHealth[] | undefined }) {
-  const measured = (areas ?? []).filter((a) => a.health !== null);
-  if (measured.length === 0) return null;
-  return (
-    <Card title="Around the house" aside={<Link to="/areas">Areas</Link>}>
-      <ul className="house-health">
-        {measured.map((area) => (
-          <li key={area.id}>
-            <span className="small">{area.name}</span>
-            <HealthMeter area={area} compact />
-          </li>
-        ))}
-      </ul>
-    </Card>
   );
 }

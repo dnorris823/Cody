@@ -19,11 +19,9 @@ export interface ChoreRowState {
   done: () => Promise<void>;
   start: () => Promise<void>;
   stop: () => Promise<void>;
-  /** Run a save of your own with the same busy and error handling. */
-  run: (action: () => Promise<unknown>) => Promise<void>;
 }
 
-/** What a row for one chore knows and does. The app's row and a theme's own row share it. */
+/** What a row for one chore knows and does. */
 export function useChoreRow(chore: Chore): ChoreRowState {
   const { me } = useSession();
   const { data: sessions } = useOpenSessions();
@@ -59,6 +57,5 @@ export function useChoreRow(chore: Chore): ChoreRowState {
     stop: async () => {
       if (mine) await run(() => send("POST", `/sessions/${mine.id}/stop`));
     },
-    run,
   };
 }

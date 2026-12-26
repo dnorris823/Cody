@@ -20,8 +20,8 @@ type Room = "" | "roomy" | "roomy spacious";
 const PageRoom = createContext<Room>("");
 
 /**
- * Whether the page itself is wide. The screen can be while the page isn't, because a theme
- * may keep a picture beside it. The page has the class `roomy` then.
+ * Whether the page itself is wide. The screen can be while the page isn't, because the menu
+ * takes some of it. The page has the class `roomy` then.
  */
 export const useRoomy = (): boolean => useContext(PageRoom) !== "";
 

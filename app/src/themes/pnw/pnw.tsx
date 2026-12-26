@@ -22,7 +22,6 @@ import type {
   ThemeTouches,
 } from "../touches.ts";
 import { useHost } from "../useHost.ts";
-import { WeatherWords } from "../WeatherWords.tsx";
 import { type Air, airClass, airOf } from "./air.ts";
 import { DayLine, dayMarkDrop } from "./DayLine.tsx";
 import { HolidayContext } from "./holidays/holidays.ts";
@@ -420,7 +419,6 @@ function PnwDayMark({ mode, theme: id }: RestProps) {
 export const pnwTouches: ThemeTouches = {
   skyAt: (theme, mode, { at }) => skyOf(theme as PnwTheme, mode, lightAt(at).mix)[0],
   HourView: PnwHourView,
-  Weather: WeatherWords,
   Ambient: PnwAmbient,
   DoneMark: PnwDone,
   Rest: PnwRest,
@@ -429,5 +427,4 @@ export const pnwTouches: ThemeTouches = {
   markDrop: dayMarkDrop,
   Print: PnwPrint,
   HeadPrint: PnwHeadPrint,
-  holidays: true,
 };

@@ -8,11 +8,9 @@
 // model, voice and send buttons in a row under them.
 //
 // What it knows and does is in useChat.ts, and its pieces are in ChatParts.tsx.
-// A theme may bring a panel of its own made from both.
 
 import { useEffect, useRef } from "react";
 import { useChat } from "../lib/useChat.ts";
-import { useLook } from "../themes/LookProvider.tsx";
 import { useWide } from "../themes/look.ts";
 import { BriefLine } from "./BriefLine.tsx";
 import {
@@ -21,7 +19,6 @@ import {
   ChatHead,
   ChatIntro,
   ChatMessages,
-  type ChatPartProps,
   ChatPending,
   ChatSheets,
   dropFiles,
@@ -29,16 +26,8 @@ import {
 } from "./ChatParts.tsx";
 import { Icon } from "./Icon.tsx";
 
-/** The chat. A theme with a panel of its own draws it, and the app's panel is the default. */
 export function ChatWidget() {
-  const { parts } = useLook();
   const chat = useChat();
-  // A theme with its own layout is still loading.
-  if (!parts) return null;
-  return parts.Chat ? <parts.Chat chat={chat} /> : <StandardChat chat={chat} />;
-}
-
-function StandardChat({ chat }: ChatPartProps) {
   const { online, open, setOpen, state, reply, pending, working, proposals, drafts, error } = chat;
   const end = useRef<HTMLDivElement>(null);
   const wide = useWide();

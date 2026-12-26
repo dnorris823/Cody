@@ -38,8 +38,7 @@ import { WaitTags } from "../components/WaitTags.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
 import { WhenSetting, WhenTags } from "../components/WhenFields.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
-import { stateClass } from "../lib/late.ts";
-import { todayHere } from "../lib/points.ts";
+import { stateClass } from "../lib/rowState.ts";
 import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
 import { useLoad } from "../lib/useLoad.ts";
@@ -164,9 +163,7 @@ function ChoreDetails({
       <div className="page-split even">
         <div className="stack">
           <Card>
-            <div
-              className={`chore chore-hero ${stateClass(chore, todayHere())}${justDone ? " just-done" : ""}`}
-            >
+            <div className={`chore chore-hero${stateClass(chore)}${justDone ? " just-done" : ""}`}>
               <CheckButton chore={chore} busy={busy} onDone={() => run(() => markDone(chore.id))} />
               <DoneMark show={justDone} />
               <div className="chore-main">

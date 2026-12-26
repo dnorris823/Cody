@@ -3,6 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ResolvedSetting } from "../shared/settings.ts";
+import { THEMES, type ThemeId } from "../shared/themes.ts";
 import {
   heldAt,
   holdHour,
@@ -12,7 +13,7 @@ import {
   sceneTime,
   tryHour,
 } from "../src/themes/hour.ts";
-import { builtThemes } from "../src/themes/registry.ts";
+import { themeFor } from "../src/themes/registry.ts";
 import { makeApp } from "./helpers.ts";
 
 const NOW = new Date(2026, 11, 24, 17, 5);
@@ -65,18 +66,7 @@ describe("the time a picture shows", () => {
 });
 
 describe("a held hour", () => {
-  const themes = builtThemes().filter((t) => t.touches?.skyAt);
-  const sky = (id: string, when: SceneTime) =>
-    themes.find((t) => t.id === id)?.touches?.skyAt?.(id as never, "light", when);
-
-  it("is offered by each theme whose picture follows the clock, and by no other", () => {
-    expect(themes.map((t) => t.id)).toEqual([
-      "rainier",
-      "orcas-island",
-      "bainbridge",
-      "black-mesa-v2",
-    ]);
-  });
+  const sky = (id: ThemeId, when: SceneTime) => themeFor(id).touches.skyAt(id, "light", when);
 
   it("looks the same in every season", () => {
     const before = sky("rainier", heldAt(19 * 60));
@@ -84,10 +74,9 @@ describe("a held hour", () => {
     expect(sky("rainier", heldAt(19 * 60))).toBe(before);
   });
 
-  it("changes the sky between morning, midday and night", () => {
-    const at = [1, 7, 13, 19].map((h) => sky("rainier", heldAt(h * 60)));
+  it.each(THEMES.map((t) => t.value))("changes the sky of %s through the day", (id) => {
+    const at = [1, 7, 13, 19].map((h) => sky(id, heldAt(h * 60)));
     expect(new Set(at).size).toBe(4);
-    expect(sky("black-mesa-v2", heldAt(8 * 60))).not.toBe(sky("black-mesa-v2", heldAt(16 * 60)));
   });
 });
 

@@ -37,11 +37,10 @@ export function useJustDone(choreId: number): boolean {
   return doneAt !== null;
 }
 
-/** The active theme's done mark, or nothing when the theme has none. */
+/** The active theme's done mark. */
 export function DoneMark({ show }: { show: boolean }) {
   const { touches, mode, theme } = useLook();
   const reducedMotion = useReducedMotion();
   const Mark = touches.DoneMark;
-  if (!show || !Mark) return null;
-  return <Mark theme={theme} mode={mode} reducedMotion={reducedMotion} durationMs={JUST_DONE_MS} />;
+  return show && <Mark theme={theme} mode={mode} reducedMotion={reducedMotion} />;
 }

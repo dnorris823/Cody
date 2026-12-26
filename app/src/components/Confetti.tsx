@@ -1,8 +1,6 @@
 import { type CSSProperties, useState } from "react";
-import type { CelebrationProps } from "../themes/touches.ts";
 
-// The default celebration. A theme can replace it with its own Celebration
-// touch (see app/DESIGN.md). The colours are the theme's five --celebrate tokens.
+// The celebration. The colours are the theme's five --celebrate tokens.
 
 const PIECES = 28;
 const COLORS = [1, 2, 3, 4, 5].map((n) => `var(--celebrate-${n})`);
@@ -17,7 +15,7 @@ function confettiPiece(i: number): CSSProperties {
   } as CSSProperties;
 }
 
-export function Confetti(_: CelebrationProps) {
+export function Confetti() {
   // Picked once per celebration, so a re-render doesn't move the pieces.
   const [pieces] = useState(() => Array.from({ length: PIECES }, (_, i) => confettiPiece(i)));
   return (

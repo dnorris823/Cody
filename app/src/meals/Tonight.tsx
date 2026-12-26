@@ -10,8 +10,8 @@ import "./meals.css";
 import { type Dinners, useToBuy } from "./useDinners.ts";
 
 /**
- * Tonight's dinner on Today, in one line, with the grocery list beside it. Every theme's first
- * page has it. Nothing shows for a family that uses neither.
+ * Tonight's dinner on Today, in one line, with the grocery list beside it. Nothing
+ * shows for a family that uses neither.
  */
 export function DinnerLine({ dinners: { week, on } }: { dinners: Dinners }) {
   const toBuy = useToBuy();

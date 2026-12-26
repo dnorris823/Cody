@@ -13,9 +13,9 @@ import * as repo from "../server/repo.ts";
 import { tick } from "../server/scheduler.ts";
 import { undo } from "../server/undo.ts";
 import { leftoversLabel, overLabel } from "../shared/plans.ts";
-import { upForGrabs } from "../shared/tasks.ts";
+import { isLate, upForGrabs } from "../shared/tasks.ts";
 import type { Chore, Plan } from "../shared/types.ts";
-import { isLate, stateClass } from "../src/lib/late.ts";
+import { stateClass } from "../src/lib/rowState.ts";
 import { on, titles, tz, waitsFixture } from "./waitsFixture.ts";
 
 let f: ReturnType<typeof waitsFixture>;
@@ -87,7 +87,7 @@ describe("the day after the event", () => {
     vi.setSystemTime(on("2027-06-14"));
     const after = f.get(games);
     expect(after).toMatchObject({ due: false, waiting: false });
-    expect(stateClass(after, "2027-06-14")).toBe("later");
+    expect(stateClass(after)).toBe("");
     expect(after.points.lines.map((l) => l.kind)).not.toContain("rescue");
     expect(upForGrabs(all())).toEqual([]);
     expect(all().filter((c) => c.due)).toEqual([]);

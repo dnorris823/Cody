@@ -4,7 +4,7 @@ import { nudgeJobs, nudgeMessage } from "../server/evening.ts";
 import * as repo from "../server/repo.ts";
 import { tick } from "../server/scheduler.ts";
 import { ALWAYS } from "../shared/choreDates.ts";
-import type { CalendarEvent, Chore, Summary, Timer } from "../shared/types.ts";
+import type { CalendarEvent, Chore, Timer } from "../shared/types.ts";
 import { makeApp } from "./helpers.ts";
 import { pointsWorth } from "./pointsFixture.ts";
 import { MINIMUM, minimumId } from "./tagFixture.ts";
@@ -67,17 +67,6 @@ async function addChore(title: string, assigneeId: number, minimum = false) {
 }
 
 describe("the minimum evening", () => {
-  it("counts minimum chores", async () => {
-    await addChore("Wipe the counters", t.alex.id);
-    const bottles = await addChore("Wash bottles", t.alex.id, true);
-    let summary = await t.json<Summary>(t.request(t.alex, "/api/summary"));
-    expect(summary.minimum).toEqual({ total: 1, done: 0 });
-
-    await t.request(t.alex, `/api/chores/${bottles.id}/done`, "POST");
-    summary = await t.json<Summary>(t.request(t.alex, "/api/summary"));
-    expect(summary.minimum).toEqual({ total: 1, done: 1 });
-  });
-
   it("can be switched on and off for a chore, and says so in history", async () => {
     const c = await addChore("Run the dishwasher", t.alex.id);
     const on = await t.json<Chore>(

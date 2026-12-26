@@ -3,7 +3,7 @@
 // wait. "Your time tonight" opens it, and so does Start on a chore's notification.
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { formatDuration } from "../../shared/bestTime.ts";
 import { diceButton, rollDice, rollsAfter } from "../../shared/choreDice.ts";
 import { estimateLabel } from "../../shared/estimate.ts";
@@ -23,7 +23,6 @@ import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
 import { useLoad } from "../lib/useLoad.ts";
 import { Rest } from "../themes/Rest.tsx";
 import { SmallPrint } from "../themes/SmallPrint.tsx";
-import { useStage } from "../themes/stage.ts";
 
 /** How long "Done" shows before "One more?". */
 const PAUSE_MS = 1200;
@@ -37,15 +36,6 @@ const ROLL_MS = 600;
 type Phase = "chore" | "pause" | "more" | "enough";
 
 export const OPENED = { openedJustOne: true };
-
-/** A link that opens the view. Closing it then steps back to where it opened. */
-export function JustOneLink() {
-  return (
-    <Link className="primary just-one" to="/one" state={OPENED}>
-      Just one
-    </Link>
-  );
-}
 
 function prefersReducedMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -111,8 +101,6 @@ export function JustOnePage() {
   useEffect(() => {
     if (current && current.id !== currentId) setCurrentId(current.id);
   }, [current, currentId]);
-  const onStage = phase === "pause" ? lastDone : current;
-  useStage(onStage?.areaId ?? null, onStage?.id ?? null);
 
   const close = () => {
     // Opened from a button: step back, so the back button and close agree.

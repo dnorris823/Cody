@@ -1,12 +1,8 @@
-// Tasks nobody owns (issue 198). A theme's own first page lists the ones that
-// are ready, and anyone can take one. `TakeButton` works on its own, so another
-// card that lists tasks can use it.
+// Taking a task nobody owns (issue 198).
 
 import { useState } from "react";
-import type { Area, Chore } from "../../shared/types.ts";
+import type { Chore } from "../../shared/types.ts";
 import { ApiError, notifyChanged, send } from "../lib/api.ts";
-import { ChoreRow } from "./ChoreRow.tsx";
-import { Card } from "./ui.tsx";
 
 /**
  * "I'll take it" for one task. If someone else got there first, the button
@@ -54,32 +50,5 @@ export function TakeButton({ task }: { task: Pick<Chore, "id" | "title"> }) {
         </span>
       )}
     </>
-  );
-}
-
-/** The card. Nothing at all when every task has someone. */
-export function UpForGrabs({
-  tasks,
-  areas,
-}: {
-  tasks: readonly Chore[];
-  areas: readonly Pick<Area, "id" | "name">[];
-}) {
-  if (tasks.length === 0) return null;
-  return (
-    <Card title="Up for grabs">
-      <p className="muted small">Nobody has {tasks.length === 1 ? "this" : "these"} yet.</p>
-      <ul className="rows">
-        {tasks.map((task) => (
-          <ChoreRow
-            key={task.id}
-            chore={task}
-            compact
-            areaName={areas.find((a) => a.id === task.areaId)?.name}
-            action={<TakeButton task={task} />}
-          />
-        ))}
-      </ul>
-    </Card>
   );
 }

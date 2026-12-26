@@ -7,7 +7,7 @@ import {
   type Mode,
   type ThemeId,
 } from "../../shared/themes.ts";
-import { builtTheme } from "./registry.ts";
+import { themeFor } from "./registry.ts";
 
 // A person's look: their theme and Light, Dark or Auto. The server's settings
 // are the source of truth. This file puts the look on <html> and keeps a copy
@@ -62,7 +62,7 @@ function systemPrefersDark(): boolean {
  * two theme-color tags. Then save it for the next page load.
  */
 export function applyLook(look: Look, systemDark = systemPrefersDark()): void {
-  const theme = builtTheme(look.theme);
+  const theme = themeFor(look.theme);
   const mode = resolveMode(look.appearance, systemDark);
   const root = document.documentElement;
   root.dataset.theme = theme.id;

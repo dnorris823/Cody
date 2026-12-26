@@ -15,7 +15,7 @@ import {
   type WeatherNow,
 } from "../shared/weather.ts";
 import { pages } from "../src/pages/registry.tsx";
-import { builtThemes } from "../src/themes/registry.ts";
+import { allThemes } from "../src/themes/registry.ts";
 import { makeApp } from "./helpers.ts";
 
 const RAIN: WeatherNow = {
@@ -150,7 +150,7 @@ describe("Themes and Settings", () => {
   });
 
   it("have a picture of every theme, in light and in dark", () => {
-    for (const { id } of builtThemes()) {
+    for (const { id } of allThemes()) {
       for (const mode of ["light", "dark"]) {
         const file = new URL(`../src/themes/covers/${id}-${mode}.webp`, import.meta.url);
         expect(existsSync(file), `${id}, ${mode}`).toBe(true);

@@ -50,7 +50,7 @@ function useAskedFor(open?: (yes: true) => void) {
 
 /**
  * The menu on a computer: Add at the top, every page, and room for the chat button at the
- * foot. A theme with a frame of its own puts it at the left too.
+ * foot.
  */
 export function SideMenu() {
   useAskedFor();
@@ -78,7 +78,7 @@ export function SkipLink({ to }: { to: RefObject<HTMLElement | null> }) {
 }
 
 /** "Menu" in the bar on a phone, and the sheet it opens. */
-export function MenuButton({ icon = false }: { icon?: boolean }) {
+export function MenuButton() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const inBar = pages.some((p) => p.nav === "bar" && isHere(p, pathname));
@@ -92,7 +92,7 @@ export function MenuButton({ icon = false }: { icon?: boolean }) {
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
-        {icon && <Icon name="menu" />}
+        <Icon name="menu" />
         <span>Menu</span>
       </button>
       {/* At the root of the page, so the bar's own look doesn't reach into it. */}

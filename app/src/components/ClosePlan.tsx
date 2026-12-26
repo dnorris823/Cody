@@ -7,8 +7,7 @@ import { byPlanOrder, leftoversLabel } from "../../shared/plans.ts";
 import { isFinished } from "../../shared/tasks.ts";
 import type { Chore, Plan, TemplateChange } from "../../shared/types.ts";
 import { api, send } from "../lib/api.ts";
-import { stateClass } from "../lib/late.ts";
-import { todayHere } from "../lib/points.ts";
+import { stateClass } from "../lib/rowState.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { useSubmit } from "../lib/useSubmit.ts";
@@ -136,7 +135,7 @@ function LeftoverRow({
     </button>
   );
   return (
-    <li className={`chore ${stateClass(task, todayHere())}`}>
+    <li className={`chore${stateClass(task)}`}>
       <CheckButton chore={task} busy={busy} onDone={() => submit(() => markDone(task.id))} />
       <div className="chore-main">
         <span className="chore-title">{task.title}</span>

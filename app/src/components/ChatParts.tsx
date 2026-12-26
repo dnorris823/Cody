@@ -1,6 +1,4 @@
-// The pieces of the chat with Cody. The app's own panel puts them together in
-// ChatWidget.tsx. A theme with a panel of its own puts the same pieces together
-// its own way, so a new chat feature shows up in both.
+// The pieces of the chat with Cody. ChatWidget.tsx puts them together.
 
 import { type DragEvent, Fragment, type ReactNode, useRef } from "react";
 import { Link } from "react-router";
@@ -211,14 +209,8 @@ export function ChatPending({ chat }: ChatPartProps) {
   );
 }
 
-/**
- * Steps and plans Cody drafted, waiting for the person to save them. `stamp` is a
- * theme's own mark on the card of a plan that isn't saved yet.
- */
-export function ChatDrafts({
-  chat,
-  stamp,
-}: ChatPartProps & { stamp?: (title: string) => ReactNode }) {
+/** Steps and plans Cody drafted, waiting for the person to save them. */
+export function ChatDrafts({ chat }: ChatPartProps) {
   const { proposals, dropProposal, drafts, setOpenDraft, setOpen } = chat;
   return (
     <>
@@ -253,7 +245,6 @@ export function ChatDrafts({
                 {withTasks(d.review.tasks.filter((t) => t.keep).length)}. Nothing is saved until you
                 save it.
               </p>
-              {stamp?.(d.review.title)}
               <button type="button" className="primary" onClick={() => setOpenDraft(d.key)}>
                 Look it over
               </button>

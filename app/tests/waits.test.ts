@@ -17,8 +17,8 @@ import { undo } from "../server/undo.ts";
 import { upForGrabs } from "../shared/tasks.ts";
 import type { Chore, Summary } from "../shared/types.ts";
 import { waitEndLabel, waitingLabel } from "../shared/waits.ts";
-import { stateClass } from "../src/lib/late.ts";
 import { pointsChip } from "../src/lib/points.ts";
+import { stateClass } from "../src/lib/rowState.ts";
 import { dueFor, onList } from "./helpers.ts";
 import { minimumId } from "./tagFixture.ts";
 import { on, titles, tz, waitsFixture } from "./waitsFixture.ts";
@@ -296,7 +296,7 @@ describe("days spent waiting", () => {
     f.done(wash);
     expect(f.get(fold)).toMatchObject({ waiting: false, due: true, freshness: "due" });
     expect(late(fold)).toEqual(["2027-05-15", 0]);
-    expect(stateClass(f.get(fold), "2027-05-15")).toBe("due");
+    expect(stateClass(f.get(fold))).toBe("");
     // It is late only from the next day, and everything that asks agrees.
     at("2027-05-17");
     f.done(wash);
@@ -417,16 +417,12 @@ describe("where a waiting chore shows", () => {
     return { wash, fold };
   }
 
-  it("stays off Summary, and out of the minimum count", async () => {
+  it("stays out of the due chores until the other is done", () => {
     const { t, sam } = f;
     const { wash } = pair({ tagIds: [minimumId(t.db)] });
-    const summary = () => t.json<Summary>(t.request(t.alex, "/api/summary"));
-    expect(await summary()).toMatchObject({ minimum: { total: 0, done: 0 } });
     expect(dueFor(t.db, t.alex, tz)).toEqual([]);
     f.done(wash, sam);
-    const after = await summary();
     expect(dueFor(t.db, t.alex, tz)).toEqual(["Fold"]);
-    expect(after.minimum).toEqual({ total: 1, done: 0 });
   });
 
   it("stays off the nudge, the briefs, the Family page and Up for grabs", async () => {
@@ -481,7 +477,7 @@ describe("where a waiting chore shows", () => {
     expect(show("all")).toContain("Fold");
     expect(show("tonight")).toEqual(["Wash"]);
     expect(show("done")).toEqual([]);
-    expect(stateClass(f.get(fold), "2027-05-05")).toBe("later");
+    expect(stateClass(f.get(fold))).toBe("");
   });
 
   it("is never late, and doesn't count against its area", () => {

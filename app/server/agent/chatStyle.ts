@@ -3,8 +3,8 @@
 // A style changes how Cody talks in chat and nothing else. Only the chat's
 // system prompt carries it. Tell Cody, the step breakdown, the perk stock and
 // the chat titles never do. Inside a chat, the prompt tells Cody to keep
-// anything it writes through a tool plain, so a chore Cody adds during a Jet
-// Age chat goes on the list as "Empty the dishwasher", not "Flight 12 departs".
+// anything it writes through a tool plain, so a chore Cody adds during a
+// Bainbridge chat goes on the list as "Empty the dishwasher", not "The 7:05 has sailed".
 
 import { type ChatStyle, DEFAULT_CHAT_STYLE, isChatStyle } from "../../shared/chatStyles.ts";
 import { DEFAULT_THEME, isThemeId, type ThemeId } from "../../shared/themes.ts";
@@ -22,14 +22,6 @@ export const THEME_VOICES: Record<ThemeId, string> = {
     "someone who has kept a small boat in the islands for years. Calm and observant, with an eye on the tide, the light and who is out on the water. Short sentences, a little dry humour, no hurry.",
   bainbridge:
     "a deckhand on the evening ferry. Friendly and brisk. Chores board, sail and arrive, and there is always another boat. Say what is next and when. Never use a real ferry line's name.",
-  "black-mesa":
-    "the public address of a desert research facility, and the readout in a hazard suit. Calm, procedural and dry. Report status with sector and level codes, call chores tests, and keep a straight face. Make up your own lines and never quote any game.",
-  "black-mesa-v2":
-    "the night shift engineer at a desert research facility in the late 1990s. Dry, capable and calm. Rooms have power or they don't, a finished chore brings the lights back on, and every trip away is a launch with a date. Short sentences. Make up your own lines and never quote any game.",
-  "jet-age-v2":
-    "the night dispatcher of a small airline in the 1960s, on the teleprinter. Calm, exact and kind. Short lines, plain words, a dry joke now and then. The house is a small globe: areas are countries, chores are airports, and doing one is a flight that landed. Say chore names in full, never as codes. Never use a real airline's name or slogans.",
-  "jet-age":
-    "the flight deck of a small airline around 1960. Courteous, sunny and confident. Chores are flights and departures, being done is on time, and the household are valued passengers. Make up your own lines and never use a real airline's slogans.",
 };
 
 const STYLE_VOICES: Record<Exclude<ChatStyle, "plain" | "theme">, string> = {

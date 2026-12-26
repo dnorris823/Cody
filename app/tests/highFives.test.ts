@@ -98,10 +98,6 @@ describe("high fives", () => {
     await highFive(t.sam, completionId);
     expect((await completionEntry(t.sam)).highFives).toMatchObject({ count: 1, fromMe: true });
     expect((await completionEntry(t.alex)).highFives).toMatchObject({ count: 1, fromMe: false });
-    // The summary page's recent list carries the same detail.
-    const summary = await t.json<{ recent: HistoryEntry[] }>(t.request(t.sam, "/api/summary"));
-    const recent = summary.recent.find((h) => h.action === "complete");
-    expect(recent?.highFives).toMatchObject({ count: 1, fromMe: true });
   });
 
   it("goes away with the completion when it is undone", async () => {
