@@ -702,7 +702,8 @@ describe("the morning brief", () => {
   it("names a new offer in one sentence, once for each person", async () => {
     h.add("Beach trip", "2027-06-13", "trip");
     await h.look();
-    const body = "A quiet day.\n\nCody can help you get ready for Beach trip in 6 weeks.";
+    const body =
+      "A quiet day.\n\nPlans Cody can help with\nCody can help you get ready for Beach trip in 6 weeks.";
     expect(await brief(h.alex, TODAY, "weekly")).toBe("A quiet day.");
     expect(await brief(h.alex, TODAY)).toBe(body);
     // A fresh one the same morning takes the first one's place, so it says it too.

@@ -620,14 +620,15 @@ describe("the weather in other places", () => {
       );
       return { body: written.body, asked };
     };
-    it("ends with one line about the weather, which the model never sees", async () => {
+    it("has the forecast in one line on its card, and never the town", async () => {
       const { body, asked } = await brief();
       expect(body).toBe(
-        "A calm day.\n\nThe forecast at 1:40 PM: rain for the rest of the day. 50°.",
+        "A calm day.\n\nWeather\nThe forecast at 1:40 PM: rain for the rest of the day. 50°.",
       );
-      expect(asked.join()).not.toMatch(/forecast|Fernhollow/);
+      expect(asked.join()).toContain("The forecast at 1:40 PM");
+      expect(`${asked.join()}${body}`).not.toContain("Fernhollow");
     });
-    it("goes out without the line when there is no forecast", async () => {
+    it("goes out without the card when there is no forecast", async () => {
       expect((await brief(["forecast"])).body).toBe("A calm day.");
     });
     it("leaves the weekly brief alone", async () => {

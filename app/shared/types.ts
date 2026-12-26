@@ -1,5 +1,6 @@
 // Shapes the server returns and the frontend reads.
 
+import type { BriefBlock } from "./briefBlocks.ts";
 import type { ChoreDates, Closed } from "./choreDates.ts";
 import type { Made } from "./made.ts";
 import type { TonightWhy } from "./tonight.ts";
@@ -1070,8 +1071,10 @@ export interface Brief {
   kind: BriefKind;
   /** The family date it was written for, YYYY-MM-DD. */
   forDate: string;
-  /** Plain text. */
+  /** Plain text, with what the cards say in it. */
   body: string;
+  /** The brief as it was made, with its cards. Null for a plain one, and one from before them. */
+  blocks: BriefBlock[] | null;
   /** The pages behind the topics in it, from the search and never from the model's words. */
   sources: BriefSource[];
   trigger: BriefTrigger;

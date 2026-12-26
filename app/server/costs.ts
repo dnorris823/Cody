@@ -72,8 +72,8 @@ function split(db: Db, column: "kind" | "model", span: [string, string]): CostSl
 
 /** SQL for how a run ended. `endOf` in shared/costs.ts says the same. */
 const ENDED: Record<RunEnd, string> = {
-  worked: "outcome = 'success'",
-  failed: "outcome NOT IN ('success', 'stopped')",
+  worked: "outcome IN ('success', 'cut')",
+  failed: "outcome NOT IN ('success', 'cut', 'stopped')",
   stopped: "outcome = 'stopped'",
 };
 

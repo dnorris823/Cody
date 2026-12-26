@@ -12,6 +12,7 @@ export const RUN_KINDS: Record<string, string> = {
   brief: "Briefs",
   sample: "Brief samples",
   topics: "Topics for briefs",
+  extras: "Ideas and fun for briefs",
   tell: "Tell Cody",
   reset: "Sunday reset",
   dinners: "Dinner ideas",
@@ -30,7 +31,7 @@ export const RUN_ENDS = ["worked", "failed", "stopped"] as const;
 export type RunEnd = (typeof RUN_ENDS)[number];
 
 export function endOf(outcome: string): RunEnd {
-  if (outcome === "success") return "worked";
+  if (outcome === "success" || outcome === "cut") return "worked";
   return outcome === "stopped" ? "stopped" : "failed";
 }
 
@@ -43,6 +44,7 @@ const OUTCOMES: Record<string, string> = {
   error_max_turns: "Ran out of steps",
   error_max_budget_usd: "Reached its own cost limit",
   max_tokens: "The answer was too long",
+  cut: "Ran out of room, and kept what there was",
   refusal: "The model said no",
   refused: "Held something Cody never stores",
 };

@@ -1,278 +1,246 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
-import { aboutCents, type BriefPage as BriefData, type BriefSample } from "../../shared/briefs.ts";
-import type { BriefKind } from "../../shared/types.ts";
-import { type Draft, useDraft } from "../brief/draft.ts";
-import { Parts } from "../brief/Parts.tsx";
-import { Prompt, Sound } from "../brief/Prompt.tsx";
-import { When } from "../brief/When.tsx";
-import { BriefText } from "../components/BriefCards.tsx";
-import { useRoomy } from "../components/PageFrame.tsx";
-import { Sheet } from "../components/Sheet.tsx";
-import { Card, CodyButton, ErrorNote, Page } from "../components/ui.tsx";
-import { api, notifyChanged, send, sendUndoable } from "../lib/api.ts";
+// Reading a brief: the newest one, or one by its address at /brief/:id. Changing how they are
+// made is at /brief/settings, and all the earlier ones are at /brief/all.
+
+import { type ReactNode, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { longDate } from "../../shared/briefBlocks.ts";
+import { BRIEF_NAME, type BriefLine, type BriefReading } from "../../shared/briefs.ts";
+import { type Brief, type BriefKind, type BriefSlot, weekdayName } from "../../shared/types.ts";
+import { BriefText } from "../brief/BriefText.tsx";
+import type { Mode } from "../brief/Cards.tsx";
+import { hasDraft } from "../brief/draft.ts";
+import { useSlow } from "../brief/useSlow.ts";
+import { clock } from "../brief/words.ts";
+import { Icon } from "../components/Icon.tsx";
+import { PageBox, PageHead, useRoomy } from "../components/PageFrame.tsx";
+import { CodyButton, ErrorNote } from "../components/ui.tsx";
+import { api, notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
-import "../brief/brief.css";
+import { Evening } from "../today/Frame.tsx";
+import { shortParts } from "../today/words.ts";
 
-/**
- * How your morning brief and your weekly brief are made: what is in them, what Cody is told,
- * and when they come. Only you see this page, and only you get what is on it.
- */
+/** At midnight today's brief becomes yesterday's, and the next one can come at any time. */
+const REFRESH_MS = 60_000;
+
+const settingsOf = (kind: BriefKind) => `/brief/settings${kind === "weekly" ? "?weekly" : ""}`;
+
 export function BriefPage() {
-  const { me } = useSession();
-  const { data, error } = useLoad(() => api<BriefData>("/briefs/mine"));
-  const [params, setParams] = useSearchParams();
-  const kind: BriefKind = params.has("weekly") ? "weekly" : "morning";
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const asked = params.has("weekly") ? "weekly" : params.has("morning") ? "morning" : null;
+  const path = id
+    ? `/briefs/read/${encodeURIComponent(id)}`
+    : `/briefs/read${asked ? `?kind=${asked}` : ""}`;
+  const { data: answer, error } = useLoad(
+    async () => ({ path, reading: await api<BriefReading>(path) }),
+    { refreshMs: REFRESH_MS, key: path },
+  );
+  // The brief from the last address must not stand under this one.
+  const data = answer?.path === path ? answer.reading : undefined;
+  const kind = data?.kind ?? asked ?? answer?.reading.kind ?? "morning";
   const tab = (value: BriefKind, label: string) => (
     <button
       type="button"
       aria-pressed={kind === value}
-      onClick={() => setParams(value === "weekly" ? { weekly: "" } : {}, { replace: true })}
+      onClick={() => navigate(`/brief?${value}`, { replace: !id })}
     >
       {label}
     </button>
   );
   return (
-    <Page
-      title="Your brief"
-      intro="Nobody else sees what you choose here."
-      actions={
-        <fieldset className="segmented" aria-label="Which brief">
-          {tab("morning", "Morning")}
-          {tab("weekly", "Weekly")}
-        </fieldset>
-      }
-    >
-      <ErrorNote error={error} />
-      {data && <Choices key={`${me.id}-${kind}`} kind={kind} page={data} />}
-    </Page>
+    <PageBox name="brief-read">
+      <PageHead
+        title="Your brief"
+        actions={
+          <>
+            <fieldset className="segmented" aria-label="Which brief">
+              {tab("morning", "Morning")}
+              {tab("weekly", "Weekly")}
+            </fieldset>
+            <Link className="secondary" to={settingsOf(kind)}>
+              Customize
+            </Link>
+          </>
+        }
+      />
+      <div className="page-body">
+        {!data && <ErrorNote error={error} />}
+        {data && <Reading data={data} byAddress={id !== undefined} />}
+      </div>
+    </PageBox>
   );
 }
 
-function Choices({ kind, page }: { kind: BriefKind; page: BriefData }) {
-  const { me } = useSession();
+function Reading({ data, byAddress }: { data: BriefReading; byAddress: boolean }) {
   const roomy = useRoomy();
-  const draft = useDraft(me.id, kind, page[kind]);
-  const save = useSave(kind, draft);
-  const sample = useSample(kind, draft, page);
-  const { form } = draft;
-  const change: Draft["change"] = (patch) => {
-    save.forget();
-    draft.change(patch);
-  };
-  const actions = <Actions page={page} draft={draft} save={save} sample={sample} />;
+  const { brief, kind, recent, current } = data;
+  const earlier = <Earlier lines={recent} shown={brief?.id ?? null} words={roomy} />;
+  const whole = (mode: Mode) =>
+    brief && <BriefText brief={brief} mode={mode} date={brief.forDate} />;
   return (
-    <div className="brief-page">
-      <div className="brief-choices">
-        <div className="stack">
-          <Parts kind={kind} form={form} change={change} />
-          {roomy && <When kind={kind} form={form} family={page.family[kind]} change={change} />}
-        </div>
-        <div className="stack">
-          <Prompt kind={kind} form={form} page={page} change={change} />
-          {!roomy && <When kind={kind} form={form} family={page.family[kind]} change={change} />}
-          <Sound form={form} page={page} change={change} />
-        </div>
+    <div className="brief-reading">
+      <div className="brief-main">
+        <Unsaved />
+        {!roomy && recent.length > 0 && earlier}
+        {!byAddress && <Waiting data={data} />}
+        {brief && (
+          <article key={brief.id} aria-label={`Your ${BRIEF_NAME[brief.kind]}`}>
+            <When brief={brief} current={current} />
+            {/* Today's cards need the evening. Without it they show what they said this morning. */}
+            {current ? <Evening waiting={whole("still")}>{whole("live")}</Evening> : whole("past")}
+          </article>
+        )}
       </div>
-      {roomy ? (
-        <div className="brief-side">
-          <Card title="A sample from your real day">
-            {actions}
-            <SampleText sample={sample} />
-          </Card>
-        </div>
-      ) : (
-        <>
-          <div className="brief-dock">{actions}</div>
-          {sample.open && (
-            <Sheet title="A sample" onClose={sample.close}>
-              <SampleText sample={sample} />
-            </Sheet>
-          )}
-        </>
+      {roomy && (
+        <aside className="brief-earlier">
+          <h2>{kind === "weekly" ? "The last weeks" : "The last days"}</h2>
+          {recent.length > 0 ? earlier : <p className="muted">They will be here.</p>}
+        </aside>
       )}
     </div>
   );
 }
 
-// ---------------------------------------------------------------- saving
+const timeOf = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
-const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** The day it is for, before anything else, and that an older one is older. */
+function When({ brief, current }: { brief: Brief; current: boolean }) {
+  const day = longDate(brief.forDate);
+  return (
+    <header className="brief-when-for">
+      <h2>
+        <time dateTime={brief.forDate}>
+          {brief.kind === "weekly" ? `The week from ${day}` : day}
+        </time>
+      </h2>
+      <p className="muted small">
+        {current
+          ? `Cody wrote this at ${timeOf(brief.createdAt)}.`
+          : brief.blocks
+            ? "An earlier brief. Its cards say what they said then."
+            : "An earlier brief."}
+      </p>
+    </header>
+  );
+}
 
-function useSave(kind: BriefKind, draft: Draft) {
+/** Changes on the settings page that nobody saved, for either brief. */
+function Unsaved() {
+  const { me } = useSession();
+  const kinds = (["morning", "weekly"] as const).filter((k) => hasDraft(me.id, k));
+  const [first] = kinds;
+  if (!first) return null;
+  return (
+    <p className="brief-unsaved">
+      You changed how your {kinds.map((k) => BRIEF_NAME[k]).join(" and your ")}{" "}
+      {kinds.length > 1 ? "work" : "works"}, and didn't save it.{" "}
+      <Link to={settingsOf(first)}>Go on</Link>
+    </p>
+  );
+}
+
+function arrives(kind: BriefKind, { weekday, time }: Pick<BriefSlot, "weekday" | "time">): string {
+  const day = weekday === null ? "" : `on ${weekdayName(weekday)} `;
+  return `Your next ${BRIEF_NAME[kind]} comes ${day}at ${clock(time)}.`;
+}
+
+/** Why there is no brief for now, or the button that writes one. Nothing when it is there. */
+function Waiting({ data: { enabled, slots, kind, current, brief } }: { data: BriefReading }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** The history line of the last save. Undefined until there is one. */
-  const [undoId, setUndoId] = useState<number | null>();
-  const run = async (work: () => Promise<number | null | undefined>) => {
+  const slow = useSlow(busy);
+  const slot = slots[kind];
+  const name = BRIEF_NAME[kind];
+
+  async function ask() {
     setBusy(true);
     setError(null);
     try {
-      setUndoId(await work());
-      draft.settle();
+      await send("POST", `/briefs/${kind}`);
       notifyChanged();
     } catch (e) {
-      setError(said(e));
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
-  };
-  return {
-    busy,
-    error,
-    undoId,
-    forget: () => {
-      setUndoId(undefined);
-      setError(null);
-    },
-    save: () =>
-      run(async () => (await sendUndoable("PUT", `/briefs/${kind}/mine`, draft.form)).undoId),
-    undo: () =>
-      run(async () => {
-        await send("POST", `/history/${undoId}/undo`);
-        return undefined;
-      }),
-  };
-}
+  }
 
-function useSample(kind: BriefKind, draft: Draft, page: BriefData) {
-  const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [sample, setSample] = useState<BriefSample | null>(null);
-  /** The choices the sample is from, to say when they have changed. */
-  const [from, setFrom] = useState<string | null>(null);
-  const now = JSON.stringify(draft.form);
-  const left = sample ? Math.min(sample.triesLeft, page.triesLeft) : page.triesLeft;
-  return {
-    busy,
-    open,
-    error,
-    sample,
-    left,
-    stale: from !== null && from !== now,
-    close: () => setOpen(false),
-    ask: async () => {
-      setBusy(true);
-      setOpen(true);
-      setError(null);
-      try {
-        setSample(await send<BriefSample>("POST", `/briefs/${kind}/try`, draft.form));
-        setFrom(now);
-      } catch (e) {
-        setError(said(e));
-      } finally {
-        setBusy(false);
-      }
-    },
-  };
-}
-type Save = ReturnType<typeof useSave>;
-type Sample = ReturnType<typeof useSample>;
-
-function Actions({
-  page,
-  draft,
-  save,
-  sample,
-}: {
-  page: BriefData;
-  draft: Draft;
-  save: Save;
-  sample: Sample;
-}) {
-  const { changed, elsewhere } = draft;
+  const change = <Link to={settingsOf(kind)}>Turn it on</Link>;
+  let says: ReactNode = null;
+  if (!enabled) {
+    says = "Cody can't write briefs until somebody gives it an Anthropic API key.";
+  } else if (slot.mode === "off") {
+    says = (
+      <>
+        Your {name} is off. {change}
+      </>
+    );
+  } else if (slot.mode === "on-demand") {
+    says = slot.canAsk
+      ? current
+        ? "Things changed since?"
+        : `Your ${name} comes only when you ask.`
+      : "That's enough briefs for today. You can ask again tomorrow.";
+  } else if (!current) says = arrives(kind, slot);
+  if (says === null) return null;
+  const label = busy ? "Writing..." : current ? "Write a fresh one" : "Write it now";
   return (
-    <div className="brief-actions">
+    <div className={brief ? "brief-state" : "brief-state alone"}>
       <p role="status">
-        {save.undoId !== undefined && !changed ? (
-          <>
-            Saved.{" "}
-            {save.undoId !== null && (
-              <button type="button" className="today-link" disabled={save.busy} onClick={save.undo}>
-                Undo
-              </button>
-            )}
-          </>
-        ) : changed ? (
-          <>
-            <b>Not saved yet.</b>{" "}
-            {elsewhere ? "It was saved somewhere else since. " : "This device keeps it for you. "}
-            <button type="button" className="today-link" disabled={save.busy} onClick={draft.drop}>
-              Discard
-            </button>
-          </>
-        ) : page.enabled ? (
-          `${sample.left} ${sample.left === 1 ? "sample" : "samples"} left today.`
-        ) : (
-          "Cody can't write briefs until somebody gives it an Anthropic API key."
-        )}
+        {busy && slow ? "Still writing. A long brief takes a few minutes." : says}
       </p>
-      <div>
-        <CodyButton
-          label={sample.busy ? "Writing..." : "Try it"}
-          disabled={sample.busy || !page.enabled || sample.left === 0}
-          onClick={sample.ask}
-        >
-          {sample.busy ? "Writing..." : "Try it"}
+      {enabled && slot.canAsk && (
+        <CodyButton kind="small" label={label} disabled={busy} onClick={ask}>
+          {label}
         </CodyButton>
-        <button
-          type="button"
-          className="primary"
-          disabled={!changed || save.busy}
-          onClick={save.save}
-        >
-          {save.busy ? "Saving..." : "Save"}
-        </button>
-      </div>
-      <ErrorNote error={save.error} />
-    </div>
-  );
-}
-
-function SampleText({ sample: { busy, error, sample, left, stale } }: { sample: Sample }) {
-  const slow = useSlow(busy);
-  return (
-    <div className="brief-sample" aria-live="polite" aria-busy={busy}>
-      {busy ? (
-        <p className="muted">
-          {slow
-            ? "Still writing. Topics from the web and more thinking take longer."
-            : "Writing..."}
-        </p>
-      ) : (
-        <>
-          <ErrorNote error={error} />
-          {sample && !error && (
-            <>
-              <BriefText brief={{ body: sample.text, sources: sample.sources }} />
-              <p className="muted small">
-                {stale && "You changed something since. "}
-                Nothing keeps this. It cost {aboutCents(sample.costUsd)}, and you have {left} more
-                today.
-              </p>
-            </>
-          )}
-          {!sample && !error && (
-            <p className="muted">
-              Try it writes one from today with what is on the screen, saved or not.
-            </p>
-          )}
-        </>
       )}
+      <ErrorNote error={error} />
     </div>
   );
 }
 
-/** True after a few seconds of `busy`. */
-function useSlow(busy: boolean): boolean {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    setSlow(false);
-    if (!busy) return;
-    const timer = setTimeout(() => setSlow(true), 8000);
-    return () => clearTimeout(timer);
-  }, [busy]);
-  return slow;
+/** The last few, one tap away, and the way to all of them. */
+function Earlier({
+  lines,
+  shown,
+  words,
+}: {
+  lines: BriefLine[];
+  shown: number | null;
+  /** With room for them, each has its first words. */
+  words: boolean;
+}) {
+  // Two on one day need their times.
+  const twice = (line: BriefLine) => lines.filter((l) => l.forDate === line.forDate).length > 1;
+  return (
+    <nav className={words ? "brief-days-list" : "brief-days-row"} aria-label="Earlier briefs">
+      <div>
+        {lines.map((line) => {
+          const { weekday, date } = shortParts(line.forDate);
+          return (
+            <Link
+              key={line.id}
+              to={`/brief/${line.id}`}
+              aria-current={line.id === shown}
+              aria-label={`${longDate(line.forDate)}${twice(line) ? `, ${timeOf(line.createdAt)}` : ""}`}
+            >
+              <b>
+                {weekday} {date}
+              </b>
+              {twice(line) && <small>{timeOf(line.createdAt)}</small>}
+              {words && <span>{line.words}</span>}
+            </Link>
+          );
+        })}
+      </div>
+      <Link to="/brief/all" className="brief-all">
+        <Icon name="search" size={16} />
+        All
+        <span className="sr-only"> earlier briefs</span>
+      </Link>
+    </nav>
+  );
 }

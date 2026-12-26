@@ -193,7 +193,7 @@ export const SETTINGS = {
   } satisfies SettingDef<boolean>,
   morningBrief: {
     label: "Morning brief",
-    help: "For whoever hasn't picked their own on the page Your brief. Only when I ask puts a button in the chat with Cody.",
+    help: "For whoever hasn't picked their own on the page Your brief. Only when I ask puts a button on that page.",
     group: "briefs",
     default: "scheduled",
     kind: "choice",

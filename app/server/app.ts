@@ -8,6 +8,7 @@ import {
   formatBytes,
 } from "../shared/attachments.ts";
 import { bestTimes, newBest } from "../shared/bestTime.ts";
+import { BRIEF_SEARCH_MAX } from "../shared/briefs.ts";
 import { isYmd, MAX_CALENDAR_DAYS } from "../shared/calendarDates.ts";
 import {
   CHAT_EFFORT_IDS,
@@ -15,7 +16,14 @@ import {
   CHAT_MODELS,
   currentEffort,
 } from "../shared/chatModels.ts";
-import { MAX_COST_DAYS, RUN_ENDS, RUN_SORTS, RUNS_MAX, RUNS_PAGE } from "../shared/costs.ts";
+import {
+  isMonth,
+  MAX_COST_DAYS,
+  RUN_ENDS,
+  RUN_SORTS,
+  RUNS_MAX,
+  RUNS_PAGE,
+} from "../shared/costs.ts";
 import { TYPED_MAX } from "../shared/estimate.ts";
 import { AMOUNT_MAX, ITEM_MAX } from "../shared/groceries.ts";
 import { HISTORY_GROUPS, HISTORY_MAX, WHEN_DAYS } from "../shared/history.ts";
@@ -103,6 +111,7 @@ import {
   type BriefWriter,
   briefPage,
   briefsFor,
+  readBrief,
   tryBrief,
 } from "./briefs.ts";
 import { anthropicSearcher, type TopicSearcher } from "./briefTopics.ts";
@@ -176,7 +185,14 @@ import {
   offersFor,
   settleOffer,
 } from "./offers.ts";
-import { type WeatherSources, weatherNow, weatherPage, weatherSources } from "./outlook.ts";
+import {
+  townForecast,
+  type WeatherSources,
+  weatherNow,
+  weatherPage,
+  weatherSources,
+} from "./outlook.ts";
+import { briefMonths, briefsInMonth, searchBriefs } from "./pastBriefs.ts";
 import { createPause, currentPause, endPause, PauseError, updatePause } from "./pause.ts";
 import {
   archivePerk,
@@ -1278,6 +1294,10 @@ export function createApp(
     return c.json(await weatherNow(db, weather, tz));
   });
   app.get("/weather/page", async (c) => c.json(await weatherPage(db, weather, tz)));
+  // Today's brief shows the hours in the family's town. It says nothing about where that is.
+  app.get("/weather/hours", async (c) =>
+    c.json({ forecast: await townForecast(db, weather, tz, new Date()) }),
+  );
   app.post("/weather/page", async (c) => {
     const { device } = forDevice.parse(await c.req.json());
     return c.json(await weatherPage(db, weather, tz, Date.now(), device));
@@ -1425,7 +1445,30 @@ export function createApp(
     weather,
   };
   const briefKind = z.enum(["morning", "weekly"]);
+  const briefSearch = z.strictObject({
+    text: z.string().max(BRIEF_SEARCH_MAX),
+    before: id.nullable().default(null),
+  });
   app.get("/briefs", (c) => c.json(briefsFor(briefDeps, c.var.user)));
+  // Reading them. Each one takes whoever is asking, and somebody else's brief is not found. What
+  // somebody searches for comes in the body, so it is in no address and no log.
+  app.get("/briefs/read", (c) => {
+    const kind = briefKind.nullable().parse(c.req.query("kind") ?? null);
+    return c.json(readBrief(briefDeps, c.var.user, { kind }));
+  });
+  app.get("/briefs/read/:id", (c) =>
+    c.json(readBrief(briefDeps, c.var.user, { id: id.parse(c.req.param("id")) })),
+  );
+  app.get("/briefs/months", (c) => c.json(briefMonths(db, c.var.user.id)));
+  app.get("/briefs/months/:month", (c) => {
+    const month = z.string().refine(isMonth, "Use a YYYY-MM month.").parse(c.req.param("month"));
+    const before = id.nullable().parse(c.req.query("before") ?? null);
+    return c.json(briefsInMonth(db, c.var.user.id, month, before));
+  });
+  app.post("/briefs/search", async (c) => {
+    const { text, before } = briefSearch.parse(await c.req.json());
+    return c.json(searchBriefs(db, c.var.user.id, text, before));
+  });
   app.post("/briefs/:kind", async (c) => {
     const kind = briefKind.parse(c.req.param("kind"));
     await askForBrief(briefDeps, c.var.user, kind);

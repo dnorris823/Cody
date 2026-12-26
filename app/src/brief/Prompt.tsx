@@ -3,16 +3,18 @@
 
 import { useId, useState } from "react";
 import {
-  aboutCents,
+  aboutRange,
   addedLines,
   BRIEF_EFFORTS,
   BRIEF_LENGTHS,
   type BriefForm,
   type BriefPage,
   briefCost,
+  cardLines,
   codyInstructions,
   DEFAULT_BRIEF_EFFORT,
   EXAMPLE_PROMPTS,
+  isOpenEnded,
   PROMPT_MAX,
 } from "../../shared/briefs.ts";
 import { CHAT_MODELS } from "../../shared/chatModels.ts";
@@ -62,6 +64,7 @@ export function Prompt({ kind, form, page, change }: Props) {
         onChange={(e) => change({ prompt: e.target.value, ...(own ? {} : OWN) })}
       />
       <Added form={form} voices={page.voices} />
+      <CardWords kind={kind} form={form} />
       <div className="brief-start">
         <select
           aria-label="Start from an example"
@@ -109,6 +112,21 @@ function Added({ form, voices }: { form: BriefForm; voices: BriefPage["voices"] 
   );
 }
 
+/** What comes after any prompt, so Cody can place the cards. It says so, and why. */
+function CardWords({ kind, form }: { kind: BriefKind; form: BriefForm }) {
+  const lines = cardLines(kind, form);
+  if (lines.length === 0) return null;
+  return (
+    <details className="brief-added">
+      <summary>Added after it, so Cody can place the cards</summary>
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+      <p className="muted">Pick Plain text under Look, and nothing is added.</p>
+    </details>
+  );
+}
+
 export function Sound({ form, page, change }: Omit<Props, "kind">) {
   const own = form.prompt !== null;
   const decides = own ? <option value="">My prompt decides</option> : null;
@@ -120,13 +138,17 @@ export function Sound({ form, page, change }: Omit<Props, "kind">) {
     (value: string) =>
       change({ [key]: value === "" ? null : value });
   return (
-    <Card title="How it sounds, and who writes it">
+    <Card title="How it looks and sounds, and who writes it">
       <div className="brief-sound">
+        <Pick label="Look" value={form.look ?? ""} onPick={pick("look")}>
+          <option value="">With cards</option>
+          <option value="plain">Plain text</option>
+        </Pick>
         <Pick label="Length" value={form.length ?? (own ? "" : "usual")} onPick={pick("length")}>
           {decides}
           {BRIEF_LENGTHS.map((l) => (
             <option key={l.value} value={l.value}>
-              {l.label}, {l.words} words
+              {l.words === null ? l.label : `${l.label}, ${l.words} words`}
             </option>
           ))}
         </Pick>
@@ -138,6 +160,13 @@ export function Sound({ form, page, change }: Omit<Props, "kind">) {
             </option>
           ))}
         </Pick>
+        <Pick label="Thinking" value={effort} onPick={pick("effort")}>
+          {BRIEF_EFFORTS.map((e) => (
+            <option key={e.value} value={e.value}>
+              {e.label}
+            </option>
+          ))}
+        </Pick>
         <Pick
           label="Model"
           className="brief-model"
@@ -146,18 +175,14 @@ export function Sound({ form, page, change }: Omit<Props, "kind">) {
         >
           {CHAT_MODELS.map((m) => (
             <option key={m.value} value={m.value}>
-              {m.label}, {aboutCents(briefCost(form, m.value))}
+              {m.label}, {aboutRange(briefCost(form, m.value))}
             </option>
           ))}
         </Pick>
-        <Pick label="Thinking" value={effort} onPick={pick("effort")}>
-          {BRIEF_EFFORTS.map((e) => (
-            <option key={e.value} value={e.value}>
-              {e.label}
-            </option>
-          ))}
-        </Pick>
-        <p className="muted small">{picked?.help} The price is for one brief.</p>
+        <p className="muted small">
+          {picked?.help} The price is for one brief.
+          {isOpenEnded(form) && " It depends on how much Cody writes."}
+        </p>
       </div>
     </Card>
   );

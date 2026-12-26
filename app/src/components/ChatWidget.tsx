@@ -13,7 +13,8 @@
 import { useEffect, useRef } from "react";
 import { useChat } from "../lib/useChat.ts";
 import { useLook } from "../themes/LookProvider.tsx";
-import { ChatBriefs } from "./BriefCards.tsx";
+import { useWide } from "../themes/look.ts";
+import { BriefLine } from "./BriefLine.tsx";
 import {
   ChatComposer,
   ChatDrafts,
@@ -40,6 +41,7 @@ export function ChatWidget() {
 function StandardChat({ chat }: ChatPartProps) {
   const { online, open, setOpen, state, reply, pending, working, proposals, drafts, error } = chat;
   const end = useRef<HTMLDivElement>(null);
+  const wide = useWide();
 
   // Keep the newest words in view while Cody answers.
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on every change in content
@@ -64,7 +66,8 @@ function StandardChat({ chat }: ChatPartProps) {
   return (
     <section className="chat-panel" aria-label="Chat with Cody" {...dropFiles(chat)}>
       <ChatHead chat={chat} />
-      <ChatBriefs open={chat.forBrief} />
+      {/* On a phone the chat covers the page the line leads to. */}
+      <BriefLine onOpen={() => !wide && setOpen(false)} />
       <div className="chat-log" aria-live="polite">
         <ChatIntro chat={chat} />
         <ChatMessages chat={chat} />

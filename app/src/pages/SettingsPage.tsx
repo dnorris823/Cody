@@ -125,7 +125,7 @@ export function SettingsPage() {
       {group === "briefs" && scope === "mine" ? (
         <Card>
           <p className="muted">What is in your briefs, what Cody is told, and when they come.</p>
-          <Link to="/brief">Your brief</Link>
+          <Link to="/brief/settings">Customize your brief</Link>
         </Card>
       ) : (
         <SettingsCard settings={inGroup(group)} scope={scope} save={save} />

@@ -16,7 +16,7 @@ import { resetStore } from "./lib/resetSession.ts";
 import { SessionProvider } from "./lib/session.tsx";
 import { tellStore } from "./lib/tellSession.ts";
 import { usePages } from "./lib/usePages.ts";
-import { movedAddress, pages } from "./pages/registry.tsx";
+import { isOldBriefAddress, movedAddress, pages } from "./pages/registry.tsx";
 import { LookProvider, useLook } from "./themes/LookProvider.tsx";
 import { useWide } from "./themes/look.ts";
 import type { ShellProps } from "./themes/parts.ts";
@@ -98,11 +98,12 @@ function Elsewhere() {
 /** The page for the address, in the app's frame or the theme's own. */
 export function Screen() {
   const { parts } = useLook();
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const mine = usePages();
   // A theme with its own layout is still loading. The page keeps the theme's
   // background, which beats a flash of another layout.
   if (!parts) return null;
+  if (isOldBriefAddress(pathname, search)) return <Navigate to="/brief" replace />;
   const Shell = parts.Shell ?? StandardShell;
   return (
     <Shell>

@@ -3,6 +3,7 @@ import {
   type GroceryStore,
   groceryWord,
   isOpen,
+  type NewOp,
   named,
   suggestions,
   takeBackAdds,
@@ -21,11 +22,14 @@ export function AddGroceries({
   groceries: { items, stores, past },
   store,
   say,
+  onAdd,
 }: {
   groceries: Groceries;
   /** The store that is picked above the list. What somebody adds is for that one. */
   store: GroceryStore | null;
   say: Say;
+  /** Hears what went on the list, where the list itself isn't on the page. */
+  onAdd?: (names: string[], undo: NewOp[]) => void;
 }) {
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +65,10 @@ export function AddGroceries({
               undo: takeBackAdds(adds, items),
             }
           : null,
+      );
+      onAdd?.(
+        read.map((i) => i.name),
+        takeBackAdds(adds, items),
       );
       setText("");
       setError(null);
