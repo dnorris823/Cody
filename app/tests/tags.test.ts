@@ -10,7 +10,7 @@ import * as repo from "../server/repo.ts";
 import { diceWeight } from "../shared/choreDice.ts";
 import { byLongestDue } from "../shared/pickChore.ts";
 import { TAG_COLORS } from "../shared/tags.ts";
-import type { Chore, ChoreDone, HistoryEntry, Points, Summary, Tag } from "../shared/types.ts";
+import type { Chore, ChoreDone, HistoryEntry, Points, Tag } from "../shared/types.ts";
 import { makeApp, showPoints } from "./helpers.ts";
 import { MINIMUM, minimumId, tagOf } from "./tagFixture.ts";
 
@@ -342,15 +342,6 @@ describe("tags over the API", () => {
     const second = await t.json<ChoreDone>(t.request(t.alex, `/api/chores/${two.id}/done`, "POST"));
     expect(second.pointsEarned).toBe(6);
     expect(await balance()).toBe(10);
-  });
-
-  it("counts only Minimum chores as the minimum", async () => {
-    const pets = await addTag("Pets", { goesFirst: true });
-    await addChore("Air the rooms");
-    await addChore("Wash bottles", [minimumId(t.db)]);
-    await addChore("Feed the fish", [pets.id]);
-    const summary = await t.json<Summary>(t.request(t.alex, "/api/summary"));
-    expect(summary.minimum).toEqual({ total: 1, done: 0 });
   });
 
   describe("undo", () => {

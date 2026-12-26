@@ -143,7 +143,7 @@ function AreaDetails({
                     <span className="muted small">From its repeating chores</span>
                   </div>
                   <div className="detail-control">
-                    <HealthMeter area={area} compact />
+                    <HealthMeter area={area} />
                   </div>
                 </div>
               )}

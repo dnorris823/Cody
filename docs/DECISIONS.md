@@ -22,6 +22,28 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-26 Four themes go, and themes stop changing the layout
+
+Decision: Black Mesa, Black Mesa v2, Jet Age and Jet Age v2 retire. Rainier, Orcas Island and
+Bainbridge stay as they were. A setting saved with a retired theme stays in the database as it
+is, and shows Rainier. The four ids are never used again. The git tag `before-theme-removal`
+has the last Cody with all seven.
+
+What only those four used went with them:
+
+- A theme can't bring its own frame, pages, chore row or chat panel, and has no switches of its
+  own.
+- A theme can't bring its own celebration. It is confetti in the theme's colors.
+- Every theme has all the touches in `app/src/themes/touches.ts`, so no component handles a
+  theme without one.
+- `GET /completions/week` is gone. `GET /summary` has the plans and the tasks nobody has, and no
+  longer the minimum evening's count or the latest changes.
+
+Reason: Dominic said on December 26 that these themes hold back new features and make them take
+longer. Two of them drew their own first page, chore row and chat, so each new feature had to be
+built up to three times. The other two had about 230 kB of CSS that every new page had to be
+checked against. The three that stay share one set of code.
+
 ## 2026-12-26 A brief is text with cards in it, and code fills the cards
 
 Decision: the model writes headings, bold, lists and paragraphs, and places a card with a marker
@@ -436,6 +458,10 @@ Cody doesn't keep what an event is called.
 
 ## 2026-12-24 Today, List and House replace Summary, Chores, Family and More
 
+> **Superseded in part 2026-12-26** by "Four themes go, and themes stop
+> changing the layout", above. No theme draws a first page
+> of its own any more.
+
 Decision: the bar holds Today, List and House, next to Add and Cody. `movedAddress` in
 `app/src/pages/registry.tsx` sends each old address to its new place, and it stays for good.
 Briefs moved to the top of Cody's chat. Black Mesa v2 and Jet Age v2 keep the first pages
@@ -500,6 +526,10 @@ same evening, so a browser can't work it out by itself. Rules give the same list
 cost nothing, and can say why each chore is there.
 
 ## 2026-12-23 Three Washington themes, and Rainier is the default
+
+> **Superseded in part 2026-12-26** by "Four themes go, and themes stop
+> changing the layout", above. Both Jet Age themes and
+> both Black Mesa themes retired too.
 
 Decision: Rainier, Orcas Island and Bainbridge join the themes, and Rainier is the
 default. Warm paper, Ink, Garden, Nordic, Sunny and Pastel retire. Both Jet Age themes and
@@ -592,7 +622,10 @@ one on sale tell them nothing.
 Reason: "Skip dishes for a night" is worth nothing if the person who does the dishes
 never hears of it. Buying a perk asks nothing of anyone. Using one does.
 
-## 2026-12-22 Jet Age v2 sits beside Jet Age
+## 2026-12-22 Jet Age v2 sits beside Jet Age. Superseded
+
+> **Superseded on 2026-12-26** by "Four themes go, and themes stop
+> changing the layout", above.
 
 Decision: the globe theme is a tenth theme, "Jet Age v2". The first Jet Age stays in
 the picker, unchanged.
@@ -601,7 +634,11 @@ Reason: Dominic asked for both. They are two ideas and not two versions of one. 
 first puts a prop from an airport on each page. The second is one desk with one globe
 that stays on screen.
 
-## 2026-12-22 A theme can bring its own chat panel
+## 2026-12-22 A theme can bring its own chat panel. Superseded
+
+> **Superseded on 2026-12-26** by "Four themes go, and themes stop
+> changing the layout", above. The chat still has its state in
+> `useChat.ts` and its pieces in `ChatParts.tsx`.
 
 Decision: the chat's state is in `useChat.ts` and its pieces are in `ChatParts.tsx`. The
 app's own panel and a theme's panel are both put together from them. A test fails when
@@ -611,7 +648,10 @@ Reason: Jet Age v2 prints Cody's answer a letter at a time, and the globe turns 
 chore Cody names. Styles alone can't do that. A second copy of the chat would fall
 behind the first.
 
-## 2026-12-22 Black Mesa v2 is a ninth theme, beside the original
+## 2026-12-22 Black Mesa v2 is a ninth theme, beside the original. Superseded
+
+> **Superseded on 2026-12-26** by "Four themes go, and themes stop
+> changing the layout", above.
 
 Decision: the new Black Mesa is its own theme, "Black Mesa v2", with the id
 `black-mesa-v2`. The original keeps its id, its look and everyone who chose it. The
@@ -621,7 +661,10 @@ Reason: Dominic approved the new look and asked to keep the original for now. A
 separate id means nobody's saved theme changes under them, and either one can go
 later without touching the other.
 
-## 2026-12-22 A theme may bring its own layout, and it loads only while it is on
+## 2026-12-22 A theme may bring its own layout, and it loads only while it is on. Superseded
+
+> **Superseded on 2026-12-26** by "Four themes go, and themes stop
+> changing the layout", above.
 
 Decision: a theme can replace the frame around the page, whole pages, the chore row
 and the Chores list. It does so with `parts` in its registry entry, a function that
@@ -632,7 +675,10 @@ idea for a theme needs the whole page. Loading on demand keeps about 0.9 MB of
 pictures and code away from people on other themes. The app's row and a theme's row
 share `useChoreRow`, so what a button does can't drift between them.
 
-## 2026-12-22 The Black Mesa v2 picture is a small engine of our own
+## 2026-12-22 The Black Mesa v2 picture is a small engine of our own. Superseded
+
+> **Superseded on 2026-12-26** by "Four themes go, and themes stop
+> changing the layout", above.
 
 Decision: the theme draws its level with about 900 lines of WebGL2 in
 `app/src/themes/black-mesa-v2/engine.ts` and no 3D library. Blender works out the

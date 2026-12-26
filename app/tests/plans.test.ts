@@ -420,7 +420,7 @@ describe("where a plan's tasks show", () => {
     expect(card("2027-06-20")).toBeUndefined();
   });
 
-  it("stays out of the minimum until its day, and the List has a filter for it", async () => {
+  it("shows its line on Today, and the List has a filter for its tasks", async () => {
     vi.setSystemTime(on("2027-05-14"));
     const { plan, train } = beachTrip();
     repo.updateChore(t.db, alex, tz, train.id, {
@@ -428,7 +428,6 @@ describe("where a plan's tasks show", () => {
       tagIds: [minimumId(t.db)],
     });
     const summary = await t.json<Summary>(t.request(t.alex, "/api/summary"));
-    expect(summary.minimum).toEqual({ total: 0, done: 0 });
     expect(summary.plans).toMatchObject([{ plan: { title: "Beach trip" } }]);
 
     const list = (plan: ListFilters["plan"]) => onList(chores(), { plan }, "2027-05-14");

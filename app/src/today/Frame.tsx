@@ -22,9 +22,8 @@ export const REFRESH_MS = 60_000;
 
 /**
  * What Today, the List, Areas and Plans share: the evening, the chore's card and the other
- * sheets, the running chore, and the line that says what just happened and undoes it. A
- * theme that draws its own first page puts it in here too, and then it follows the same
- * rules. `waiting` shows until the evening is there.
+ * sheets, the running chore, and the line that says what just happened and undoes it.
+ * Today's brief uses it too. `waiting` shows until the evening is there.
  */
 export function Evening({ children, waiting }: { children: ReactNode; waiting?: ReactNode }) {
   const {

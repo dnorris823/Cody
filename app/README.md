@@ -267,7 +267,7 @@ screen agrees.
   it, and `useDo` shows the strip with Undo.
 
 `src/today/` holds the parts of Today, and `Evening` in `src/today/Frame.tsx` gives any page
-the evening, the sheets and the strip. A theme with a first page of its own uses it too.
+the evening, the sheets and the strip.
 Any name of a chore opens its card through `ChoreName`.
 
 ## Pausing the house
@@ -329,8 +329,7 @@ build, because Vite serves other files. To try it, run `npm run build`, start th
   the entries it made, and `undoReset` in `undo.ts` takes back what is left of them.
 - `Needs` in `src/meals/Needs.tsx` asks what is in the kitchen. Only its button writes to the
   grocery list.
-- `DinnerLine` in `src/meals/Tonight.tsx` is on Today. A theme with a first page of its own puts it
-  there too.
+- `DinnerLine` in `src/meals/Tonight.tsx` is on Today.
 
 ## Tasks nobody owns
 
@@ -344,7 +343,7 @@ shows to everyone until someone takes it.
 - "I'll take it" is `POST /chores/:id/take`. `takeTask` in `repo.ts` checks that
   nobody has the task, then sets the person through `updateChore`. If someone
   has it or did it, the answer is 409 with a sentence that names them.
-- `TakeButton` in `src/components/UpForGrabs.tsx` is the button on its own. Pass
+- `TakeButton` in `src/components/TakeButton.tsx` is the button on its own. Pass
   it to `ChoreRow` as `action`, or use it in any other list of tasks.
 - The evening nudge adds these tasks for everyone, on each person's own
   `taskNudgeDays`. A nudge about one of them and nothing else has "I'll take
@@ -900,8 +899,8 @@ which taps cost money, so a paid action on a plain button is a bug.
 Read `DESIGN.md` first. A theme is one CSS file in `src/themes/`, one entry in
 `src/themes/registry.ts`, and any fonts it needs from Fontsource. Components
 use tokens only, and `npm test` checks every theme's contrast in light and
-dark. A theme can also bring its own frame, pages and chore row. They load only
-while it is on. See "A theme with its own layout" in `DESIGN.md`.
+dark. What a theme draws with code is in "Special touches" in `DESIGN.md`. A theme never
+changes the layout.
 
 ## Add a setting
 

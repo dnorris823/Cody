@@ -30,15 +30,7 @@
         const root = document.documentElement;
         // The ids in shared/themes.ts. A theme that has retired since the last
         // visit shows the default, as it does once the app loads.
-        const themes = [
-          "rainier",
-          "orcas-island",
-          "bainbridge",
-          "black-mesa",
-          "black-mesa-v2",
-          "jet-age",
-          "jet-age-v2",
-        ];
+        const themes = ["rainier", "orcas-island", "bainbridge"];
         const known = themes.includes(look.theme);
         root.setAttribute("data-theme", known ? look.theme : "rainier");
         root.setAttribute("data-appearance", appearance);

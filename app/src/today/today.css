@@ -5,7 +5,7 @@ main:has(> .today) {
   padding-inline: 0;
   padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
 }
-/* A theme with a picture over every page makes room for it, and that rule wins. */
+/* A theme's picture over every page makes room for it, and that rule wins. */
 body main:where(:has(> .today)) {
   padding-top: 0;
 }
@@ -16,7 +16,7 @@ body main:where(:has(> .today)) {
   --check-size: 0.84;
   --today-x: var(--page-x, var(--gutter));
 }
-/* These parts on a first page that a theme draws itself. The card has the edges. */
+/* These parts in a brief. The card has the edges. */
 .today-own {
   --today-x: 0px;
 }

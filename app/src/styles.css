@@ -56,7 +56,6 @@
   --duration-medium: 400ms;
   --ease-standard: ease;
   --ease-out: ease-out;
-  --ease-in: ease-in;
   --ease-settle: cubic-bezier(0.2, 0.7, 0.3, 1);
 
   /* Layout. Themes leave these alone. */
@@ -245,8 +244,7 @@ main:focus {
   }
 }
 
-/* How wide it is. A theme with a frame of its own reads this too, and so does the chat
-   button, which stands at the foot of the menu but isn't in it. */
+/* How wide it is. The chat button reads this too, which stands at the foot of the menu but isn't in it. */
 :root {
   --side-w: 0px;
 }
@@ -450,9 +448,8 @@ main:focus {
   display: grid;
   gap: var(--space-page);
 }
-/* The page grid. In the app's own frame a page runs from edge to edge, and its head and its
-   body keep the words to the same two lines. A theme with a frame of its own sets no
-   --page-x, and pads the page itself. */
+/* The page grid. A page runs from edge to edge, and its head and its body keep the words to
+   the same two lines. */
 .page-head,
 .page-body {
   padding-inline: var(--page-x, 0px);
@@ -645,11 +642,6 @@ main:focus {
 .chore-meta .tag {
   margin-left: 0;
 }
-/* A compact row's area, such as on a theme's first page. Hidden unless a theme
-   shows it. See "Shared hooks" in DESIGN.md. */
-.chore-meta .tag.area.quiet {
-  display: none;
-}
 .chore-side {
   flex: 1 1 100%;
   display: flex;
@@ -774,11 +766,10 @@ main:focus {
   display: grid;
   grid-template-columns: 1fr 4ch;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 8px;
 }
 .health-track {
-  height: 8px;
+  height: 6px;
   border-radius: var(--radius-pill);
   background: var(--surface-sunk);
   overflow: hidden;
@@ -797,31 +788,11 @@ main:focus {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.health.compact {
-  gap: 8px;
-  margin: 0;
-}
-.health.compact .health-track {
-  height: 6px;
-}
 @media (prefers-reduced-motion: reduce) {
   .health-fill {
     transition: none;
   }
 }
-.house-health {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-  gap: 12px 18px;
-}
-.house-health li {
-  display: grid;
-  gap: 2px;
-}
-
 .feed {
   list-style: none;
   margin: 0;
@@ -871,33 +842,6 @@ main:focus {
 .facts dd {
   margin: 0;
   font-weight: 500;
-}
-
-/* A handoff (issue 177): who, the chore, and the buttons to answer it. */
-.handoff {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: var(--space-row) 0;
-  border-top: 1px solid var(--line);
-}
-.handoff:first-child {
-  border-top: 0;
-}
-.handoff-main {
-  display: grid;
-  flex: 1 1 10rem;
-  gap: 2px;
-  min-width: 0;
-}
-.handoff-title {
-  font-weight: 600;
-}
-.handoff-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 /* Points: the Me page's total. */
@@ -2171,7 +2115,7 @@ textarea {
   display: none;
 }
 @media (min-width: 1140px) {
-  body:has(.sidemenu) :is(.chat-fab, .ja2-amber) .fab-word {
+  body:has(.sidemenu) .chat-fab .fab-word {
     display: inline;
   }
 }
@@ -2206,18 +2150,6 @@ textarea {
 }
 
 /* ---------------------------------------------------------- just one */
-
-.just-one {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
-.card .just-one {
-  margin-top: 10px;
-}
-.page-head .just-one {
-  margin-right: 10px;
-}
 
 /* Covers the bars and the chat button. The offline banner stays on top. */
 .one {
@@ -3013,8 +2945,8 @@ textarea.plain-text {
 
 /* ------------------------------------------------------------ themes */
 
-/* The choices, and what the chosen theme lets a person set. On a phone the choices are two
-   rows that go on past the edge, so the controls stay on the first screen. A wide page has
+/* The choices, and what the chosen theme lets a person set. On a phone the choices are a
+   row that goes on past the edge, so the controls stay on the first screen. A wide page has
    the controls beside them. */
 .themes {
   display: grid;
@@ -3022,7 +2954,6 @@ textarea.plain-text {
 }
 .theme-picker {
   display: grid;
-  grid-template-rows: repeat(2, auto);
   grid-auto-flow: column;
   grid-auto-columns: 134px;
   gap: 8px;
@@ -3087,7 +3018,6 @@ textarea.plain-text {
 /* A mouse can't swipe, so from here every choice is in view. */
 @media (min-width: 900px) {
   .theme-picker {
-    grid-template-rows: none;
     grid-auto-flow: row;
     grid-auto-columns: auto;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3104,20 +3034,6 @@ textarea.plain-text {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-}
-/* A switch of the theme's own, such as its sounds. */
-.look-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: 14px;
-  cursor: pointer;
-}
-.look-option input {
-  flex: none;
-}
-.look-option > span {
-  display: grid;
 }
 .look-part {
   display: grid;
@@ -3387,7 +3303,7 @@ textarea.plain-text {
   min-height: 44px;
   text-decoration: none;
 }
-/* The way to the newest brief: over the talk, and on the first page of a theme with its own. */
+/* The way to the newest brief, over the talk. */
 .brief-line {
   display: flex;
   flex: none;

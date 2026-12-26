@@ -634,28 +634,10 @@ export interface Note {
 }
 
 export interface Summary {
-  me: User;
   /** Tasks nobody owns that are ready to do. Everyone sees the same ones. */
   upForGrabs: Chore[];
-  /** My minimum-evening chores, and how many are done for now. */
-  minimum: { total: number; done: number };
   /** A card for each open plan with something to say, soonest first. */
   plans: PlanCard[];
-  /** The latest few changes. The History page has the rest. */
-  recent: HistoryEntry[];
-}
-
-/** One chore someone finished this week (GET /completions/week). */
-export interface WeekDone {
-  /** The completion's id. */
-  id: number;
-  choreId: number;
-  title: string;
-  areaId: number | null;
-  userId: number;
-  at: string;
-  /** The history entry that takes it back. Only on what I did today, while it can still be undone. */
-  undoId: number | null;
 }
 
 export interface PointBalance {

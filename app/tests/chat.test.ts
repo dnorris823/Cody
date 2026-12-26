@@ -351,11 +351,11 @@ describe("the agent's options", () => {
 
     it("follows the person's theme when set to match it", () => {
       set("chatStyle", "theme");
-      set("theme", "jet-age");
-      expect(prompt()).toContain(THEME_VOICES["jet-age"]);
+      set("theme", "orcas-island");
+      expect(prompt()).toContain(THEME_VOICES["orcas-island"]);
       set("theme", "bainbridge");
       expect(prompt()).toContain(THEME_VOICES.bainbridge);
-      expect(prompt()).not.toContain(THEME_VOICES["jet-age"]);
+      expect(prompt()).not.toContain(THEME_VOICES["orcas-island"]);
     });
 
     it("offers BIG LIZ and Slang", () => {
@@ -376,7 +376,7 @@ describe("the agent's options", () => {
       for (const { value } of THEMES) {
         expect(styleInstruction("theme", value)).toContain(THEME_VOICES[value]);
       }
-      expect(styleInstruction("plain", "jet-age")).toBeNull();
+      expect(styleInstruction("plain", "bainbridge")).toBeNull();
     });
   });
 });

@@ -3,7 +3,7 @@
 Read this before any UI work. It holds the token contract, how to add a theme,
 the ban list and the theme briefs. The issue
 [Six themes, each with light and dark](https://github.com/dnorris823/Cody/issues/150)
-explains why themes exist. Those six have retired since.
+explains why themes exist. Those six have retired since, and there are three now.
 
 ## Rules for components
 
@@ -13,9 +13,8 @@ explains why themes exist. Those six have retired since.
   `src/themes/`. `tests/rawColours.test.ts` fails if you do.
 - A component never asks which theme is on. A theme changes token values, adds
   CSS that targets existing classes, and plugs in the special touches below.
-- Most themes do not move things around. Layout belongs to the components. A
-  theme with one strong idea may bring its own layout, through the parts in
-  "A theme with its own layout".
+- A theme does not move things around. Layout belongs to the components, so a new
+  page or feature is built once.
 - Nothing floats over the page on a phone. The chat button has its own column
   at the right end of the bottom bar. On a computer it is at the foot of the menu. The
   line of days on Today docks over the bar, and the page leaves room for it.
@@ -30,11 +29,11 @@ ids are in `shared/themes.ts`.
 
 `src/themes/look.ts` puts three attributes on `<html>`:
 
-| Attribute         | Values                                                                                          | Meaning                                                                                             |
-| ----------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `data-theme`      | `rainier`, `orcas-island`, `bainbridge`, `black-mesa`, `black-mesa-v2`, `jet-age`, `jet-age-v2` | The theme on screen. An unbuilt theme, or one that has retired, shows the default.                  |
-| `data-appearance` | `auto`, `light`, `dark`                                                                         | The person's setting.                                                                               |
-| `data-mode`       | `light`, `dark`                                                                                 | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
+| Attribute         | Values                                  | Meaning                                                                                             |
+| ----------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `data-theme`      | `rainier`, `orcas-island`, `bainbridge` | The theme on screen. One that has retired shows the default.                                        |
+| `data-appearance` | `auto`, `light`, `dark`                 | The person's setting.                                                                               |
+| `data-mode`       | `light`, `dark`                         | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
 
 Theme CSS keys on `data-mode`, so each theme writes its dark values once.
 
@@ -61,9 +60,9 @@ belongs there, and has a control of its own.
   `src/themes/covers/`. A test fails while a theme has none. Take one again when the theme's
   first page changes. Open Today on invented data at 390 px wide and twice the size, at 17:40
   in light and 22:00 in dark, and keep the top 390x260. Save it as WebP, 480x320.
-- Under the covers is one card with what the chosen theme lets a person set. Each control
-  shows only when the theme has the touch or the option for it.
-- On a phone the covers are two rows that go on past the edge, so the card is on the first
+- Under the covers is one card with what a person can set: light or dark, the time of day, the
+  holiday, the weather in the picture and the town.
+- On a phone the covers are one row that goes on past the edge, so the card is on the first
   screen. From 900 px every cover is in view, because a mouse can't swipe.
 
 ## The time of day
@@ -76,8 +75,8 @@ and `minutes` for a picture that only needs the hour.
 
 - Only the light asks for this time. A clock face, a greeting and everything that moves use
   the real clock.
-- A theme joins in with the touch `skyAt`. The Themes page then shows the control, with the
-  theme's own sky along the slider. `HourView` puts a small picture over the controls.
+- The touch `skyAt` gives the theme's own sky along the slider on the Themes page. `HourView`
+  puts a small picture over the controls.
 - The picture changes while the thumb moves, before anything is saved. Test a new one on a
   processor slowed down four times. A frame over 50 ms shows.
 
@@ -97,10 +96,9 @@ There are two ways to ask, and they are not the same:
 
 A picked kind has no temperature, on purpose. Nobody can read it out as the real weather.
 
-- A theme joins in with the touch `Weather`, the words beside the date. That also puts the
-  weather and the town on the Themes page, and the forecast in the picture on the weather page.
+- `WeatherWords` in `src/themes/WeatherWords.tsx` has the words beside the date on Today.
 - Open-Meteo's terms ask for the credit on every page that shows their weather, so a new page
-  needs `WeatherCredit`. Today has it at its foot in every theme. The weather page has its own,
+  needs `WeatherCredit`. Today has it at its foot. The weather page has its own,
   in `src/weather/Sources.tsx`, because its numbers come from three services.
 - On a device with its own weather, a page says where the weather is for. `useWeatherPlace` and
   `useDevice` know it, and `src/weather/deviceWords.ts` has the words. Something about a chore
@@ -113,12 +111,11 @@ A picked kind has no temperature, on purpose. Nobody can read it out as the real
 
 ### The weather page
 
-`src/pages/WeatherPage.tsx` and `src/weather/`. It works in every theme with tokens alone.
+`src/pages/WeatherPage.tsx` and `src/weather/`. Its colors are tokens.
 
 - The tape of hours is a plain scroller under a fixed line, so a thumb gets the phone's own
   feel. A range input over the same hours takes the keyboard and the screen reader. Keep both.
-- In a theme with the touch `Weather` the page has the class `scenic`, and the picture shows the
-  hour at the line. `showMoment` in `hour.ts` and `showForecast` in `sceneWeather.ts` do that.
+- With a forecast the page has the class `scenic`, and the picture shows the hour at the line. `showMoment` in `hour.ts` and `showForecast` in `sceneWeather.ts` do that.
   They count for more than what a person picked, only while this page is open. Nothing else may
   call them.
 - The page changes on every frame of a drag. Whatever stays the same is in `Parts`, which is
@@ -127,7 +124,7 @@ A picked kind has no temperature, on purpose. Nobody can read it out as the real
   `shared/forecast.ts` works it out from the hours. Never show the service's own day for today.
 - Ask `inTime` in `shared/forecast.ts` what still counts. Never show a number from an answer
   without it.
-- `useDaysWeather` in `src/lib/weather.ts` has the seven days by date, for every theme. On Today
+- `useDaysWeather` in `src/lib/weather.ts` has the seven days by date. On Today
   the mark is a third line on each day of the line of days. A phone has 49 px for a day, so it
   shows the mark and the high. A screen reader gets the low too.
 - `WeatherMark` draws a kind of weather. The words beside it always say it too.
@@ -205,7 +202,7 @@ colour token, so the contrast test can read them.
 | `--on-bad`                         | Text on `--bad`                                              |
 | `--on-person`                      | Initials on a person's own colour                            |
 | `--calendar-chores`                | The Chores calendar's colour                                 |
-| `--celebrate-1` to `--celebrate-5` | The default celebration's confetti                           |
+| `--celebrate-1` to `--celebrate-5` | The confetti of a celebration                                |
 | `--shadow-pressed`                 | The chosen segment in a segmented control                    |
 | `--shadow-float`                   | The done notice and the surprise line                        |
 | `--shadow-fab`                     | The chat button                                              |
@@ -228,7 +225,7 @@ A theme overrides only the ones it changes. Every type size follows
 | Leading        | `--leading-body` (1.5), `--leading-tight` (1.15)                                                                                                                                                                                                                                              |
 | Radius by size | `--radius-xs` (4px, chat bubble tails), `--radius-sm` (8, small buttons), `--radius-md` (10, inputs and buttons), `--radius-lg` (12, toasts and big buttons), `--radius-xl` (14, cards and sheets), `--radius-2xl` (16, chat bubbles), `--radius-pill`, `--radius-round` (checks and avatars) |
 | Density        | `--density` (1). It scales `--space-page`, `--space-stack`, `--space-card-y`, `--space-card-x` and `--space-row`.                                                                                                                                                                             |
-| Motion         | `--duration-short` (220ms), `--duration-medium` (400ms), `--ease-standard`, `--ease-out`, `--ease-in`, `--ease-settle`                                                                                                                                                                        |
+| Motion         | `--duration-short` (220ms), `--duration-medium` (400ms), `--ease-standard`, `--ease-out`, `--ease-settle`                                                                                                                                                                                     |
 
 `--type-input` never drops below 16px, because iOS zooms the page when a
 smaller text box takes focus. `--gutter` and `--bar-h` are layout, and themes
@@ -238,9 +235,6 @@ When the device asks for less motion, `styles.css` sets both durations to 0ms
 for every theme. A state change still shows, at once.
 
 ## Add a theme
-
-A theme pull request touches only its own lines. Several can merge in any order
-without a conflict, apart from `package.json` (see Fonts).
 
 1. Write the design plan from the method below. Check it against the ban list.
 2. Create `src/themes/<id>.css`:
@@ -264,17 +258,14 @@ without a conflict, apart from `package.json` (see Fonts).
    `src/main.tsx` loads every file in `src/themes/` by glob, so nothing else
    imports it.
 3. Add the id to `shared/themes.ts` and to the list in `index.html`. Then add its
-   entry to `src/themes/registry.ts`. Keep the blank line and comment around it.
-   They keep two theme pull requests from touching the same lines.
+   entry to `src/themes/registry.ts`, with its status bar colors and all its touches:
 
    ```ts
-   "jet-age": {
+   "orcas-island": {
      themeColor: { light: "#…", dark: "#…" },
-     touches: { Celebration: JetAgeCelebration },
+     touches: pnwTouches,
    },
    ```
-
-   A `null` entry keeps the theme out of the picker until it is built.
 4. Give the theme a chat voice in `THEME_VOICES` in
    `server/agent/chatStyle.ts`. The chat style "Match my theme" uses it. The
    type check fails until the theme has one.
@@ -290,11 +281,13 @@ A new default also changes `DEFAULT_THEME`, `index.html`,
 
 ## Retire a theme
 
-Take its id out of `shared/themes.ts`, `index.html` and the registry, and delete its
-CSS, code, fonts, voice and docs. Leave the saved settings alone. A saved id that no
-theme has shows the default everywhere: the first paint, the app, and Cody's voice.
-So going back to an older Cody finds everyone's theme as it was. Never give a new
-theme an old id. `tests/look.test.ts` lists them.
+Take its id out of `shared/themes.ts`, `index.html` and the registry, and delete its CSS,
+code, covers, fonts, voice and docs. Then look for what only that theme used, such as a touch,
+a token or an answer of the API, and take that out too.
+
+Leave the saved settings alone. A saved id that no theme has shows the default everywhere: the
+first paint, the app, and Cody's voice. So going back to an older Cody finds everyone's theme
+as it was. Never give a new theme an old id. `tests/look.test.ts` lists them.
 
 ## Fonts
 
@@ -312,60 +305,41 @@ and Cody must work offline.
 Vite copies the font files into the build. A browser downloads a font only
 when text on screen uses it, so an inactive theme costs nothing.
 
-If `package.json` or `package-lock.json` conflicts after another theme merged,
-take main's copy of both and run your `npm install` again.
-
 ## Special touches
 
-A theme's special touch is code only when CSS can't do it. Plug it in through
-`touches` in the registry entry. The types are in `src/themes/touches.ts`. Put
-the components in `src/themes/<id>.tsx`. Each touch is optional, and the
-default is today's behaviour.
+A theme's special touch is code only when CSS can't do it. The types are in
+`src/themes/touches.ts`, and the registry entry holds them. Every theme has all of them, and
+the type check fails until a new theme does. So a component never asks whether a theme has one.
+The three themes share one set, `pnwTouches` in `src/themes/pnw/pnw.tsx`.
 
-| Touch         | When                                                                                                                                                                                                                                                                             | Default                                        |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `Celebration` | A chore's surprise is a celebration. Gets `mode` and `durationMs`.                                                                                                                                                                                                               | Confetti in `--celebrate-1` to `--celebrate-5` |
-| `DoneMark`    | Mounted in the chore row, and on the chore's page, for 1.6 seconds after it's marked done. Gets `theme`, `mode`, `reducedMotion` and `durationMs`. On Today the row stays where it is, ticked.                                                                                   | Nothing. The check fills.                      |
-| `Rest`        | A list with nothing left on it: "Yours tonight", "Just one" and "Check what Cody made".    A picture over the page's own words. Gets `theme` and `mode`.                                                                                                                         | The words alone                                |
-| `Ambient`     | Mounted once while the theme is active. Gets `theme`, `mode`, `reducedMotion` and `loadDay`. For a touch like Rainier's light by the hour. Set CSS variables on `document.documentElement` and remove them on unmount. It may also render an overlay, as Black Mesa's boot does. | Nothing                                        |
+| Touch       | What it is                                                                                                                                                      |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Ambient`   | Mounted once while the theme is on. It draws the picture behind every page. It may set CSS variables on `document.documentElement`, and removes them on unmount |
+| `DoneMark`  | Crosses the chore row, or the chore's page, for 1.6 seconds after it's marked done. Gets `reducedMotion` too. On Today the row stays where it is, ticked        |
+| `Rest`      | A picture for a list with nothing left on it: "Yours tonight", "Just one" and "Check what Cody made". It is over the page's own words                           |
+| `DayLine`   | The picture on Today's line of seven days, from your minutes on each. `width`, `height`, `lead` and `tail` are its size in px                                   |
+| `DayMark`   | What stands on the chosen day, such as Rainier's sun or the ferry                                                                                               |
+| `markDrop`  | How far down the mark sits on a day with that many minutes, in px                                                                                               |
+| `Print`     | The small picture in an empty list, an empty day and "Just one". Put it there with `SmallPrint`                                                                 |
+| `HeadPrint` | The small picture beside the title of every main page but Today                                                                                                 |
+| `skyAt`     | The color of the sky at a time, for the slider on the Themes page                                                                                               |
+| `HourView`  | The small picture over the controls on the Themes page                                                                                                          |
 
-`theme` is there for a touch that several themes share, as Rainier, Orcas Island and
-Bainbridge do.
-
-Three more belong to Today's line of days:
-
-| Touch      | What it draws                                                                                               | Default            |
-| ---------- | ----------------------------------------------------------------------------------------------------------- | ------------------ |
-| `DayLine`  | The picture over the seven days, from your minutes on each. `width`, `height` and `tail` are its size in px | A bar for each day |
-| `DayMark`  | What stands on the chosen day, such as Rainier's sun or the ferry                                           | Nothing            |
-| `markDrop` | How far down the mark sits on a day with that many minutes, in px                                           | 0                  |
+Each one gets `theme`, because several themes share it, and the components get `mode`.
 
 For the same 1.6 seconds the row carries the class `just-done`, so a done
 animation can be pure CSS. `.chore` is `position: relative`, so a mark can sit
 over the row.
 
+A celebration is confetti in `--celebrate-1` to `--celebrate-5`, in every theme.
+
 Less motion:
 
-- A `Celebration` never mounts when the device asks for less motion.
-- A `DoneMark` still mounts, because the person needs to see the chore is
-  done. When `reducedMotion` is true, show the end state with no movement.
+- The confetti never mounts when the device asks for less motion.
+- A `DoneMark` still mounts. When `reducedMotion` is true, show the end state with no
+  movement, or nothing, because the check says it too.
 - Guard any CSS animation with `@media (prefers-reduced-motion: no-preference)`
   or turn it off under `reduce`.
-
-Two are small pictures:
-
-| Touch       | Where it shows                                                                | Default |
-| ----------- | ----------------------------------------------------------------------------- | ------- |
-| `Print`     | In an empty list, an empty day and "Just one". Put it there with `SmallPrint` | Nothing |
-| `HeadPrint` | Beside the title of every main page but Today                                 | Nothing |
-
-Two belong to a theme whose picture follows the clock. See "The time of day":
-
-| Touch      | What it does                                                        | Default                             |
-| ---------- | ------------------------------------------------------------------- | ----------------------------------- |
-| `skyAt`    | The color of the sky at a time. Null when a mode has only one light | No "Time of day" at all             |
-| `Weather`  | The weather in words, beside the date on Today                      | No weather, and no town in Settings |
-| `HourView` | The small picture over the slider                                   | The slider alone                    |
 
 ## The page grid and the menu
 
@@ -383,10 +357,10 @@ Every page has the same two parts, so a theme can hook into them:
   words on every page start on the same line. Set a picture on `.page-head` and it runs from
   edge to edge.
 - `.shell` sets `--page-x`. On a computer a page grows to `--page-max`, 1360 px, and the rest
-  of the space goes to both sides. A theme with its own `Shell` pads the page itself.
+  of the space goes to both sides.
 - On a wide page, columns go where long rows would. `useRoomy` and `useSpacious` in
   `src/components/PageFrame.tsx` say how much room there is. Ask them and not the screen,
-  because a theme may keep a picture beside the page.
+  because the menu takes some of it.
 - `--side-w` on `:root` is the width of the menu, and 0 on a phone. Anything fixed to the
   left of the screen adds it.
 
@@ -396,83 +370,6 @@ Every page has the same two parts, so a theme can hook into them:
 | 900 to 1139 px | The menu down the left, 92 px wide, with each name under its picture |
 | From 1140 px   | The menu down the left, 236 px wide                                  |
 | From 1600 px   | The same, and the open chat stands beside the page and not over it   |
-
-## A theme with its own layout
-
-A theme can draw some of the app its own way. It sets `parts` in its registry
-entry, a function that loads them:
-
-```ts
-parts: () => import("./<id>/parts.ts").then((m) => m.parts),
-```
-
-The code, the CSS and the pictures behind it load only while the theme is on
-screen. Until they arrive the page shows the theme's `--canvas` and nothing
-else. If they fail to load, the app's own layout shows in the theme's colours.
-The types are in `src/themes/parts.ts`.
-
-| Part       | What it replaces                                                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Shell`    | The menu, the bar and the frame around the page. It stays mounted while pages change, so a picture in it can move from page to page.             |
-| `pages`    | Whole pages, by their path in `pages/registry.tsx`, and pages only the theme has. A page the theme leaves out keeps the app's own.               |
-| `ChoreRow` | One chore, in every list that shows one. `useChoreRow` in `src/lib/useChoreRow.ts` holds what the buttons do, so the two rows can't drift apart. |
-| `Chat`     | The chat with Cody, closed and open. It gets `useChat()`, which holds everything the chat knows and does.                                        |
-
-Rules for a theme that uses them:
-
-- A first page of its own shows the same list as Today, from `useToday()`. Wrap it in
-  `Evening`, and put the app's own parts in `.today-own`. Never pick chores in a theme.
-  `DinnerLine` goes there too, over the list, because "Too tired?" has to be one tap away.
-- Nothing compares two people, on any page: no percentages, bars or totals.
-
-- Every feature still works. A page of its own is built from the app's own
-  components wherever it can be, so a new feature on that page shows up in it.
-- `Shell` takes the links in its bar from `usePages()`, with `PageLink`, and puts `MenuButton`
-  after them. On a computer it shows the app's own `SideMenu`. Both are in
-  `src/components/Menu.tsx`. Color the menu by setting tokens on `.sidemenu`. A new page must not need
-  a change in a theme, and a page a person has turned off must not show in one.
-- Points and perks are off unless a person turned them on. Ask `useShowsPoints()` before
-  a row, a page or a touch says anything about them. `PointsChip` asks for you and draws
-  nothing. `tests/pointsOff.test.ts` fails when a file reads points without asking.
-- `Chat` is built from the pieces in `src/components/ChatParts.tsx`, the same ones
-  the app's own panel uses. A new chat feature goes in one of those pieces or in
-  `useChat`, and needs a place on every theme's own panel. The Jet Age v2 tests
-  fail when its panel misses a piece.
-- The theme's CSS stays in the page after someone changes theme, so tie every rule
-  to `html[data-theme="<id>"]` or to a class only the theme uses.
-- `src/themes/<id>.css` holds the tokens and the theme's name for its fonts, and
-  nothing else. The picker draws the preview from it. The rest of the CSS goes in
-  the folder `src/themes/<id>/`, imported by the parts.
-- Keep a picture still while nothing changes. It must survive a phone that has
-  no WebGL2, or takes it away in the background.
-
-Some small helpers go with it:
-
-- `options` in the registry entry lists the theme's own switches, such as its
-  sounds. The Themes page shows them. Each one starts off and belongs to the
-  device. Read one with `useThemeOption`.
-- `useStagedArea` and `useStagedChore` in `src/themes/stage.ts` are the area and
-  the chore the page is about, for a page whose address doesn't say, such as "Just
-  one".
-- `setAppearance` from `useLook()` saves the person's own light or dark, for a
-  switch in the theme.
-- `GET /completions/week` lists this week's finished chores, with who did each and
-  when. It is for a picture of the week. Never use it to rank people.
-- `onChoreDone` in `src/themes/justDone.tsx` hears each chore marked done on this
-  device.
-
-## Shared hooks
-
-Small, optional handles that components give every theme. A theme that ignores
-one looks and behaves exactly as it would without it.
-
-| Hook              | Where                                                        | What it gives                                                                                                                                                                                                                                           |
-| ----------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `loadDay`         | A prop on every `Ambient` touch                              | A function that loads the signed-in person's day: first name, chores due now, the minimum evening done and total, and their points, or null when they have points off. Nothing loads until a theme calls it. Call it again when it needs fresh numbers. |
-| `--timer-left`    | `.timer-clock`, while a tidy runs                            | The share of the tidy still to run, from `1` down to `0`. Draw a bar with it, such as `width: calc(var(--timer-left) * 100%)`. Unset when no tidy runs, so give it a fallback: `var(--timer-left, 1)`.                                                  |
-| `late`            | A class on a chore row and on a chore's own page             | The chore has waited since before today: due, not flexible, and it fell due on an earlier day. Flexible chores are never late. The app shows nothing for it, so a theme decides whether to mark it, and how gently.                                     |
-| `later`           | A class on a chore row and on a chore's own page             | Neither ready nor done: out of season, before its first day, waiting for another, left over from a plan that is over, or never done and not due yet. It carries neither `due` nor `done`, so it looks like a plain row with an empty check.             |
-| `.tag.area.quiet` | The area tag on a compact chore row, such as in the calendar | The row's area name, hidden by default. Show it with `display: inline-block` when the theme wants the room on short lists, as Jet Age does for its gates.                                                                                               |
 
 ## Charts
 
@@ -584,9 +481,12 @@ A theme may use one item on the list if its brief asks for it by name.
 ## The themes
 
 Each brief names a real thing to copy, so the design comes from the subject and
-not from defaults. There are seven themes. Warm paper, Ink, Garden, Nordic, Sunny and
-Pastel were the first six. They retired on 2026-12-23, and the git tag
-`before-redesign` has the last Cody with them.
+not from defaults. There are three themes. Ten have retired:
+
+- Warm paper, Ink, Garden, Nordic, Sunny and Pastel, on 2026-12-23. The git tag
+  `before-redesign` has the last Cody with them.
+- Black Mesa, Black Mesa v2, Jet Age and Jet Age v2, on 2026-12-26. The git tag
+  `before-theme-removal` has the last Cody with them.
 
 Every theme has its own Cody tint, which must never match or sit close to the
 theme's main accent.
@@ -629,8 +529,9 @@ The evening ferry across the Sound. No real ferry line's name, logo or livery.
 - Special touch: the Olympics over Today, in the light of the hour, and the ferry's
   windows lit at night. The line of days is a route, with cars waiting on a full day.
 
-Rainier, Orcas Island and Bainbridge are built, and they share one folder,
-`src/themes/pnw/`. What to know before changing them:
+### What the three share
+
+The three share one folder, `src/themes/pnw/`. What to know before changing them:
 
 - One tall picture hangs behind every page (`Land.tsx`, `land.css`): the sky at the top, land
   or water going down, and a wide view at the foot. It stays while pages change. The page's
@@ -657,121 +558,3 @@ Rainier, Orcas Island and Bainbridge are built, and they share one folder,
   canvas that is gone, and every visit to Today added 5 MB until it did.
 
 The plan, how the art was made and its license are in `docs/themes/pnw/`.
-
-### Black Mesa
-
-A government research facility in the desert, after the Half-Life games. Drawn
-from scratch: no Valve logos, fonts, textures or sounds.
-
-- Colour: putty wall panels, graphite, an orange corridor band and hazard
-  yellow by day. Dark is the same facility at night through the suit's visor:
-  cold concrete, never near-black. Amber is the readout, green-yellow is a
-  lit lamp, and the Cody tint is the occupiers' blue.
-- Type: Overpass, from Highway Gothic, for everything. Big Shoulders Stencil
-  for page titles, sector plates and room codes. No monospace.
-- Shape: door plates on card titles, recessed instrument panels in a metal
-  bezel for meters, lamps on a transit line for chores.
-- Motion: a crowbar strikes the done lamp. Sheets rise like a blast door.
-- Special touch: the celebration is the resonance cascade, and the first open
-  of each day boots the suit with the tram's welcome.
-
-Built. The plan, the mock and eight rounds of critique are in
-`docs/themes/black-mesa.md`. It added the three shared hooks above.
-
-### Black Mesa v2
-
-The same facility as one real place, drawn the way Half-Life and Quake drew
-theirs. A mesa is sliced open, and every area of the home is a room in it. Drawn
-from scratch: no Valve logos, fonts, textures, models or sounds. It is a separate
-theme from Black Mesa, and it brings its own layout.
-
-- Colour: olive and khaki, with amber for a lamp that is on. Light is the desert
-  by day, and the sun crosses over from ten in the morning to two. Dark is the desert at night, when the lit
-  rooms show what is done. The Cody tint is the coolant water.
-- Type: National Park for everything, after the routed signs on US federal land.
-  No second face, no stencil, no capitals. The type is smooth where the picture is
-  hard pixels, because people read it every day.
-- Shape: square corners and a one pixel bevel lit from the top left. No cards.
-  The page is the deepest rock, and the picture meets it on a ragged edge. A chore
-  is a breaker on a bus bar, with its details said as one sentence.
-- Motion: every page is a camera position. Chores walks down the building as it
-  scrolls. Nothing draws while nothing changes.
-- Special touch: finishing a chore strikes the lights in its room, with two false
-  starts. The celebration is the resonance cascade.
-
-Built, with the parts in "A theme with its own layout". Three things keep it
-honest:
-
-- `rooms.ts` decides which area gets which room, how lit it is and where each page
-  stands. It has tests. A room only ever counts its own chores.
-- With no WebGL2, `flat.ts` shows one picture of the lit mountain. The names still
-  sit on their rooms.
-- The level and its pictures come from code in
-  `docs/themes/black-mesa-section/model`. Never edit the files in `assets/` by
-  hand.
-
-The plan, the mock and the critique rounds are in
-`docs/themes/black-mesa-section/PLAN.md`.
-
-### Jet Age
-
-The house is a small airline around 1960, after Saarinen's TWA Flight Center,
-jet-age timetables, luggage labels, split-flap boards and safety cards. Drawn
-from scratch: no airline's marks or liveries. Sunny and civilian, a holiday
-where Black Mesa is a lab.
-
-- Colour: concrete grey, shell white, Clipper blue and one signal red that
-  belongs to the airline. Dark is a night flight: deep navy, a moonlight
-  accent, and the runway lit at the horizon. The Cody tint is the captain's
-  sleeve: navy with gold braid by day, the gold itself at night.
-- Type: Jost, after Futura, for everything. Sofia Sans Extra Condensed for the
-  departures board only. No monospace.
-- Shape: a list is a split-flap board. Every check is a cabin window. A chore's page is a boarding pass with a stub. The other
-  pages are places a traveller handled: a suitcase of labels on You, a punched reservation card for
-  Settings, airmail for notes, a timetable and a wall calendar, a logbook for
-  History, a runway for Just one, and a members' lounge bar for Perks,
-  under world clocks set to the real time.
-- Motion: the board's status flap flips from Boarding to Departed, the window
-  shade rolls up, and the stub tears off and the pass is stamped Boarded.
-  Nothing moves on open. The roof over every page is a live scene: clouds
-  drift, a baggage train crosses, the windsock swings and now and then a jet
-  takes off. At night the tower's beacon turns. All of it stops with less
-  motion.
-- Special touch: a jet crosses on a contrail arc and a luggage label slaps
-  onto a case. A seat-belt sign marks a chore that has waited since before
-  today.
-
-Built. The plan, the mock, twelve rounds of critique and the places are in
-`docs/themes/jet-age.md`. It added the `late` class and `.tag.area.quiet` to
-the shared hooks above.
-
-### Jet Age v2
-
-The house is a small globe on an airline's dispatch desk in the 1960s. Areas are
-countries, chores are airports with three-letter codes, and people are planes in
-their own colours. Doing a chore flies your plane there and inks the route. It is
-a second idea and not a new coat on the first, so both are in the picker. Drawn
-from scratch. The blues and greens are an airline's published colour values, and
-nothing else of the airline's is used.
-
-- Colour: enamel, arctic daylight, midnight blue, tropical green. Amber is the
-  only warm colour, and it always means a lamp. Dark is the night shift: the lamp
-  inside the globe is on, the signs and dials glow, and the northern lights are
-  outside. The Cody tint is amber glass.
-- Type: Special Gothic in three widths. Expanded for titles, condensed for codes,
-  the board and numbers, and normal for everything else.
-- Shape: every page is on the desk, under or beside the window with the globe. The
-  lists are a split-flap board with lighted push-buttons. Navigation is a row of
-  lit keys. Cody is a teleprinter with everything on a 28px line grid. The Sunday
-  reset goes on a tape recorder. Every instrument shows something real: the
-  seat-belt sign is the minimum, the dials are the areas' health, and the lamp
-  switch is dark mode.
-- Motion: cards riffle when a list changes, planes fly when a chore is done, and
-  the last chore of the minimum sends your plane round the world. Nothing draws
-  while nothing changes. All of it stops with less motion.
-- Special touch: the globe itself. It is one shader on one rectangle, and it draws
-  flat on a phone with no WebGL2.
-
-Built. The plan, the mock and the critique are in `docs/themes/jet-age-globe.md`.
-It brings its own `Shell`, `ChoreRow`, `Chat`, first page and crew page, and was the
-first to use `Chat`.

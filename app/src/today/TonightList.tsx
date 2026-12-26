@@ -88,7 +88,7 @@ export function TimeButton() {
 }
 
 /** Under your list: what goes to whoever gets to it, and what can wait. */
-export function TonightRest({ apart = false }: { apart?: boolean }) {
+function TonightRest({ apart }: { apart: boolean }) {
   const { chores, rest, anyone } = useToday().evening;
   return (
     <>

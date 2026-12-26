@@ -12,8 +12,6 @@ import type { Chore, Plan, PlanCard, PlanKind } from "./types.ts";
  * listed always shows them, such as tonight's list on the day they are due.
  */
 export const PLAN_TASKS_SHOW = {
-  /** The count of tonight's minimum chores. */
-  minimum: false,
   /** "Nobody has these yet". The plan's page has the same button. */
   upForGrabs: false,
 } as const satisfies Record<string, boolean>;

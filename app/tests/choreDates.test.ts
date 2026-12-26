@@ -22,8 +22,8 @@ import { tick } from "../server/scheduler.ts";
 import { ALWAYS, closedLabel, isMonthDay, whenLabel } from "../shared/choreDates.ts";
 import { daysOverdue as diceDaysOverdue } from "../shared/choreDice.ts";
 import { split } from "../shared/load.ts";
+import { isLate } from "../shared/tasks.ts";
 import type { AreaWithHealth, CalendarChores, Chore, HistoryEntry } from "../shared/types.ts";
-import { isLate } from "../src/lib/late.ts";
 import { dueFor, makeApp, onList } from "./helpers.ts";
 import { minimumId } from "./tagFixture.ts";
 
@@ -363,8 +363,6 @@ describe("chores with dates through the app", () => {
     });
     expect(isLate(january, "2027-01-15")).toBe(false);
     expect(health("2027-01-15")?.health).toBeNull();
-    const { minimum } = repo.summary(t.db, t.alex, tz, on("2027-01-15"));
-    expect(minimum).toEqual({ total: 0, done: 0 });
     expect(dueFor(t.db, t.alex, tz, on("2027-01-15"))).toEqual([]);
 
     const april = at("2027-04-01");

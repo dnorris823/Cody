@@ -8,11 +8,8 @@ import { useSession } from "../lib/session.tsx";
 import { useSubmit } from "../lib/useSubmit.ts";
 import { ErrorNote } from "./ui.tsx";
 
-/** What the tag says, for a theme that writes a row its own way. */
-export const MADE_TAG = "New from Cody";
-
 export function MadeTag({ item }: { item: { made: Made | null } }) {
-  return needsCheck(item) ? <span className="tag">{MADE_TAG}</span> : null;
+  return needsCheck(item) ? <span className="tag">New from Cody</span> : null;
 }
 
 const day = (iso: string) =>

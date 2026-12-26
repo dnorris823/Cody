@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SETTINGS } from "../shared/settings.ts";
 import { DEFAULT_THEME, type Mode, THEMES, type ThemeId } from "../shared/themes.ts";
-import { builtThemes, THEME_REGISTRY } from "../src/themes/registry.ts";
+import { allThemes, THEME_REGISTRY } from "../src/themes/registry.ts";
 
 // Every built theme, in light and dark, against the token contract in
 // app/DESIGN.md. A new theme is checked as soon as its registry entry lands.
@@ -203,7 +203,7 @@ function oklabDistance(a: string, b: string): number {
 
 // ---------------------------------------------------------------- tests
 
-const built = builtThemes();
+const built = allThemes();
 const cases = built.flatMap(({ id }) => (["light", "dark"] as const).map((mode) => ({ id, mode })));
 
 describe("the colour maths", () => {
@@ -222,8 +222,7 @@ describe("the theme registry", () => {
     expect(Object.keys(THEME_REGISTRY).sort()).toEqual(THEMES.map((t) => t.value).sort());
   });
 
-  it("has the default theme built", () => {
-    expect(THEME_REGISTRY[DEFAULT_THEME]).not.toBeNull();
+  it("opens with the default theme", () => {
     expect(SETTINGS.theme.default).toBe(DEFAULT_THEME);
   });
 
@@ -238,7 +237,7 @@ describe("the theme registry", () => {
   it("matches the web app manifest for the default theme", () => {
     const manifest = JSON.parse(readFileSync(join(ROOT, "public", "manifest.webmanifest"), "utf8"));
     const entry = THEME_REGISTRY[DEFAULT_THEME];
-    expect(manifest.theme_color).toBe(entry?.themeColor.light);
+    expect(manifest.theme_color).toBe(entry.themeColor.light);
     expect(manifest.background_color).toBe(resolve(tokens(DEFAULT_THEME, "light"), "canvas"));
   });
 });
@@ -260,7 +259,7 @@ describe.each(built.map((t) => t.id))("theme %s", (id) => {
   it("has a theme-color for each mode", () => {
     const entry = THEME_REGISTRY[id];
     for (const mode of ["light", "dark"] as const) {
-      expect(() => rgb(entry?.themeColor[mode] ?? "")).not.toThrow();
+      expect(() => rgb(entry.themeColor[mode])).not.toThrow();
     }
   });
 });

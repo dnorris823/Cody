@@ -6,7 +6,6 @@ import { WeatherMark } from "../components/WeatherMark.tsx";
 import { useDaysWeather } from "../lib/weather.ts";
 import { useLook } from "../themes/LookProvider.tsx";
 import { useWide } from "../themes/look.ts";
-import type { DayLineProps } from "../themes/touches.ts";
 import { shortParts } from "./words.ts";
 
 const HEIGHT = 34;
@@ -89,8 +88,8 @@ export function DaysLine({
   const minutes = days.map((d) => d.minutes);
   const weather = useDaysWeather();
   const at = days.findIndex((d) => d.date === chosen);
-  const drop = at < 0 ? 0 : (touches.markDrop?.(minutes[at] ?? 0, theme) ?? 0);
-  const Art = touches.DayLine ?? Bars;
+  const drop = at < 0 ? 0 : touches.markDrop(minutes[at] ?? 0, theme);
+  const Art = touches.DayLine;
   const Mark = touches.DayMark;
   return (
     <>
@@ -98,7 +97,7 @@ export function DaysLine({
         className={`days-line${atTop ? " at-top" : ""}${weather.size ? " skies" : ""}`}
         aria-label="The next seven days"
       >
-        {Mark && at >= 0 && (
+        {at >= 0 && (
           <div
             className="day-mark"
             style={{ transform: `translate(${at * 100}%, ${drop.toFixed(1)}px)` }}
@@ -155,29 +154,5 @@ function DaySky({ day }: { day: DayAhead | undefined }) {
       <span aria-hidden="true">{day.high}°</span>
       <i aria-hidden="true">{day.low}°</i>
     </span>
-  );
-}
-
-/** The line in a theme with no picture for it: a bar for each day. */
-function Bars({ minutes, width, height, lead, tail }: DayLineProps) {
-  const each = (width - lead - tail) / minutes.length;
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
-      <path d={`M0 ${height - 1}H${width}`} stroke="var(--band-soft)" strokeWidth="1" />
-      {minutes.map((m, n) => {
-        const tall = Math.max(2, Math.min(1, m / 100) * (height - 6));
-        return (
-          <rect
-            // biome-ignore lint/suspicious/noArrayIndexKey: the days never reorder
-            key={n}
-            x={lead + each * (n + 0.5) - 9}
-            y={height - tall}
-            width="18"
-            height={tall}
-            fill="var(--band-lit)"
-          />
-        );
-      })}
-    </svg>
   );
 }

@@ -8,10 +8,10 @@ import { Icon } from "./Icon.tsx";
 const NAME: Record<BriefKind, string> = { morning: "Today's brief", weekly: "This week's brief" };
 
 /**
- * One line that leads to the newest brief, with its first words. It is over the talk with Cody,
- * and on the first page of a theme that draws its own. A brief that is off has none.
+ * One line that leads to the newest brief, with its first words. It is over the talk with Cody.
+ * A brief that is off has none.
  */
-export function BriefLine({ onOpen }: { onOpen?: () => void }) {
+export function BriefLine({ onOpen }: { onOpen: () => void }) {
   const { data } = useLoad(() => api<BriefsResponse>("/briefs"));
   if (!data?.enabled) return null;
   const kinds = (["morning", "weekly"] as const).filter((k) => data[k].mode !== "off");

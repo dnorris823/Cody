@@ -15,7 +15,6 @@ import * as repo from "../server/repo.ts";
 import { withoutPoints } from "../shared/history.ts";
 import type { ResolvedSetting } from "../shared/settings.ts";
 import type { Chore, ChoreDone, HistoryEntry, Me, Points, User } from "../shared/types.ts";
-import type { ThemeParts } from "../src/themes/parts.ts";
 import { makeApp, showPoints, testConfig } from "./helpers.ts";
 
 const me = {
@@ -25,7 +24,7 @@ const me = {
   color: "teal",
   showsPoints: false,
 };
-const look = vi.hoisted(() => ({ parts: {} as unknown, touches: {}, mode: "light" }));
+const look = vi.hoisted(() => ({ theme: "rainier", mode: "light", touches: {} as unknown }));
 vi.mock("../src/themes/LookProvider.tsx", () => ({
   useLook: () => look,
   LookProvider: ({ children }: { children: ReactNode }) => children,
@@ -36,6 +35,7 @@ vi.mock("../src/lib/session.tsx", () => ({
   SessionProvider: ({ children }: { children: ReactNode }) => children,
 }));
 const { Screen } = await import("../src/App.tsx");
+look.touches = (await import("../src/themes/registry.ts")).THEME_REGISTRY.rainier.touches;
 const { usePages } = await import("../src/lib/usePages.ts");
 const { PointsChip } = await import("../src/components/PointsChip.tsx");
 const { tagRules } = await import("../src/components/Tags.tsx");
@@ -230,12 +230,11 @@ describe("the screen with points off", () => {
     );
 
   it("has no Perks link, and no Perks page", () => {
-    look.parts = {} satisfies ThemeParts;
     expect(listed()).not.toContain("/perks");
     expect(draw("/perks")).not.toContain("<h1>");
     shown(true);
     expect(listed()).toContain("/perks");
-    expect(draw("/perks")).toContain("<h1>Perks</h1>");
+    expect(draw("/perks")).toContain("<h1>Perks");
   });
 
   it("draws no chip, and a tag says nothing about points", () => {
@@ -249,7 +248,6 @@ describe("the screen with points off", () => {
     expect(tagRules({ points: 2, goesFirst: true }, true)).toBe("Adds 2 points, goes first");
   });
 
-  // A theme can bring its own bars and its own chore row, so look at the source.
   it("goes through the check wherever the frontend reads pages or points", () => {
     const src = join(import.meta.dirname, "..", "src");
     const files = readdirSync(src, { recursive: true, encoding: "utf8" })

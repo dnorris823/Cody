@@ -9,11 +9,22 @@ import { chatStyleFor, styleInstruction, THEME_VOICES } from "../server/agent/ch
 import type { ResolvedSetting } from "../shared/settings.ts";
 import { DEFAULT_THEME, THEMES } from "../shared/themes.ts";
 import { applyLook, LOOK_KEY, readCachedLook, setStatusBar, toLook } from "../src/themes/look.ts";
-import { builtTheme, THEME_REGISTRY } from "../src/themes/registry.ts";
+import { THEME_REGISTRY, themeFor } from "../src/themes/registry.ts";
 import { makeApp } from "./helpers.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const RETIRED = ["warm-paper", "nordic", "garden", "ink", "sunny", "pastel"];
+const RETIRED = [
+  "warm-paper",
+  "nordic",
+  "garden",
+  "ink",
+  "sunny",
+  "pastel",
+  "black-mesa",
+  "black-mesa-v2",
+  "jet-age",
+  "jet-age-v2",
+];
 
 /** The parts of the page that a look touches: <html>, and the two theme-color tags. */
 class Page {
@@ -101,21 +112,25 @@ describe("the first paint", () => {
 describe("a retired theme", () => {
   it.each(RETIRED)("%s is not offered, and shows the default", (id) => {
     expect(THEMES.map((t) => String(t.value))).not.toContain(id);
-    expect(builtTheme(id).id).toBe(DEFAULT_THEME);
+    expect(themeFor(id).id).toBe(DEFAULT_THEME);
     expect(toLook(id, "dark")).toEqual({ theme: DEFAULT_THEME, appearance: "dark" });
     page.store.set(LOOK_KEY, JSON.stringify({ theme: id, appearance: "light" }));
     expect(readCachedLook()).toEqual({ theme: DEFAULT_THEME, appearance: "light" });
   });
 
-  it("stays saved, for a person and for the family, and nothing fails", async () => {
+  it.each([
+    ["warm-paper", "ink"],
+    ["black-mesa", "jet-age-v2"],
+    ["jet-age", "black-mesa-v2"],
+  ])("%s for the family and %s for a person stay saved, and nothing fails", async (all, own) => {
     const { db, alex, sam, request, json } = makeApp();
     const save = db.prepare("INSERT INTO settings (scope, key, value) VALUES (?, 'theme', ?)");
-    save.run("family", '"warm-paper"');
-    save.run(`user:${sam.id}`, '"ink"');
+    save.run("family", JSON.stringify(all));
+    save.run(`user:${sam.id}`, JSON.stringify(own));
 
     for (const [who, id] of [
-      [alex, "warm-paper"],
-      [sam, "ink"],
+      [alex, all],
+      [sam, own],
     ] as const) {
       const res = await request(who, "/api/settings");
       expect(res.status).toBe(200);
@@ -136,24 +151,24 @@ describe("a retired theme", () => {
     });
     expect(res.status).toBe(200);
     const rows = db.prepare("SELECT value FROM settings WHERE key = 'theme' ORDER BY scope").all();
-    expect(rows.map((r) => r.value)).toEqual(['"warm-paper"', '"ink"']);
+    expect(rows.map((r) => r.value)).toEqual([all, own].map((id) => JSON.stringify(id)));
   });
 
-  it("can't be chosen again", async () => {
+  it.each(RETIRED)("%s can't be chosen again", async (value) => {
     const { sam, request } = makeApp();
-    const res = await request(sam, "/api/settings/theme", "PUT", { scope: "mine", value: "ink" });
+    const res = await request(sam, "/api/settings/theme", "PUT", { scope: "mine", value });
     expect(res.status).toBe(400);
   });
 });
 
 describe("the status bar", () => {
-  const own = THEME_REGISTRY.rainier?.themeColor;
+  const own = THEME_REGISTRY.rainier.themeColor;
 
   it("follows the theme in each of the phone's modes", () => {
     applyLook({ theme: "rainier", appearance: "auto" });
     expect(page.tags).toEqual(own);
     applyLook({ theme: "rainier", appearance: "dark" });
-    expect(page.tags).toEqual({ light: own?.dark, dark: own?.dark });
+    expect(page.tags).toEqual({ light: own.dark, dark: own.dark });
   });
 
   it("keeps the sky's color through a change of look, and gives it back", () => {
@@ -163,6 +178,6 @@ describe("the status bar", () => {
     applyLook({ theme: "rainier", appearance: "dark" });
     expect(page.tags).toEqual({ light: "#c98d5f", dark: "#c98d5f" });
     setStatusBar(null);
-    expect(page.tags).toEqual({ light: own?.dark, dark: own?.dark });
+    expect(page.tags).toEqual({ light: own.dark, dark: own.dark });
   });
 });

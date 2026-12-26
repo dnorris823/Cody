@@ -1,20 +1,20 @@
-// Plans on screen (issue 201): the Summary card, a task's row inside a plan,
+// Plans on screen (issue 201): a task's row inside a plan,
 // and the progress bar.
 
 import { useState } from "react";
 import { Link } from "react-router";
 import { daysLeftLabel, offsetLabel, overLabel } from "../../shared/plans.ts";
-import { dueByLabel, isFinished, isUnowned } from "../../shared/tasks.ts";
+import { dueByLabel, isFinished, isLate, isUnowned } from "../../shared/tasks.ts";
 import type { Chore, Plan, PlanCard } from "../../shared/types.ts";
 import { notifyChanged } from "../lib/api.ts";
-import { isLate, stateClass } from "../lib/late.ts";
 import { todayHere } from "../lib/points.ts";
+import { stateClass } from "../lib/rowState.ts";
 import { useSession } from "../lib/session.tsx";
 import { DoneMark, useJustDone } from "../themes/justDone.tsx";
 import { CheckButton, choreLink, LastDone } from "./ChoreRow.tsx";
 import { ClosePlan } from "./ClosePlan.tsx";
 import { Icon } from "./Icon.tsx";
-import { TakeButton } from "./UpForGrabs.tsx";
+import { TakeButton } from "./TakeButton.tsx";
 import { Card, Empty } from "./ui.tsx";
 import { WaitTags } from "./WaitTags.tsx";
 import { markDone } from "./WelcomeBack.tsx";
@@ -71,7 +71,7 @@ export function PlanTaskRow({ chore, counted = false }: { chore: Chore; counted?
   return (
     <li
       id={`chore-${chore.id}`}
-      className={`chore ${stateClass(chore, today)}${justDone ? " just-done" : ""}`}
+      className={`chore${stateClass(chore)}${justDone ? " just-done" : ""}`}
     >
       <CheckButton chore={chore} busy={busy || finished} onDone={done} />
       <DoneMark show={justDone} />

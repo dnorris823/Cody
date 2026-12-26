@@ -3,13 +3,10 @@ import { formatDuration } from "../../shared/bestTime.ts";
 import { estimateLabel } from "../../shared/estimate.ts";
 import { isTask } from "../../shared/tasks.ts";
 import type { Chore, Energy } from "../../shared/types.ts";
-import { stateClass } from "../lib/late.ts";
-import { todayHere } from "../lib/points.ts";
+import { stateClass } from "../lib/rowState.ts";
 import { useSession } from "../lib/session.tsx";
 import { useChoreRow } from "../lib/useChoreRow.ts";
 import { DoneMark } from "../themes/justDone.tsx";
-import { useLook } from "../themes/LookProvider.tsx";
-import type { ChoreRowProps } from "../themes/parts.ts";
 import { handoffTag } from "./Handoffs.tsx";
 import { FRESHNESS_LABEL, freshnessTag, howOftenLabel } from "./HowOften.tsx";
 import { Icon } from "./Icon.tsx";
@@ -30,21 +27,12 @@ export const ENERGY_LABEL: Record<Energy, string> = {
 /** The path to a chore's details page. */
 export const choreLink = (id: number) => `/chores/${id}`;
 
-/** One chore in a list. A theme with a row of its own draws it, and the app's row is the default. */
-export function ChoreRow(props: ChoreRowProps) {
-  const Own = useLook().parts?.ChoreRow;
-  return Own ? <Own {...props} /> : <StandardChoreRow {...props} />;
-}
-
 /**
- * The app's row: done, the title, a few tags, and Start. Everything else lives
- * on the chore's details page, which the title opens. `compact` adds the
- * low-energy tag for short lists such as a theme's first page. It carries the area as
- * `.tag.area.quiet`, hidden unless a theme shows it. An `action` gets a line of
- * its own, because it is too wide to share one on a phone. Stop still shows
- * while you are on the chore.
+ * One chore in an area's list: done, the title, a few tags, and Start. Everything else
+ * lives on the chore's details page, which the title opens. Stop shows while you are on
+ * the chore.
  */
-function StandardChoreRow({ chore, compact = false, areaName, action }: ChoreRowProps) {
+export function ChoreRow({ chore }: { chore: Chore }) {
   const { me, userById } = useSession();
   const { busy, error, justDone, mine, others, best, done, start, stop } = useChoreRow(chore);
 
@@ -57,7 +45,7 @@ function StandardChoreRow({ chore, compact = false, areaName, action }: ChoreRow
   return (
     <li
       id={`chore-${chore.id}`}
-      className={`chore ${stateClass(chore, todayHere())}${justDone ? " just-done" : ""}`}
+      className={`chore${stateClass(chore)}${justDone ? " just-done" : ""}`}
     >
       <CheckButton chore={chore} busy={busy} onDone={done} />
       <DoneMark show={justDone} />
@@ -67,9 +55,8 @@ function StandardChoreRow({ chore, compact = false, areaName, action }: ChoreRow
         </Link>
         {chore.firstStep && <span className="chore-step">Start with: {chore.firstStep}</span>}
         <span className="chore-meta">
-          {areaName && <span className={compact ? "tag area quiet" : "tag area"}>{areaName}</span>}
           {chore.plan && <span className="tag">{chore.plan.title}</span>}
-          {!compact && who && <span className="tag">{who.name}</span>}
+          {who && <span className="tag">{who.name}</span>}
           {handoff && <span className="tag minimum">{handoff}</span>}
           <span className="tag">
             {isTask(chore) ? "Task" : howOftenLabel(chore)}
@@ -100,23 +87,20 @@ function StandardChoreRow({ chore, compact = false, areaName, action }: ChoreRow
               {others.map((s) => userById(s.userId)?.name ?? "Someone").join(" and ")} on it now
             </span>
           )}
-          {chore.energy === "low" && compact && <span className="tag">Low energy</span>}
           <LastDone chore={chore} />
         </span>
         {error && <span className="error small">{error}</span>}
       </div>
-      {(!action || mine) && (
-        <button
-          type="button"
-          className={`pill${mine ? " on" : ""}`}
-          onClick={mine ? stop : start}
-          disabled={busy}
-          aria-label={mine ? `Stop "${chore.title}"` : `Start "${chore.title}"`}
-          title={mine ? "Stop without finishing" : "Start now, and ask the others to join"}
-        >
-          {mine ? "Stop" : "Start"}
-        </button>
-      )}
+      <button
+        type="button"
+        className={`pill${mine ? " on" : ""}`}
+        onClick={mine ? stop : start}
+        disabled={busy}
+        aria-label={mine ? `Stop "${chore.title}"` : `Start "${chore.title}"`}
+        title={mine ? "Stop without finishing" : "Start now, and ask the others to join"}
+      >
+        {mine ? "Stop" : "Start"}
+      </button>
       <Link
         to={choreLink(chore.id)}
         className="ghost icon-button row-more"
@@ -125,7 +109,6 @@ function StandardChoreRow({ chore, compact = false, areaName, action }: ChoreRow
       >
         <Icon name="forward" size={18} />
       </Link>
-      {action && <div className="chore-side">{action}</div>}
     </li>
   );
 }

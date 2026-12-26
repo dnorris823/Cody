@@ -75,15 +75,15 @@ The TypeScript app in `app/` is the MVP. It has:
 - points and perks, off for each person until they turn them on
 - a history log of every change, with undo
 - family and per-person settings
-- Themes, a page with seven of them. Rainier is the default. Each person can hold the light in
+- Themes, a page with three of them. Rainier is the default. Each person can hold the light in
   a theme's picture at one hour, and pick the weather in it
-- art for fifteen holidays in three themes, by the calendar or picked by each person
-- the weather in one town, in the pictures of three themes and beside the date. The words
+- art for fifteen holidays in every theme, by the calendar or picked by each person
+- the weather in one town, in the pictures and beside the date. The words
   always say the real weather, whatever the picture shows
 - the weather where a device is, for that device alone, once somebody turns it on there
 - the weather page: now, the hours, seven days, official warnings, the air, mountains, tides, sun,
   moon and rain. Weather also on the seven days, in the morning brief, as a hint for outdoor
-  chores and in the chat. In three themes the picture is the forecast, and dragging goes through the days
+  chores and in the chat. The picture is the forecast, and dragging goes through the days
 - push notifications for the evening nudge, assignments and handoffs
 - the read-only Google Calendar page
 - chat with Cody

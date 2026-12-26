@@ -35,7 +35,6 @@ import {
   type SettingKey,
   type SettingValue,
 } from "../shared/settings.ts";
-import { byGoesFirst, isMinimum } from "../shared/tags.ts";
 import { countChoresAndTasks, isFinished, isTask, isUnowned, upForGrabs } from "../shared/tasks.ts";
 import {
   type AgentSpend,
@@ -71,7 +70,6 @@ import {
   type Via,
   type WaitEnd,
   type WaitsFor,
-  type WeekDone,
   type WhoDoes,
   weekdayName,
 } from "../shared/types.ts";
@@ -2615,10 +2613,7 @@ export function points(db: Db, userId: number, limit = 10): Points {
 
 // ---------------------------------------------------------------- summary
 
-/** How many recent changes a theme's own first page shows. */
-const SUMMARY_RECENT = 4;
-
-/** What the first page shows besides the evening. plans.ts adds the plan cards. */
+/** What the first page shows besides the evening. plans.ts adds the plan lines. */
 export function summary(
   db: Db,
   me: User,
@@ -2626,53 +2621,7 @@ export function summary(
   at = new Date(),
 ): Omit<Summary, "plans"> {
   const chores = listChores(db, timezone, me.id, at);
-  const mine = chores.filter((c) => c.effectiveAssigneeId === me.id && showsIn("minimum", c));
-  // A chore outside its dates or season, or one that waits for another, is
-  // neither left nor done tonight. A finished task never comes back, so it counts only on the day it was done.
-  const today = localDate(at, timezone);
-  const doneEarlier = (c: Chore) =>
-    isFinished(c) && localDate(new Date(c.lastDoneAt ?? at), timezone) !== today;
-  const minimum = mine.filter(
-    (c) => isMinimum(c) && c.closed === null && !c.waiting && !doneEarlier(c),
-  );
-  return {
-    me,
-    upForGrabs: upForGrabs(chores.filter((c) => showsIn("upForGrabs", c))),
-    minimum: { total: minimum.length, done: minimum.filter((c) => !c.due).length },
-    recent: listHistory(db, SUMMARY_RECENT, me.id),
-  };
-}
-
-/**
- * What everyone finished since Monday, oldest first. A chore I did today carries
- * the history entry that undoes it, so a list that shows it can take it back.
- */
-export function weekDone(db: Db, meId: number, timezone: string, at = new Date()): WeekDone[] {
-  const today = localDate(at, timezone);
-  const monday = localMidnight(weekStart(today), timezone).toISOString();
-  const rows = db
-    .prepare(
-      `SELECT k.id, k.chore_id, c.title, c.area_id, k.user_id, k.done_at
-       FROM completions k JOIN chores c ON c.id = k.chore_id
-       WHERE k.done_at >= ? AND k.user_id IS NOT NULL ORDER BY k.done_at, k.id`,
-    )
-    .all(monday) as Row[];
-  const undo = new Map(
-    listHistory(db, 200, meId, {
-      actorId: meId,
-      entities: ["chore"],
-      since: localMidnight(today, timezone),
-    }).flatMap((h) => (h.highFives && h.undoable ? [[h.highFives.completionId, h.id]] : [])),
-  );
-  return rows.map((r) => ({
-    id: r.id as number,
-    choreId: r.chore_id as number,
-    title: r.title as string,
-    areaId: (r.area_id as number | null) ?? null,
-    userId: r.user_id as number,
-    at: r.done_at as string,
-    undoId: undo.get(r.id as number) ?? null,
-  }));
+  return { upForGrabs: upForGrabs(chores.filter((c) => showsIn("upForGrabs", c))) };
 }
 
 // ---------------------------------------------------------------- done totals

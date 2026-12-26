@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { pointsWord } from "../lib/points.ts";
 import { SURPRISE_EVENT, type Surprise as SurpriseShown } from "../lib/surprises.ts";
-import { useLook } from "../themes/LookProvider.tsx";
 import { useReducedMotion } from "../themes/look.ts";
 import { Confetti } from "./Confetti.tsx";
 
 // Shows the surprise that surpriseOnDone picked: a celebration, a short chime,
 // or a line. Mounted once in App, so it works on every page that marks chores
-// done. The celebration is confetti unless the theme brings its own.
+// done.
 
 const LINE_MS = 4000;
 const CELEBRATION_MS = 1800;
@@ -42,9 +41,7 @@ function playChime() {
 
 export function Surprise() {
   const [shown, setShown] = useState<Shown | null>(null);
-  const { touches, mode } = useLook();
   const reducedMotion = useReducedMotion();
-  const Celebration = touches.Celebration ?? Confetti;
 
   useEffect(() => {
     const show = (e: Event) => {
@@ -66,9 +63,7 @@ export function Surprise() {
   const surprise = shown?.surprise;
   return (
     <>
-      {surprise?.kind === "confetti" && !reducedMotion && (
-        <Celebration key={shown?.key} mode={mode} durationMs={CELEBRATION_MS} />
-      )}
+      {surprise?.kind === "confetti" && !reducedMotion && <Confetti key={shown?.key} />}
       {/* The live region stays mounted so screen readers announce the line. */}
       <div className="surprise-region" role="status">
         {(surprise?.kind === "joke" || surprise?.kind === "cheer") && (

@@ -32,7 +32,7 @@ export function TimeOfDay({
   setting: ResolvedSetting;
   theme: ThemeId;
   mode: Mode;
-  skyAt: NonNullable<ThemeTouches["skyAt"]>;
+  skyAt: ThemeTouches["skyAt"];
   save: (value: string) => Promise<boolean>;
 }) {
   const saved = minutesOf(setting.effective);
@@ -77,7 +77,6 @@ export function TimeOfDay({
       Array.from({ length: STOPS + 1 }, (_, n) => skyAt(theme, mode, heldAt(n * (1440 / STOPS)))),
     [skyAt, theme, mode],
   );
-  const oneLight = sky.includes(null);
   return (
     <div className="look-part">
       <div className="look-appearance">
@@ -95,33 +94,25 @@ export function TimeOfDay({
           </button>
         </fieldset>
       </div>
-      {oneLight ? (
-        <p className="muted small look-note">In dark, this theme is always at night.</p>
-      ) : (
-        <>
-          {picked !== null && (
-            <input
-              type="range"
-              className="hour-slider"
-              aria-label="Hour"
-              aria-valuetext={shown(picked)}
-              min={0}
-              max={LAST}
-              step={STEP}
-              value={picked}
-              style={
-                { "--hour-track": `linear-gradient(90deg, ${sky.join()})` } as React.CSSProperties
-              }
-              onChange={(e) => pick(Number(e.target.value))}
-            />
-          )}
-          <p className="muted small look-note">
-            {picked === null
-              ? "The light in the picture follows the sun."
-              : "Move the slider and the sun moves. Only the light holds still."}
-          </p>
-        </>
+      {picked !== null && (
+        <input
+          type="range"
+          className="hour-slider"
+          aria-label="Hour"
+          aria-valuetext={shown(picked)}
+          min={0}
+          max={LAST}
+          step={STEP}
+          value={picked}
+          style={{ "--hour-track": `linear-gradient(90deg, ${sky.join()})` } as React.CSSProperties}
+          onChange={(e) => pick(Number(e.target.value))}
+        />
       )}
+      <p className="muted small look-note">
+        {picked === null
+          ? "The light in the picture follows the sun."
+          : "Move the slider and the sun moves. Only the light holds still."}
+      </p>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import { ChatWidget } from "./components/ChatWidget.tsx";
 import { Icon } from "./components/Icon.tsx";
@@ -17,9 +17,8 @@ import { SessionProvider } from "./lib/session.tsx";
 import { tellStore } from "./lib/tellSession.ts";
 import { usePages } from "./lib/usePages.ts";
 import { isOldBriefAddress, movedAddress, pages } from "./pages/registry.tsx";
-import { LookProvider, useLook } from "./themes/LookProvider.tsx";
+import { LookProvider } from "./themes/LookProvider.tsx";
 import { useWide } from "./themes/look.ts";
-import type { ShellProps } from "./themes/parts.ts";
 import { AddBox } from "./today/AddBox.tsx";
 
 function OfflineBanner() {
@@ -59,7 +58,7 @@ function BottomBar() {
         <Icon name="plus" />
         <span>Add</span>
       </button>
-      <MenuButton icon />
+      <MenuButton />
     </nav>
   );
 }
@@ -72,8 +71,8 @@ function NotFound() {
   );
 }
 
-/** The app's own frame: the menu down the left on a computer, and a bar at the foot of a phone. */
-function StandardShell({ children }: ShellProps) {
+/** The frame: the menu down the left on a computer, and a bar at the foot of a phone. */
+function Shell({ children }: { children: ReactNode }) {
   const wide = useWide();
   const main = useRef<HTMLElement>(null);
   return (
@@ -95,16 +94,11 @@ function Elsewhere() {
   return to === null ? <NotFound /> : <Navigate to={to} replace />;
 }
 
-/** The page for the address, in the app's frame or the theme's own. */
+/** The page for the address, in the app's frame. */
 export function Screen() {
-  const { parts } = useLook();
   const { pathname, search, hash } = useLocation();
   const mine = usePages();
-  // A theme with its own layout is still loading. The page keeps the theme's
-  // background, which beats a flash of another layout.
-  if (!parts) return null;
   if (isOldBriefAddress(pathname, search)) return <Navigate to="/brief" replace />;
-  const Shell = parts.Shell ?? StandardShell;
   return (
     <Shell>
       <PageBoundary resetKey={pathname}>
@@ -116,15 +110,8 @@ export function Screen() {
             }
             // A part of this page that has a page of its own now.
             if (part) return <Route key={p.path} path={p.path} element={<Elsewhere />} />;
-            const Content = parts.pages?.[p.path] ?? p.component;
-            return <Route key={p.path} path={p.path} element={<Content />} />;
+            return <Route key={p.path} path={p.path} element={<p.component />} />;
           })}
-          {/* A page only this theme has. */}
-          {Object.entries(parts.pages ?? {}).map(([path, Own]) =>
-            Own && !pages.some((p) => p.path === path) ? (
-              <Route key={path} path={path} element={<Own />} />
-            ) : null,
-          )}
           <Route path="*" element={<Elsewhere />} />
         </Routes>
       </PageBoundary>

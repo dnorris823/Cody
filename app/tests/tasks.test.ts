@@ -17,10 +17,17 @@ import { ALWAYS, closedLabel, datesFor, taskWhenLabel } from "../shared/choreDat
 import { daysOverdue as diceDaysOverdue } from "../shared/choreDice.ts";
 import type { ListFilters } from "../shared/listView.ts";
 import { byLongestDue } from "../shared/pickChore.ts";
-import { countChoresAndTasks, dueByLabel, inNudge, isFinished, isTask } from "../shared/tasks.ts";
+import {
+  countChoresAndTasks,
+  dueByLabel,
+  inNudge,
+  isFinished,
+  isLate,
+  isTask,
+} from "../shared/tasks.ts";
 import type { CalendarChores, Chore, HistoryEntry } from "../shared/types.ts";
-import { isLate, stateClass } from "../src/lib/late.ts";
 import { pointsChip } from "../src/lib/points.ts";
+import { stateClass } from "../src/lib/rowState.ts";
 import { dueFor, makeApp, onList } from "./helpers.ts";
 import { minimumId } from "./tagFixture.ts";
 
@@ -308,12 +315,8 @@ describe("tasks through the app", () => {
       false,
       true,
     ]);
-    const state = (ymd: string) => stateClass(at(id, ymd), ymd);
-    expect(["2026-03-09", "2026-03-20", "2026-03-21"].map(state)).toEqual([
-      "later",
-      "due",
-      "due late",
-    ]);
+    const state = (ymd: string) => stateClass(at(id, ymd));
+    expect(["2026-03-09", "2026-03-20", "2026-03-21"].map(state)).toEqual(["", "", ""]);
     expect(diceDaysOverdue(at(id, "2026-03-20"), on("2026-03-20").getTime())).toBe(0);
     expect(diceDaysOverdue(at(id, "2026-03-22"), on("2026-03-22").getTime())).toBe(2);
   });
@@ -332,7 +335,7 @@ describe("tasks through the app", () => {
     doneOn(id, "2026-03-04");
     const early = at(id, "2026-03-05");
     expect(early).toMatchObject({ due: false, closed: null });
-    expect(stateClass(early, "2026-03-05")).toBe("done");
+    expect(stateClass(early)).toBe(" done");
     expect(onList([early], { show: "done" }, "2026-03-05")).toHaveLength(1);
   });
 
@@ -355,15 +358,6 @@ describe("tasks through the app", () => {
     expect(isFinished(repo.getChore(t.db, id, tz, null))).toBe(true);
     await t.request(t.alex, `/api/history/${(await newest()).id}/undo`, "POST");
     expect(repo.getChore(t.db, id, tz, null)).toMatchObject({ due: true, ...DATES });
-  });
-
-  it("counts in the minimum evening on the day it is done, and not after", () => {
-    const { id } = add({ tagIds: [minimumId(t.db)] });
-    const minimum = (ymd: string) => repo.summary(t.db, t.alex, tz, on(ymd)).minimum;
-    expect(minimum("2026-03-03")).toEqual({ total: 1, done: 0 });
-    doneOn(id, "2026-03-03");
-    expect(minimum("2026-03-03")).toEqual({ total: 1, done: 1 });
-    expect(minimum("2026-03-04")).toEqual({ total: 0, done: 0 });
   });
 
   it("shows on the Calendar page on its due day, even before it shows elsewhere", () => {

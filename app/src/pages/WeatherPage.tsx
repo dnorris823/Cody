@@ -1,6 +1,5 @@
-// The weather where the family lives, or where this device is. In a theme with a picture that has weather, the picture
-// shows the forecast: pull the tape or the picture, and the scene goes with it. The other
-// themes have the same page and no scene.
+// The weather where the family lives, or where this device is. The theme's picture shows
+// the forecast: pull the tape or the picture, and the scene goes with it.
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -20,7 +19,6 @@ import { WeatherMark } from "../components/WeatherMark.tsx";
 import { type Device, look, useDevice } from "../lib/devicePlace.ts";
 import { useWeatherPage } from "../lib/weather.ts";
 import { showMoment } from "../themes/hour.ts";
-import { useLook } from "../themes/LookProvider.tsx";
 import { HeadPrint } from "../themes/SmallPrint.tsx";
 import { showForecast } from "../themes/sceneWeather.ts";
 import { TownSetting } from "../themes/TownSetting.tsx";
@@ -40,7 +38,7 @@ const LIGHT_MS = 10 * 60_000;
 
 /** Puts the forecast in the picture, and takes it out when the page closes. */
 function useScene(forecast: Forecast | null, now: WeatherNow | null, hour: number) {
-  const on = Boolean(useLook().touches.Weather) && forecast !== null;
+  const on = forecast !== null;
   const { hours = [] } = forecast ?? {};
   const first = hours[0];
   const near = hours[Math.min(hours.length - 1, Math.round(hour))];
