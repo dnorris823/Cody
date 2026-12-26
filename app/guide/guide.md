@@ -258,7 +258,7 @@ Sunday too. It stays under "The rest can wait".
 The line shows seven days, with your minutes on each. A higher ridge is a fuller day. Under
 the minutes is the day's [weather](#weather): a mark and the high, and on a computer
 the low too. It shows once somebody picks a town. Today's weather is for the hours that are
-left. Black Mesa v2 and Jet Age v2 have a first page of their own, without the weather.
+left.
 
 ![The days ahead on Today](images/today-week.webp)
 
@@ -1705,7 +1705,7 @@ With [points and perks](#points-and-perks) on, it also shows:
 
 Pick how Cody looks. Each theme changes color, type, shape and motion, and each has a light
 and a dark version. The page shows the first page of Cody in every theme. Tap one to use it.
-On a phone, swipe sideways to see the rest.
+On a phone, swipe sideways to see the last one.
 
 ![The Themes page](images/themes.webp)
 
@@ -1714,26 +1714,22 @@ their own.
 
 ### What you can change about a theme
 
-These are under the themes, or beside them on a computer. Each theme shows only what it has.
+These are under the themes, or beside them on a computer.
 
 - **Light or dark.** Auto follows your phone.
-- **Time of day.** Some themes have a picture that follows the sun. Choose "Hold it still",
+- **Time of day.** The picture follows the sun. To keep it at one hour, choose "Hold it still",
   then move the slider to the hour you like. The light stays there, in every season.
-  Everything else in the picture still moves. Rainier, Orcas Island, Bainbridge and Black
-  Mesa v2 have it.
-- **Holidays.** Rainier, Orcas Island and Bainbridge dress up for a holiday. "Follow the
+  Everything else in the picture still moves.
+- **Holidays.** The picture dresses up for a holiday. "Follow the
   calendar" shows each one on its days. "Pick one" shows it on any day, and "None" turns them
   off. The [table below](#holidays-in-the-picture) has them all.
-- **Weather.** The picture in Rainier, Orcas Island and Bainbridge follows the weather
-  outside. To have another, tap "Pick one" and choose a kind, such as snow. Only your picture
+- **Weather.** The picture follows the weather outside. To have another, tap "Pick one" and choose a kind, such as snow. Only your picture
   changes. The words by the date always say the real weather. It works with a held hour, and
   without a town.
 - **Weather for everyone.** Tap "Pick a town", type your town or ZIP code, and pick it from
   the list. The list says the state, because many towns share a name. One town counts for the
   whole family. "Use this device's location" is for this phone alone. See
   [Weather where you are](#weather-where-you-are).
-- **The theme's own switches.** Black Mesa v2 has two, for sounds and for smoother graphics.
-  Jet Age v2 has one, for sounds. They start off, and each one is for this phone only.
 
 ![Snow picked for the picture, with the light held at seven in the evening](images/time-of-day.webp)
 
@@ -1784,42 +1780,6 @@ If you had a theme that is gone, you see Rainier now. Your other settings are as
 | Christmas                  | December 1 to 26                               | Lights on the firs, the ferry, the lighthouse and the kelp, and a tree       |
 
 ![Rainier on a Christmas night](images/christmas.webp)
-
-### Black Mesa v2
-
-This theme changes how the app is laid out, not only its colours. Everything
-still works the same way.
-
-![Black Mesa v2 at night](images/black-mesa-v2.webp)
-
-- **Every area is a room** in one building. The number beside a room's name is how
-  many chores are due there. A dark room has work waiting. A lit room is done.
-- **Tap a room** to see its chores.
-- **Each chore has a switch.** Flip it when you're done, and the lights come on in
-  that room. Flip it back, or tap Undo, to undo it.
-- **The clock** beside a chore starts it, so the others can join in.
-- **On Calendar**, a tram stops at the day you're looking at. Tap a day to go there.
-- **A plan** is a rocket, with the days left before it goes.
-
-### Jet Age v2
-
-This theme changes the layout too. The house is a globe on an airline's desk in the
-1960s.
-
-![Jet Age v2 at night](images/jet-age-v2.webp)
-
-- **Every area is a country**, and every chore is an airport with a three-letter code
-  made from its title. "Run the dishwasher" is DSH.
-- **Each person is a plane** in their own colour. Mark a chore done and your plane
-  flies there. By Sunday the globe shows who went where all week.
-- **The round light** beside a chore marks it done. Press it again to undo.
-- **Tap a chore** on the board for its details and Start.
-- **The seat-belt sign** is lit until tonight's minimum is done.
-- **Your board** has the same chores as Today in every other theme.
-- **The lamp switch** changes light and dark for you.
-- **The amber key** with the spark opens the chat with Cody.
-- **The crew** is a page with everyone's evening. Tap a person to see only their week on the
-  globe. The button is under your board.
 
 ## Settings
 
