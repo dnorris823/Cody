@@ -103,7 +103,8 @@ function Topics({
         </div>
       )}
       <p className="muted small">
-        These words and today's date go to a web search, and nothing else. Leave out names and anything private.
+        These words and today's date go to a web search, and nothing else. Leave out names and
+        anything private.
         {topics.length > 0 && ` Looking them up adds ${aboutCents(topicsCost(topics.length))}.`}
       </p>
     </div>

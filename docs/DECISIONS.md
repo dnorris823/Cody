@@ -22,6 +22,60 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-26 A person's own prompt is the whole prompt of their brief
+
+Decision: on the page "Your brief" a person can write the whole system prompt. Cody adds no hidden
+words to it. If they also pick a length or a voice, the page shows the lines that come after it.
+Cody's own instructions stay the default, and the database holds null for them.
+Reason: Dominic chose this on December 26, after hearing that a bad edit could make Cody invent
+events. The page says so too. With null and not a copy, a later change to Cody's instructions
+reaches everybody who didn't write their own.
+
+## 2026-12-26 What keeps a brief safe is in code
+
+Decision: the model that writes a brief has no tools and gets no sensitive note, no food to avoid
+and no place. No fact names who did or left something. The weekly brief now lists what waits for
+that person and for nobody, and no longer what waits for somebody else. A part that is off is
+never read. The finished brief goes through the never-store guard. With a person's own prompt,
+code drops a sentence that promises that a food is safe.
+Reason: a prompt that anybody can rewrite can't hold a rule. With a name beside each waiting
+chore, one line in a prompt could count them by person. That changed the weekly brief for everyone.
+
+## 2026-12-26 Topics from the web are a run of their own
+
+Decision: a run with web search and no other tool gets the topics and the date, and nothing else.
+It uses Haiku 5.5, one search for each topic and five topics at most. The run that writes the brief
+gets its text. Code lists the pages under the brief from the search results, and takes every
+address out of the model's text. The tool is called directly, so it brings no code execution. If
+the search fails, the brief still comes and says so. It is off until somebody turns it on.
+Reason: a page that tries to steer Cody reaches a run with no family data, and a search can't leak
+what it never had. Each search costs $0.01, from Anthropic's price list on this day, and the model
+reads about 8,000 tokens for each. On Haiku that comes to about 1 cent for each topic.
+
+## 2026-12-26 A brief's notification says only that it is ready
+
+Decision: no words from a brief are in its notification. This is for everybody and both briefs,
+and there is no setting. It supersedes the first sentence in the notification, from 2026-12-05.
+Reason: Dominic chose this. A lock screen shows a notification to whoever looks at the phone.
+
+## 2026-12-26 Briefs have a page, and Settings keeps what the family starts with
+
+Decision: each person's own mode, times and days are on "Your brief". Settings links there. Under
+"For the family", Settings still has the family's mode and time for each brief. A person who set
+nothing follows those. Somebody who picks a new day never gets the brief of a day that had passed.
+"Try it" writes 10 samples a day at most. They are apart from the 5 briefs, and nothing keeps them
+but their cost.
+Reason: the family's start and one person's choice are two different things, and each has one place.
+
+## 2026-12-26 What somebody chose about their brief is theirs
+
+Decision: one route gives a person their own prompt, topics and choices, and none gives them to
+anybody else. The history says that they changed how their brief works and never how. Only they
+can undo it. A draft stays in the browser until they save it. Thinking goes up to High.
+Reason: Dominic asked for the page to be private. The history needs the old choices for undo, so
+it keeps them in the database and hands them to nobody. A brief says what it was given, so more
+thinking than High costs money and changes little.
+
 ## 2026-12-25 The weather can follow one device, and Cody keeps no trail
 
 Decision: "Use this device's location" gives one phone or computer the weather of where it is.
@@ -1168,6 +1222,9 @@ not run again.
 
 Reason: the family asked for the choice. The daily cap bounds the spend on a
 button that costs money every time it is pressed.
+
+> **Superseded in part 2026-12-26.** The notification says only that the brief is ready. Each
+> person picks the days and the times on the page "Your brief".
 
 ## 2026-12-05 Chat runs on the Agent SDK with Cody's tools only
 

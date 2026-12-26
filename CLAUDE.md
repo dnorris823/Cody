@@ -93,6 +93,8 @@ The TypeScript app in `app/` is the MVP. It has:
 - What Cody costs: totals, charts to tap and every run, with a monthly limit and a notification
   at 80% and 100% of it. No name anywhere on it
 - morning and weekly briefs, per person, at the top of the chat
+- Your brief: each person picks the parts, writes the prompt if they want, and picks the days, the
+  voice, the model and topics from the web. "Try it" writes a sample from the real day
 - the Sunday reset: two people talk, Cody asks, and they approve its changes
 
 Forwarded mail and Cody sending email are not built. GitHub issues
@@ -131,6 +133,12 @@ they touch family data. The chat agent also gets one built-in tool,
 built-in tool. `WebFetch` would let a hostile page send family data out in a
 URL. Keep it that way.
 
+One more run can search: the topics of a brief, in `app/server/briefTopics.ts`.
+It gets the topics somebody typed and the date, and never a name, an event, a
+note or a town. It has web search and no other tool. The run that writes the
+brief has no tools at all. Never join the two, and never give the first one
+anything about the family.
+
 ## Rules that constrain the code
 
 Breaking one of these silently undoes a decision.
@@ -156,6 +164,13 @@ the old code until it is removed. Never weaken any of these to make a test pass.
 bar or a total for each person. A person's minutes for an evening go to that person alone.
 The costs page and its API never say who asked.
 History says who made a change, because undo needs it.
+
+**A brief's prompt can be anybody's own words, so no safety is in it.** What keeps people safe is
+what `server/briefFacts.ts` hands the model and what `server/briefs.ts` does with the answer. No
+fact says who did what or who left what. A part that is off is never read. A new fact has to be
+safe under the worst prompt you can think of. The links under a brief come from the search and
+never from the model's text. A person's prompt, topics and choices go to that person alone, and
+the history never says what they are. The notification says only that a brief is ready.
 
 **Tonight's list comes from the server.** `server/tonight.ts` sets it once an evening. A theme
 or a page that picks chores by itself would show two people different evenings.
@@ -246,6 +261,10 @@ app/
     outlook.ts       Everything else on the weather page, from three services
     weatherPlaces.ts The mountains and tide stations a family picked
     towns.ts         The town nearest to a device, from a list that ships with the app
+    briefs.ts        Writing a brief or a sample, and the jobs that send them
+    briefFacts.ts    What a brief is written from, with only the parts that are on
+    briefForms.ts    What each person chose about their briefs
+    briefTopics.ts   Looking a brief's topics up on the web, apart from everything else
     costs.ts         What Cody costs: the sums and the runs, with no names
     costAlerts.ts    The notifications at 80% and 100% of the monthly limit
     db.ts            SQLite connection and migrations
@@ -260,6 +279,7 @@ app/
     weather/         The parts of the weather page
     house/           The areas on the Areas page, and pausing the house
     costs/           The parts of the costs page
+    brief/           The parts of the page Your brief, and its unsaved draft
     components/      Shared UI pieces, with the charts in components/charts/
     lib/             API client, session, connection state, and the grocery list on the phone
   scripts/           seed.ts for invented dev data, add-user.ts for real logins
