@@ -1,0 +1,231 @@
+/* The page "Your brief". On a phone the switches come first and the buttons stay in reach. On a
+   wide page the sample sits beside the choices. */
+
+.brief-page,
+.brief-choices,
+.brief-when {
+  display: grid;
+  gap: var(--space-stack);
+}
+.roomy .brief-page {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  align-items: start;
+  column-gap: 24px;
+}
+.spacious .brief-choices {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+  align-items: start;
+}
+.brief-side {
+  position: sticky;
+  top: 16px;
+}
+
+/* ------------------------------------------------------------ the parts */
+.brief-parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+}
+.brief-parts label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  line-height: 1.2;
+}
+.brief-parts input {
+  flex: none;
+}
+.brief-parts small {
+  display: none;
+}
+.roomy .brief-parts small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+.roomy .brief-parts label {
+  min-height: 48px;
+}
+/* With a column for the sample, two of them would break every line in two. */
+.spacious .brief-parts {
+  grid-template-columns: 1fr;
+}
+.brief-topics {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.brief-topics p {
+  margin: 0;
+}
+.brief-topics ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.brief-topics li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.brief-topics li button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-muted);
+}
+.brief-topic-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------ the prompt */
+.brief-whose {
+  margin: 0 0 8px;
+}
+.brief-page textarea.brief-prompt {
+  display: block;
+  width: 100%;
+  min-height: 230px;
+  font-size: var(--type-input);
+}
+.roomy .brief-page textarea.brief-prompt {
+  min-height: 330px;
+}
+.brief-added {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunk);
+  font-size: var(--type-sm);
+}
+.brief-added p {
+  margin: 4px 0 0;
+}
+.brief-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.brief-start select {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+/* --------------------------------------------------------- when it comes */
+.brief-when > * {
+  margin: 0;
+}
+.brief-when .segmented {
+  justify-self: start;
+}
+.brief-when .segmented button {
+  /* A theme may give each button the same width, and "Only when I ask" is longer. */
+  min-width: max-content;
+  white-space: nowrap;
+}
+.brief-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 44px));
+  gap: 6px;
+  padding: 0;
+  border: 0;
+}
+.brief-days button {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.brief-days button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.brief-times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.brief-times .inline {
+  min-height: 44px;
+}
+
+/* ---------------------------------------------------------- how it sounds */
+.brief-sound {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.brief-sound label {
+  display: grid;
+  gap: 4px;
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+.brief-sound select {
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+/* A model has its price beside its name. */
+.brief-sound .brief-model {
+  grid-column: 1 / -1;
+}
+.brief-sound p {
+  align-self: end;
+  margin: 0;
+}
+
+/* ------------------------------------------------------------ the buttons */
+.brief-dock {
+  position: sticky;
+  bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
+  z-index: 8;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+/* A computer has the menu at the side, and no bar to stay over. */
+@media (min-width: 900px) {
+  .brief-dock {
+    bottom: 12px;
+  }
+}
+.brief-actions {
+  display: grid;
+  gap: 8px;
+}
+.brief-actions p {
+  margin: 0;
+  font-size: var(--type-md);
+}
+.brief-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.brief-actions .today-link {
+  font-size: inherit;
+}
+.brief-side .brief-sample {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.brief-sample > p:last-child {
+  margin-bottom: 0;
+}

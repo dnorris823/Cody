@@ -38,7 +38,7 @@ export const SETTING_GROUPS: ReadonlyArray<{ group: SettingGroup; title: string;
       title: "Notifications",
       about: "The evening reminder, and what else to tell you",
     },
-    { group: "briefs", title: "Briefs", about: "The morning and the week, and when they come" },
+    { group: "briefs", title: "Briefs", about: "They have a page of their own" },
     { group: "plans", title: "Plans", about: "How early Cody offers one for an event" },
     { group: "chat", title: "Chat", about: "How Cody talks" },
     { group: "points", title: "Points and perks", about: "Off until you turn them on" },
@@ -193,7 +193,7 @@ export const SETTINGS = {
   } satisfies SettingDef<boolean>,
   morningBrief: {
     label: "Morning brief",
-    help: "Today's events and chores in a few lines. On sends it at the time below. Only when I ask puts a button in the chat with Cody instead.",
+    help: "For whoever hasn't picked their own on the page Your brief. Only when I ask puts a button in the chat with Cody.",
     group: "briefs",
     default: "scheduled",
     kind: "choice",
@@ -208,7 +208,7 @@ export const SETTINGS = {
   } satisfies SettingDef<string>,
   weeklyBrief: {
     label: "Weekly brief",
-    help: "The week ahead and the week just done. On sends it every Sunday at the time below.",
+    help: "The week ahead and the week just done. It comes on Sunday, unless somebody picked another day.",
     group: "briefs",
     default: "scheduled",
     kind: "choice",
@@ -216,7 +216,7 @@ export const SETTINGS = {
   } satisfies SettingDef<string>,
   weeklyBriefTime: {
     label: "Weekly brief time",
-    help: "When the Sunday brief arrives.",
+    help: "When the weekly brief arrives.",
     group: "briefs",
     default: "18:00",
     kind: "time",

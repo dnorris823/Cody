@@ -1863,6 +1863,19 @@ button:disabled {
   line-height: 1.55;
   white-space: pre-line;
 }
+.brief-sources {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-md);
+}
+.brief-sources li {
+  overflow-wrap: anywhere;
+}
+.brief-sources a {
+  display: inline-block;
+  padding: 4px 0;
+}
 .brief-waiting {
   justify-items: start;
   display: grid;

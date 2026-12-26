@@ -15,6 +15,7 @@ import type { ComponentType } from "react";
 import type { IconName } from "../components/Icon.tsx";
 import { AreaPage } from "./AreaPage.tsx";
 import { AreasPage } from "./AreasPage.tsx";
+import { BriefPage } from "./BriefPage.tsx";
 import { CalendarPage } from "./CalendarPage.tsx";
 import { CheckPage } from "./CheckPage.tsx";
 import { ChorePage } from "./ChorePage.tsx";
@@ -133,6 +134,14 @@ export const pages: PageDef[] = [
     component: JustOnePage,
   },
   {
+    path: "/brief",
+    title: "Your brief",
+    description: "What is in your morning and weekly briefs, and when they come",
+    icon: "brief",
+    nav: "cody",
+    component: BriefPage,
+  },
+  {
     path: "/tell",
     title: "Tell Cody",
     description: "Say everything on your mind, and Cody sets it up",
@@ -193,7 +202,7 @@ export const pages: PageDef[] = [
   {
     path: "/settings",
     title: "Settings",
-    description: "Notifications, briefs, chat and Cody",
+    description: "Notifications, plans, chat and Cody",
     icon: "settings",
     nav: "you",
     component: SettingsPage,

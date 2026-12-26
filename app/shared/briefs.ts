@@ -46,7 +46,7 @@ const NOTES: PartDef = {
   on: true,
 };
 const TOPICS: PartDef = {
-  label: "Topics from the web",
+  label: "Web topics",
   help: "Up to 5 things to look up.",
   on: false,
 };
