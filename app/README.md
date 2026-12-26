@@ -738,49 +738,69 @@ Cody's answer.
 
 ## Briefs
 
-Cody writes each person a morning brief and a weekly brief. Both are at the
-top of the chat with Cody. A scheduled brief also sends a notification. It says only that
-the brief is ready, and `/?brief` opens the chat with it.
+Cody writes each person a morning brief and a weekly brief. A scheduled brief also sends a
+notification. It says only that the brief is ready, and leads to that brief.
 
-Each person makes theirs on the page "Your brief", at `/brief`. `shared/briefs.ts` lists
-everything they can choose, with Cody's own instructions, the parts and the example prompts.
+| Address           | What it is                                                               |
+| ----------------- | ------------------------------------------------------------------------ |
+| `/brief`          | The newest brief. `?morning` and `?weekly` pick one                      |
+| `/brief/:id`      | One brief. It is live only when it is the newest and still describes now |
+| `/brief/all`      | All earlier ones by month, with a search                                 |
+| `/brief/settings` | What somebody chose. `shared/briefs.ts` lists everything they can choose |
+| `/?brief`         | From old notifications. It leads to `/brief`                             |
 
 | Mode            | What happens                                                                                    |
 | --------------- | ----------------------------------------------------------------------------------------------- |
 | On              | Written on the person's days, at their time. A morning brief more than 3 hours late is skipped. |
-| Only when I ask | Nothing on a schedule. The chat has a button.                                                   |
+| Only when I ask | Nothing on a schedule. The page has a button.                                                   |
 | Off             | Nothing, and no line in the chat.                                                               |
 
 A person can ask for 5 briefs and try 10 samples a day. Briefs use `CODY_ANTHROPIC_API_KEY`.
 `CODY_BRIEF_MODEL` is the model for whoever picked none, default `claude-sonnet-5-5`. It takes
 one of the models in `shared/chatModels.ts`.
 
-| File                    | What it does                                                        |
-| ----------------------- | ------------------------------------------------------------------- |
-| `server/briefForms.ts`  | What each person chose: reading, saving, undo and the days          |
-| `server/briefFacts.ts`  | The facts for one brief, with only the parts that are on            |
-| `server/briefTopics.ts` | The web search for a brief's topics, in a run of its own            |
-| `server/briefs.ts`      | Writing one, samples, what the page and the chat show, and the jobs |
+| File                    | What it does                                                            |
+| ----------------------- | ----------------------------------------------------------------------- |
+| `shared/briefBlocks.ts` | The blocks and the cards, reading the model's text, and both as words   |
+| `server/briefForms.ts`  | What each person chose: reading, saving, undo and the days              |
+| `server/briefFacts.ts`  | The facts for one brief, with only the parts that are on                |
+| `server/briefCards.ts`  | The cards, from the same data                                           |
+| `server/briefTopics.ts` | The web search for topics and this day in history, in runs of their own |
+| `server/briefExtras.ts` | The ideas and something fun, in a small run that knows next to nothing  |
+| `server/briefs.ts`      | Writing one, samples, what the page shows, and the jobs                 |
+| `server/pastBriefs.ts`  | Reading saved ones. Every query has the person in it                    |
+| `src/brief/`            | `Cards.tsx` only shows, `Live.tsx` is for today, `visuals.tsx` draws    |
 
 A brief is one call to the Messages API with no tools. A person can write the whole prompt, so
 no safety is in the prompt:
 
 - `briefFacts.ts` never reads a part that is off. It never includes a sensitive note, a food to
   avoid, a place, or a name beside something somebody did or left. Under "waiting" it lists the
-  person's own and what nobody has.
+  person's own and what nobody has. `briefCards.ts` follows the same rules.
+- `readBlocks` turns the model's text into headings, paragraphs and lists. A marker such as
+  `[[weather]]` places a card only when that part is on. Tags, pictures, tables, addresses and
+  other markers become plain text or drop out. The page never makes a link or HTML from it.
 - The run for topics gets the topics and the date. It has web search and nothing else. The run
-  that writes the brief gets what it found as text. Code takes every address out of that brief,
-  and puts the links under it from the search results.
-- Each brief and each sample passes the never-store guard. So do a prompt and the topics.
-- With a person's own prompt, code drops a sentence that promises that a food is safe.
+  that writes the brief gets what it found as text. The links come from the search results.
+- The run for ideas gets the date, the weather, the free hours and what somebody likes. It never
+  gets an event, a name, the town or the timezone.
+- Each brief and each sample passes the never-store guard, with every word on its cards. So do a
+  prompt, the topics and the kind of ideas.
+- Code drops a sentence that promises that a food is safe.
 
-`GET /briefs/mine` gives a person their own choices, and no route gives them to anyone else. The
-history keeps them for undo and says only that something changed. Only the owner can undo it.
-A null in `brief_forms` means "as Cody does it". Keep it so, because then a change to Cody's
-instructions reaches everyone who didn't write their own.
+To add a card, add its part to `BRIEF_PARTS` and `CARDS` in `shared/briefs.ts`, its shape, title and
+words in `shared/briefBlocks.ts`, its maker in `server/briefCards.ts`, and what it looks like in
+`src/brief/Cards.tsx`. The type check asks for each of them.
 
-Under Cody's instructions, code adds dinner, the weather and a new plan offer after the model's
-text. With a person's own prompt they are facts, and the prompt decides. A saved brief can name calendar events, so those titles reach the
+`GET /briefs/mine` gives a person their own choices, and `GET /briefs/read` their own briefs. No
+route gives either to anyone else. The history keeps the choices for undo and says only that
+something changed. Only the owner can undo it. A null in `brief_forms` means "as Cody does it".
+Keep it so, because then a change to Cody's instructions reaches everyone who didn't write their
+own.
+
+With "Plain text", `blocks` is null and the model gets what it got before cards. Then code adds
+dinner, the weather and a new plan offer after the text from Cody's instructions. In every other
+brief they are facts. A saved brief can name calendar events, so those titles reach the
 database and the backups, as they do when you ask about the week in chat.
 
 Each call's cost goes into `agent_runs`, so [What Cody costs](#what-cody-costs) counts it. The
@@ -830,6 +850,7 @@ place of a device is not, and must never be.
 
 | Path                   | What it does                                                               |
 | ---------------------- | -------------------------------------------------------------------------- |
+| `GET /weather/hours`   | The hours in the family's town, for the card on today's brief              |
 | `GET /weather`         | Now and the seven days in the family's town. `/weather/page` has the page  |
 | `POST /weather`        | The same for a device. The body has `device`. So does `POST /weather/page` |
 | `POST /weather/forget` | Drops the answers for a place, when the device leaves it                   |

@@ -22,6 +22,67 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-26 A brief is text with cards in it, and code fills the cards
+
+Decision: the model writes headings, bold, lists and paragraphs, and places a card with a marker
+such as `[[weather]]` on a line of its own. The server reads that into blocks. Code fills each card
+from the app's own data. A marker counts only for a part that is on. Anything else becomes plain
+text or drops out, and the page has no links from the model's words. A part that is on and wasn't
+placed goes at the end. Everybody gets this from their next brief. "Plain text" gives the briefs from
+before, with the same words to the model.
+Reason: Dominic chose the look on December 26, and that the prompt decides the order. The model can
+get a number wrong, and it reads text from the web. So it may pick a place and never fill it.
+
+## 2026-12-26 Every prompt gets the words about the cards
+
+Decision: after any prompt come two lines that say how to format and which cards there are. The page
+shows them under the prompt, with the reason. "Plain text" adds nothing. This changes "Cody adds no
+hidden words" from earlier this day: the words are there, and they aren't hidden.
+Reason: without them no prompt could place a card, and prompts from before would have none.
+
+## 2026-12-26 A brief is saved as it was
+
+Decision: `briefs.blocks` has the text and what each card said. `body` has the same in plain text,
+for the search and for the version before this one. The newest brief that still describes now is
+live: its cards are the app's own parts. An older one and a sample only show. Their cards have
+other names and their date, and the weather is the forecast from then.
+Reason: an evening from last week must never look like tonight. A brief that changed later would
+not be the one somebody read.
+
+## 2026-12-26 Briefs are read on their own page
+
+Decision: `/brief` opens on the newest brief. Its settings moved to `/brief/settings`, each brief has
+its address at `/brief/:id`, and `/brief/all` has all of them by month with a search. The
+notification leads to the brief it is about. The chat keeps one line. Every query has the person in
+it, and somebody else's brief gives the same answer as one that never was. What somebody searches
+for comes in the body of the request. It supersedes the briefs at the top of the chat.
+Reason: Dominic asked to read them there, and chose that it opens on the brief.
+
+## 2026-12-26 No limit means more room, and a cut brief stays
+
+Decision: "No limit" adds no words about length. With it, and with a person's own prompt that has no
+length picked, the answer gets 16,000 tokens more than before. The answer is a stream. A brief that
+still runs out is kept up to its last whole paragraph, and says that it stops there. The page shows
+the price as a range.
+Reason: a cut brief was thrown away, though its tokens were paid for.
+
+## 2026-12-26 Ideas and something fun are a small run of their own
+
+Decision: one call with no tools writes the ideas, and the fact, word or joke, before the brief. It
+gets the date, the weather in words, the free hours and what somebody likes. It never gets an event,
+a name, the town or the timezone. Code drops an idea that names the family's town or a place on the
+Weather page, and one that says something about children being safe. This day in history is a search
+with only the day in it, once a day for the whole house. All of them start off.
+Reason: a run that doesn't know where home is can't name a place near it. The parts are there
+whatever somebody's own prompt says. Two people need one answer about a day in history.
+
+## 2026-12-26 A closer look at a topic is a search for each
+
+Decision: with "A paragraph and up to 3 links for each", every topic has a request of its own, with
+two searches at most. The rule from the topics run holds: the topic and the date, and nothing else.
+It costs about 2.2 cents for each topic, from Anthropic's price list on this day.
+Reason: in one request the text and the links of several topics mix.
+
 ## 2026-12-26 A person's own prompt is the whole prompt of their brief
 
 Decision: on the page "Your brief" a person can write the whole system prompt. Cody adds no hidden
@@ -30,6 +91,9 @@ Cody's own instructions stay the default, and the database holds null for them.
 Reason: Dominic chose this on December 26, after hearing that a bad edit could make Cody invent
 events. The page says so too. With null and not a copy, a later change to Cody's instructions
 reaches everybody who didn't write their own.
+
+> **Changed later the same day.** Two lines about the cards come after every prompt, and the page
+> shows them. See "Every prompt gets the words about the cards".
 
 ## 2026-12-26 What keeps a brief safe is in code
 

@@ -92,9 +92,11 @@ The TypeScript app in `app/` is the MVP. It has:
 - a page to check what Cody made, by area, and a mark on everything Cody made
 - What Cody costs: totals, charts to tap and every run, with a monthly limit and a notification
   at 80% and 100% of it. No name anywhere on it
-- morning and weekly briefs, per person, at the top of the chat
+- morning and weekly briefs, per person, on a page of their own: text with cards that work on
+  today's, all the earlier ones by month, and a search
 - Your brief: each person picks the parts, writes the prompt if they want, and picks the days, the
-  voice, the model and topics from the web. "Try it" writes a sample from the real day
+  voice, the look, the length, the model and topics from the web. Also ideas for the day, a look back
+  and something fun. "Try it" writes a sample from the real day
 - the Sunday reset: two people talk, Cody asks, and they approve its changes
 
 Forwarded mail and Cody sending email are not built. GitHub issues
@@ -135,9 +137,12 @@ URL. Keep it that way.
 
 One more run can search: the topics of a brief, in `app/server/briefTopics.ts`.
 It gets the topics somebody typed and the date, and never a name, an event, a
-note or a town. It has web search and no other tool. The run that writes the
+note or a town. It has web search and no other tool. "This day in history" is a
+search of the same kind with only the date in it. The run that writes the
 brief has no tools at all. Never join the two, and never give the first one
-anything about the family.
+anything about the family. The run for ideas and something fun, in
+`app/server/briefExtras.ts`, has no tools. It gets the weather, the free hours and what
+somebody likes, and never an event, a name, the town or the timezone.
 
 ## Rules that constrain the code
 
@@ -171,6 +176,12 @@ fact says who did what or who left what. A part that is off is never read. A new
 safe under the worst prompt you can think of. The links under a brief come from the search and
 never from the model's text. A person's prompt, topics and choices go to that person alone, and
 the history never says what they are. The notification says only that a brief is ready.
+The model's text can place a card with a marker and never fill one, and only for a part that is on.
+`readBlocks` in `shared/briefBlocks.ts` decides what else of it counts. Never render HTML, a picture
+or a link from it. A person gets only their own briefs, and somebody else's is "not found".
+
+**An older brief must never look like now.** Only the newest one has cards that work. The others say
+what they said then, with their date.
 
 **Tonight's list comes from the server.** `server/tonight.ts` sets it once an evening. A theme
 or a page that picks chores by itself would show two people different evenings.
@@ -265,6 +276,9 @@ app/
     briefFacts.ts    What a brief is written from, with only the parts that are on
     briefForms.ts    What each person chose about their briefs
     briefTopics.ts   Looking a brief's topics up on the web, apart from everything else
+    briefExtras.ts   Ideas and something fun, in a run that knows next to nothing
+    briefCards.ts    The cards in a brief, filled from the app's own data
+    pastBriefs.ts    Reading saved briefs: the newest, one by its address, by month, and the search
     costs.ts         What Cody costs: the sums and the runs, with no names
     costAlerts.ts    The notifications at 80% and 100% of the monthly limit
     db.ts            SQLite connection and migrations
@@ -279,7 +293,7 @@ app/
     weather/         The parts of the weather page
     house/           The areas on the Areas page, and pausing the house
     costs/           The parts of the costs page
-    brief/           The parts of the page Your brief, and its unsaved draft
+    brief/           A brief with its cards and pictures, and the parts of its settings
     components/      Shared UI pieces, with the charts in components/charts/
     lib/             API client, session, connection state, and the grocery list on the phone
   scripts/           seed.ts for invented dev data, add-user.ts for real logins
