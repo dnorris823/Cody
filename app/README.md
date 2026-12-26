@@ -209,7 +209,8 @@ The agent is the Claude Agent SDK, locked down in `server/agent/chat.ts`:
 
 - No shell and no files. Cody's tools in `server/agent/tools.ts` write through
   `repo.ts` like the app does.
-- One built-in tool, `WebSearch`, and only in the chat. Tell Cody, chore steps,
+- One built-in tool, `WebSearch`, and only in the chat. The topics of a
+  [brief](#briefs) use the API's own web search, in a run with no family data. Tell Cody, chore steps,
   perk ideas, plan drafts, the Sunday reset and chat titles have no web access. `WebFetch` stays off
   everywhere. `server/agent/webSearch.ts` runs the never-store guard on every
   query, and drops any link from an answer that no search returned.
@@ -738,31 +739,53 @@ Cody's answer.
 ## Briefs
 
 Cody writes each person a morning brief and a weekly brief. Both are at the
-top of the chat with Cody. A scheduled brief also arrives as a notification with its
-first sentence, and `/?brief` opens the chat with it.
+top of the chat with Cody. A scheduled brief also sends a notification. It says only that
+the brief is ready, and `/?brief` opens the chat with it.
 
-Each person picks a mode for each brief in Settings:
+Each person makes theirs on the page "Your brief", at `/brief`. `shared/briefs.ts` lists
+everything they can choose, with Cody's own instructions, the parts and the example prompts.
 
-| Mode            | What happens                                                                                                    |
-| --------------- | --------------------------------------------------------------------------------------------------------------- |
-| On              | Written at the brief time. The weekly brief comes on Sunday. A morning brief more than 3 hours late is skipped. |
-| Only when I ask | Nothing on a schedule. The chat has a button.                                                                   |
-| Off             | Nothing, and no line in the chat.                                                                               |
+| Mode            | What happens                                                                                    |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| On              | Written on the person's days, at their time. A morning brief more than 3 hours late is skipped. |
+| Only when I ask | Nothing on a schedule. The chat has a button.                                                   |
+| Off             | Nothing, and no line in the chat.                                                               |
 
-A person can ask for 5 briefs a day. Briefs use `CODY_ANTHROPIC_API_KEY`, and
-`CODY_BRIEF_MODEL` picks the model, default `claude-sonnet-5-5`. It takes one of
-the models in `shared/chatModels.ts`.
+A person can ask for 5 briefs and try 10 samples a day. Briefs use `CODY_ANTHROPIC_API_KEY`.
+`CODY_BRIEF_MODEL` is the model for whoever picked none, default `claude-sonnet-5-5`. It takes
+one of the models in `shared/chatModels.ts`.
 
-A brief is one call to the Messages API with no tools, in `server/briefs.ts`.
-The model sees the person's events, tonight's list with its reasons, and the notes
-`notesForAgent` allows. It never sees a count for each person. It never sees sensitive notes. Each brief passes the
-never-store guard before it is saved, and appends a history entry marked as
-Cody. Code adds one sentence to a morning brief when Cody offers a new plan. A saved brief can name calendar events, so those titles reach the
+| File                    | What it does                                                        |
+| ----------------------- | ------------------------------------------------------------------- |
+| `server/briefForms.ts`  | What each person chose: reading, saving, undo and the days          |
+| `server/briefFacts.ts`  | The facts for one brief, with only the parts that are on            |
+| `server/briefTopics.ts` | The web search for a brief's topics, in a run of its own            |
+| `server/briefs.ts`      | Writing one, samples, what the page and the chat show, and the jobs |
+
+A brief is one call to the Messages API with no tools. A person can write the whole prompt, so
+no safety is in the prompt:
+
+- `briefFacts.ts` never reads a part that is off. It never includes a sensitive note, a food to
+  avoid, a place, or a name beside something somebody did or left. Under "waiting" it lists the
+  person's own and what nobody has.
+- The run for topics gets the topics and the date. It has web search and nothing else. The run
+  that writes the brief gets what it found as text. Code takes every address out of that brief,
+  and puts the links under it from the search results.
+- Each brief and each sample passes the never-store guard. So do a prompt and the topics.
+- With a person's own prompt, code drops a sentence that promises that a food is safe.
+
+`GET /briefs/mine` gives a person their own choices, and no route gives them to anyone else. The
+history keeps them for undo and says only that something changed. Only the owner can undo it.
+A null in `brief_forms` means "as Cody does it". Keep it so, because then a change to Cody's
+instructions reaches everyone who didn't write their own.
+
+Under Cody's instructions, code adds dinner, the weather and a new plan offer after the model's
+text. With a person's own prompt they are facts, and the prompt decides. A saved brief can name calendar events, so those titles reach the
 database and the backups, as they do when you ask about the week in chat.
 
 Each call's cost goes into `agent_runs`, so [What Cody costs](#what-cody-costs) counts it. The
 Messages API reports tokens and not dollars, so the prices are in
-`shared/chatModels.ts`. Update them there when Anthropic's change.
+`shared/chatModels.ts`, and the price of a search is in `shared/briefs.ts`. Update them there when Anthropic's change.
 
 ## What Cody costs
 

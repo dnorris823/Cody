@@ -3,7 +3,7 @@
 // and tasks only.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { briefPrompt } from "../server/briefs.ts";
+import { briefPrompt } from "../server/briefFacts.ts";
 import { ANSWER_DAYS, closePlan, closePlansJob } from "../server/closePlans.ts";
 import { nudgeJobs } from "../server/evening.ts";
 import { allJobs } from "../server/jobs.ts";

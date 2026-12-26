@@ -1,16 +1,18 @@
 import { useState } from "react";
-import type { BriefKind, BriefSlot, BriefsResponse } from "../../shared/types.ts";
+import { Link } from "react-router";
+import {
+  type Brief,
+  type BriefKind,
+  type BriefSlot,
+  type BriefsResponse,
+  weekdayName,
+} from "../../shared/types.ts";
+import { clock } from "../brief/words.ts";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useLoad } from "../lib/useLoad.ts";
 import { Card, CodyButton, ErrorNote, timeAgo } from "./ui.tsx";
 
 const TITLE: Record<BriefKind, string> = { morning: "Today", weekly: "This week" };
-
-/** "07:00" as "7:00 AM". */
-function clock(hhmm: string): string {
-  const [h, m] = hhmm.split(":").map(Number) as [number, number];
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-}
 
 function waitingText(kind: BriefKind, slot: BriefSlot): string {
   if (slot.mode === "on-demand") {
@@ -18,10 +20,37 @@ function waitingText(kind: BriefKind, slot: BriefSlot): string {
       ? "Ask Cody for a brief of today whenever you want one."
       : "Ask Cody for a brief of the week whenever you want one.";
   }
-  return kind === "morning"
-    ? `Your brief arrives at ${clock(slot.time)}.`
-    : `Your weekly brief arrives Sunday at ${clock(slot.time)}.`;
+  const at = `${slot.weekday === null ? "" : `${weekdayName(slot.weekday)} `}at ${clock(slot.time)}`;
+  if (kind === "weekly") return `Your weekly brief arrives ${at}.`;
+  return slot.weekday === null ? `Your brief arrives ${at}.` : `Your next brief arrives ${at}.`;
 }
+
+/**
+ * A brief, as plain text. Its links are under it, from the search and never from the words,
+ * so nothing in the text can be tapped.
+ */
+export function BriefText({ brief }: { brief: Pick<Brief, "body" | "sources"> }) {
+  return (
+    <>
+      <p className="brief">{brief.body}</p>
+      {brief.sources.length > 0 && (
+        <ul className="brief-sources" aria-label="Where the topics come from">
+          {brief.sources.map(({ title, url }) => (
+            <li key={url}>
+              <a href={url} target="_blank" rel="noopener noreferrer">
+                {title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+const ToYourBrief = ({ kind }: { kind: BriefKind }) => (
+  <Link to={kind === "weekly" ? "/brief?weekly" : "/brief"}>Change your brief</Link>
+);
 
 function BriefCard({ kind, slot }: { kind: BriefKind; slot: BriefSlot }) {
   const [busy, setBusy] = useState(false);
@@ -52,14 +81,17 @@ function BriefCard({ kind, slot }: { kind: BriefKind; slot: BriefSlot }) {
     <Card title={TITLE[kind]} aside={latest ? button : null}>
       {latest ? (
         <>
-          <p className="brief">{latest.body}</p>
+          <BriefText brief={latest} />
           <p className="muted small">
-            Cody wrote this <time dateTime={latest.createdAt}>{timeAgo(latest.createdAt)}</time>.
+            Cody wrote this <time dateTime={latest.createdAt}>{timeAgo(latest.createdAt)}</time>.{" "}
+            <ToYourBrief kind={kind} />
           </p>
         </>
       ) : (
         <div className="brief-waiting">
-          <p className="muted">{waitingText(kind, slot)}</p>
+          <p className="muted">
+            {waitingText(kind, slot)} <ToYourBrief kind={kind} />
+          </p>
           {button}
         </div>
       )}
@@ -101,7 +133,7 @@ export function ChatBriefs({ open }: { open: boolean }) {
     <details className="chat-briefs" open={open}>
       <summary>
         <b>{latest ? TITLE[latest.kind] : "Briefs"}</b>
-        <span>{latest?.body ?? "What Cody writes in the morning and on Sunday."}</span>
+        <span>{latest?.body ?? "What Cody writes in the morning and once a week."}</span>
       </summary>
       {kinds.map((kind) => (
         <BriefCard key={kind} kind={kind} slot={data[kind]} />

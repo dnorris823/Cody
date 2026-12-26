@@ -121,7 +121,15 @@ export function SettingsPage() {
   const content = (group: SettingGroup): ReactNode => (
     <>
       {group === "notifications" && <NotificationsCard />}
-      <SettingsCard settings={inGroup(group)} scope={scope} save={save} />
+      {/* Yours are on a page of their own. What the family starts with stays here. */}
+      {group === "briefs" && scope === "mine" ? (
+        <Card>
+          <p className="muted">What is in your briefs, what Cody is told, and when they come.</p>
+          <Link to="/brief">Your brief</Link>
+        </Card>
+      ) : (
+        <SettingsCard settings={inGroup(group)} scope={scope} save={save} />
+      )}
       {group === "admin" && (
         <>
           <SpendCard />

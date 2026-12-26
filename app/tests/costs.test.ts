@@ -355,6 +355,8 @@ describe("the words", () => {
         "perks",
         "plan",
         "reset",
+        "sample",
+        "topics",
         "tell",
         "title",
       ].sort(),

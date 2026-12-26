@@ -11,7 +11,7 @@ import type { PlanDraft, PlanOffer, User } from "../shared/types.ts";
 import type { ChatDeps } from "./agent/chat.ts";
 import { draftPlan } from "./agent/draftPlan.ts";
 import { SORT_MAX_EVENTS, sortEvents } from "./agent/sortEvents.ts";
-import { briefTime } from "./briefs.ts";
+import { briefWhen } from "./briefForms.ts";
 import { calendarProblem } from "./calendar.ts";
 import { localDate } from "./dates.ts";
 import type { Placed } from "./findEvents.ts";
@@ -159,9 +159,13 @@ export async function lookForEvents(deps: OfferJobDeps, now = new Date()): Promi
 
 /** 5 a.m., or an hour before the earliest morning brief if that is sooner. */
 export function lookTime(db: OfferJobDeps["db"]): string {
-  const minutes = listUsers(db).map((u) => {
-    const [h, m] = briefTime(db, u.id, "morning").split(":").map(Number) as [number, number];
-    return Math.max(0, h * 60 + m - 60);
+  const minutes = listUsers(db).flatMap((u) => {
+    const { timeOn } = briefWhen(db, u.id, "morning");
+    const times = [0, 1, 2, 3, 4, 5, 6].flatMap((weekday) => timeOn(weekday) ?? []);
+    return times.map((time) => {
+      const [h, m] = time.split(":").map(Number) as [number, number];
+      return Math.max(0, h * 60 + m - 60);
+    });
   });
   const at = Math.min(5 * 60, ...minutes);
   return `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`;

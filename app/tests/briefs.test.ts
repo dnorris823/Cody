@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../server/app.ts";
+import { briefPrompt } from "../server/briefFacts.ts";
 import {
   type BriefDeps,
   type BriefWriter,
   briefJobs,
-  briefPrompt,
-  firstSentence,
   ON_DEMAND_PER_DAY,
   writeBrief,
 } from "../server/briefs.ts";
@@ -185,7 +184,7 @@ describe("scheduled briefs", () => {
     expect(t.notifier.sent.map((s) => s.endpoint)).toEqual(["https://push.example.com/alex"]);
     expect(t.notifier.sent[0]?.message).toMatchObject({
       title: "Your morning brief",
-      body: "The dentist at 9 overlaps the school run.",
+      body: "It's ready to read.",
       tag: "brief",
     });
 
@@ -359,18 +358,10 @@ describe("brief settings", () => {
     expect((await setMine(t.alex, "morningBrief", "sometimes")).status).toBe(400);
     expect((await setMine(t.alex, "morningBrief", "on-demand")).status).toBe(200);
     const entry = repo.listHistory(t.db, 1)[0];
-    expect(entry?.summary).toBe("Morning brief for Alex: Only when I ask");
+    expect(entry?.summary).toBe("Changed how Alex's briefs work");
   });
 
   it("refuse a time that isn't one", async () => {
     expect((await setMine(t.alex, "briefTime", "7am")).status).toBe(400);
-  });
-});
-
-describe("firstSentence", () => {
-  it("takes the first sentence for the notification", () => {
-    expect(firstSentence("Busy morning. Two things overlap.")).toBe("Busy morning.");
-    expect(firstSentence("No full stop here")).toBe("No full stop here");
-    expect(firstSentence("x".repeat(300))).toHaveLength(180);
   });
 });

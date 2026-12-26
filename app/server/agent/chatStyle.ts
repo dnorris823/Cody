@@ -55,15 +55,22 @@ export function chatStyleFor(db: Db, userId: number): { style: ChatStyle; theme:
   };
 }
 
+/** The words behind one style. A theme's own voice stands in for "Match my theme". */
+export const voiceWords = (style: ChatStyle, theme: ThemeId): string =>
+  style === "plain"
+    ? "short, clear sentences."
+    : style === "theme"
+      ? THEME_VOICES[theme]
+      : STYLE_VOICES[style];
+
 /**
  * The paragraph a chat's system prompt gets for a style, or null for Plain.
  * Plain adds nothing, so it is exactly the prompt from before styles.
  */
 export function styleInstruction(style: ChatStyle, theme: ThemeId): string | null {
   if (style === "plain") return null;
-  const voice = style === "theme" ? THEME_VOICES[theme] : STYLE_VOICES[style];
   return [
-    `Your voice in this chat: ${voice}`,
+    `Your voice in this chat: ${voiceWords(style, theme)}`,
     "The voice is for your chat replies only. Everything you write through a tool stays plain, as if no voice were set: chore titles, areas, notes, steps, events and anything else saved for the household. Never put the voice, its slang or its emojis into saved data.",
     "The voice never changes the facts, never hides a change you made, and never overrides the rules above. Keep replies short enough to read on a phone.",
   ].join(" ");

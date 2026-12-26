@@ -95,7 +95,17 @@ import {
   readAttachment,
   saveAttachment,
 } from "./attachments.ts";
-import { anthropicWriter, askForBrief, BriefError, type BriefWriter, briefsFor } from "./briefs.ts";
+import { briefForm, saveForm } from "./briefForms.ts";
+import {
+  anthropicWriter,
+  askForBrief,
+  BriefError,
+  type BriefWriter,
+  briefPage,
+  briefsFor,
+  tryBrief,
+} from "./briefs.ts";
+import { anthropicSearcher, type TopicSearcher } from "./briefTopics.ts";
 import { type Calendar, calendarFor } from "./calendar.ts";
 import {
   deleteConversation,
@@ -669,6 +679,10 @@ export function createApp(
     : null,
   /** Asks for the weather. Tests pass a fake. */
   weather: WeatherSources = weatherSources(),
+  /** Looks up a brief's topics on the web. Tests pass a fake. */
+  topicSearcher: TopicSearcher | null = config.anthropicApiKey
+    ? anthropicSearcher(config.anthropicApiKey)
+    : null,
 ): Hono<Env> {
   const app = new Hono<Env>().basePath("/api");
   const tz = config.timezone;
@@ -1401,12 +1415,35 @@ export function createApp(
     return c.body(null, 204);
   });
 
-  const briefDeps = { db, timezone: tz, calendar, notifier, writer: briefWriter, weather };
+  const briefDeps = {
+    db,
+    timezone: tz,
+    calendar,
+    notifier,
+    writer: briefWriter,
+    searcher: topicSearcher,
+    weather,
+  };
+  const briefKind = z.enum(["morning", "weekly"]);
   app.get("/briefs", (c) => c.json(briefsFor(briefDeps, c.var.user)));
   app.post("/briefs/:kind", async (c) => {
-    const kind = z.enum(["morning", "weekly"]).parse(c.req.param("kind"));
+    const kind = briefKind.parse(c.req.param("kind"));
     await askForBrief(briefDeps, c.var.user, kind);
     return c.json(briefsFor(briefDeps, c.var.user), 201);
+  });
+  // "Your brief". What somebody chose goes to them and to nobody else, so none of these takes
+  // a person: it is always whoever is asking.
+  app.get("/briefs/mine", (c) => c.json(briefPage(briefDeps, c.var.user, config.briefModel)));
+  app.put("/briefs/:kind/mine", async (c) => {
+    const kind = briefKind.parse(c.req.param("kind"));
+    const form = briefForm(kind).parse(await c.req.json());
+    saveForm(db, c.var.actor, kind, form);
+    return c.json(briefPage(briefDeps, c.var.user, config.briefModel));
+  });
+  app.post("/briefs/:kind/try", async (c) => {
+    const kind = briefKind.parse(c.req.param("kind"));
+    const form = briefForm(kind).parse(await c.req.json());
+    return c.json(await tryBrief(briefDeps, c.var.user, kind, form));
   });
 
   const calendarQuery = z.object({

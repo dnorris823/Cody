@@ -5,7 +5,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
 import { codyTools } from "../server/agent/tools.ts";
-import { briefPrompt } from "../server/briefs.ts";
+import { briefPrompt } from "../server/briefFacts.ts";
 import type { Calendar } from "../server/calendar.ts";
 import { MIGRATIONS, migrate } from "../server/db.ts";
 import { nudgeJobs } from "../server/evening.ts";

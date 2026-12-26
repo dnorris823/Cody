@@ -1,6 +1,6 @@
 // When a scheduled job is due, worked out in the family's timezone.
 
-import { dayOfWeek, localDate } from "./dates.ts";
+import { addDays, dayOfWeek, localDate } from "./dates.ts";
 
 /** Offset of `timezone` from UTC at `instant`, in milliseconds. */
 function offsetMs(instant: number, timezone: string): number {
@@ -71,6 +71,42 @@ export function lastWeeklySlot(weekday: number, hhmm: string, now: Date, timezon
     day = previousDay(day);
   }
   throw new RangeError(`No weekday ${weekday}`);
+}
+
+/** The time a weekday has, as HH:MM, or null for a day that has none. */
+export type TimeOn = (weekday: number) => string | null;
+
+/** The latest moment at or before `now` that a day's own time came. Null when no day has one. */
+export function lastSlotOn(timeOn: TimeOn, now: Date, timezone: string): Date | null {
+  let day = localDate(now, timezone);
+  // Eight days cover the case where the only day is today, and its time is still ahead.
+  for (let i = 0; i < 8; i++) {
+    const hhmm = timeOn(dayOfWeek(day));
+    if (hhmm !== null) {
+      const slot = zonedInstant(day, hhmm, timezone);
+      if (slot.getTime() <= now.getTime()) return slot;
+    }
+    day = previousDay(day);
+  }
+  return null;
+}
+
+/** The first weekday after `now` whose time is still to come, with that time. */
+export function nextSlotOn(
+  timeOn: TimeOn,
+  now: Date,
+  timezone: string,
+): { weekday: number; time: string } | null {
+  const today = localDate(now, timezone);
+  for (let i = 0; i < 8; i++) {
+    const day = addDays(today, i);
+    const weekday = dayOfWeek(day);
+    const time = timeOn(weekday);
+    if (time !== null && zonedInstant(day, time, timezone).getTime() > now.getTime()) {
+      return { weekday, time };
+    }
+  }
+  return null;
 }
 
 /** Whether a weekly job should run now. Like `dailyDue`, missed weeks run once. */

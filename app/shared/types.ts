@@ -1072,16 +1072,26 @@ export interface Brief {
   forDate: string;
   /** Plain text. */
   body: string;
+  /** The pages behind the topics in it, from the search and never from the model's words. */
+  sources: BriefSource[];
   trigger: BriefTrigger;
   createdAt: string;
+}
+
+/** A web page a brief's topics came from. */
+export interface BriefSource {
+  title: string;
+  url: string;
 }
 
 /** One kind of brief as the chat shows it. */
 export interface BriefSlot {
   /** The person's setting for this kind of brief. */
   mode: "scheduled" | "on-demand" | "off";
-  /** When a scheduled brief arrives, as HH:MM. */
+  /** When the next scheduled brief arrives, as HH:MM. */
   time: string;
+  /** The weekday it arrives, or null for a morning brief that comes every day at one time. */
+  weekday: number | null;
   /** The latest brief that is still current: today's, or this week's. */
   latest: Brief | null;
   /** Whether the person can ask for one now. */
