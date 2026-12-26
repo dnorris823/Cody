@@ -7,6 +7,7 @@
 // The mode and the time live in `settings`, because the family has its own values there.
 
 import { z } from "zod";
+import { FUN_KINDS } from "../shared/briefBlocks.ts";
 import {
   BRIEF_EFFORTS,
   BRIEF_LENGTHS,
@@ -14,6 +15,7 @@ import {
   type BriefForm,
   type BriefPart,
   daysOf,
+  IDEAS_LIKE_MAX,
   isWeekend,
   NO_CHOICES,
   PROMPT_MAX,
@@ -57,12 +59,18 @@ export function briefForm(kind: BriefKind) {
       voice: values(CHAT_STYLES).nullable(),
       model: z.enum(CHAT_MODEL_IDS).nullable(),
       effort: values(BRIEF_EFFORTS).nullable(),
+      // A page that was open since before these may leave them out.
+      look: z.literal("plain").nullable().default(null),
+      deep: z.boolean().default(false),
+      ideasLike: z.string().max(IDEAS_LIKE_MAX).default(""),
+      fun: values(FUN_KINDS).nullable().default(null),
     })
     .transform((form): BriefForm => tidyForm(kind, form as BriefForm));
 }
 
 /** A form's own words. They go to a model, and a saved one goes to the backups. */
-export const guardForm = (form: BriefForm): void => guardWrite(form.prompt, ...form.topics);
+export const guardForm = (form: BriefForm): void =>
+  guardWrite(form.prompt, form.ideasLike, ...form.topics);
 
 // ---------------------------------------------------------------- reading
 

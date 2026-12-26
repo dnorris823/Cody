@@ -208,7 +208,7 @@ export function placeFor(
     return area ? { kind: "room", room: area, on: false } : { kind: "silo" };
   }
   if (path === "/plans" || path.startsWith("/plans/")) return { kind: "silo" };
-  const room = PLACES[path];
+  const room = path.startsWith("/brief") ? "topside" : PLACES[path];
   return room ? { kind: "room", room, on: true } : { kind: "shaft" };
 }
 

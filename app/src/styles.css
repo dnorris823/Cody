@@ -1858,32 +1858,6 @@ button:disabled {
   color: var(--good);
   font-weight: 600;
 }
-.brief {
-  margin: 0 0 8px;
-  line-height: 1.55;
-  white-space: pre-line;
-}
-.brief-sources {
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-  font-size: var(--type-md);
-}
-.brief-sources li {
-  overflow-wrap: anywhere;
-}
-.brief-sources a {
-  display: inline-block;
-  padding: 4px 0;
-}
-.brief-waiting {
-  justify-items: start;
-  display: grid;
-  gap: 10px;
-}
-.brief-waiting p {
-  margin: 0;
-}
 .timer {
   display: flex;
   flex-wrap: wrap;
@@ -3413,37 +3387,35 @@ textarea.plain-text {
   min-height: 44px;
   text-decoration: none;
 }
-/* The briefs are one line over the talk until someone opens them. */
-.chat-briefs {
-  flex: none;
-  max-height: 60dvh;
-  overflow-y: auto;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
-}
-.chat-briefs > summary {
+/* The way to the newest brief: over the talk, and on the first page of a theme with its own. */
+.brief-line {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   min-height: 46px;
-  padding: 0 16px;
-  cursor: pointer;
-  list-style: none;
+  color: inherit;
+  text-decoration: none;
 }
-.chat-briefs > summary::-webkit-details-marker {
-  display: none;
+.brief-line svg {
+  flex: none;
+  color: var(--accent);
 }
-.chat-briefs > summary b {
+.brief-line b {
   flex: none;
 }
-.chat-briefs > summary span {
+.brief-line span {
+  flex: 1;
   overflow: hidden;
   color: var(--text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.chat-briefs > .card {
-  margin: 0 12px 12px;
+.chat-panel > .brief-line {
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
 }
 .chat-empty-help {
   margin: 0;

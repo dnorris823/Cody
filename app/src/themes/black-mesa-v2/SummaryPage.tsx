@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { AreaWithHealth, Summary } from "../../../shared/types.ts";
-import { BriefCards } from "../../components/BriefCards.tsx";
+import { BriefLine } from "../../components/BriefLine.tsx";
 import { ChoreRow } from "../../components/ChoreRow.tsx";
 import { GettingStarted } from "../../components/GettingStarted.tsx";
 import { AsksForMe } from "../../components/Handoffs.tsx";
@@ -83,7 +83,7 @@ function Tonight() {
         <PlanCards cards={data?.plans ?? []} />
       </div>
       <PlanOffers />
-      <BriefCards />
+      <BriefLine />
       <TimerCard place="below" />
       <HouseHealth areas={areas} />
       <Card title="Recently" aside={<Link to="/history">All history</Link>}>

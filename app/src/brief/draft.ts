@@ -37,6 +37,9 @@ function write(userId: number, kind: BriefKind, kept: Kept | null): void {
   }
 }
 
+/** Whether somebody changed something on the settings page and didn't save it. */
+export const hasDraft = (userId: number, kind: BriefKind): boolean => read(userId, kind) !== null;
+
 export interface Draft {
   form: BriefForm;
   /** There is something to save. */
@@ -81,6 +84,8 @@ export function useDraft(userId: number, kind: BriefKind, saved: BriefForm): Dra
     },
     drop: () => keep(null),
     settle: () => {
+      // Off the device at once. Somebody who leaves the page now has nothing left to save.
+      write(userId, kind, null);
       settling.current = answer;
     },
   };

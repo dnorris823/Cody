@@ -578,15 +578,20 @@ export async function weatherNow(
 }
 
 /** The line about today's weather in a morning brief. Null when nobody knows it. */
-export async function weatherLine(
+export function weatherLine(forecast: Forecast | null, zone: string, now: Date): string | null {
+  return forecast && briefWeather(forecast, now.getTime(), zone);
+}
+
+/** The forecast for the family's town, with what is over taken out. For the briefs. */
+export async function townForecast(
   db: Db,
   sources: Pick<WeatherSources, "forecast">,
   zone: string,
   now: Date,
-): Promise<string | null> {
+): Promise<Forecast | null> {
   const town = readTown(db);
   const forecast = town && (await sources.forecast(town, zone, now.getTime()));
-  return forecast && briefWeather(forecast, now.getTime(), zone);
+  return forecast && forecastInTime(forecast, now.getTime(), zone);
 }
 
 /** The whole page. Every part is asked for at once, and none of them holds up another's answer. */

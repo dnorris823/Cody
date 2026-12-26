@@ -49,6 +49,7 @@ export type PrintName =
   | "reset"
   | "check"
   | "costs"
+  | "brief"
   | "me"
   | "history"
   | "themes"

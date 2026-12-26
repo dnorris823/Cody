@@ -14,18 +14,30 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import {
+  type BriefBlock,
+  plainText,
+  readBlocks,
+  STOPS_HERE,
+  sourcesIn,
+  textsIn,
+  wholeParagraphs,
+  withoutLinks,
+} from "../shared/briefBlocks.ts";
+import {
   BRIEF_NAME,
   type BriefForm,
   type BriefPage,
   type BriefPart,
+  type BriefReading,
   type BriefSample,
   DEFAULT_BRIEF_EFFORT,
   hasPart,
+  isOpenEnded,
   systemPrompt,
   TRIES_PER_DAY,
 } from "../shared/briefs.ts";
 import { type ChatEffort, type ChatModelId, MODEL_PRICES } from "../shared/chatModels.ts";
-import { splitLinks } from "../shared/links.ts";
+import type { Forecast } from "../shared/forecast.ts";
 import { dropPromises } from "../shared/meals.ts";
 import { guardWrite } from "../shared/neverStore.ts";
 import { offerSentence } from "../shared/offers.ts";
@@ -38,27 +50,33 @@ import type {
   BriefTrigger,
   User,
 } from "../shared/types.ts";
+import { type CardFacts, makeCards, withCards } from "./briefCards.ts";
+import { extrasPrompt, readExtras, saidBefore } from "./briefExtras.ts";
 import { briefPrompt } from "./briefFacts.ts";
 import { briefVoices, briefWhen, familyBrief, guardForm, readForm } from "./briefForms.ts";
-import { type FoundTopics, findTopics, type TopicSearcher } from "./briefTopics.ts";
+import { findHistory, findTopics, type Looked, type TopicSearcher } from "./briefTopics.ts";
 import { addDays, type Calendar, groupByDay } from "./calendar.ts";
 import { recordRun } from "./chat.ts";
 import { localDate } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 import { dinnerLine } from "./meals.ts";
 import { offersToTell } from "./offers.ts";
-import { type WeatherSources, weatherLine } from "./outlook.ts";
+import { townForecast, type WeatherSources, weatherLine } from "./outlook.ts";
+import { briefById, newestBrief, recentBriefs } from "./pastBriefs.ts";
 import { type Notifier, notifyUser } from "./push.ts";
 import * as repo from "./repo.ts";
 import { lastSlotOn, nextSlotOn, type TimeOn, zonedInstant } from "./schedule.ts";
 import type { Job } from "./scheduler.ts";
 
-/**
- * Room for the model's thinking as well as the longest brief. Thinking counts toward
- * this limit, and a brief cut off mid-sentence is worse than none.
- */
+/** Room for the model's thinking as well as the longest brief. Thinking counts toward it. */
 const MAX_TOKENS: Partial<Record<ChatEffort, number>> = { low: 4000, medium: 8000, high: 16_000 };
-const roomFor = (effort: ChatEffort): number => MAX_TOKENS[effort] ?? 16_000;
+/** What a brief with no limit on its length gets on top: about 12,000 words. */
+const OPEN_ENDED_TOKENS = 16_000;
+const roomFor = ({ effort, room }: Pick<BriefRequest, "effort" | "room">): number =>
+  (MAX_TOKENS[effort] ?? 16_000) + (room === "open" ? OPEN_ENDED_TOKENS : 0);
+/** A call that takes longer than this is stuck. A long brief takes minutes. */
+const timeFor = ({ effort, room }: Pick<BriefRequest, "effort" | "room">): number =>
+  room === "open" ? 540_000 : effort === "low" ? 60_000 : 240_000;
 /** A morning brief this late is noise. The scheduler catches up, so skip it. */
 const MORNING_LATE_MS = 3 * 3600_000;
 /** Briefs one person may ask for in a day. Bounds the spend on the button. */
@@ -69,6 +87,8 @@ export interface WrittenText {
   text: string | null;
   /** Why there is no text: "refusal", "max_tokens" or "bad_answer". Null with text. */
   problem: string | null;
+  /** It ran out of room, and `text` is what came before the last whole paragraph ended. */
+  cut?: boolean;
   inputTokens: number;
   outputTokens: number;
 }
@@ -78,6 +98,8 @@ export interface BriefRequest {
   prompt: string;
   model: ChatModelId;
   effort: ChatEffort;
+  /** "open" when nothing limits how long it gets. */
+  room: "usual" | "open";
 }
 
 /** Writes one brief from a system prompt and the facts. Tests pass a fake. */
@@ -98,35 +120,45 @@ export class BriefError extends Error {
 }
 
 /** The whole request. It has no tools, whatever the prompt says. */
-export const writerRequest = ({ system, prompt, model, effort }: BriefRequest) =>
+export const writerRequest = (request: BriefRequest) =>
   ({
-    model,
-    max_tokens: roomFor(effort),
-    system,
-    messages: [{ role: "user", content: prompt }],
-    output_config: { effort },
+    model: request.model,
+    max_tokens: roomFor(request),
+    system: request.system,
+    messages: [{ role: "user", content: request.prompt }],
+    output_config: { effort: request.effort },
   }) satisfies Anthropic.MessageCreateParamsNonStreaming;
 
-/** The real writer. One request. */
+/** The brief in an answer. One that ran out of room counts up to its last whole paragraph. */
+export function readAnswer(
+  answer: Pick<Anthropic.Message, "content" | "stop_reason" | "usage">,
+): WrittenText {
+  const text = answer.content
+    .flatMap((block) => (block.type === "text" ? [block.text] : []))
+    .join("")
+    .trim();
+  const cut = answer.stop_reason === "max_tokens";
+  const kept = cut ? wholeParagraphs(text) : text;
+  const problem =
+    answer.stop_reason === "refusal" ? "refusal" : kept ? null : cut ? "max_tokens" : "bad_answer";
+  return {
+    text: problem ? null : kept,
+    problem,
+    cut: cut && problem === null,
+    inputTokens: answer.usage.input_tokens,
+    outputTokens: answer.usage.output_tokens,
+  };
+}
+
+/** The real writer. One request, as a stream, because a long answer outlasts a plain one. */
 export function anthropicWriter(apiKey: string, model: ChatModelId): BriefWriter {
   const client = new Anthropic({ apiKey, maxRetries: 1 });
   const write: BriefWriter["write"] = async (request) => {
-    const response = await client.messages.create(writerRequest(request), {
-      timeout: request.effort === "low" ? 60_000 : 240_000,
-    });
-    const text = response.content
-      .flatMap((block) => (block.type === "text" ? [block.text] : []))
-      .join("")
-      .trim();
-    const stopped = response.stop_reason;
-    const problem =
-      stopped === "refusal" || stopped === "max_tokens" ? stopped : text ? null : "bad_answer";
-    return {
-      text: problem ? null : text,
-      problem,
-      inputTokens: response.usage.input_tokens,
-      outputTokens: response.usage.output_tokens,
-    };
+    // The client's own timeout ends when the first bytes come, so this one covers the rest.
+    const signal = AbortSignal.timeout(timeFor(request));
+    return readAnswer(
+      await client.messages.stream(writerRequest(request), { signal }).finalMessage(),
+    );
   };
   return { model, write };
 }
@@ -179,19 +211,6 @@ async function newOffers(deps: BriefDeps, user: User, today: string, now: Date) 
 const NO_TOPICS = "Cody couldn't look up your topics this time.";
 
 /**
- * The text with no address left in it, for a brief that read web pages. The page shows a brief
- * as plain text, so nothing in it opens. This also stops a page from asking somebody to type one.
- */
-export const withoutLinks = (text: string): string =>
-  splitLinks(text)
-    .map((part) => (typeof part === "string" ? part : part.label))
-    .join("")
-    .replace(/\bhttps?:\/\/\S+/gi, "")
-    .replace(/ {2,}/g, " ")
-    .replace(/[ \t]+\n/g, "\n")
-    .trim();
-
-/**
  * One call to the model, with its cost in `agent_runs` next to every other
  * run, so "What Cody costs" counts briefs. A call that gave no brief counts
  * too: its tokens were still paid for.
@@ -201,14 +220,20 @@ async function writeAndRecord(
   writer: BriefWriter,
   user: User,
   request: BriefRequest,
-  kind: "brief" | "sample",
-): Promise<{ text: string; inputTokens: number; outputTokens: number; costUsd: number }> {
+  kind: "brief" | "sample" | "extras",
+): Promise<{
+  text: string;
+  cut: boolean;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+}> {
   const started = Date.now();
   let written: WrittenText | null = null;
   let outcome = "error";
   try {
     written = await writer.write(request);
-    outcome = written.problem ?? "success";
+    outcome = written.problem ?? (written.cut ? "cut" : "success");
   } catch (error) {
     // The rest of an error could hold the prompt.
     const name = error instanceof Error ? error.name : "unknown";
@@ -239,11 +264,13 @@ async function writeAndRecord(
   if (written.text === null) {
     throw new BriefError("Cody couldn't write that brief. Try again soon.", 424);
   }
-  return { text: written.text, inputTokens, outputTokens, costUsd };
+  return { text: written.text, cut: written.cut ?? false, inputTokens, outputTokens, costUsd };
 }
 
 interface Composed {
   body: string;
+  /** Null for a plain brief. */
+  blocks: BriefBlock[] | null;
   sources: BriefSource[];
   model: ChatModelId;
   inputTokens: number;
@@ -251,6 +278,73 @@ interface Composed {
   costUsd: number;
   /** Marks the plan offers in it as told. A sample never does. */
   told: () => void;
+}
+
+/** What the small runs before the brief came back with. */
+interface Extras {
+  ideas: string[];
+  fun: CardFacts["fun"];
+  costUsd: number;
+}
+
+/** Ideas and something fun. A brief without them still beats no brief, so this never throws. */
+async function findExtras(
+  deps: BriefDeps & { writer: BriefWriter },
+  user: User,
+  kind: BriefKind,
+  form: BriefForm,
+  now: Date,
+  forecast: Forecast | null,
+): Promise<Extras> {
+  const { db, writer, timezone, searcher } = deps;
+  const today = localDate(now, timezone);
+  const ideas = hasPart(kind, form, "ideas");
+  const fun = hasPart(kind, form, "fun") ? (form.fun ?? "fact") : null;
+  const history =
+    fun === "history" && searcher ? await findHistory(db, searcher, user.id, today) : null;
+  const made: Extras = {
+    ideas: [],
+    fun: history?.found ? { kind: "history", ...history.found } : null,
+    costUsd: history?.costUsd ?? 0,
+  };
+  if (!ideas && (fun === null || fun === "history")) return made;
+  const asks = extrasPrompt({
+    kind,
+    form,
+    today,
+    days: ideas ? await readDays(deps, today, kind === "morning" ? 1 : 7) : [],
+    forecast: ideas ? forecast : null,
+    before: saidBefore(db, user.id, form, kind),
+    zone: timezone,
+    now,
+  });
+  try {
+    const written = await writeAndRecord(
+      db,
+      writer,
+      user,
+      { ...asks, model: form.model ?? writer.model, effort: "low", room: "usual" },
+      "extras",
+    );
+    const read = readExtras(db, written.text, { ideas, fun });
+    made.ideas = read.ideas;
+    if (fun && read.fun) made.fun = { kind: fun, text: read.fun, sources: [] };
+    made.costUsd += written.costUsd;
+  } catch (error) {
+    if (!(error instanceof BriefError)) throw error;
+  }
+  return made;
+}
+
+/** The ideas and the fun in words, for a brief without cards. */
+function extraLines({ ideas, fun }: Extras, kind: BriefKind): string[] {
+  const when = kind === "weekly" ? "for the week" : "for today";
+  return [
+    ideas.length > 0
+      ? `${ideas.length === 1 ? "An idea" : "Ideas"} ${when}: ${ideas.join(" ")}`
+      : "",
+    fun ? `${fun.kind === "history" ? "This day in history: " : ""}${fun.text}` : "",
+  ].filter(Boolean);
 }
 
 /** Read what this brief needs and nothing else, then write it. It saves nothing. */
@@ -262,27 +356,39 @@ async function compose(
   now: Date,
   run: {
     kind: "brief" | "sample";
-    topics: (today: string) => Promise<{ found: FoundTopics | null; costUsd: number }>;
+    topics: (today: string) => Promise<{ found: Looked | null; costUsd: number }>;
   },
 ): Promise<Composed> {
   const { db, writer, timezone } = deps;
   const today = localDate(now, timezone);
   const has = (part: BriefPart) => hasPart(kind, form, part);
-  const [days, tomorrow, topics, news, sky] = await Promise.all([
+  const forecasting =
+    (has("weather") || has("ideas")) && deps.weather
+      ? townForecast(db, deps.weather, timezone, now)
+      : Promise.resolve(null);
+  const [days, tomorrow, topics, news, forecast, extras] = await Promise.all([
     has("events") ? readDays(deps, today, kind === "morning" ? 1 : 7) : [],
     has("tomorrow") ? readDays(deps, addDays(today, 1), 1) : [],
     has("topics") ? run.topics(today) : null,
     has("offers") ? newOffers(deps, user, today, now) : null,
-    has("weather") && deps.weather ? weatherLine(db, deps.weather, timezone, now) : null,
+    forecasting,
+    has("ideas") || has("fun")
+      ? forecasting.then((sky) => findExtras(deps, user, kind, form, now, sky))
+      : null,
   ]);
+  const sky = has("weather") ? weatherLine(forecast, timezone, now) : null;
   const dinner = has("dinner") ? dinnerLine(db, today) : null;
-  // Under Cody's instructions code adds these after the model's text, so each is there once and
-  // says what the page says. A person's own prompt decides where they go.
+  const plain = form.look === "plain";
   const own = form.prompt !== null;
+  // In a plain brief from Cody's instructions, code adds these after the model's text, so each
+  // is there once and says what the page says. Any other brief has them as facts. Its cards show
+  // them, or the person's own prompt decides where they go.
+  const asFacts = own || !plain;
   const lines = [
     dinner ?? (own && has("dinner") ? "Dinner tonight: nothing planned." : null),
     sky ?? (own && has("weather") ? "There is no forecast just now." : null),
     news?.sentence,
+    ...(plain && extras ? extraLines(extras, kind) : []),
   ].filter((line) => typeof line === "string");
 
   const model = form.model ?? writer.model;
@@ -294,7 +400,7 @@ async function compose(
     days,
     tomorrow,
     topics: topics?.found?.text ?? null,
-    lines: own ? lines : [],
+    lines: asFacts ? lines : [],
   };
   const prompt = briefPrompt(db, timezone, kind, facts, now, form);
   const system = systemPrompt(kind, form, briefVoices(db, user.id));
@@ -302,32 +408,65 @@ async function compose(
     db,
     writer,
     user,
-    { system, prompt, model, effort },
+    { system, prompt, model, effort, room: isOpenEnded(form) ? "open" : "usual" },
     run.kind,
   );
 
   let text = written.text;
-  if (topics) text = withoutLinks(text);
-  // Cody's instructions keep the model off food. A person's prompt may not.
-  if (own) text = dropPromises(text, prompt);
+  if (topics || !plain) text = withoutLinks(text);
+  // Cody's plain instructions keep the model off food. A person's prompt may not, and a brief
+  // with cards hears what is for dinner.
+  if (asFacts) text = dropPromises(text, prompt);
   if (!text) throw new BriefError("Cody couldn't write that brief. Try again soon.", 424);
   const missing = topics && !topics.found ? NO_TOPICS : null;
-  return {
-    body: [text, ...(own ? [] : lines), missing].filter(Boolean).join("\n\n"),
-    sources: topics?.found?.sources ?? [],
+  const notes = [written.cut ? STOPS_HERE : null, missing].filter((n) => n !== null);
+  const made = {
     model,
     inputTokens: written.inputTokens,
     outputTokens: written.outputTokens,
-    costUsd: written.costUsd + (topics?.costUsd ?? 0),
+    costUsd: written.costUsd + (topics?.costUsd ?? 0) + (extras?.costUsd ?? 0),
     told: () => news?.told(),
   };
+  if (plain) {
+    const [stops, ...others] = written.cut ? notes : [null, ...notes];
+    return {
+      ...made,
+      body: [text, stops, ...(own ? [] : lines), ...others].filter(Boolean).join("\n\n"),
+      blocks: null,
+      sources: [...(topics?.found?.sources ?? []), ...(extras?.fun?.sources ?? [])],
+    };
+  }
+  const cards = makeCards(
+    db,
+    timezone,
+    kind,
+    form,
+    {
+      user,
+      today,
+      days,
+      tomorrow,
+      forecast,
+      sky,
+      offers: news?.sentence ?? null,
+      topics: topics?.found?.topics ?? [],
+      ideas: extras?.ideas ?? [],
+      fun: extras?.fun ?? null,
+    },
+    now,
+  );
+  const blocks = withCards(readBlocks(text, new Set(cards.keys())), cards, notes);
+  if (blocks.length === 0) {
+    throw new BriefError("Cody couldn't write that brief. Try again soon.", 424);
+  }
+  return { ...made, body: plainText(blocks), blocks, sources: sourcesIn(blocks) };
 }
 
 const lookUp =
   (deps: BriefDeps, user: User, form: BriefForm) =>
-  async (today: string): Promise<{ found: FoundTopics | null; costUsd: number }> =>
+  async (today: string): Promise<{ found: Looked | null; costUsd: number }> =>
     deps.searcher
-      ? findTopics(deps.db, deps.searcher, user.id, form.topics, today)
+      ? findTopics(deps.db, deps.searcher, user.id, form.topics, today, form.deep)
       : { found: null, costUsd: 0 };
 
 /** The deps with a writer, or a clear answer when there is no API key. */
@@ -365,6 +504,7 @@ export async function writeBrief(
         kind,
         forDate: localDate(now, deps.timezone),
         body: made.body,
+        blocks: made.blocks,
         sources: made.sources,
         trigger,
         model: made.model,
@@ -385,7 +525,7 @@ const trying = new Set<number>();
  * What the last sample found on the web, so ten tries at a prompt don't pay for ten searches.
  * In memory only, for one day and the same topics.
  */
-const lastFound = new WeakMap<Db, Map<number, { key: string; found: FoundTopics }>>();
+const lastFound = new WeakMap<Db, Map<number, { key: string; found: Looked }>>();
 
 const startOfToday = (deps: BriefDeps, now: Date): Date =>
   zonedInstant(localDate(now, deps.timezone), "00:00", deps.timezone);
@@ -440,7 +580,7 @@ export async function tryBrief(
     const made = await compose(ready, user, kind, form, now, {
       kind: "sample",
       topics: async (today) => {
-        const key = JSON.stringify([today, form.topics]);
+        const key = JSON.stringify([today, form.topics, form.deep]);
         const kept = lastFound.get(deps.db) ?? new Map();
         lastFound.set(deps.db, kept);
         const before = kept.get(user.id);
@@ -450,9 +590,10 @@ export async function tryBrief(
         return answer;
       },
     });
-    guardWrite(made.body);
+    guardWrite(made.body, ...textsIn(made.blocks));
     return {
       text: made.body,
+      blocks: made.blocks,
       sources: made.sources,
       costUsd: made.costUsd,
       triesLeft: triesLeft(deps, user.id, now),
@@ -504,6 +645,34 @@ export function briefsFor(deps: BriefDeps, user: User, now = new Date()): Briefs
   };
 }
 
+/** One brief for the reading page: the one the address asks for, or the newest. */
+export function readBrief(
+  deps: BriefDeps,
+  user: User,
+  asked: { id: number } | { kind: BriefKind | null },
+  now = new Date(),
+): BriefReading {
+  const { db } = deps;
+  const { enabled, ...slots } = briefsFor(deps, user, now);
+  const brief =
+    "id" in asked ? briefById(db, user.id, asked.id) : newestBrief(db, user.id, asked.kind);
+  const wanted = "id" in asked ? null : asked.kind;
+  const kind =
+    wanted ??
+    brief?.kind ??
+    (slots.morning.mode === "off" && slots.weekly.mode !== "off" ? "weekly" : "morning");
+  const { latest: morning, ...morningSlot } = slots.morning;
+  const { latest: weekly, ...weeklySlot } = slots.weekly;
+  return {
+    enabled,
+    brief,
+    current: brief !== null && (brief.id === morning?.id || brief.id === weekly?.id),
+    kind,
+    slots: { morning: morningSlot, weekly: weeklySlot },
+    recent: recentBriefs(db, user.id, kind),
+  };
+}
+
 /** A person pressed the button. */
 export async function askForBrief(
   deps: BriefDeps,
@@ -548,8 +717,12 @@ async function scheduledRun(deps: BriefDeps, user: User, kind: BriefKind, now: D
   }
   // Someone already asked for today's. Don't pay for a second one.
   if (repo.latestBrief(db, user.id, kind)?.forDate === localDate(now, timezone)) return;
-  await writeBrief(deps, user, kind, "scheduled", now);
-  await notifyUser(db, deps.notifier, user.id, { ...READY[kind], url: "/?brief", tag: "brief" });
+  const { id } = await writeBrief(deps, user, kind, "scheduled", now);
+  await notifyUser(db, deps.notifier, user.id, {
+    ...READY[kind],
+    url: `/brief/${id}`,
+    tag: "brief",
+  });
 }
 
 /** One morning job and one weekly job per person, on their own days and at their own times. */

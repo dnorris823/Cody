@@ -495,6 +495,26 @@ tests. There is no chart library, and four shapes don't need one.
   would press the bars flat, so a sentence says where the limit is.
 - No chart, total or filter is about a person. See `CLAUDE.md`.
 
+### The pictures in a brief
+
+`src/brief/visuals.tsx` has four: the day on a line, the week at a glance, the hours of the weather
+and the days until a plan. They follow the rules above, with these on top:
+
+- The words beside a picture say all of it, and the picture is hidden from a screen reader. So
+  there is no hidden table.
+- A bar has the accent. An event keeps its calendar's color only as the line under its time.
+- The line for now is `--text`, and it is there only on today's brief.
+
+## Reading a brief
+
+- The text lies on the page, and each card is the app's own `Card`. A theme dresses both without a
+  rule about briefs. A card with other names and a date is from an earlier day.
+- On today's brief a card is the part from Today, Meals or Groceries. Don't draw a second one.
+- Words stop at 68 characters. From 1,150 px a brief with three cards or more has two columns, and
+  reads down the first and then the second. The prompt decides the order, so nothing moves out of it.
+- The art is the theme's own header. In Rainier, Orcas Island and Bainbridge the header of
+  `.brief-read` is as tall as the whole picture, with its weather and its holiday.
+
 ## Contrast
 
 `tests/themes.test.ts` checks every built theme in light and dark:

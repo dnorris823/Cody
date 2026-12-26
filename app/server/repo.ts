@@ -5,6 +5,7 @@
 // The history log is what makes undo, the history page and a year-end review
 // possible, so a write that skips it is a bug.
 
+import { type BriefBlock, textsIn } from "../shared/briefBlocks.ts";
 import { BRIEF_NAME } from "../shared/briefs.ts";
 import { isYmd } from "../shared/calendarDates.ts";
 import {
@@ -2900,13 +2901,14 @@ export function setSetting(
 
 // ---------------------------------------------------------------- briefs
 
-function toBrief(row: Row): Brief {
+export function toBrief(row: Row): Brief {
   return {
     id: row.id as number,
     userId: row.user_id as number,
     kind: row.kind as BriefKind,
     forDate: row.for_date as string,
     body: row.body as string,
+    blocks: row.blocks ? (JSON.parse(row.blocks as string) as BriefBlock[]) : null,
     sources: row.sources ? (JSON.parse(row.sources as string) as BriefSource[]) : [],
     trigger: row.trigger as BriefTrigger,
     createdAt: row.created_at as string,
@@ -2919,6 +2921,8 @@ export interface BriefInput {
   /** The family date the brief is for, YYYY-MM-DD. */
   forDate: string;
   body: string;
+  /** Null for a plain brief. */
+  blocks?: readonly BriefBlock[] | null;
   sources?: readonly BriefSource[];
   trigger: BriefTrigger;
   model: string;
@@ -2928,18 +2932,18 @@ export interface BriefInput {
 
 /**
  * Save a brief Cody wrote. The body is model output about the family, so it
- * passes the never-store guard like any other free text. A guard failure
- * saves nothing.
+ * passes the never-store guard like any other free text. So does every word in
+ * its blocks. A guard failure saves nothing.
  */
 export function saveBrief(db: Db, input: BriefInput): Brief {
   const sources = input.sources ?? [];
-  guardWrite(input.body, ...sources.flatMap((s) => [s.title, s.url]));
+  guardWrite(input.body, ...textsIn(input.blocks), ...sources.flatMap((s) => [s.title, s.url]));
   return transaction(db, () => {
     const id = insertId(
       db
         .prepare(
           `INSERT INTO briefs (user_id, kind, for_date, body, trigger, model, input_tokens,
-             output_tokens, sources, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             output_tokens, sources, blocks, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           input.userId,
@@ -2951,6 +2955,7 @@ export function saveBrief(db: Db, input: BriefInput): Brief {
           input.inputTokens,
           input.outputTokens,
           sources.length > 0 ? JSON.stringify(sources) : null,
+          input.blocks ? JSON.stringify(input.blocks) : null,
           now(),
         ),
     );

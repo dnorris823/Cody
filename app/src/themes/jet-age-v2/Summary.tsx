@@ -4,7 +4,7 @@
 
 import { Link } from "react-router";
 import { isMinimum } from "../../../shared/tags.ts";
-import { BriefCards } from "../../components/BriefCards.tsx";
+import { BriefLine } from "../../components/BriefLine.tsx";
 import { GettingStarted } from "../../components/GettingStarted.tsx";
 import { AsksForMe } from "../../components/Handoffs.tsx";
 import { HighFiveButton } from "../../components/HighFive.tsx";
@@ -120,7 +120,7 @@ function Tonight() {
 
       <GettingStarted />
       <ToCheckCard />
-      <BriefCards />
+      <BriefLine />
       <UpForGrabs tasks={data?.upForGrabs ?? []} areas={areas} />
       <PlanOffers />
       <PlanCards cards={data?.plans ?? []} />

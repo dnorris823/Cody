@@ -322,6 +322,15 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
       min-height: 130px;
     }
   }
+  /* A brief opens under the whole picture, with the weather and the holiday in it. */
+  & .page.brief-read > .page-head {
+    min-height: 138px;
+  }
+  @media (min-width: 900px) {
+    & .page.brief-read > .page-head {
+      min-height: 170px;
+    }
+  }
   /* ------------------------------------------------------- the weather page
      The picture is the forecast there, so the words leave more of it in view. A drag on it
      goes through the days. */

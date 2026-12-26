@@ -42,7 +42,7 @@ import { statusLine } from "./words.ts";
 // so going to another page is a camera move.
 
 /** Pages with wide tables or two columns. On a desktop their sheet is wider. */
-const ROOMY = /^\/(settings|notes|history|perks|reset|me|areas|plans|check)$/;
+const ROOMY = /^\/(settings|notes|history|perks|reset|me|areas|plans|check|brief(\/.*)?)$/;
 
 /** The room of the area a page is about, from its address or from the page itself. */
 function roomInView(path: string, building: Building | null, staged: number | null): Room | null {

@@ -945,6 +945,12 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   );
   ALTER TABLE briefs ADD COLUMN sources TEXT;
   `,
+  // Rich briefs. blocks is JSON: the text as Cody wrote it, and each card with what it said
+  // then. It is null for a plain brief and for every one from before. body stays plain text,
+  // with the words of the cards in it, so the version before this one can still read them all.
+  `
+  ALTER TABLE briefs ADD COLUMN blocks TEXT;
+  `,
 ];
 
 export function openDb(path: string): Db {

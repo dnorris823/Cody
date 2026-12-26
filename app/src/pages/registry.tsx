@@ -16,6 +16,7 @@ import type { IconName } from "../components/Icon.tsx";
 import { AreaPage } from "./AreaPage.tsx";
 import { AreasPage } from "./AreasPage.tsx";
 import { BriefPage } from "./BriefPage.tsx";
+import { BriefSettingsPage } from "./BriefSettingsPage.tsx";
 import { CalendarPage } from "./CalendarPage.tsx";
 import { CheckPage } from "./CheckPage.tsx";
 import { ChorePage } from "./ChorePage.tsx";
@@ -27,6 +28,7 @@ import { ListPage } from "./ListPage.tsx";
 import { MealsPage } from "./MealsPage.tsx";
 import { MePage } from "./MePage.tsx";
 import { NotesPage } from "./NotesPage.tsx";
+import { PastBriefsPage } from "./PastBriefsPage.tsx";
 import { PerksPage } from "./PerksPage.tsx";
 import { PlanPage } from "./PlanPage.tsx";
 import { PlansPage } from "./PlansPage.tsx";
@@ -136,7 +138,7 @@ export const pages: PageDef[] = [
   {
     path: "/brief",
     title: "Your brief",
-    description: "What is in your morning and weekly briefs, and when they come",
+    description: "Your morning and weekly briefs, the earlier ones, and what is in them",
     icon: "brief",
     nav: "cody",
     component: BriefPage,
@@ -217,6 +219,33 @@ export const pages: PageDef[] = [
     component: PerksPage,
   },
   {
+    path: "/brief/settings",
+    title: "Customize your brief",
+    description: "What is in your briefs, what Cody is told, and when they come",
+    icon: "brief",
+    nav: "hidden",
+    parent: "/brief",
+    component: BriefSettingsPage,
+  },
+  {
+    path: "/brief/all",
+    title: "Earlier briefs",
+    description: "Every brief Cody wrote for you, by month, with a search",
+    icon: "brief",
+    nav: "hidden",
+    parent: "/brief",
+    component: PastBriefsPage,
+  },
+  {
+    path: "/brief/:id",
+    title: "Brief",
+    description: "One brief",
+    icon: "brief",
+    nav: "hidden",
+    parent: "/brief",
+    component: BriefPage,
+  },
+  {
     path: "/chores/:id",
     title: "Chore",
     description: "One chore and all its settings",
@@ -257,6 +286,10 @@ export const MENU_GROUPS: ReadonlyArray<{
 
 /** An address that ends in this opens the menu on a phone. A computer always shows it. */
 export const MENU_HASH = "#menu";
+
+/** A brief's notification from before December 26, 2026 leads to /?brief, on any first page. */
+export const isOldBriefAddress = (path: string, search: string): boolean =>
+  path === "/" && new URLSearchParams(search).has("brief");
 
 /**
  * Where an address from before the first page changed goes now. Saved icons, links in the
