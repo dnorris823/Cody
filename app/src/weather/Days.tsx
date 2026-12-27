@@ -1,4 +1,4 @@
-import { type DayAhead, inches, kindWord } from "../../shared/forecast.ts";
+import { type DayAhead, kindWord } from "../../shared/forecast.ts";
 import { Card } from "../components/ui.tsx";
 import { WeatherMark } from "../components/WeatherMark.tsx";
 import { dayName } from "./words.ts";
@@ -19,8 +19,8 @@ export function DaysCard({
     <Card title="The next seven days">
       <ul className="weather-days">
         {days.map((day, n) => {
-          const falls = day.snow >= 0.1 ? `${day.snow.toFixed(1)} in of snow` : inches(day.rain);
-          const chance = day.chance !== null && day.chance >= 10 && `${day.chance}%`;
+          // How much falls is on the card of rain, snow and wind.
+          const chance = day.chance !== null && day.chance >= 10 && `${day.chance}% chance`;
           return (
             <li key={day.date}>
               <button type="button" onClick={() => onDay(day.date)}>
@@ -28,7 +28,7 @@ export function DaysCard({
                 <WeatherMark sky={day} size={24} />
                 <span className="weather-day-words">
                   {kindWord(day)}
-                  <small>{[chance, falls].filter(Boolean).join(", ")}</small>
+                  {chance && <small>{chance}</small>}
                 </span>
                 <span className="weather-low">
                   <span className="sr-only">low </span>

@@ -15,6 +15,7 @@ import {
 } from "./weather.ts";
 
 export const HOUR_MS = 3_600_000;
+export const QUARTER_MS = HOUR_MS / 4;
 export const FORECAST_DAYS = 7;
 
 export interface HourAhead extends SkyNow {
@@ -29,8 +30,18 @@ export interface HourAhead extends SkyNow {
   rain: number;
   /** Inches of new snow. */
   snow: number;
+  /** Where the wind comes from, in degrees. 0 is north and 90 is east. */
+  from?: number | null;
   /** Whether the sun is up. */
   light: boolean;
+}
+/** What falls in a quarter of an hour. */
+export interface QuarterAhead {
+  /** When it starts, as an ISO time. */
+  at: string;
+  /** Inches of rain and melted snow. */
+  rain: number;
+  snow: number;
 }
 export interface DayAhead {
   /** YYYY-MM-DD, in the family's timezone. */
@@ -46,6 +57,8 @@ export interface DayAhead {
   snow: number;
   wind: number;
   gusts: number;
+  /** Where most of the wind comes from, in degrees. */
+  from?: number | null;
   sunrise: string;
   sunset: string;
 }
@@ -56,8 +69,11 @@ export interface Forecast {
   hours: HourAhead[];
   /** Today and the six days after it. */
   days: DayAhead[];
-  /** Inches in the seven days before today. It comes from the forecast, not from a gauge. */
-  rainBefore: number | null;
+  /**
+   * The next hours in steps of 15 minutes. Left out where the service only cuts its hours into
+   * four, because then the steps say no more than the hours do.
+   */
+  soon?: QuarterAhead[] | undefined;
 }
 
 /** An official warning, watch or advisory from the National Weather Service, word for word. */
@@ -238,6 +254,7 @@ function restOf(day: DayAhead, hours: readonly HourAhead[]): DayAhead {
     snow: wet ? sum((h) => h.snow) : 0,
     wind: most((h) => h.wind),
     gusts: most((h) => h.gusts),
+    from: windFrom(hours),
   };
 }
 
@@ -254,9 +271,8 @@ export function forecastInTime(
   const days = f.days
     .filter((d) => d.date >= today)
     .map((d) => (d.date === today ? restOf(d, left) : d));
-  // After midnight the seven days before today are other days.
-  const rainBefore = f.days[0]?.date === today ? f.rainBefore : null;
-  return hours.length && days.length ? { ...f, hours, days, rainBefore } : null;
+  const soon = f.soon?.filter((q) => Date.parse(q.at) + QUARTER_MS > when);
+  return hours.length && days.length ? { ...f, hours, days, soon } : null;
 }
 
 // ---------------------------------------------------------------- words
@@ -311,70 +327,6 @@ export function kindWord(sky: Pick<SkyNow, "kind" | "strength" | "wind" | "gusts
 export const hourWords = (hour: HourAhead | WeatherNow): string =>
   `${hour.temperature}° and ${weatherWord(hour as WeatherNow)}`;
 
-/** A dry hour between two wet ones doesn't end the rain. */
-const GAP = 2;
-/** From this chance on, a dry forecast isn't sure enough to say "dry" and no more. */
-const UNSURE = 30;
-/** From this hour on, "today" is over soon, so the sentence is about the night. */
-const EVENING = 20;
-
-/**
- * One sentence about what falls in the rest of the day: "Rain until 3 PM, then dry." It ends
- * at midnight. After eight in the evening it goes on to six in the morning.
- */
-export function wetWords(hours: HourAhead[], zone: string | undefined): string | null {
-  const first = hours[0];
-  if (!first) return null;
-  const today = dayOf(first.at, zone);
-  const hourOf = (h: HourAhead) => hourIn(h.at, zone);
-  const night = hourOf(first) >= EVENING;
-  const rest = night
-    ? hours.slice(0, 24 - hourOf(first) + 6)
-    : hours.filter((h) => dayOf(h.at, zone) === today);
-  const span = night ? "tonight" : hourOf(first) < 5 ? "all day" : "for the rest of the day";
-
-  const spells: Array<{ from: number; to: number }> = [];
-  rest.forEach((h, n) => {
-    if (!isWet(h)) return;
-    const last = spells.at(-1);
-    if (last && n - last.to < GAP) last.to = n + 1;
-    else spells.push({ from: n, to: n + 1 });
-  });
-  const [one, two] = spells;
-  if (!one) {
-    const chance = Math.max(0, ...rest.map((h) => h.chance ?? 0));
-    return chance < UNSURE
-      ? `Dry ${span}.`
-      : `Probably dry ${span}, with a ${chance}% chance of rain.`;
-  }
-  const wet = rest.filter(isWet);
-  const kinds = new Set(wet.map((h) => h.kind));
-  const what =
-    kinds.has("snow") && kinds.size > 1
-      ? "Snow and rain"
-      : kinds.has("snow")
-        ? "Snow"
-        : kinds.has("thunder")
-          ? "Thunder and rain"
-          : kinds.has("rain")
-            ? "Rain"
-            : "Drizzle";
-  const at = (n: number) => clockOf((rest[n] as HourAhead).at, zone);
-  const goesOn = (spell: { to: number }) => spell.to >= rest.length;
-  if (two) {
-    const last = spells.at(-1) as { to: number };
-    return goesOn(last)
-      ? `${what} on and off ${span}.`
-      : `${what} on and off until ${at(last.to)}, then dry.`;
-  }
-  if (one.from === 0) {
-    return goesOn(one) ? `${what} ${span}.` : `${what} until ${at(one.to)}, then dry.`;
-  }
-  return goesOn(one)
-    ? `Dry until ${at(one.from)}, then ${what.toLowerCase()}.`
-    : `${what} from ${at(one.from)} to ${at(one.to)}. Dry before and after.`;
-}
-
 /** "35° to 49°", or "49°" when it stays the same, as late in the evening. */
 export const rangeWords = (day: Pick<DayAhead, "low" | "high">): string =>
   day.low === day.high ? `${day.high}°` : `${day.low}° to ${day.high}°`;
@@ -402,18 +354,6 @@ export function driestDay(days: readonly DayAhead[]): { day: DayAhead; dry: bool
   return { day, dry: isDry(day) };
 }
 
-/**
- * The line in the morning brief. It says when it was asked, because a brief is read all day:
- * "The forecast at 7 AM: rain until 3 PM, then dry. 35° to 49°."
- */
-export function briefWeather(f: Forecast, when: number, zone: string): string | null {
-  const now = forecastInTime(f, when, zone);
-  const [today] = now?.days ?? [];
-  const words = now && wetWords(now.hours, zone);
-  if (!today || !words) return null;
-  return `The forecast at ${clockOf(f.at, zone)}: ${words[0]?.toLowerCase()}${words.slice(1)} ${rangeWords(today)}.`;
-}
-
 /** The names the Environmental Protection Agency gives to each part of the index. */
 const AQI: ReadonlyArray<readonly [upTo: number, name: string]> = [
   [50, "Good"],
@@ -429,8 +369,58 @@ export const aqiName = (aqi: number): string =>
 export function inches(amount: number): string | null {
   if (amount < 0.005) return null;
   if (amount < 0.05) return "under 0.05 in";
-  return `${amount.toFixed(amount < 1 ? 2 : 1).replace(/(\.\d)0$/, "$1")} in`;
+  return `${tenths(amount)} in`;
 }
+/** Snow in inches, by the whole inch from one on: "0.5 in", "2 in". Null for a few flakes. */
+export function snowInches(amount: number): string | null {
+  if (amount < SNOW_COUNTS) return null;
+  return amount < 0.95 ? `${tenths(amount)} in` : `${Math.round(amount)} in`;
+}
+const tenths = (amount: number) => String(Number(Math.max(0.1, amount).toFixed(1)));
+/** Less snow than this is a few flakes. */
+export const SNOW_COUNTS = 0.1;
+/** An inch of water makes seven inches of snow, as Open-Meteo counts. */
+const SNOW_PER_WATER = 7;
+/** The rain alone, without the melted snow. */
+export const rainOnly = ({ rain, snow }: { rain: number; snow: number }): number => {
+  const left = rain - snow / SNOW_PER_WATER;
+  return left < 0.005 ? 0 : left;
+};
+
+/** Under this many miles an hour it is calm, and where the wind comes from means nothing. */
+const CALM = 4;
+export const isCalm = ({ wind }: { wind: number }): boolean => wind < CALM;
+/**
+ * Where the wind comes from over some hours, in degrees. It adds the hours up as arrows, so 350°
+ * and 10° make north. Null when it is calm, or when it blows from everywhere.
+ */
+export function windFrom(
+  hours: ReadonlyArray<{ wind: number; from?: number | null | undefined }>,
+): number | null {
+  let [east, north, all] = [0, 0, 0];
+  for (const { wind, from } of hours) {
+    if (from == null || wind < CALM) continue;
+    const angle = (from * Math.PI) / 180;
+    east += Math.sin(angle) * wind;
+    north += Math.cos(angle) * wind;
+    all += wind;
+  }
+  if (all === 0 || Math.hypot(east, north) < all * 0.4) return null;
+  return Math.round((Math.atan2(east, north) * 180) / Math.PI + 360) % 360;
+}
+const POINTS = [
+  "north",
+  "northeast",
+  "east",
+  "southeast",
+  "south",
+  "southwest",
+  "west",
+  "northwest",
+] as const;
+/** "southwest", for where the wind comes from. */
+export const pointOf = (from: number): string => POINTS[Math.round(from / 45) % 8] as string;
+
 export const feet = (height: number): string => `${Math.round(height).toLocaleString("en-US")} ft`;
 
 /** What each service asks for, near its numbers. */
@@ -441,5 +431,10 @@ export const SOURCES = {
   },
   smoke: { text: "AirNow's fire and smoke map", url: "https://fire.airnow.gov/" },
   warnings: { text: "National Weather Service", url: "https://www.weather.gov/" },
+  past: {
+    text: "ERA5, Copernicus Climate Change Service",
+    url: "https://climate.copernicus.eu/",
+  },
+  map: { text: "Natural Earth", url: "https://www.naturalearthdata.com/" },
   tides: { text: "NOAA Tides and Currents", url: "https://tidesandcurrents.noaa.gov/" },
 } as const;

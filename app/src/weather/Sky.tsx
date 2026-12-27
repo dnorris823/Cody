@@ -1,4 +1,4 @@
-import { clockOf, type Forecast, inches } from "../../shared/forecast.ts";
+import { clockOf, type Forecast } from "../../shared/forecast.ts";
 import { moonAt, nextMoon } from "../../shared/moon.ts";
 import { Card } from "../components/ui.tsx";
 import { dateWords } from "./words.ts";
@@ -29,7 +29,7 @@ function MoonFace({ lit, waxing }: { lit: number; waxing: boolean }) {
   );
 }
 
-/** The sun and the moon, and how much rain there was and will be. */
+/** The sun and the moon. */
 export function SkyCard({
   forecast,
   zone,
@@ -42,14 +42,12 @@ export function SkyCard({
   const [full, dark] = [nextMoon("full", at), nextMoon("new", at)];
   const [today, tomorrow] = forecast?.days ?? [];
   const light = today && minutes(today);
-  const ahead = forecast?.days.reduce((sum, d) => sum + d.rain, 0) ?? 0;
-  const days = forecast?.days.length ?? 0;
   const next = [
     { name: "full", when: full },
     { name: "new", when: dark },
   ].sort((a, b) => a.when - b.when);
   return (
-    <Card title="Sun, moon and rain">
+    <Card title="Sun and moon">
       {today && light !== undefined && (
         <p>
           Sunrise at {clockOf(today.sunrise, zone)}, sunset at {clockOf(today.sunset, zone)}. That
@@ -64,14 +62,6 @@ export function SkyCard({
           {next.map(({ name, when }) => `It is ${name} on ${dateWords(when, zone)}. `)}
         </p>
       </div>
-      {forecast && (
-        <p>
-          {forecast.rainBefore !== null &&
-            `Rain and melted snow in the past seven days: ${inches(forecast.rainBefore) ?? "none"}. `}
-          {`To come in the next ${days === 7 ? "seven" : days}: ${inches(ahead) ?? "none"}. `}
-          <span className="muted">Both are estimates, not a gauge.</span>
-        </p>
-      )}
     </Card>
   );
 }

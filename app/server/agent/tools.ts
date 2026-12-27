@@ -9,11 +9,12 @@ import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { isYmd } from "../../shared/calendarDates.ts";
 import { closedLabel, whenLabel } from "../../shared/choreDates.ts";
-import { aqiName, clockOf, dayOf, hourWords, kindWord, wetWords } from "../../shared/forecast.ts";
+import { aqiName, clockOf, dayOf, hourWords, kindWord, pointOf } from "../../shared/forecast.ts";
 import { AMOUNT_MAX, ITEM_MAX, runningLow } from "../../shared/groceries.ts";
 import { split } from "../../shared/load.ts";
 import { PLAN_DAYS_MAX, planDays } from "../../shared/meals.ts";
 import { NeverStoreError } from "../../shared/neverStore.ts";
+import { wetWords, windDayWords } from "../../shared/skyWords.ts";
 import { cleanSteps, DETAIL_STEPS, MAX_STEPS } from "../../shared/steps.ts";
 import { isFinished, isTask, kindOf } from "../../shared/tasks.ts";
 import { EVENING_MAX, EVENING_MIN } from "../../shared/tonight.ts";
@@ -766,7 +767,7 @@ function weatherTool(ctx: ToolContext, sources: WeatherSources) {
     (device
       ? "The weather where this person's own device is, which may be away from home. at_home gives the household's town instead. Use at_home for anything done at home, such as a chore outdoors, and say then that it is for home. "
       : "The weather where the household lives. ") +
-      "It has the weather now, the rest of today in one sentence, the next seven days, official warnings and the air quality. " +
+      "It has the weather now, the rest of today in one sentence, the wind today in another, the next seven days, official warnings and the air quality. " +
       "It is read-only. The first day covers only the hours that are left. Temperatures are in Fahrenheit, rain and snow in inches, wind in miles an hour, and times are local. " +
       "hours adds each of the next 24 hours. places adds the mountains and tide stations the household follows, with their names. " +
       "with_town adds the town's name. Leave places and with_town out unless the question needs them. " +
@@ -803,6 +804,7 @@ function weatherTool(ctx: ToolContext, sources: WeatherSources) {
         }),
         now: now ? { words: hourWords(now), feelsLike: now.feelsLike, wind: now.wind } : problem,
         restOfToday: forecast ? wetWords(forecast.hours, tz) : problem,
+        windToday: forecast ? windDayWords(forecast.hours, tz) : problem,
         days:
           forecast?.days.map((d) => ({
             date: d.date,
@@ -812,7 +814,9 @@ function weatherTool(ctx: ToolContext, sources: WeatherSources) {
             chance: d.chance,
             rain: d.rain,
             snow: d.snow,
+            wind: d.wind,
             gusts: d.gusts,
+            windFrom: d.from == null ? null : pointOf(d.from),
             sunrise: clockOf(d.sunrise, tz),
             sunset: clockOf(d.sunset, tz),
           })) ?? problem,

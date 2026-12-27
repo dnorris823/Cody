@@ -365,3 +365,145 @@
     min-height: 0;
   }
 }
+
+/* ---------------------------------------------------- rain, snow and wind */
+.spacious .weather-parts > .card:has(.rain-wind) {
+  grid-column: span 2;
+}
+.wind-arrow {
+  vertical-align: -3px;
+}
+.wind-arrow path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rain-wind {
+  display: grid;
+  gap: 10px;
+}
+.fall-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.weather-parts .card .rain-wind p {
+  margin: 0;
+}
+.fall-says {
+  font-weight: 600;
+}
+.rain-wind .chart {
+  --chart-left: 2.6em;
+}
+.rain-wind .chart:has(.chart-lines i:not(:empty)):has([aria-label*="next hours"]) {
+  --chart-left: 5.2em;
+}
+.rain-wind .chart-frame {
+  grid-template-rows: 130px 20px;
+  padding-top: 8px;
+}
+.fall-totals {
+  width: 100%;
+  max-width: 30em;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.fall-totals :is(th, td) {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.fall-totals tbody th {
+  font-weight: 400;
+  text-align: left;
+}
+.fall-totals tbody td:nth-child(2) {
+  font-weight: 650;
+}
+.fall-totals thead {
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+.fall-totals thead th {
+  font-weight: 400;
+}
+
+/* --------------------------------------------------------------- the radar */
+.radar {
+  display: grid;
+  gap: 10px;
+}
+.radar-map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunk);
+}
+.radar-map .water,
+.radar-map .lakes {
+  fill: var(--surface-sunk);
+}
+.radar-map .land {
+  fill: var(--surface);
+}
+.radar-map :is(.coast, .borders) {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.radar-map .borders {
+  stroke-dasharray: 4 3;
+}
+.radar-map .dot {
+  fill: var(--text);
+  stroke: var(--surface);
+}
+.radar-key {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+  list-style: none;
+}
+.radar-key i {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+}
+.radar-key b {
+  flex: 1;
+}
+.radar-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.radar-controls button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--accent);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+.radar-controls input {
+  flex: 1;
+  min-width: 60px;
+  accent-color: var(--accent);
+}
+.radar-time {
+  min-width: 4.6em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}

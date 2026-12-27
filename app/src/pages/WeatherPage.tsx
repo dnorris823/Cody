@@ -9,9 +9,11 @@ import {
   type Forecast,
   hourIn,
   hourWords,
+  isCalm,
   type WeatherPage as Page,
-  wetWords,
+  pointOf,
 } from "../../shared/forecast.ts";
+import { wetWords } from "../../shared/skyWords.ts";
 import { isWindy, type WeatherNow } from "../../shared/weather.ts";
 import { PageBox } from "../components/PageFrame.tsx";
 import { Card, ErrorNote } from "../components/ui.tsx";
@@ -23,9 +25,12 @@ import { HeadPrint } from "../themes/SmallPrint.tsx";
 import { showForecast } from "../themes/sceneWeather.ts";
 import { TownSetting } from "../themes/TownSetting.tsx";
 import { AirCard } from "../weather/Air.tsx";
+import { WindArrow } from "../weather/Arrow.tsx";
 import { DaysCard } from "../weather/Days.tsx";
 import { placeWords, troubleWords } from "../weather/deviceWords.ts";
 import { PlacesCards } from "../weather/Places.tsx";
+import { RadarCard } from "../weather/Radar.tsx";
+import { RainAndWind } from "../weather/RainAndWind.tsx";
 import { SkyCard } from "../weather/Sky.tsx";
 import { Sources } from "../weather/Sources.tsx";
 import { Tape, type TapeHandle, usePull } from "../weather/Tape.tsx";
@@ -176,11 +181,17 @@ const Parts = memo(function Parts({
   onDay: (date: string) => void;
   onChanged: () => void;
 }) {
-  const { forecast, air, places } = page;
+  const { forecast, now, air, places } = page;
+  // Another place starts these two over.
+  const where = page.device?.name ?? page.device?.zone ?? page.town;
   return (
     <>
       <div className="weather-parts">
+        {forecast && (
+          <RainAndWind key={`rain ${where}`} forecast={forecast} now={now} zone={zone} />
+        )}
         {forecast && <DaysCard days={forecast.days} zone={zone} onDay={onDay} />}
+        <RadarCard key={`radar ${where}`} zone={zone} />
         <div className="weather-column">
           <AirCard air={air} zone={zone} />
           <SkyCard forecast={forecast} zone={zone} />
@@ -218,7 +229,7 @@ function Said({
   // Without a forecast nobody has said when the sun sets, so the clock has to do.
   const clock = new Date().getHours();
   const light = ahead?.light ?? (clock >= 7 && clock < 19);
-  const windy = said.wind >= 8 || isWindy(said);
+  const gusty = said.wind >= 8 || isWindy(said);
   return (
     <div className="weather-said">
       <p className="weather-when">
@@ -235,7 +246,19 @@ function Said({
       </p>
       <p className="weather-more">
         {said.feelsLike !== said.temperature && `Feels like ${said.feelsLike}°. `}
-        {windy ? `Wind ${said.wind} mph, gusts ${said.gusts}. ` : "Little wind. "}
+        {isCalm(said) ? (
+          "Calm. "
+        ) : (
+          <>
+            Wind{" "}
+            {said.from != null && (
+              <>
+                from the {pointOf(said.from)} <WindArrow from={said.from} />{" "}
+              </>
+            )}
+            at {said.wind} mph{gusty && `, gusts ${said.gusts}`}.{" "}
+          </>
+        )}
         {ahead?.chance != null &&
           `${ahead.chance}% chance of ${said.kind === "snow" ? "snow" : "rain"}.`}
       </p>

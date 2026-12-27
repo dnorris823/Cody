@@ -186,6 +186,8 @@ import {
   settleOffer,
 } from "./offers.ts";
 import {
+  radarPage,
+  rainPage,
   townForecast,
   type WeatherSources,
   weatherNow,
@@ -1300,6 +1302,26 @@ export function createApp(
   app.post("/weather/page", async (c) => {
     const { device } = forDevice.parse(await c.req.json());
     return c.json(await weatherPage(db, weather, tz, Date.now(), device));
+  });
+  app.get("/weather/rain", async (c) => c.json({ rain: await rainPage(db, weather, tz) }));
+  app.post("/weather/rain", async (c) => {
+    const { device } = forDevice.parse(await c.req.json());
+    return c.json({ rain: await rainPage(db, weather, tz, device) });
+  });
+  app.get("/weather/radar", async (c) => c.json(await radarPage(db, weather, tz)));
+  app.post("/weather/radar", async (c) => {
+    const { device } = forDevice.parse(await c.req.json());
+    return c.json(await radarPage(db, weather, tz, device));
+  });
+  // One picture. Its name is random, so this address says nothing about where it is.
+  app.get("/weather/radar/:id", async (c) => {
+    const bytes = await weather.radarPicture(z.uuid().parse(c.req.param("id")));
+    if (!bytes) return c.json({ error: "That picture isn't there anymore." }, 404);
+    return c.body(new Uint8Array(bytes), 200, {
+      "content-type": "image/png",
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+    });
   });
   app.post("/weather/places/find", async (c) => {
     const { kind, text } = placeSearch.parse(await c.req.json());

@@ -41,7 +41,8 @@
   border-top: 1px solid var(--line);
 }
 .chart-lines i,
-.chart-ticks i {
+.chart-ticks i,
+.chart-notes i {
   color: var(--text-muted);
   font-style: normal;
   font-variant-numeric: tabular-nums;
@@ -55,7 +56,8 @@
   transform: translateY(-50%);
 }
 .chart-columns,
-.chart-ticks {
+.chart-ticks,
+.chart-notes {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -135,6 +137,25 @@
   fill: var(--accent);
   opacity: 0.12;
 }
+/* What tops a bar, such as gusts over the wind. */
+.chart-columns button > i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: min(24px, 100% - 2px);
+  height: var(--over);
+  margin-inline: auto;
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+.chart-notes {
+  height: 18px;
+}
+.chart-notes i svg {
+  display: block;
+  margin-top: -3px;
+}
 .chart-dot {
   position: absolute;
   width: 10px;
@@ -168,15 +189,24 @@
   border-top: 1.5px dashed var(--text-muted);
   content: "";
 }
-.chart-ticks span {
+.chart-ticks span,
+.chart-notes span {
   position: relative;
 }
-.chart-ticks i {
+.chart-ticks i,
+.chart-notes i {
   position: absolute;
   top: 6px;
   left: 50%;
   line-height: 1;
   transform: translateX(-50%);
+}
+
+.segmented.small button {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: var(--type-sm);
+  white-space: nowrap;
 }
 
 .bars {
@@ -260,6 +290,10 @@
 
 /* The device's own high contrast paints over a background, so the bars take a system ink. */
 @media (forced-colors: active) {
+  .chart-columns button > i {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
   .chart-columns button::after,
   .bars-track > span,
   .limit-track > span,

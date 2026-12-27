@@ -191,6 +191,15 @@ export const SETTINGS = {
     kind: "boolean",
     needsPoints: true,
   } satisfies SettingDef<boolean>,
+  notifyOnSnow: {
+    label: "Tell me about snow",
+    help: "One notification when snow is coming to the family's town and it will be under 32°. It comes at about 6 PM the evening before, or the same day if the forecast changes.",
+    group: "notifications",
+    default: false,
+    kind: "boolean",
+    personal: true,
+    onForFirstPerson: true,
+  } satisfies SettingDef<boolean>,
   morningBrief: {
     label: "Morning brief",
     help: "For whoever hasn't picked their own on the page Your brief. Only when I ask puts a button on that page.",

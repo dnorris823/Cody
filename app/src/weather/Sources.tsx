@@ -27,7 +27,9 @@ export function Sources({ page, onChanged }: { page: WeatherPage; onChanged: () 
       <p>
         <Out to={CREDITS.weather} />, <Out to={CREDITS.license} />. Air quality from the{" "}
         <Out to={SOURCES.air} />, through Open-Meteo.com. Warnings from the{" "}
-        <Out to={SOURCES.warnings} />.
+        <Out to={SOURCES.warnings} />, and so is the radar. Rain so far from{" "}
+        <Out to={SOURCES.past} />, through Open-Meteo.com. The radar's map is{" "}
+        <Out to={SOURCES.map} />.
         {page.places.some((p) => p.kind === "water") && (
           <>
             {" "}

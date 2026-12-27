@@ -21,6 +21,7 @@ import {
 } from "../../shared/costs.ts";
 import { Bars } from "../components/charts/Bars.tsx";
 import { type Column, Columns } from "../components/charts/Columns.tsx";
+import { Toggle } from "../components/charts/Toggle.tsx";
 import { Card } from "../components/ui.tsx";
 import {
   addingUp,
@@ -98,29 +99,6 @@ const highest = <T,>(items: readonly T[], value: (item: T) => number): T | undef
     (best, item) => (best === undefined || value(item) > value(best) ? item : best),
     undefined,
   );
-
-/** Two ways to see one chart. */
-function Toggle<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: ReadonlyArray<[T, string]>;
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <fieldset className="segmented small" aria-label={label}>
-      {options.map(([key, name]) => (
-        <button key={key} type="button" aria-pressed={key === value} onClick={() => onChange(key)}>
-          {name}
-        </button>
-      ))}
-    </fieldset>
-  );
-}
 
 const ToRuns = ({ onClick }: { onClick: () => void }) => (
   <button type="button" className="today-link" onClick={onClick}>

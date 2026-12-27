@@ -7,16 +7,10 @@
 
 import { type BriefBlock, type FunKind, longDate, oneLine } from "../shared/briefBlocks.ts";
 import { type BriefForm, hasPart } from "../shared/briefs.ts";
-import {
-  dayOf,
-  type Forecast,
-  hourIn,
-  kindWord,
-  rangeWords,
-  wetWords,
-} from "../shared/forecast.ts";
+import { dayOf, type Forecast, hourIn, kindWord, rangeWords } from "../shared/forecast.ts";
 import { dropPromises } from "../shared/meals.ts";
 import { scanForNeverStore } from "../shared/neverStore.ts";
+import { wetWords } from "../shared/skyWords.ts";
 import type { BriefKind, CalendarDay } from "../shared/types.ts";
 import type { Db } from "./db.ts";
 import { zonedInstant } from "./schedule.ts";

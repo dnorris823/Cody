@@ -11,8 +11,9 @@ import type {
   CardEvent,
   CardPlan,
 } from "../../shared/briefBlocks.ts";
-import { briefWeather, type Forecast, forecastInTime } from "../../shared/forecast.ts";
+import { type Forecast, forecastInTime } from "../../shared/forecast.ts";
 import { isOpen, type NewOp, named } from "../../shared/groceries.ts";
+import { briefWeather } from "../../shared/skyWords.ts";
 import type { CalendarEvent } from "../../shared/types.ts";
 import { ChoreName } from "../components/ChoreName.tsx";
 import { AddGroceries } from "../groceries/AddGroceries.tsx";

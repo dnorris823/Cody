@@ -39,6 +39,7 @@ const forecast = z.object({
     cloud_cover: z.number(),
     wind_speed_10m: z.number(),
     wind_gusts_10m: z.number(),
+    wind_direction_10m: z.number().nullish(),
   }),
 });
 const FIELDS = Object.keys(forecast.shape.current.shape).filter((k) => k !== "time");
@@ -89,15 +90,21 @@ export const keyOf = (place: Pick<Town, "latitude" | "longitude">): string =>
 /**
  * The last answer for each place, so everybody who looks shares one question, and two people in
  * two places don't push each other's answer out. It holds places, so it holds few of them, in
- * memory alone, and none for longer than a day.
+ * memory alone, and drops one a day after somebody last asked about it.
  */
-export function keeper<T>(what: string, keepMs: number, retryMs: number): Keeper<T> {
+export function keeper<T>(
+  what: string,
+  keepMs: number,
+  retryMs: number,
+  /** How old an answer can get. Nobody asks for a day, and it is gone anyway. */
+  goneMs = GONE,
+): Keeper<T> {
   const kept = new Map<string, { last: Kept<T> | null; until: number; used: number }>();
   const asking = new Map<string, Promise<Kept<T> | null>>();
   const keep = async (key: string, at: number, ask: () => Promise<T>) => {
     for (const [other, { used }] of kept) if (at - used >= GONE) kept.delete(other);
     const old = kept.get(key);
-    const last = old?.last && at - old.last.at < GONE ? old.last : null;
+    const last = old?.last && at - old.last.at < goneMs ? old.last : null;
     if (old) old.used = at;
     if (old && at < old.until) return last;
     const already = asking.get(key);
@@ -163,6 +170,7 @@ export function openMeteo(fetchFn: typeof fetch = fetch): Weather {
       cloud: Math.min(1, Math.max(0, c.cloud_cover / 100)),
       wind: Math.round(c.wind_speed_10m),
       gusts: Math.round(c.wind_gusts_10m),
+      from: c.wind_direction_10m ?? null,
     };
   }
 

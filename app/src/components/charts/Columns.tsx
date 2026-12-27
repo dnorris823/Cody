@@ -14,6 +14,10 @@ export interface Column {
   says: string;
   /** Under the chart, on the few columns that have room for it. */
   tick?: string | undefined;
+  /** One more line under that, such as the chance of rain or an arrow. `says` has it in words. */
+  note?: ReactNode;
+  /** A paler top on the bar, up to here, such as gusts over the wind. */
+  over?: number | undefined;
   /** Still to come, so there is nothing to show or to pick. */
   ahead?: true;
 }
@@ -139,7 +143,12 @@ export function Columns({
                   tabIndex={c.key === at ? 0 : -1}
                   aria-label={`${c.name}: ${c.says}`}
                   aria-pressed={c.key === picked}
-                  style={{ "--share": `${share(c.value)}%` } as CSSProperties}
+                  style={
+                    {
+                      "--share": `${share(c.value)}%`,
+                      ...(c.over !== undefined && { "--over": `${share(c.over)}%` }),
+                    } as CSSProperties
+                  }
                   data-some={c.value > 0 || undefined}
                   onPointerEnter={(e) => e.pointerType === "mouse" && setNear(c.key)}
                   onFocus={(e) => e.target.matches(":focus-visible") && setNear(c.key)}
@@ -148,7 +157,9 @@ export function Columns({
                     setStop(c.key);
                     onPick(c.key);
                   }}
-                />
+                >
+                  {c.over !== undefined && <i />}
+                </button>
               ),
             )}
           </div>
@@ -158,6 +169,13 @@ export function Columns({
             <span key={c.key}>{c.tick && <i>{c.tick}</i>}</span>
           ))}
         </div>
+        {columns.some((c) => c.note) && (
+          <div className="chart-notes" aria-hidden="true">
+            {columns.map((c) => (
+              <span key={c.key}>{c.note && <i>{c.note}</i>}</span>
+            ))}
+          </div>
+        )}
       </div>
       <table className="sr-only">
         <caption>{label}</caption>
