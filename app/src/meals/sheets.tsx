@@ -8,6 +8,7 @@ import {
   inTurn,
   KIND_NAME,
   longDay,
+  MEAL_NAME_MAX,
   type Meal,
   mealFacts,
 } from "../../shared/meals.ts";
@@ -118,7 +119,11 @@ export function MealSheet({ meal, onClose }: { meal: Meal; onClose: () => void }
   const { change } = useToday();
   const { error, busy, submit } = useSubmit();
   return (
-    <TodaySheet title={meal.name} onClose={onClose}>
+    <TodaySheet
+      title={meal.name}
+      rename={{ path: `/meals/${meal.id}`, field: "name", max: MEAL_NAME_MAX }}
+      onClose={onClose}
+    >
       {meal.link && (
         <a href={meal.link} target="_blank" rel="noopener noreferrer">
           Open the recipe
@@ -126,10 +131,11 @@ export function MealSheet({ meal, onClose }: { meal: Meal; onClose: () => void }
       )}
       <MealForm
         meal={meal}
+        named={false}
         saveLabel="Save"
         busy={busy}
         error={error}
-        onSave={async (fields) => {
+        onSave={async ({ name: _, ...fields }) => {
           if (await submit(() => send("PATCH", `/meals/${meal.id}`, fields))) onClose();
         }}
         onRemove={() => {

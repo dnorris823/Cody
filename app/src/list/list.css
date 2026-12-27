@@ -135,6 +135,9 @@
   color: var(--text);
   font-weight: 620;
 }
+.list-body > .title-edit {
+  padding: 10px var(--today-x) 6px;
+}
 .list-save {
   display: flex;
   flex-wrap: wrap;

@@ -341,6 +341,22 @@ Less motion:
 - Guard any CSS animation with `@media (prefers-reduced-motion: no-preference)`
   or turn it off under `reduce`.
 
+## A name that can change
+
+`EditableTitle` in `src/components/EditableTitle.tsx` is the one way to rename something. `Page`,
+`Sheet` and `TodaySheet` take `rename`, with the thing's address in the API and the name of the
+field. Without `rename` there is no pencil. A row can use `EditableTitle` itself, as a store does.
+
+- Don't put a name field in a form for something that exists. A form for something new has one.
+- The field has the size and the place of the words, so nothing moves. Its frame is a shadow
+  around it. Don't give it padding or a border.
+- The heading stays a heading, and the pencil is a button beside it and not in it. It is 44 px to
+  tap. In a header it has the color of the title.
+- A theme that adds something after a heading leaves out the ones in `.title-line`.
+- "Renamed." shows under the name, or in the page's own line for that where it has one.
+- Leaving the field saves, so a name can be on its way when somebody taps Save or Close. A form
+  that doesn't use `useSubmit` waits for `nameSaved` in `src/lib/naming.ts`.
+
 ## The page grid and the menu
 
 Every page has the same two parts, so a theme can hook into them:

@@ -159,7 +159,7 @@ function ChoreDetails({
   }
 
   return (
-    <Page title={chore.title} back={back}>
+    <Page title={chore.title} rename={{ path: `/chores/${chore.id}`, field: "title" }} back={back}>
       <div className="page-split even">
         <div className="stack">
           <Card>
@@ -244,15 +244,6 @@ function ChoreDetails({
         <div className="stack">
           <Card title="Details">
             <div className="detail-list">
-              <TextSetting
-                id="chore-detail-title"
-                label="Name"
-                value={chore.title}
-                required
-                maxLength={200}
-                disabled={busy}
-                onSave={(title) => patch({ title })}
-              />
               <TextSetting
                 id="chore-detail-first-step"
                 label="First step"

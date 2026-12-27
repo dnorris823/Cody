@@ -11,6 +11,7 @@ import {
 } from "react";
 import { Link } from "react-router";
 import { HeadPrint } from "../themes/SmallPrint.tsx";
+import { EditableTitle, type Rename } from "./EditableTitle.tsx";
 import { Icon } from "./Icon.tsx";
 
 /** From the first width a page lays out in columns. From the second there is room for a third. */
@@ -54,11 +55,14 @@ export function PageBox({ name, children }: { name?: string; children: ReactNode
 /** A page's title, a line about it, and its buttons. */
 export function PageHead({
   title,
+  rename,
   intro,
   actions,
   back,
 }: {
   title: string;
+  /** For a page about one thing with a name: where a new name is saved. */
+  rename?: Rename | undefined;
   intro?: ReactNode;
   actions?: ReactNode;
   /** A link above the title, back to the list a details page came from. */
@@ -73,11 +77,15 @@ export function PageHead({
             {back.label}
           </Link>
         )}
-        <h1>
-          {title}
-          {/* The clear sky is beside the title. A details page can have a long one. */}
-          {!back && <HeadPrint />}
-        </h1>
+        {rename ? (
+          <EditableTitle title={title} rename={rename} />
+        ) : (
+          <h1>
+            {title}
+            {/* The clear sky is beside the title. A details page can have a long one. */}
+            {!back && <HeadPrint />}
+          </h1>
+        )}
         {intro && <p className="intro">{intro}</p>}
       </div>
       {actions && <div className="page-actions">{actions}</div>}

@@ -45,8 +45,11 @@ export interface PlanFieldValues {
 /** The fields for a plan itself: what it is, what kind, and its days. */
 export function PlanFields({
   value,
+  named = true,
   onChange: change,
 }: {
+  /** False for a plan that is there already. Its page has its name. */
+  named?: boolean;
   value: PlanFieldValues;
   onChange: (patch: Partial<PlanFieldValues>) => void;
 }) {
@@ -62,17 +65,19 @@ export function PlanFields({
 
   return (
     <>
-      <label>
-        What's coming up
-        <input
-          id="plan-title"
-          value={value.title}
-          onChange={(e) => change({ title: e.target.value })}
-          placeholder="Beach trip"
-          required
-          maxLength={200}
-        />
-      </label>
+      {named && (
+        <label>
+          What's coming up
+          <input
+            id="plan-title"
+            value={value.title}
+            onChange={(e) => change({ title: e.target.value })}
+            placeholder="Beach trip"
+            required
+            maxLength={200}
+          />
+        </label>
+      )}
       <label>
         What kind
         <select
@@ -125,7 +130,12 @@ export function PlanForm({ plan, onSaved }: { plan?: Plan; onSaved: (plan: Plan)
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const body = { ...value, endsOn: value.endsOn || value.eventOn };
+    const { title, ...rest } = value;
+    const body = {
+      ...rest,
+      ...(plan ? {} : { title }),
+      endsOn: value.endsOn || value.eventOn,
+    };
     let saved: Plan | null = null;
     await submit(async () => {
       saved = plan
@@ -137,7 +147,11 @@ export function PlanForm({ plan, onSaved }: { plan?: Plan; onSaved: (plan: Plan)
 
   return (
     <form className="form" onSubmit={onSubmit}>
-      <PlanFields value={value} onChange={(patch) => setValue((v) => ({ ...v, ...patch }))} />
+      <PlanFields
+        value={value}
+        named={!plan}
+        onChange={(patch) => setValue((v) => ({ ...v, ...patch }))}
+      />
       {plan && (
         <p className="muted small">
           A new first day moves every unfinished task that counts from it. Tasks with an exact date

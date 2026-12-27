@@ -11,6 +11,7 @@ import { TaskDateFields, WhenFields } from "./WhenFields.tsx";
 export function ChoreFields({
   id,
   value,
+  named = true,
   onChange,
   areas,
   people,
@@ -22,6 +23,8 @@ export function ChoreFields({
   /** Starts the id of every field, so two forms never share one. */
   id: string;
   value: ResetFields;
+  /** False for one that is there already. The sheet around it has its name. */
+  named?: boolean;
   onChange: (value: ResetFields) => void;
   areas: ReadonlyArray<{ id: number; name: string }>;
   people: ReadonlyArray<{ id: number; name: string }>;
@@ -41,16 +44,18 @@ export function ChoreFields({
         onDone();
       }}
     >
-      <label>
-        What
-        <input
-          id={`${id}-title`}
-          value={value.title}
-          onChange={(e) => set({ title: e.target.value })}
-          required
-          maxLength={200}
-        />
-      </label>
+      {named && (
+        <label>
+          What
+          <input
+            id={`${id}-title`}
+            value={value.title}
+            onChange={(e) => set({ title: e.target.value })}
+            required
+            maxLength={200}
+          />
+        </label>
+      )}
       <div className="row">
         <label>
           Who

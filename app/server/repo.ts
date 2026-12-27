@@ -184,6 +184,11 @@ export class TagError extends Error {
   override name = "TagError";
 }
 
+/** An area with a name another one has. */
+export class AreaError extends Error {
+  override name = "AreaError";
+}
+
 /** A wait that can't be made, because it would go round in a circle. */
 export class WaitError extends Error {
   override name = "WaitError";
@@ -420,9 +425,12 @@ export function listAreas(db: Db): Area[] {
 
 /**
  * A name is unique in the table, and a removed area keeps its row. So a removed one
- * gives its name up to an area that needs it.
+ * gives its name up to an area that needs it. One that is still there keeps it.
  */
-function freeAreaName(db: Db, name: string): void {
+function freeAreaName(db: Db, name: string, ownId: number | null = null): void {
+  const key = name.toLowerCase();
+  const taken = listAreas(db).find((a) => a.id !== ownId && a.name.toLowerCase() === key);
+  if (taken) throw new AreaError(`There is already an area called ${taken.name}.`);
   db.prepare(
     "UPDATE areas SET name = name || ' (removed ' || id || ')' WHERE archived = 1 AND name = ?",
   ).run(name);
@@ -499,7 +507,7 @@ export function updateArea(
     const name = input.name ?? before.name;
     const ownerId = input.ownerId === undefined ? before.ownerId : input.ownerId;
     const description = input.description ?? before.description;
-    if (name !== before.name) freeAreaName(db, name);
+    if (name !== before.name) freeAreaName(db, name, id);
     markChecked(db, actor, "area", id);
     db.prepare("UPDATE areas SET name = ?, owner_id = ?, description = ? WHERE id = ?").run(
       name,
@@ -1525,6 +1533,8 @@ export function updateChore(
         after.typedEstimateMinutes === null
           ? `"${after.title}" has no typed estimate now`
           : `"${after.title}" takes about ${minutesLabel(after.typedEstimateMinutes)}`;
+    } else if (before.title !== after.title) {
+      summary = `Renamed "${before.title}" to "${after.title}"`;
     }
     summary = options.summary ?? summary;
     recordChange(

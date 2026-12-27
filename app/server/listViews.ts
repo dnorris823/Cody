@@ -74,7 +74,11 @@ export function updateListView(
       id,
     );
     const after = getView(db, actor, id);
-    record(db, actor, after, "update", `Changed the view "${after.name}"`, before, after);
+    const summary =
+      before.name === after.name
+        ? `Changed the view "${after.name}"`
+        : `Renamed the view "${before.name}" to "${after.name}"`;
+    record(db, actor, after, "update", summary, before, after);
     return after;
   });
 }

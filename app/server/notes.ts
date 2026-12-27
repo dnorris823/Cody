@@ -135,6 +135,8 @@ export function updateNote(db: Db, actor: Actor, id: number, input: Partial<Note
       ).run(id);
     } else if (before.sensitive && !after.sensitive) {
       summary = `Marked ${label(after)} as not sensitive`;
+    } else if (!after.sensitive && before.title !== after.title) {
+      summary = `Renamed the note "${before.title}" to "${after.title}"`;
     }
     recordChange(
       db,

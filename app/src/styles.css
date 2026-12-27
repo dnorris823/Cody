@@ -522,6 +522,95 @@ main:focus {
   gap: 10px;
   margin-bottom: 10px;
 }
+/* A name with a pencil, from components/EditableTitle.tsx. */
+.title-edit {
+  min-width: 0;
+  /* An iPhone zooms the page for a smaller field. */
+  font-size: max(16px, 1em);
+}
+.title-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.title-line > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+/* The pencil is 44 px to tap and takes no more height than the name. */
+.title-line > .title-pencil {
+  flex: none;
+  margin: -8px 0;
+  padding: 0;
+  color: var(--text-muted);
+}
+/* Inside its own edge, so the frame doesn't touch the last letter. */
+.title-line > .title-pencil:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -3px;
+}
+/* It keeps its place while the field is open, so the words don't move. */
+.title-line.open > .title-pencil {
+  visibility: hidden;
+}
+.title-line.open > :first-child {
+  display: grid;
+  min-width: min(8em, 100%);
+}
+.title-size {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  white-space: pre-wrap;
+}
+textarea.title-box {
+  grid-area: 1 / 1;
+  /* As big as the words behind it, and never bigger. */
+  width: 0;
+  min-width: 100%;
+  height: 0;
+  min-height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 1px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  letter-spacing: inherit;
+  overflow-wrap: inherit;
+  overflow: hidden;
+  resize: none;
+  /* The frame is drawn around the words, so it takes no room. */
+  outline: none;
+  box-shadow:
+    0 0 0 4px var(--surface),
+    0 0 0 6px var(--accent);
+}
+.title-said {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  width: fit-content;
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: var(--type-md);
+}
+.title-said button {
+  min-height: 44px;
+}
+/* On the picture the words need paper under them. */
+.page-head .title-said {
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.note-title {
+  font-size: var(--type-xl);
+}
+.card > .title-edit {
+  margin-bottom: 12px;
+}
 .card-head a {
   font-size: var(--type-md);
 }

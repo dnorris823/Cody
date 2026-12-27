@@ -1,11 +1,13 @@
 import { type FormEvent, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { Note } from "../../shared/types.ts";
+import { EditableTitle } from "../components/EditableTitle.tsx";
 import { MadeNote, MadeTag } from "../components/Made.tsx";
 import { Questionnaire } from "../components/Questionnaire.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Card, Empty, ErrorNote, Page, timeAgo } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
+import { nameSaved } from "../lib/naming.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { SmallPrint } from "../themes/SmallPrint.tsx";
@@ -195,7 +197,10 @@ function NoteEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+  // A note that is there gets its title from the top of the card, which saves on its own.
+  const { title: _, ...fields } = draft;
+  const { title: __, ...before } = initial;
+  const dirty = JSON.stringify(fields) !== JSON.stringify(before);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }));
@@ -207,8 +212,9 @@ function NoteEditor({
     setBusy(true);
     setError(null);
     try {
+      if (!(await nameSaved())) return;
       const result = note
-        ? await send<Note>("PATCH", `/notes/${note.id}`, draft)
+        ? await send<Note>("PATCH", `/notes/${note.id}`, fields)
         : await send<Note>("POST", "/notes", draft);
       setSaved(true);
       notifyChanged();
@@ -234,19 +240,29 @@ function NoteEditor({
   }
 
   return (
-    <Card title={note ? "Edit note" : "New note"}>
+    <Card title={note ? undefined : "New note"}>
+      {note && (
+        <EditableTitle
+          as="h2"
+          className="note-title"
+          title={note.title}
+          rename={{ path: `/notes/${note.id}`, field: "title" }}
+        />
+      )}
       <form className="form" onSubmit={save}>
-        <label>
-          Title
-          <input
-            id="note-title"
-            value={draft.title}
-            onChange={(e) => set("title", e.target.value)}
-            placeholder="Morning routine"
-            required
-            maxLength={200}
-          />
-        </label>
+        {!note && (
+          <label>
+            Title
+            <input
+              id="note-title"
+              value={draft.title}
+              onChange={(e) => set("title", e.target.value)}
+              placeholder="Morning routine"
+              required
+              maxLength={200}
+            />
+          </label>
+        )}
         <div className="row">
           <label>
             About
