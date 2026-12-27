@@ -26,6 +26,7 @@ import {
 } from "../../shared/points.ts";
 import type { Perk, Points, Purchase } from "../../shared/types.ts";
 import { AskCodyForPerks } from "../components/AskCodyForPerks.tsx";
+import { EditableTitle } from "../components/EditableTitle.tsx";
 import { OwnedPerks } from "../components/OwnedPerks.tsx";
 import { PastPerks } from "../components/PastPerks.tsx";
 import { Sheet } from "../components/Sheet.tsx";
@@ -153,8 +154,8 @@ function PerkRow({
   onBought: (purchase: Purchase) => void;
 }) {
   const { error, busy, run } = useRun();
-  // The editor's draft. Null while the editor is closed.
-  const [draft, setDraft] = useState<{ title: string; price: string } | null>(null);
+  // The price being typed. Null while its field is closed.
+  const [draft, setDraft] = useState<string | null>(null);
   const short = perk.price - balance;
 
   async function buy() {
@@ -165,9 +166,9 @@ function PerkRow({
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!draft) return;
-    const body = { title: draft.title, price: Number(draft.price) };
-    // Keep the editor open on an error, such as the never-store guard, so the text isn't lost.
+    if (draft === null) return;
+    const body = { price: Number(draft) };
+    // The field stays open on an error, so what was typed isn't lost.
     if (await run(() => send("PATCH", `/perks/${perk.id}`, body))) setDraft(null);
   }
 
@@ -179,30 +180,33 @@ function PerkRow({
 
   return (
     <li className="perk">
-      {draft ? (
+      <div className="perk-main">
+        <EditableTitle
+          as="span"
+          className="perk-title"
+          title={perk.title}
+          rename={{ path: `/perks/${perk.id}`, field: "title" }}
+        />
+        <span className="perk-price">
+          {points(perk.price)} {perk.ends && <span className="tag offer">{perk.ends}</span>}
+        </span>
+      </div>
+      {draft !== null ? (
         <form className="perk-edit" onSubmit={save}>
           <input
-            id={`perk-title-${perk.id}`}
-            aria-label="Perk"
-            value={draft.title}
-            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            onKeyDown={(e) => e.key === "Escape" && setDraft(null)}
-            required
-            maxLength={200}
-            // biome-ignore lint/a11y/noAutofocus: the person just tapped to edit this perk
-            autoFocus
-          />
-          <input
             id={`perk-price-${perk.id}`}
-            aria-label="Price in points"
+            aria-label={`Price of "${perk.title}" in points`}
             type="number"
             inputMode="numeric"
             min={1}
             max={10000}
             step={1}
-            value={draft.price}
-            onChange={(e) => setDraft({ ...draft, price: e.target.value })}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && setDraft(null)}
             required
+            // biome-ignore lint/a11y/noAutofocus: the person just tapped to change this price
+            autoFocus
           />
           <button type="submit" className="primary" disabled={busy}>
             Save
@@ -212,38 +216,29 @@ function PerkRow({
           </button>
         </form>
       ) : (
-        <>
-          <div className="perk-main">
-            <span className="perk-title">
-              {perk.title}
-              {perk.ends && <span className="tag offer">{perk.ends}</span>}
-            </span>
-            <span className="perk-price">{points(perk.price)}</span>
-          </div>
-          <div className="perk-side">
-            <button
-              type="button"
-              className="pill on"
-              onClick={buy}
-              disabled={busy || short > 0}
-              aria-label={`Buy "${perk.title}" for ${points(perk.price)}`}
-              title={short > 0 ? `${points(short)} to go` : undefined}
-            >
-              {short > 0 ? `${short} to go` : "Buy"}
-            </button>
-            <button
-              type="button"
-              className="ghost small"
-              onClick={() => setDraft({ title: perk.title, price: String(perk.price) })}
-              disabled={busy}
-            >
-              Edit
-            </button>
-            <button type="button" className="ghost small" onClick={retire} disabled={busy}>
-              Retire
-            </button>
-          </div>
-        </>
+        <div className="perk-side">
+          <button
+            type="button"
+            className="pill on"
+            onClick={buy}
+            disabled={busy || short > 0}
+            aria-label={`Buy "${perk.title}" for ${points(perk.price)}`}
+            title={short > 0 ? `${points(short)} to go` : undefined}
+          >
+            {short > 0 ? `${short} to go` : "Buy"}
+          </button>
+          <button
+            type="button"
+            className="ghost small"
+            onClick={() => setDraft(String(perk.price))}
+            disabled={busy}
+          >
+            Change the price
+          </button>
+          <button type="button" className="ghost small" onClick={retire} disabled={busy}>
+            Retire
+          </button>
+        </div>
       )}
       {error && <span className="error small">{error}</span>}
     </li>

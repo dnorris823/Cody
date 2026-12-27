@@ -20,8 +20,10 @@ import { choreLink } from "../components/ChoreRow.tsx";
 import { planLink } from "../components/Plans.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { Card, Empty, ErrorNote, Page } from "../components/ui.tsx";
+import { api } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useCheck } from "../lib/useCheck.ts";
+import { useLoad } from "../lib/useLoad.ts";
 import { Rest } from "../themes/Rest.tsx";
 
 export function CheckPage() {
@@ -96,8 +98,8 @@ export function CheckPage() {
           error={check.error}
           onClose={() => setEditing(null)}
           onSave={async (to) => {
-            // Saved with nothing changed still means someone looked at it.
-            const fields = changedFields(fieldsOf(editing), to);
+            // Saved with nothing changed still means someone looked at it. Its name is saved apart.
+            const fields = changedFields({ ...fieldsOf(editing), title: to.title }, to);
             const saved =
               Object.keys(fields).length === 0
                 ? await check.keep([{ kind: "chore", id: editing.id }], `Kept ${to.title}.`)
@@ -285,17 +287,21 @@ function EditChore({
   onSave: (to: ResetFields) => void;
 }) {
   const [value, setValue] = useState<ResetFields>(() => fieldsOf(chore));
+  // A new name counts as a check, so the chore leaves the page's own list.
+  const { data } = useLoad(() => api<Chore[]>("/chores"));
+  const title = data?.find((c) => c.id === chore.id)?.title ?? chore.title;
   return (
-    <Sheet title={isTask(chore) ? "Edit the task" : "Edit the chore"} onClose={onClose}>
+    <Sheet title={title} rename={{ path: `/chores/${chore.id}`, field: "title" }} onClose={onClose}>
       <ChoreFields
         id="check-edit"
         value={value}
+        named={false}
         onChange={setValue}
         areas={areas}
         people={people}
         doneLabel="Save"
         busy={busy}
-        onDone={() => onSave(value)}
+        onDone={() => onSave({ ...value, title })}
       >
         <ErrorNote error={error} />
       </ChoreFields>

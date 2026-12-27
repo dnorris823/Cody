@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import type { HistoryEntry, User } from "../../shared/types.ts";
 import { useSession } from "../lib/session.tsx";
+import type { Rename } from "./EditableTitle.tsx";
 import { Icon } from "./Icon.tsx";
 import { PageBox, PageHead } from "./PageFrame.tsx";
 
@@ -10,6 +11,8 @@ export function Page({
   ...head
 }: {
   title: string;
+  /** For a page about one thing with a name: where a new name is saved. */
+  rename?: Rename | undefined;
   intro?: ReactNode;
   actions?: ReactNode;
   /** A link above the title, back to the list a details page came from. */

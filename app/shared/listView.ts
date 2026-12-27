@@ -8,6 +8,9 @@ import { byGoesFirst } from "./tags.ts";
 import { isDoneForNow, isFinished, isLate, isTask } from "./tasks.ts";
 import type { Chore, Energy } from "./types.ts";
 
+/** The longest name a saved view takes. */
+export const VIEW_NAME_MAX = 40;
+
 export const LIST_KINDS = ["all", "chores", "tasks"] as const;
 export const LIST_SHOWS = ["all", "tonight", "week", "waiting", "sunday", "done"] as const;
 export const LIST_MADE = ["all", "cody", "unchecked"] as const;

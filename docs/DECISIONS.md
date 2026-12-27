@@ -22,6 +22,25 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-26 A name changes where it stands
+
+Decision: the title of a page or a sheet about one thing is also how to rename it. A tap on the
+name or on the pencil beside it opens a field in the same place. Enter or leaving the field saves.
+Escape puts the old name back. The page then says "Renamed." with Undo. The name fields in the forms
+for something that exists are gone. A form for something new keeps its name field.
+
+- It covers chores, tasks, plans, areas, notes, dinners, templates, tags, saved views, stores and
+  perks.
+- There is no pencil on the Minimum tag, a closed plan or an event from Google.
+- A grocery item keeps its own editor, because that one works offline. A chat keeps Rename in its
+  menu, because chats have no history and no undo.
+- The history has the old and the new name for each. A sensitive note stays unnamed there.
+- Two areas can't have the same name. Capital letters don't count. Before, the server gave an error
+  that didn't say why.
+
+Reason: Dominic asked on December 26 to be able to rename things. Most of it worked already, and
+nobody could find it. They picked "tap the title".
+
 ## 2026-12-26 Four themes go, and themes stop changing the layout
 
 Decision: Black Mesa, Black Mesa v2, Jet Age and Jet Age v2 retire. Rainier, Orcas Island and

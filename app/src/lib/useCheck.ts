@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { CheckItem, ToCheck } from "../../shared/made.ts";
 import type { Area } from "../../shared/types.ts";
 import { api, notifyChanged, send } from "./api.ts";
+import { nameSaved } from "./naming.ts";
 import { useLoad } from "./useLoad.ts";
 
 /** What someone just did on the list, and the history line that undoes it. */
@@ -27,6 +28,7 @@ export function useCheck() {
     setBusy(true);
     setError(null);
     try {
+      if (!(await nameSaved())) return false;
       const done = await save();
       setLast({ text, undoId: done?.undoId ?? null });
       notifyChanged();

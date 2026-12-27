@@ -24,6 +24,7 @@ export const NO_MEAL: MealFields = {
 /** One dinner: a name, what goes in it, how long, how easy, and maybe a link. */
 export function MealForm({
   meal,
+  named = true,
   saveLabel,
   busy = false,
   error = null,
@@ -31,6 +32,8 @@ export function MealForm({
   onRemove,
 }: {
   meal: MealFields;
+  /** False for a dinner that is there already. The sheet around it has its name. */
+  named?: boolean;
   saveLabel: string;
   busy?: boolean;
   error?: string | null;
@@ -70,16 +73,18 @@ export function MealForm({
   }
   return (
     <form className="form" onSubmit={save} noValidate>
-      <label>
-        Name
-        <input
-          value={name}
-          maxLength={MEAL_NAME_MAX}
-          placeholder="Tacos"
-          onChange={(e) => setName(e.target.value)}
-          data-first
-        />
-      </label>
+      {named && (
+        <label>
+          Name
+          <input
+            value={name}
+            maxLength={MEAL_NAME_MAX}
+            placeholder="Tacos"
+            onChange={(e) => setName(e.target.value)}
+            data-first
+          />
+        </label>
+      )}
       <label>
         Main ingredients, one on each line
         <textarea

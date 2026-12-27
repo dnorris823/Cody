@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { addDays } from "../../shared/calendarDates.ts";
+import type { Rename } from "../components/EditableTitle.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { useSession } from "../lib/session.tsx";
@@ -116,15 +117,19 @@ export function Toast() {
 /** A sheet over the page. It has the page's undo in it, because the page is out of reach. */
 export function TodaySheet({
   title,
+  rename,
   onClose,
   children,
 }: {
   title: string;
+  /** For a sheet about one thing with a name: where a new name is saved. */
+  rename?: Rename;
   onClose: () => void;
   children: ReactNode;
 }) {
+  const { renamed } = useToday();
   return (
-    <Sheet title={title} onClose={onClose} side>
+    <Sheet title={title} rename={rename} onRenamed={renamed} onClose={onClose} side>
       {children}
       <div className="sheet-dock">
         <Toast />

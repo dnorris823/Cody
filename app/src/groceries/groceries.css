@@ -295,11 +295,17 @@
   display: flex;
   gap: 8px;
 }
+.gro-stores .title-edit {
+  flex: 1;
+}
 .gro-store input {
   flex: 1;
   min-width: 0;
 }
-.gro-store button {
+.gro-stores .gro-store {
+  align-items: center;
+}
+.gro-store > button {
   min-width: 88px;
 }
 
