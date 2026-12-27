@@ -77,6 +77,7 @@ function AreaDetails({
   return (
     <Page
       title={area.name}
+      rename={{ path: `/areas/${area.id}`, field: "name" }}
       intro={area.description || undefined}
       back={BACK}
       actions={
@@ -107,15 +108,6 @@ function AreaDetails({
         <div className="stack">
           <Card title="Details">
             <div className="detail-list">
-              <TextSetting
-                id="area-detail-name"
-                label="Name"
-                value={area.name}
-                required
-                maxLength={200}
-                disabled={busy}
-                onSave={(name) => patch({ name })}
-              />
               <TextSetting
                 id="area-detail-description"
                 label="What it covers"

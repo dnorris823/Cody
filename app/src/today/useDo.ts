@@ -78,5 +78,14 @@ export function useDo() {
     [run, said],
   );
 
-  return useMemo(() => ({ said, busy, run, change, undo }), [said, busy, run, change, undo]);
+  /** What a title that somebody changed says, with its undo. */
+  const renamed = useCallback(
+    (undoId: number | null) => run(async () => ({ text: "Renamed.", undoId })),
+    [run],
+  );
+
+  return useMemo(
+    () => ({ said, busy, run, change, undo, renamed }),
+    [said, busy, run, change, undo, renamed],
+  );
 }

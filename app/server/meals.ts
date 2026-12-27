@@ -245,7 +245,13 @@ export function updateMeal(db: Db, actor: Actor, id: number, change: Partial<Mea
     recordChange(
       db,
       actor,
-      { ...entry, summary: `Changed the dinner ${after.name}` },
+      {
+        ...entry,
+        summary:
+          before.name === after.name
+            ? `Changed the dinner ${after.name}`
+            : `Renamed the dinner ${before.name} to ${after.name}`,
+      },
       before,
       after,
     );

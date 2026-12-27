@@ -121,7 +121,8 @@ function TagForm({ tag, tags, onSaved }: { tag?: Tag; tags: Tag[]; onSaved: (tag
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const body = { name, color, points, goesFirst };
+    // A tag that is there gets its name from the title of its sheet.
+    const body = { ...(tag ? {} : { name }), color, points, goesFirst };
     let saved: Tag | undefined;
     const ok = await submit(async () => {
       saved = tag
@@ -138,7 +139,7 @@ function TagForm({ tag, tags, onSaved }: { tag?: Tag; tags: Tag[]; onSaved: (tag
           Minimum marks what counts as done on a hard day. It keeps its name and always goes first.
           You can change its color{showPoints && " and its points"}.
         </p>
-      ) : (
+      ) : tag ? null : (
         <label>
           Name
           <input
@@ -228,9 +229,19 @@ export function TagsSheet({ chores, onClose }: { chores: Chore[]; onClose: () =>
   }
 
   if (editing !== null) {
-    const tag = editing === "new" ? undefined : editing;
+    const tag = editing === "new" ? undefined : (tags?.find((t) => t.id === editing.id) ?? editing);
     return (
-      <Sheet title={tag ? `${tag.name} tag` : "New tag"} onClose={onClose}>
+      <Sheet
+        // One sheet stays while the list and the form take turns in it.
+        key={tag?.id ?? "new"}
+        title={!tag ? "New tag" : tag.builtin ? `${tag.name} tag` : tag.name}
+        rename={
+          tag && !tag.builtin
+            ? { path: `/tags/${tag.id}`, field: "name", max: TAG_NAME_MAX }
+            : undefined
+        }
+        onClose={onClose}
+      >
         <TagForm {...(tag ? { tag } : {})} tags={tags ?? []} onSaved={back} />
         <ErrorNote error={error} />
         <div className="button-row">

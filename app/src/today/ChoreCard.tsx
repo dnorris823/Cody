@@ -42,7 +42,11 @@ export function ChoreCard({ id, onClose }: { id: number; onClose: () => void }) 
   if (!chore) return null;
   const place = chore.plan?.title ?? data?.areas.find((a) => a.id === chore.areaId)?.name;
   return (
-    <TodaySheet title={chore.title} onClose={onClose}>
+    <TodaySheet
+      title={chore.title}
+      rename={{ path: `/chores/${chore.id}`, field: "title" }}
+      onClose={onClose}
+    >
       <Card chore={chore} place={place} onClose={onClose} />
     </TodaySheet>
   );

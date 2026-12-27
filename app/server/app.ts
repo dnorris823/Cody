@@ -33,6 +33,7 @@ import {
   LIST_MADE,
   LIST_SHOWS,
   LIST_SORTS,
+  VIEW_NAME_MAX,
 } from "../shared/listView.ts";
 import { GUESSES, MADE_KINDS } from "../shared/made.ts";
 import {
@@ -324,7 +325,7 @@ const viewFilters = z
     sort: z.enum(LIST_SORTS),
   })
   .partial();
-const viewName = z.string().trim().min(1).max(40);
+const viewName = z.string().trim().min(1).max(VIEW_NAME_MAX);
 const viewCreate = z.object({ name: viewName, filters: viewFilters, forAll: z.boolean() });
 const viewUpdate = z.object({ name: viewName, filters: viewFilters }).partial();
 const waitAdd = z.object({ waitsForId: z.number().int().positive() });
@@ -446,7 +447,8 @@ const planClose = z.object({ keep: z.array(z.number().int().positive()).max(400)
 const planMoved = z.object({ eventOn: ymd, move: z.boolean() });
 /** A whole template, as its form sends it. */
 const templateUpdate = z.object({
-  title: text,
+  // Left out, it keeps its name.
+  title: text.optional(),
   kind: z.enum(PLAN_KINDS),
   tasks: z
     .array(
@@ -723,6 +725,7 @@ export function createApp(
     if (error instanceof repo.SessionError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.TakeError) return c.json({ error: error.message }, 409);
     if (error instanceof TemplateError) return c.json({ error: error.message }, 409);
+    if (error instanceof repo.AreaError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.TagError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.PlanError) return c.json({ error: error.message }, 409);
     if (error instanceof repo.WaitError) return c.json({ error: error.message }, 409);
@@ -1217,6 +1220,10 @@ export function createApp(
   // Plan templates (issue 203). A plan starts from one through POST /plans, with
   // its templateId. The last three save a plan back.
   app.get("/plan-templates", (c) => c.json(listPlanTemplates(db)));
+  app.patch("/plan-templates/:id", async (c) => {
+    const body = z.object({ title: text }).parse(await c.req.json());
+    return c.json(updatePlanTemplate(db, c.var.actor, id.parse(c.req.param("id")), body));
+  });
   app.put("/plan-templates/:id", async (c) => {
     const body = templateUpdate.parse(await c.req.json());
     return c.json(updatePlanTemplate(db, c.var.actor, id.parse(c.req.param("id")), body));

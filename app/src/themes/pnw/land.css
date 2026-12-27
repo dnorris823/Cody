@@ -110,7 +110,7 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
     min-height: 92px;
     padding-block: calc(14px + env(safe-area-inset-top, 0px)) 18px;
   }
-  & .page-head :is(h1, .back-link, .intro) {
+  & .page-head :is(h1, .back-link, .intro, .title-pencil) {
     color: var(--pnw-on-sky);
   }
   /* What isn't a word on the sky is a piece of paper. */
@@ -459,7 +459,8 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
   }
 
   /* ------------------------------------------------------------ headings */
-  & :is(.today-head h2, .list h2, .nobody-has h3)::after {
+  /* A name with a pencil has none, because the pencil stands there. */
+  & :is(.today-head h2, .list h2:not(.title-line > *), .nobody-has h3)::after {
     content: "";
     display: inline-block;
     width: 34px;

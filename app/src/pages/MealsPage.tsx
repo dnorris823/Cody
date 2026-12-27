@@ -144,7 +144,13 @@ function Meals({ data, error }: { data: MealsState | undefined; error: string | 
       {data && opened?.kind === "day" && (
         <DaySheet day={opened.day} meals={meals} today={data.today} onClose={close} />
       )}
-      {opened?.kind === "meal" && <MealSheet meal={opened.meal} onClose={close} />}
+      {opened?.kind === "meal" && (
+        // The list has its new name once somebody changed it.
+        <MealSheet
+          meal={meals.find((m) => m.id === opened.meal.id) ?? opened.meal}
+          onClose={close}
+        />
+      )}
       {data && opened?.kind === "suggest" && (
         <SuggestSheet days={data.days.slice(0, 7)} avoid={data.avoid} onClose={close} />
       )}

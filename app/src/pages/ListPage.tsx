@@ -11,10 +11,12 @@ import {
   type ListView,
   type ListWorld,
   listed,
+  VIEW_NAME_MAX,
 } from "../../shared/listView.ts";
 import { needsCheck } from "../../shared/made.ts";
 import { planDates } from "../../shared/plans.ts";
 import type { Area, Chore, Plan, Tag } from "../../shared/types.ts";
+import { EditableTitle } from "../components/EditableTitle.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { JoinCard } from "../components/JoinCard.tsx";
 import { useRoomy, useSpacious } from "../components/PageFrame.tsx";
@@ -80,7 +82,7 @@ const doneToday = (chore: Chore): boolean =>
 
 function List({ data: { areas, chores, tags, plans, views } }: { data: ListData }) {
   const { me, users, userById } = useSession();
-  const { evening, change } = useToday();
+  const { evening, change, renamed } = useToday();
   const showPoints = useShowsPoints();
   const wide = useRoomy();
   // With room to spare the filters stand beside the rows, always open.
@@ -224,6 +226,17 @@ function List({ data: { areas, chores, tags, plans, views } }: { data: ListData 
             />
           )}
           {panel && !spacious && choose}
+          {tab.own && (
+            <EditableTitle
+              // Another view is another name.
+              key={tab.id}
+              as="h2"
+              className="list-name"
+              title={tab.name}
+              rename={{ path: `/views/${tab.own.id}`, field: "name", max: VIEW_NAME_MAX }}
+              onRenamed={renamed}
+            />
+          )}
           {(changed || ((panel || spacious) && tab.own)) && (
             <div className="list-save">
               <span>{shown.length === 0 ? "Nothing here" : `${shown.length} here`}</span>

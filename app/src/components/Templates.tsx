@@ -23,11 +23,16 @@ import { Empty, ErrorNote } from "./ui.tsx";
 /** The Templates sheet on Plans: every template, and the form for one at a time. */
 export function TemplatesSheet({ onClose }: { onClose: () => void }) {
   const { data: templates, error } = usePlanTemplates();
-  const [editing, setEditing] = useState<PlanTemplate | null>(null);
+  const [opened, setEditing] = useState<PlanTemplate | null>(null);
 
-  if (editing !== null) {
+  if (opened !== null) {
+    const editing = templates?.find((t) => t.id === opened.id) ?? opened;
     return (
-      <Sheet title={`${editing.title} template`} onClose={onClose}>
+      <Sheet
+        title={editing.title}
+        rename={{ path: `/plan-templates/${editing.id}`, field: "title" }}
+        onClose={onClose}
+      >
         <TemplateForm template={editing} onDone={() => setEditing(null)} />
       </Sheet>
     );
@@ -69,7 +74,7 @@ function aboutTemplate({ title, kind, tasks }: PlanTemplate): string {
   return title.toLowerCase().includes(label.toLowerCase()) ? count : `${label}, ${count}`;
 }
 
-/** Change a template's name, kind and tasks, or remove it. */
+/** Change a template's kind and tasks, or remove it. Its name is the title of the sheet. */
 function TemplateForm({ template, onDone }: { template: PlanTemplate; onDone: () => void }) {
   const [review, setReview] = useState<PlanReview>(() =>
     startReview(draftFromTemplate(template), false),
@@ -90,7 +95,7 @@ function TemplateForm({ template, onDone }: { template: PlanTemplate; onDone: ()
       if (found.key !== null) setOpenKey(found.key);
       return;
     }
-    const body = templateBody(review);
+    const { title: _, ...body } = templateBody(review);
     if (await submit(() => send("PUT", `/plan-templates/${template.id}`, body))) onDone();
   }
 
@@ -102,15 +107,6 @@ function TemplateForm({ template, onDone }: { template: PlanTemplate; onDone: ()
   return (
     // The form checks its own fields, because a task's are folded away.
     <form className="form" onSubmit={save} noValidate>
-      <label>
-        Name
-        <input
-          id="template-title"
-          value={review.title}
-          onChange={(e) => change((r) => ({ ...r, title: e.target.value }))}
-          maxLength={200}
-        />
-      </label>
       <label>
         What kind
         <select

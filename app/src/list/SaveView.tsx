@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import type { ListFilters, ListView } from "../../shared/listView.ts";
+import { type ListFilters, type ListView, VIEW_NAME_MAX } from "../../shared/listView.ts";
 import { Sheet } from "../components/Sheet.tsx";
 import { ErrorNote } from "../components/ui.tsx";
 import { send } from "../lib/api.ts";
@@ -39,7 +39,7 @@ export function SaveView({
             onChange={(e) => setName(e.target.value)}
             placeholder="Quick ones outside"
             required
-            maxLength={40}
+            maxLength={VIEW_NAME_MAX}
           />
         </label>
         {users.length > 1 && (

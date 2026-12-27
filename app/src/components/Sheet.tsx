@@ -2,15 +2,22 @@
 // from one <dialog>. The page keeps its place underneath.
 
 import { type MouseEvent, type ReactNode, useEffect, useId, useRef } from "react";
+import { nameSaved } from "../lib/naming.ts";
+import { EditableTitle, type OnRenamed, type Rename } from "./EditableTitle.tsx";
 import { Icon } from "./Icon.tsx";
 
 export function Sheet({
   title,
+  rename,
+  onRenamed,
   onClose,
   side = false,
   children,
 }: {
   title: string;
+  /** For a sheet about one thing with a name: where a new name is saved. */
+  rename?: Rename | undefined;
+  onRenamed?: OnRenamed;
   onClose: () => void;
   /** On a computer it is a panel at the side, so the page stays in view. */
   side?: boolean;
@@ -41,9 +48,12 @@ export function Sheet({
     };
   }, []);
 
+  // A tap outside the name saves it. If Cody refuses, the sheet stays with what was typed.
+  const askToClose = () => void nameSaved().then((ok) => ok && onClose());
+
   // A tap on the backdrop lands on the dialog itself, outside its content.
   const onBackdrop = (e: MouseEvent<HTMLDialogElement>) => {
-    if (e.target === e.currentTarget) onClose();
+    if (e.target === e.currentTarget) askToClose();
   };
 
   return (
@@ -54,7 +64,7 @@ export function Sheet({
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        askToClose();
       }}
       // A browser may close the dialog without a cancel event, so follow its
       // close event too. Skip it while React removes the dialog.
@@ -66,12 +76,22 @@ export function Sheet({
       <div className="event-sheet-body">
         <header className="event-sheet-head">
           <div>
-            <h2 id={titleId}>{title}</h2>
+            {rename ? (
+              <EditableTitle
+                as="h2"
+                id={titleId}
+                title={title}
+                rename={rename}
+                onRenamed={onRenamed}
+              />
+            ) : (
+              <h2 id={titleId}>{title}</h2>
+            )}
           </div>
           <button
             type="button"
             className="ghost icon-button sheet-close"
-            onClick={onClose}
+            onClick={askToClose}
             aria-label="Close"
           >
             <Icon name="close" />

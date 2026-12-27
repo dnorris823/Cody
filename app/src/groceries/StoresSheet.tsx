@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { type GroceryStore, STORE_MAX } from "../../shared/groceries.ts";
+import { EditableTitle } from "../components/EditableTitle.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { ErrorNote } from "../components/ui.tsx";
 import { send } from "../lib/api.ts";
@@ -46,41 +47,26 @@ export function StoresSheet({ stores, onClose }: { stores: GroceryStore[]; onClo
 }
 
 function StoreRow({ store }: { store: GroceryStore }) {
-  const [name, setName] = useState(store.name);
   const { error, busy, submit } = useSubmit();
-  const changed = name.trim() !== "" && name.trim() !== store.name;
   const path = `/groceries/stores/${store.id}`;
   return (
     <li>
-      <form
-        className="gro-store"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (changed) void submit(() => send("PATCH", path, { name: name.trim() }));
-        }}
-      >
-        <input
-          value={name}
-          maxLength={STORE_MAX}
-          aria-label={`Name of ${store.name}`}
-          onChange={(e) => setName(e.target.value)}
+      <div className="gro-store">
+        <EditableTitle
+          as="span"
+          title={store.name}
+          rename={{ path, field: "name", max: STORE_MAX }}
         />
-        {changed ? (
-          <button type="submit" className="primary" disabled={busy}>
-            Save
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            aria-label={`Remove ${store.name}`}
-            onClick={() => void submit(() => send("DELETE", path))}
-          >
-            Remove
-          </button>
-        )}
-      </form>
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy}
+          aria-label={`Remove ${store.name}`}
+          onClick={() => void submit(() => send("DELETE", path))}
+        >
+          Remove
+        </button>
+      </div>
       <ErrorNote error={error} />
     </li>
   );

@@ -72,6 +72,8 @@ function PlanDetails({ plan, tasks }: { plan: Plan; tasks: Chore[] }) {
   return (
     <Page
       title={plan.title}
+      // A closed plan can't change.
+      rename={closed ? undefined : { path: `/plans/${plan.id}`, field: "title" }}
       intro={`${PLAN_KIND_LABEL[plan.kind]}, ${planDates(plan)}`}
       back={BACK}
       actions={
