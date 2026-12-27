@@ -88,12 +88,6 @@
 .cost-charts > .card > .chart {
   flex: 1;
 }
-.segmented.small button {
-  min-height: 34px;
-  padding: 0 10px;
-  font-size: var(--type-sm);
-  white-space: nowrap;
-}
 
 .cost-runs h2 {
   scroll-margin-top: 20px;

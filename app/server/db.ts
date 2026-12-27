@@ -951,6 +951,18 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   `
   ALTER TABLE briefs ADD COLUMN blocks TEXT;
   `,
+  // Which snow each person heard about, so nobody hears about it twice. Only times, and no
+  // place and no forecast.
+  `
+  CREATE TABLE snow_alerts (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    starts_at TEXT NOT NULL,
+    ends_at TEXT NOT NULL,
+    sent_at TEXT NOT NULL
+  );
+  CREATE INDEX snow_alerts_user ON snow_alerts(user_id, ends_at);
+  `,
 ];
 
 export function openDb(path: string): Db {

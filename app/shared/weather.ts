@@ -2,7 +2,7 @@
 // Nothing here draws. A theme reads `kind` and the numbers and makes its own picture, and a
 // page about the weather can read the same answer.
 
-import type { DayAhead } from "./forecast.ts";
+import type { DayAhead, HourAhead } from "./forecast.ts";
 
 export type WeatherKind =
   | "clear"
@@ -28,6 +28,8 @@ export interface WeatherNow {
   /** Miles an hour. */
   wind: number;
   gusts: number;
+  /** Where the wind comes from, in degrees. 0 is north and 90 is east. */
+  from?: number | null;
 }
 
 /**
@@ -127,6 +129,8 @@ export interface WeatherAnswer {
 export interface DaysAhead {
   at: string;
   days: DayAhead[];
+  /** The rest of today and the night, for the line under the date. */
+  hours?: HourAhead[] | undefined;
 }
 
 /** Older weather than this is a guess, so nobody sees it. */

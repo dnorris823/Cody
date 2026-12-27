@@ -3,11 +3,16 @@ import {
   type DayAhead,
   dayOf,
   FORECAST_GONE_MS,
+  FORECAST_OLD_MS,
+  HOUR_MS,
   inTime,
   type PlaceFound,
   type PlaceKind,
   type WeatherPage,
 } from "../../shared/forecast.ts";
+import type { Radar } from "../../shared/radar.ts";
+import type { RainSoFar } from "../../shared/rainSoFar.ts";
+import { todayWords } from "../../shared/skyWords.ts";
 import {
   type DaysAhead,
   DEVICE_OLD_MS,
@@ -121,6 +126,8 @@ const look = () => {
   if (document.visibilityState !== "visible") return;
   if (Date.now() - asked >= ASK_MS) void ask();
   else if ((now && !isFresh(now)) || (ahead && !stillAhead(ahead))) stale();
+  // An hour may be over, and then the line under the date says something else.
+  else if (ahead) tell();
 };
 
 function subscribe(listener: () => void) {
@@ -145,6 +152,19 @@ const snapshot = () => now;
  */
 export const useWeather = (): WeatherNow | null =>
   useSyncExternalStore(subscribe, snapshot, snapshot);
+
+/**
+ * What the rest of today brings, for the line under the date: "Until 6 PM, 0.4 in more". Null
+ * when there is nothing to know. The line has no room to say how old a forecast is, so it says
+ * nothing sooner than the page does.
+ */
+function readToday(): string | null {
+  if (!ahead?.hours || Date.now() - Date.parse(ahead.at) >= FORECAST_OLD_MS) return null;
+  const left = ahead.hours.filter((h) => Date.parse(h.at) + HOUR_MS > Date.now());
+  return todayWords(now, left, where?.device?.zone ?? familyZone());
+}
+export const useTodayWords = (): string | null =>
+  useSyncExternalStore(subscribe, readToday, readToday);
 
 const readWhere = () => where;
 /** What the weather here is for: the family's town, and this device's place when it has one. */
@@ -223,6 +243,12 @@ export function useWeatherPage() {
   );
   return { page, error, reload, zone };
 }
+
+/** How much rain fell. Nothing asks until somebody opens it. */
+export const askRain = () => askHere<{ rain: RainSoFar | null }>("/weather/rain");
+/** The radar's times and map. The pictures come one by one, from Cody's own address. */
+export const askRadar = () => askHere<Radar>("/weather/radar");
+export const radarUrl = (id: string) => `/api/weather/radar/${id}`;
 
 export const findPlaces = (kind: PlaceKind, text: string) =>
   send<PlaceFound[]>("POST", "/weather/places/find", { kind, text });

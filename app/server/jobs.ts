@@ -16,6 +16,7 @@ import type { Notifier } from "./push.ts";
 import { resetNudgeJobs } from "./reset.ts";
 import { daily, type Job } from "./scheduler.ts";
 import { expireSessionsJob } from "./sessions.ts";
+import { snowAlertsJob } from "./snowAlerts.ts";
 
 export interface JobOptions {
   notifier: Notifier;
@@ -28,7 +29,7 @@ export interface JobOptions {
   topicSearcher?: TopicSearcher | null;
   /** With this and a calendar, Cody looks for events to plan for. */
   config?: OfferJobDeps["config"];
-  /** For the line about the weather in the morning brief. */
+  /** For the weather in the morning brief, and to tell about snow. */
   weather?: BriefDeps["weather"];
 }
 
@@ -53,6 +54,7 @@ export function allJobs(db: Db, options: JobOptions): Job[] {
       : []),
     laterJob(db, notifier),
     limitAlertsJob(db, notifier),
+    ...(weather ? [snowAlertsJob(db, notifier, weather)] : []),
     expireSessionsJob,
     closePlansJob,
     expireAttachmentsJob,

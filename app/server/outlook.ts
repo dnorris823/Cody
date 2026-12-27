@@ -9,7 +9,6 @@ import { z } from "zod";
 import { addDays } from "../shared/calendarDates.ts";
 import {
   type Air,
-  briefWeather,
   dayOf,
   FORECAST_DAYS,
   type Forecast,
@@ -19,11 +18,16 @@ import {
   type MountainDay,
   type PlaceAhead,
   type PlaceFound,
+  QUARTER_MS,
+  type QuarterAhead,
   type Tide,
   type Warning,
   type Warnings,
   type WeatherPage,
 } from "../shared/forecast.ts";
+import type { Radar } from "../shared/radar.ts";
+import type { RainSoFar } from "../shared/rainSoFar.ts";
+import { briefWeather, restOfDay } from "../shared/skyWords.ts";
 import {
   type DeviceAt,
   deviceInUse,
@@ -33,6 +37,8 @@ import {
   type WeatherAnswer,
 } from "../shared/weather.ts";
 import type { Db } from "./db.ts";
+import { pastRain } from "./pastRain.ts";
+import { type RadarSource, radarSource } from "./radar.ts";
 import { nearestTown } from "./towns.ts";
 import {
   HEADERS,
@@ -80,10 +86,12 @@ export interface Outlook {
   findStations: (text: string, near: Place | null, at?: number) => Promise<PlaceFound[]>;
   /** One station, and the timezone it is in. */
   station: (id: string, at?: number) => Promise<PlaceFound>;
+  /** How much rain fell since October 1, next to what is normal. */
+  rain: (town: Place, zone: string, at?: number) => Promise<RainSoFar | null>;
   /** Drops what Cody knows about this place. */
   forget: (place: Place) => void;
 }
-export type WeatherSources = Weather & Outlook;
+export type WeatherSources = Weather & Outlook & RadarSource;
 
 const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
 const percent = (n: number) => Math.min(1, Math.max(0, n / 100));
@@ -103,7 +111,11 @@ const forecastAnswer = z.object({
     precipitation: nums,
     snowfall: nums,
     is_day: nums,
+    wind_direction_10m: nums.optional(),
   }),
+  minutely_15: z
+    .object({ time: z.array(z.number()), precipitation: nums, snowfall: nums })
+    .optional(),
   daily: z.object({
     time: z.array(z.number()),
     weather_code: nums,
@@ -116,6 +128,7 @@ const forecastAnswer = z.object({
     wind_gusts_10m_max: nums,
     sunrise: nums,
     sunset: nums,
+    wind_direction_10m_dominant: nums.optional(),
   }),
 });
 const airAnswer = z.object({
@@ -192,6 +205,36 @@ const UNDER_FREEZING = 1000;
 const hundreds = (height: number) => Math.max(0, Math.round(height / 100) * 100);
 const SEVERITIES = ["Extreme", "Severe", "Moderate", "Minor", "Unknown"] as const;
 
+/** How many quarters of an hour to ask for. The page shows four hours of them. */
+const QUARTERS = 28;
+/**
+ * What falls in each quarter of an hour. Null when the service has only hours there. Then it
+ * cuts each hour into four that are the same, and so finer steps would be made up.
+ */
+export function quarters(
+  time: readonly number[],
+  rain: ReadonlyArray<number | null>,
+  snow: ReadonlyArray<number | null>,
+): QuarterAhead[] | undefined {
+  // Each number is about the quarter before its time.
+  const steps = time.map((seconds, n) => ({
+    at: iso(seconds - QUARTER_MS / 1000),
+    rain: rain[n] ?? 0,
+    snow: snow[n] ?? 0,
+  }));
+  const wet = steps.some((s) => s.rain > 0 || s.snow > 0);
+  const real = steps.some((s, n) => {
+    const next = steps[n + 1];
+    const same = Math.floor(Date.parse(s.at) / HOUR_MS);
+    return (
+      next &&
+      Math.floor(Date.parse(next.at) / HOUR_MS) === same &&
+      (Math.abs(next.rain - s.rain) > 0.0005 || Math.abs(next.snow - s.snow) > 0.0005)
+    );
+  });
+  return !wet || real ? steps : undefined;
+}
+
 /** The place is outside of what this service covers. */
 class Elsewhere extends Error {
   override name = "Elsewhere";
@@ -221,6 +264,7 @@ export function outlook(fetchFn: typeof fetch = fetch): Outlook {
     timeformat: "unixtime",
   };
 
+  const past = pastRain(ask, RETRY);
   const keptForecast = keeper<Forecast>("forecast", KEEP.forecast, RETRY);
   const keptWarnings = keeper<Warning[] | "elsewhere">(
     "answer about warnings",
@@ -237,13 +281,18 @@ export function outlook(fetchFn: typeof fetch = fetch): Outlook {
   );
 
   async function askForecast(place: Place, zone: string, at: number): Promise<Forecast> {
-    const { hourly: h, daily: d } = forecastAnswer.parse(
+    const {
+      hourly: h,
+      daily: d,
+      minutely_15: q,
+    } = forecastAnswer.parse(
       await ask(FORECAST, {
         ...at2(place),
         ...UNITS,
         hourly: Object.keys(forecastAnswer.shape.hourly.shape).slice(1).join(),
         daily: Object.keys(forecastAnswer.shape.daily.shape).slice(1).join(),
-        past_days: "7",
+        minutely_15: "precipitation,snowfall",
+        forecast_minutely_15: String(QUARTERS),
         forecast_days: String(FORECAST_DAYS),
         timezone: zone,
       }),
@@ -264,6 +313,7 @@ export function outlook(fetchFn: typeof fetch = fetch): Outlook {
         chance: h.precipitation_probability[n + 1] ?? h.precipitation_probability[n] ?? null,
         rain: h.precipitation[n + 1] ?? h.precipitation[n] ?? 0,
         snow: h.snowfall[n + 1] ?? h.snowfall[n] ?? 0,
+        from: h.wind_direction_10m?.[n] ?? null,
         light: h.is_day[n] === 1,
       };
     });
@@ -287,20 +337,17 @@ export function outlook(fetchFn: typeof fetch = fetch): Outlook {
         snow: d.snowfall_sum[n] ?? 0,
         wind: Math.round(d.wind_speed_10m_max[n] ?? 0),
         gusts: Math.round(d.wind_gusts_10m_max[n] ?? 0),
+        from: d.wind_direction_10m_dominant?.[n] ?? null,
         sunrise: iso(sunrise),
         sunset: iso(sunset),
       };
     });
     if (!hours.length || !days.length) throw new WeatherError("The forecast is empty");
-    const before = d.time.flatMap((seconds, n) =>
-      dayOf(seconds * 1000, zone) < today ? [d.precipitation_sum[n] ?? null] : [],
-    );
-    const whole = before.length === 7 && before.every((n) => n !== null);
     return {
       at: new Date(at).toISOString(),
       hours,
       days,
-      rainBefore: whole ? before.reduce((sum, n) => sum + n, 0) : null,
+      soon: q && quarters(q.time, q.precipitation, q.snowfall),
     };
   }
 
@@ -522,7 +569,9 @@ export function outlook(fetchFn: typeof fetch = fetch): Outlook {
         throw new WeatherError("Cody couldn't look that place up. Try again in a minute.");
       }
     },
+    rain: past.rain,
     forget(place) {
+      past.forget(keyOf(place));
       for (const kept of [keptForecast, keptWarnings, keptAir]) kept.forget(keyOf(place));
     },
   };
@@ -530,12 +579,13 @@ export function outlook(fetchFn: typeof fetch = fetch): Outlook {
 
 /** Every service the weather comes from. */
 export function weatherSources(fetchFn: typeof fetch = fetch): WeatherSources {
-  const [now, ahead] = [openMeteo(fetchFn), outlook(fetchFn)];
+  const [now, ahead, radar] = [openMeteo(fetchFn), outlook(fetchFn), radarSource(fetchFn)];
   const forget = (place: Place) => {
     now.forget(place);
     ahead.forget(place);
+    radar.forgetRadar(place);
   };
-  return { ...now, ...ahead, forget };
+  return { ...now, ...ahead, ...radar, forget };
 }
 
 /** Where a request wants the weather for: the device that sent it, or the family's town. */
@@ -554,6 +604,9 @@ function whereFor(db: Db, zone: string, device: DeviceAt | null) {
   };
 }
 
+/** Tonight's hours too, for a page that stays open into the evening. */
+const LINE_HOURS = 13;
+
 /** The weather now and the seven days, for the pictures and for Today. */
 export async function weatherNow(
   db: Db,
@@ -561,20 +614,48 @@ export async function weatherNow(
   zone: string,
   device: DeviceAt | null = null,
 ): Promise<WeatherAnswer> {
-  const { town, at: place, said } = whereFor(db, zone, device);
+  const { town, at: place, zone: there, said } = whereFor(db, zone, device);
   const at = Date.now();
   // The days on Today are the family's, wherever the device is.
   const ahead = async (there: Place | null) => {
     const all = there && (await sources.forecast(there, zone, at));
-    const forecast = all && forecastInTime(all, at, zone);
-    return forecast && { at: forecast.at, days: forecast.days };
+    return all && forecastInTime(all, at, zone);
   };
-  const [now, days, home] = await Promise.all([
+  const daysOf = (f: Forecast | null) => f && { at: f.at, days: f.days };
+  const [now, near, home] = await Promise.all([
     place && sources.now(place, at),
     ahead(place),
     said.device ? ahead(town) : null,
   ]);
-  return { ...said, now, ahead: days, ...(said.device && { home }) };
+  const days = near && {
+    at: near.at,
+    days: near.days,
+    // The line under the date needs the rest of today and one hour more, by the clock there.
+    hours: near.hours.slice(0, restOfDay(near.hours, there).hours.length + LINE_HOURS),
+  };
+  return { ...said, now, ahead: days, ...(said.device && { home: daysOf(home) }) };
+}
+
+/** How much rain fell where the page is for. Null without a place. */
+export async function rainPage(
+  db: Db,
+  sources: Pick<WeatherSources, "rain">,
+  familyZone: string,
+  device: DeviceAt | null = null,
+): Promise<RainSoFar | null> {
+  const { at: place, zone } = whereFor(db, familyZone, device);
+  return place && sources.rain(place, zone);
+}
+
+/** The radar around the place the page is for. */
+export async function radarPage(
+  db: Db,
+  sources: Pick<WeatherSources, "radar">,
+  familyZone: string,
+  device: DeviceAt | null = null,
+): Promise<Radar> {
+  const { at: place } = whereFor(db, familyZone, device);
+  return place ? sources.radar(place) : { state: "missing" };
 }
 
 /** The line about today's weather in a morning brief. Null when nobody knows it. */

@@ -72,7 +72,6 @@ const event = (title: string, start: string, hours = 1): CalendarEvent => ({
 
 const forecast = (at = noon): Forecast => ({
   at: at.toISOString(),
-  rainBefore: null,
   hours: Array.from({ length: 30 }, (_, n) => ({
     at: new Date(at.getTime() + n * 3_600_000).toISOString(),
     temperature: 40 + n,

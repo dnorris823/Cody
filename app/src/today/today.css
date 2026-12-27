@@ -58,8 +58,11 @@ body main:where(:has(> .today)) {
   color: var(--today-on-top, var(--text));
 }
 .today-weather {
+  /* Rain and wind together take two lines. They stay left of what the picture has at the right. */
+  max-width: 23em;
   margin: 0;
   line-height: 1.3;
+  text-wrap: balance;
   color: var(--today-on-top, var(--text));
 }
 .today-weather small {

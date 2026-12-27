@@ -34,8 +34,7 @@ function towns(): Listed[] {
   return list;
 }
 
-/** What to call a place, and its timezone. The name is null when no town is near. */
-export function nearestTown(place: Pick<Town, "latitude" | "longitude">): NearDevice {
+function closest(place: Pick<Town, "latitude" | "longitude">) {
   const narrow = Math.cos((place.latitude * Math.PI) / 180);
   let [best, least] = [null as Listed | null, Number.POSITIVE_INFINITY];
   for (const town of towns()) {
@@ -44,10 +43,35 @@ export function nearestTown(place: Pick<Town, "latitude" | "longitude">): NearDe
       (town.latitude - place.latitude) ** 2 + (Math.min(across, 360 - across) * narrow) ** 2;
     if (away < least) [best, least] = [town, away];
   }
-  const near = best && Math.sqrt(least) * KM_PER_DEGREE <= NEAR_KM;
+  return { town: best, km: Math.sqrt(least) * KM_PER_DEGREE };
+}
+
+/** What to call a place, and its timezone. The name is null when no town is near. */
+export function nearestTown(place: Pick<Town, "latitude" | "longitude">): NearDevice {
+  const { town: best, km } = closest(place);
+  const near = best && km <= NEAR_KM;
   return {
     name: best && near ? best.name : null,
     region: (near && best?.region) || null,
     zone: best?.zone || "UTC",
   };
+}
+
+const STATES = new Set(
+  `Alabama,Alaska,Arizona,Arkansas,California,Colorado,Connecticut,Delaware,Florida,Georgia,Hawaii,
+Idaho,Illinois,Indiana,Iowa,Kansas,Kentucky,Louisiana,Maine,Maryland,Massachusetts,Michigan,
+Minnesota,Mississippi,Missouri,Montana,Nebraska,Nevada,New Hampshire,New Jersey,New Mexico,
+New York,North Carolina,North Dakota,Ohio,Oklahoma,Oregon,Pennsylvania,Rhode Island,
+South Carolina,South Dakota,Tennessee,Texas,Utah,Vermont,Virginia,Washington,West Virginia,
+Wisconsin,Wyoming,District of Columbia,Puerto Rico,U.S. Virgin Islands,Guam,
+Northern Mariana Islands`
+    .split(/,\s*/)
+    .map((s) => s.trim()),
+);
+/**
+ * Whether the nearest town is in the United States, however far away it is. The country Georgia
+ * passes too, so ask only about a place that is in the right part of the world.
+ */
+export function inTheStates(place: Pick<Town, "latitude" | "longitude">): boolean {
+  return STATES.has(closest(place).town?.region ?? "");
 }

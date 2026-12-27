@@ -31,9 +31,9 @@ import {
   MOST_PLACES,
   type PlaceFound,
   type WeatherPage,
-  wetWords,
 } from "../shared/forecast.ts";
 import { moonAt, nextMoon } from "../shared/moon.ts";
+import { wetWords } from "../shared/skyWords.ts";
 import type { Town, WeatherKind } from "../shared/weather.ts";
 import { makeApp, testConfig } from "./helpers.ts";
 
@@ -202,7 +202,6 @@ describe("asking the services", () => {
     expect(f.days.map((d) => d.date)).toEqual(
       [13, 14, 15, 16, 17, 18, 19].map((d) => `2027-04-${d}`),
     );
-    expect(f.rainBefore).toBeCloseTo(0.7);
   });
 
   it("reads tides in feet, with the time they are at", async () => {
@@ -502,7 +501,7 @@ describe("the rest of the day in one sentence", () => {
     ["08:00", "rr...rr", "Rain on and off until 3 PM, then dry."],
     ["08:00", "rr......rrrrrrrr", "Rain on and off for the rest of the day."],
     ["08:00", "rrtt", "Thunder and rain until 12 PM, then dry."],
-    ["08:00", "ssrr", "Snow and rain until 12 PM, then dry."],
+    ["08:00", "ssrr", "Snow until 10 AM, then rain until 12 PM."],
     // Rain tomorrow isn't about today.
     ["20:00", "..........rr", "Dry tonight."],
     ["19:00", ".....rrr", "Dry for the rest of the day."],
@@ -526,7 +525,6 @@ describe("the rest of the day in one sentence", () => {
       at: hours[0]?.at,
       hours,
       days: [{ ...day, chance: 90, snow: 0, wind: 9, gusts: 12, sunrise: "", sunset: "" }],
-      rainBefore: 1,
     } as Forecast;
     const start = Date.parse(f.at);
     const at = (n: number) => forecastInTime(f, start + n * HOUR, ZONE);
@@ -703,7 +701,7 @@ describe("small words", () => {
       null,
       "under 0.05 in",
       "0.4 in",
-      "0.25 in",
+      "0.3 in",
       "1.3 in",
     ]);
   });

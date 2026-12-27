@@ -27,6 +27,7 @@ const RAIN: WeatherNow = {
   cloud: 1,
   wind: 8,
   gusts: 15,
+  from: 225,
 };
 
 beforeEach(() => {
@@ -59,6 +60,7 @@ function service(current: object = {}) {
         cloud_cover: 100,
         wind_speed_10m: 8.2,
         wind_gusts_10m: 14.9,
+        wind_direction_10m: 225,
         ...current,
       },
     });
