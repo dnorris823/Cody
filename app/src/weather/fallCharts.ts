@@ -55,7 +55,7 @@ const amountOf = (what: What, h: { rain: number; snow: number }) =>
   what === "snow" ? h.snow : rainOnly(h);
 const inWords = (what: What, amount: number) =>
   what === "snow"
-    ? (snowInches(amount) ?? (amount >= 0.005 ? "a few flakes" : null))
+    ? (snowInches(amount) ?? (amount >= 0.005 ? "under 0.1 in" : null))
     : inches(amount);
 const Name = { rain: "Rain", snow: "Snow", wind: "Wind" } as const;
 /** An axis that ends lower than this would make a few drops look like a storm. */

@@ -124,6 +124,13 @@ A picked kind has no temperature, on purpose. Nobody can read it out as the real
   `shared/forecast.ts` works it out from the hours. Never show the service's own day for today.
 - Ask `inTime` in `shared/forecast.ts` what still counts. Never show a number from an answer
   without it.
+- Rain, snow and wind share one card, `RainAndWind`, and one chart. A new number about the hours or
+  the days is one more view in `fallCharts.ts`, not one more chart.
+- `WindArrow` flies with the wind, and the words beside it say where the wind comes from. Never show
+  it without those words.
+- The radar loads once somebody scrolls to it, with one picture. It never starts by itself, and has
+  no play button for somebody who asked for less motion. The colors of its key are data and live in
+  `src/themes/radarKey.ts`.
 - `useDaysWeather` in `src/lib/weather.ts` has the seven days by date. On Today
   the mark is a third line on each day of the line of days. A phone has 49 px for a day, so it
   shows the mark and the high. A screen reader gets the low too.
@@ -402,6 +409,8 @@ tests. There is no chart library, and four shapes don't need one.
 - Every column is a button as tall as the chart. Its numbers show in the line over the chart,
   on hover, on focus and after a tap. There is no floating tooltip, because a finger covers it.
 - The Tab key stops once in a chart. The arrow keys, Home and End move inside it.
+- A column can have a paler top, for gusts over the wind, and a note under its label, for a chance or an
+  arrow. Its words say both. Don't use the top for a second thing with another unit.
 - `Columns` has a hidden table with every number. `Bars` needs none, because its rows are words.
 - A day still to come is an empty place, not a zero.
 - A line for a limit shows only when the highest bar reaches a quarter of it. Below that it

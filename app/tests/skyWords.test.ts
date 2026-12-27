@@ -144,6 +144,11 @@ describe("the line under the date", () => {
   ])("knows wind %s", (_name, at, more, words) => {
     expect(gustWords(at, hours("09:00", "", more), ZONE)).toBe(words);
   });
+  it("starts where the page starts when the wind turns", () => {
+    const turning = hours("09:00", "", (n) => ({ wind: 22, gusts: 36, from: n < 8 ? 180 : 270 }));
+    expect(gustWords(null, turning, ZONE)).toBe("South wind, gusts to 36 past midnight");
+    expect(windDayWords(turning, ZONE)).toMatch(/^Wind from the south .* turning west about 5 PM/);
+  });
   it("puts rain before wind", () => {
     const both = hours("09:00", "rrrrrr", wind(5, 40));
     expect(todayWords(now("rain"), both, ZONE)).toBe(
@@ -251,6 +256,11 @@ describe("the next few hours", () => {
     ["cloudy", "", "Nothing falls before 5 PM."],
   ])("with %s now and %j", (kind, letters, words) => expect(say(kind, letters)).toBe(words));
 
+  it("says when snow turns to rain", () => {
+    expect(say("snow", "r".repeat(12), "ssrr")).toBe(
+      "Snow now. It turns to rain about 3 PM and stops about 4 PM.",
+    );
+  });
   it("leaves the last word to the hours", () => {
     expect(say("cloudy", "rrrrrr", "")).toBe("Nothing falls before 5 PM.");
   });

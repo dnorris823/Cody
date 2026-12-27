@@ -398,7 +398,7 @@
 .rain-wind .chart {
   --chart-left: 2.6em;
 }
-.rain-wind .chart:has(.chart-lines i:not(:empty)):has([aria-label*="next hours"]) {
+.rain-wind .chart:has([aria-label*="next hours"]) {
   --chart-left: 5.2em;
 }
 .rain-wind .chart-frame {

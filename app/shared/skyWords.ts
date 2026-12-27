@@ -282,7 +282,12 @@ export function gustWords(
     ? endWords(rest, last.to, Boolean(after && isWindy(after)), zone)
     : fromWords(rest, { from: first.from, to: last.to }, zone);
   const peak = top(blows && now ? [now, ...windy] : windy);
-  return `${windOf(windFrom(windy))}, gusts to ${peak} ${when}`;
+  return `${windOf(startOf(windy) ?? windFrom(windy))}, gusts to ${peak} ${when}`;
+}
+/** Where wind that turns comes from at first, as the page says it. Null when it stays the same. */
+function startOf(hours: readonly HourAhead[]): number | null {
+  const [start, end] = [windFrom(hours.slice(0, 3)), windFrom(hours.slice(-3))];
+  return start !== null && end !== null && apart(start, end) >= TURNED ? start : null;
 }
 const top = (hours: ReadonlyArray<{ wind: number; gusts: number }>) =>
   Math.max(...hours.map((h) => Math.max(h.gusts, h.wind)));
@@ -350,7 +355,9 @@ export function soonWords(
       ? `It should stop soon. Nothing more falls before ${end}.`
       : `Nothing falls before ${end}.`;
   }
-  const what = whatFalls(new Set(steps.flatMap((q) => q.kind ?? [])));
+  const kinds = (from: number, to?: number) =>
+    whatFalls(new Set(steps.slice(from, to).flatMap((q) => q.kind ?? [])));
+  const what = kinds(0);
   const start = (spell: Spell) => `about ${clockOf((steps[spell.from] as QuarterAhead).at, zone)}`;
   const stop = (spell: Spell) => {
     const step = steps[spell.to];
@@ -362,6 +369,24 @@ export function soonWords(
     return `${what} on and off${begins}${over ? ` until ${over}` : ` past ${end}`}.`;
   }
   const over = stop(one);
+  // Snow that turns to rain, or the other way.
+  const turn = steps.findIndex(
+    (q, n) =>
+      n > one.from && q.kind !== null && (q.kind === "snow") !== (steps[one.from]?.kind === "snow"),
+  );
+  const stays = (q: { kind: WeatherKind | null }) =>
+    q.kind === null || (q.kind === "snow") === (steps[turn]?.kind === "snow");
+  if (turn > 0 && steps.slice(turn).every(stays)) {
+    const first = kinds(0, turn);
+    const begins =
+      one.from > 0
+        ? `${first} starts ${start(one)}`
+        : now === null || wetNow
+          ? `${first} now`
+          : `${first} starts any minute`;
+    const at = clockOf((steps[turn] as QuarterAhead).at, zone);
+    return `${begins}. It turns to ${small(kinds(turn))} about ${at}${over ? ` and stops ${over}` : ""}.`;
+  }
   if (one.from > 0) {
     const again = wetNow ? " again" : "";
     return `${what} starts${again} ${start(one)} and ${over ? `stops ${over}` : `goes on past ${end}`}.`;

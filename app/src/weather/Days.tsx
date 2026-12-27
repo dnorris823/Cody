@@ -20,7 +20,7 @@ export function DaysCard({
       <ul className="weather-days">
         {days.map((day, n) => {
           // How much falls is on the card of rain, snow and wind.
-          const chance = day.chance !== null && day.chance >= 10 && `${day.chance}% chance`;
+          const chance = day.chance !== null && day.chance >= 10;
           return (
             <li key={day.date}>
               <button type="button" onClick={() => onDay(day.date)}>
@@ -28,7 +28,11 @@ export function DaysCard({
                 <WeatherMark sky={day} size={24} />
                 <span className="weather-day-words">
                   {kindWord(day)}
-                  {chance && <small>{chance}</small>}
+                  {chance && (
+                    <small>
+                      {day.chance}%<span className="sr-only"> chance</span>
+                    </small>
+                  )}
                 </span>
                 <span className="weather-low">
                   <span className="sr-only">low </span>

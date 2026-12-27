@@ -214,7 +214,7 @@ function Pictures({
       </div>
       <p className="muted small">
         {lost && `The picture from ${time} didn't come. `}
-        {old && `The newest picture is from ${clockOf(newest.at, zone)}, so the rain has moved. `}
+        {old && `The newest picture is from ${clockOf(newest.at, zone)}. Cody has no newer one. `}
         Rain and snow look the same here.
       </p>
     </>

@@ -22,6 +22,72 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-26 Rain, snow and wind are worked out once, for every place that says them
+
+Decision: `shared/skyWords.ts` has every sentence about rain, snow and wind. The line under the date
+on Today, the Weather page, the brief and the chat start from the same hours and the same spells. The
+line adds when it falls and how much, then the wind once `isWindy` counts it as wind. It adds nothing
+on a dry, calm day. It also adds nothing when only a trace is to come, or when the forecast is more
+than two hours old. From a 30% chance on it gives the chance. An amount counts the whole of the hour
+that is running. Rain and melted snow are apart: seven inches of snow are one inch of water, as
+Open-Meteo counts.
+Reason: Dominic asked for the headline on Today. Two places that count for themselves would disagree
+one day. The line has no room for the age of a forecast, so it stops sooner than the page.
+
+## 2026-12-26 Fifteen minutes only where they are real
+
+Decision: "Next hours" shows rain and snow in steps of 15 minutes. Where Open-Meteo has only hours,
+it cuts each hour into four that are the same. Cody sees that and leaves the choice out. Wind goes by
+the hour everywhere.
+Reason: a finer step than the data is made up. For wind, Open-Meteo draws a smooth line between the
+hours, and nobody can tell that from real steps. I checked both on December 26 in ten cities.
+
+## 2026-12-26 One card and one chart for rain, snow and wind
+
+Decision: the card has a choice of what and a choice of how far, over one chart. It opens with
+whatever comes first. The seven days keep the chance and lost the inches. The card of the sun and the
+moon lost its rain totals. An arrow flies with the wind, and the words say where the wind comes from.
+Directions are averaged as angles. Under 4 mph it is calm, with no direction.
+Reason: three charts that work differently would make the page long. Each number has one place now.
+
+## 2026-12-26 Rain so far comes from a model, and normal comes from the same one
+
+Decision: the totals since October 1 come from ERA5, through Open-Meteo. ERA5 is about six days late,
+so Open-Meteo's forecast fills in the last days. "Normal" is the average of 1991 to 2020 in ERA5, with
+seven days on each side of each day. Cody asks for the thirty years at most once a month while
+somebody looks each day, for the season twice a day and for the last days once an hour. Nothing is
+asked until somebody opens "So far". An answer still goes a day after somebody last asked about its
+place, and at once when a device leaves. The page calls all of it an estimate.
+Reason: ERA5 can be too wet or too dry for one town, by the same amount in the total and in the
+normal. So the comparison holds. No service hears about the town that didn't already.
+
+## 2026-12-26 The radar comes from the National Weather Service, through Cody
+
+Decision: `server/radar.ts` asks `opengeo.ncep.noaa.gov` for pictures of base reflectivity. It needs no
+key and no account, and it says that it has no fees and no access constraints. The National Weather
+Service says that its information is in the public domain and free for any lawful use, as long as
+nobody claims it or changes it and calls it official. Cody credits it, changes no picture and draws its
+own map under it. The service gets a square ten degrees wide on a grid with steps of four degrees, the
+time of a picture and the name `weather-client`. So every town within some 200 miles sends the same
+request. It never sees a phone.
+
+A picture's address on Cody is a random name. The dot comes in whole percents of the picture, which is
+about five miles, and the page has the name of the town already. Each answer has a limit on its size
+and must be a PNG picture of the size Cody asked for. At most 30 MB stay in memory.
+`server/outlines.json.br` has the coast, borders and lakes from Natural Earth, which is in the public
+domain. Outside the United States the page says that there is no radar.
+Reason: a map service that sends tiles would learn from each phone which town it looks at.
+
+## 2026-12-26 Snow rings a phone once, when it will freeze too
+
+Decision: "Tell me about snow" is on for the first person and off for everybody else. It needs half an
+inch and a temperature under 32 °F in the same day or night, from six to six. It comes at about 6 PM
+the evening before. If the forecast changes, it can come the same day, from 7 AM to 9 PM. `snow_alerts`
+keeps the times of the snow each person heard about, so a restart changes nothing. Snow within 12 hours
+of those times is the same snow. The message never names the town. A device's own place changes nothing.
+Reason: Dominic asked for "when there is snow expected and the temp will drop below freezing". Under
+half an inch is a few flakes. A forecast moves by hours, and each move would ring again.
+
 ## 2026-12-26 A name changes where it stands
 
 Decision: the title of a page or a sheet about one thing is also how to rename it. A tap on the

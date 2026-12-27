@@ -847,12 +847,15 @@ with every screenshot inlined, to send to a phone before Tailscale is set up.
 `server/weather.ts` and `server/outlook.ts` ask the services. The town is in the database. The
 place of a device is not, and must never be.
 
-| Path                   | What it does                                                               |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `GET /weather/hours`   | The hours in the family's town, for the card on today's brief              |
-| `GET /weather`         | Now and the seven days in the family's town. `/weather/page` has the page  |
-| `POST /weather`        | The same for a device. The body has `device`. So does `POST /weather/page` |
-| `POST /weather/forget` | Drops the answers for a place, when the device leaves it                   |
+| Path                     | What it does                                                               |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `GET /weather/hours`     | The hours in the family's town, for the card on today's brief              |
+| `GET /weather`           | Now and the seven days in the family's town. `/weather/page` has the page  |
+| `POST /weather`          | The same for a device. The body has `device`. So does `POST /weather/page` |
+| `/weather/rain`          | The rain since October 1. GET for the town, POST for a device              |
+| `/weather/radar`         | The radar's times, its map and the dot. GET and POST as above              |
+| `GET /weather/radar/:id` | One radar picture. The name is random and says nothing about the place     |
+| `POST /weather/forget`   | Drops the answers for a place, when the device leaves it                   |
 
 - `device` is `latitude`, `longitude` and `age` in milliseconds. An age, because the clock of a
   phone can be wrong. `POST /chat` takes it too, for that one answer.
@@ -862,6 +865,11 @@ place of a device is not, and must never be.
   when to look. Only `look(true)`, after a tap, may make the browser ask for permission.
 - `src/weather/deviceWords.ts` has all the words about it. `tests/devicePlace.test.ts` searches a
   real database file and the server's output for the place.
+- `shared/skyWords.ts` has every sentence about rain, snow and wind. `src/weather/fallCharts.ts` turns
+  a forecast into the one chart for all three.
+- `server/snowAlerts.ts` runs once an hour during the day, and at 6 PM. It asks for a forecast only when
+  somebody has "Tell me about snow" on. `snow_alerts` has the times of the snow each person heard about.
+- `npm run outlines` downloads Natural Earth's maps and makes `server/outlines.json.br` again.
 - `npm run towns` downloads GeoNames' lists and makes `server/towns.tsv.br` again.
 
 A browser gives its location only over HTTPS, or on `localhost` and `127.0.0.1`. `tailscale serve`

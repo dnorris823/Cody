@@ -1337,7 +1337,7 @@ The Weather page is about the town you pick. Pick it here the first time, or lat
 "Change the place" at the foot of the page. One town counts for the whole family. Your own phone
 can [follow you](#weather-where-you-are) instead.
 
-![The Weather page in Bainbridge, at sunset tomorrow](images/weather-page.webp)
+![The Weather page in Bainbridge, tomorrow afternoon](images/weather-page.webp)
 
 - **The hours.** Drag the strip sideways to go through the next seven days. The red line marks
   the hour at the top of the page. "Back to now" brings you back. On a keyboard, use the
@@ -1346,18 +1346,36 @@ can [follow you](#weather-where-you-are) instead.
   the clouds, the rain or the snow of the hour you drag to. You can drag the picture too. On
   this page it shows the forecast even if you picked other weather or another hour in
   [Themes](#what-you-can-change-about-a-theme). A holiday stays.
+- **Rain, snow and wind** share one card. Pick what you want to see, and how far. Tap a bar for its
+  numbers.
+  - **Next hours** shows how hard it falls in each quarter of an hour, and when it starts and stops.
+    It isn't there in places where the forecast only has hours.
+  - **Today** and **7 days** show the inches with the chance under them, or the wind with its gusts.
+    An arrow flies with the wind, so a south wind points up. The words say where it comes from.
+  - **So far** has the rain and melted snow today, this week, this month and since October 1, next to
+    what is normal by now. These are estimates from weather models and not a rain gauge.
 - **The next seven days.** Tap a day to go to its midday. The first row is only about the
   hours that are left today, so rain that is over isn't in it.
 - **Official warnings** come from the National Weather Service, in its own words, with a link
   to weather.gov. They go away when they end. "No warnings" shows only after a check that
   worked. When Cody couldn't check, it says so.
+- **Radar** shows where rain and snow fell in the last two hours, with a dot for your place. Tap
+  "Play", or drag the slider. "Wider" shows more of the map. It only covers the United States. Cody
+  gets the pictures itself, so the weather service never sees your phone.
 - **Air and smoke** has the air quality index. It comes from a model of a wide area, so for
   smoke from a fire nearby, follow the link to AirNow's map.
-- **Sun, moon and rain** has the length of the day, the next full and new moon, and how much
-  rain fell and is to come.
+- **Sun and moon** has the length of the day and the next full and new moon.
 - **Mountains and tides.** Tap "Add mountains and tides" to pick up to six places. A mountain
   shows its weather for three days and how far down it snows. A tide station shows the next
   high and low tides.
+
+Under the date on Today is the weather now. When rain or snow is coming, it also says when and how
+much, such as "44° and raining. Until 6 PM, 0.4 in more". On a windy day it says where the wind comes
+from and how strong the gusts get. On a dry, calm day it adds nothing.
+
+Cody can send you one notification before snow, when it will also be under 32°. Turn on "Tell me
+about snow" in [Settings](#settings). It comes at about 6 PM the evening before, or the same day if
+the forecast changes. It is always about the family's town.
 
 The weather is in other places too: on [the seven days](#the-days-ahead) on Today, in the
 [morning brief](#your-briefs), on the card of a chore with the tag Outside, and in the
@@ -1840,8 +1858,10 @@ separately.
 | Tell me when someone buys a perk    | When someone else spends points                                          | Off       |
 | Tell me when someone uses a perk    | So you know to honor it                                                  | On        |
 | Tell me about new perks             | When a new set goes on sale                                              | Off       |
+| Tell me about snow                  | When snow and frost are coming, at about 6 PM the evening before         | Off       |
 
-The three about perks show only if you turned on [points and perks](#points-and-perks).
+The three about perks show only if you turned on [points and perks](#points-and-perks). "Tell me about
+snow" starts on for the person who set Cody up.
 
 ### Briefs
 

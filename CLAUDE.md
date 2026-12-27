@@ -81,6 +81,9 @@ The TypeScript app in `app/` is the MVP. It has:
 - the weather in one town, in the pictures and beside the date. The words
   always say the real weather, whatever the picture shows
 - the weather where a device is, for that device alone, once somebody turns it on there
+- when it rains or snows today and how much, and strong wind, in the line under the date
+- rain, snow and wind by the quarter hour, hour and day, the rain since October 1 next to normal, and
+  a radar. One notification before snow that comes with frost
 - the weather page: now, the hours, seven days, official warnings, the air, mountains, tides, sun,
   moon and rain. Weather also on the seven days, in the morning brief, as a hint for outdoor
   chores and in the chat. The picture is the forecast, and dragging goes through the days
@@ -219,6 +222,15 @@ server holds only the answers of the weather services, in memory, and `forget` d
 gets the town's name only when the person asks where the weather is for. The name comes from
 `server/towns.tsv.br` and never from a service. The browser asks for permission only after a tap.
 
+**The radar service never hears which town.** `server/radar.ts` asks for a wide square on a fixed grid.
+A picture's address on Cody is a random name, and the dot is in whole percents of the picture. Never put
+a place in an address, and never ask a map service for tiles. A radar picture goes on only after
+`isPicture` has checked it.
+
+**Every sentence about rain, snow or wind comes from `app/shared/skyWords.ts`.** Today, the Weather page,
+the brief and the chat use it, so they can't disagree. A total that comes from a model is called an
+estimate.
+
 **Never show old weather as new.** `inTime` in `app/shared/forecast.ts` decides what counts. A
 warning that couldn't be checked must say so. It is not the same as no warning.
 
@@ -270,6 +282,10 @@ app/
     check.ts         What Cody made that nobody has checked: keep it or remove it
     weather.ts       The weather in the family's town, and the town itself
     outlook.ts       Everything else on the weather page, from three services
+    pastRain.ts      The rain since October 1, and what is normal
+    radar.ts         The radar's pictures, from the National Weather Service
+    outlines.ts      The coast and borders under the radar, from a file in the app
+    snowAlerts.ts    The notification before snow and frost
     weatherPlaces.ts The mountains and tide stations a family picked
     towns.ts         The town nearest to a device, from a list that ships with the app
     briefs.ts        Writing a brief or a sample, and the jobs that send them
