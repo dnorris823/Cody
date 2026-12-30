@@ -973,6 +973,13 @@ body main:where(:has(> .today)) {
   .today-now > div {
     --today-x: 0px;
   }
+  /* A column with nothing in it leaves no hole. The other two share the room. */
+  .today-now > div:empty {
+    display: none;
+  }
+  .today-now:has(> div:empty) {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
   /* Tonight's events are over the first column, so the others start level with its list. */
   .today-now:has(> div > .today-events) > div:not(:first-child) {
     padding-top: 34px;
@@ -1083,6 +1090,19 @@ body main:where(:has(> .today)) {
     border-radius: var(--radius-sm);
     text-align: left;
     overflow-wrap: anywhere;
+  }
+  /* A day is narrow in a small window, and a long word has to fit in it. */
+  @media (max-width: 1200px) {
+    .board-day {
+      padding-inline: 5px 2px;
+      font-size: 0.86em;
+    }
+    .board-whose {
+      grid-template-columns: 26px minmax(0, 1fr);
+    }
+    .board-chore {
+      padding-right: 0;
+    }
   }
   .board-chore[data-drag],
   .front .slim-name[data-drag] {

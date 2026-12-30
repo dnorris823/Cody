@@ -178,8 +178,22 @@
 .roomy > .meals-split > section {
   --today-x: 0px;
 }
+/* The button is as high as the heading beside it, so both lists start on one line. */
 .roomy .meals-head {
-  margin-top: -8px;
+  margin-top: 0;
+}
+.roomy .meals-head .pill {
+  min-height: 32px;
+  margin-block: 2px -6px;
+}
+/* A day and its number stand on one line, as "Tonight" does. */
+.roomy .meal-days button {
+  grid-template-columns: 78px minmax(0, 1fr);
+}
+.roomy .meal-days .day-name {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
 }
 .spacious .meal-list {
   columns: 2;

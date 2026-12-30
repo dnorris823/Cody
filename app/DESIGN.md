@@ -384,13 +384,18 @@ Every page has the same two parts, so a theme can hook into them:
 - On a wide page, columns go where long rows would. `useRoomy` and `useSpacious` in
   `src/components/PageFrame.tsx` say how much room there is. Ask them and not the screen,
   because the menu takes some of it.
+- Every page in the menu is in view without a scroll on a screen from 680 px high. The links
+  share the height there is, in `--menu-row`. A new page makes them all a little lower. Something
+  new that isn't a link goes into `--menu-rest`.
+- Nothing on a page is wider than its sheet. The days on Today keep to the same two edges as the
+  sheets above and below them.
 - `--side-w` on `:root` is the width of the menu, and 0 on a phone. Anything fixed to the
   left of the screen adds it.
 
 | Screen         | What moves you around                                                |
 | -------------- | -------------------------------------------------------------------- |
 | Under 900 px   | The bottom bar, with Menu in it. From 720 px the rows stop at 680 px |
-| 900 to 1139 px | The menu down the left, 92 px wide, with each name under its picture |
+| 900 to 1139 px | The menu down the left, 140 px wide. From 1160 px high, 92 px        |
 | From 1140 px   | The menu down the left, 236 px wide                                  |
 | From 1600 px   | The same, and the open chat stands beside the page and not over it   |
 

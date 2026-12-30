@@ -107,7 +107,7 @@ export function ThemePicker({
             ))}
           </fieldset>
           {shown.appearance === "auto" && (
-            <p className="muted small look-note">Auto follows the phone.</p>
+            <p className="muted small look-note">Auto follows this device.</p>
           )}
         </div>
         {!forAll && timeOfDay && (
