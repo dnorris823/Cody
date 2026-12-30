@@ -54,6 +54,8 @@ const due = (title: string, firstStep: string | null, minimum = false): Chore =>
   waiting: false,
   whoDoes: "owner",
   turnOrder: [],
+  description: null,
+  together: null,
   movedTo: null,
   movedFrom: null,
   waitsFor: [],

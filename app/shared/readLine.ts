@@ -21,7 +21,8 @@ export interface ReadLine {
   /** The day a task is due by, as YYYY-MM-DD. */
   dueOn?: string;
   minutes?: number;
-  whoId?: number;
+  /** Everybody it is for. */
+  whoIds?: number[];
   /** An area the line names. Its word stays in the title. */
   areaId?: number;
 }
@@ -134,11 +135,21 @@ export function readLine(
 
   if (users.length > 0) {
     const names = users.map((u) => escaped(u.name)).join("|");
+    // "For both of us", but not "for everyone": snacks for everyone are one person's job.
+    const all = /\bfor (?:(both)|all|each) of us\b/i;
     // "Call Sam" is about Sam and not for them, so a bare name needs a comma.
-    take("who", new RegExp(`\\bfor (${names})\\b(?!['’])|, ?(${names})\\s*$`, "i"), (m) => {
-      const name = (m[1] ?? m[2] ?? "").toLowerCase();
-      out.whoId = users.find((u) => u.name.toLowerCase() === name)?.id;
-    });
+    const some = new RegExp(
+      `\\bfor ((?:${names})(?:(?:,? and |, | & )(?:${names}))*)\\b(?!['’])|, ?(${names})\\s*$`,
+      "i",
+    );
+    take("who", all, (m) => {
+      if (users.length < 2 || (m[1] && users.length > 2)) return false;
+      out.whoIds = users.map((u) => u.id);
+    }) ||
+      take("who", some, (m) => {
+        const said = (m[1] ?? m[2] ?? "").toLowerCase().split(/,? and |, | & /);
+        out.whoIds = users.filter((u) => said.includes(u.name.toLowerCase())).map((u) => u.id);
+      });
   }
 
   // The longest name first, so "Laundry room" wins over "Laundry".

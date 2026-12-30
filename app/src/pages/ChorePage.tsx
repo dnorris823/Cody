@@ -16,8 +16,9 @@ import {
   type Plan,
 } from "../../shared/types.ts";
 import { type Move, movesBehind } from "../../shared/waits.ts";
-import { CheckButton, ENERGY_LABEL, LastDone } from "../components/ChoreRow.tsx";
+import { CheckButton, choreLink, ENERGY_LABEL, LastDone } from "../components/ChoreRow.tsx";
 import { StepList, StepsEditor } from "../components/ChoreSteps.tsx";
+import { Description } from "../components/Description.tsx";
 import {
   FRESHNESS_LABEL,
   freshnessTag,
@@ -25,7 +26,6 @@ import {
   type HowOftenValue,
 } from "../components/HowOften.tsx";
 import { MadeNote } from "../components/Made.tsx";
-import { PersonPicker } from "../components/PersonPicker.tsx";
 import { PlanTaskWhen } from "../components/PlanForms.tsx";
 import { planLink } from "../components/Plans.tsx";
 import { PointsChip } from "../components/PointsChip.tsx";
@@ -37,6 +37,7 @@ import { MoveWaiting, Waits } from "../components/Waits.tsx";
 import { WaitTags } from "../components/WaitTags.tsx";
 import { markDone } from "../components/WelcomeBack.tsx";
 import { WhenSetting, WhenTags } from "../components/WhenFields.tsx";
+import { WhoPicker, whoInput } from "../components/WhoPicker.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { stateClass } from "../lib/rowState.ts";
 import { useSession } from "../lib/session.tsx";
@@ -98,7 +99,7 @@ function ChoreDetails({
   areas: AreaWithHealth[];
   plans: Plan[];
 }) {
-  const { me, users, userById } = useSession();
+  const { me, userById } = useSession();
   const navigate = useNavigate();
   const { data: sessions } = useOpenSessions();
   const { data: bests } = useMyBests();
@@ -128,6 +129,14 @@ function ChoreDetails({
       setBusy(false);
     }
   }
+  /** Somebody can be taken off while their copy is the one on this page. Then the page goes to the one that is left. */
+  const changeWho = async (ids: number[]) => {
+    let left = chore.id;
+    const ok = await run(async () => {
+      left = (await send<Chore>("PATCH", `/chores/${chore.id}`, whoInput(ids))).id;
+    });
+    if (ok && left !== chore.id) navigate(choreLink(left), { replace: true });
+  };
   const patch = (body: Record<string, unknown>) =>
     run(() => send("PATCH", `/chores/${chore.id}`, body));
 
@@ -152,7 +161,8 @@ function ChoreDetails({
   const back = chore.plan ? { to: planLink(chore.plan.id), label: chore.plan.title } : BACK;
 
   function remove() {
-    if (!window.confirm(`Remove "${chore.title}"?`)) return;
+    const all = chore.together ? " for everybody who has it" : "";
+    if (!window.confirm(`Remove "${chore.title}"${all}?`)) return;
     void run(() => send("DELETE", `/chores/${chore.id}`)).then((ok) => {
       if (ok) navigate(back.to);
     });
@@ -210,6 +220,15 @@ function ChoreDetails({
             <ErrorNote error={error} />
           </Card>
 
+          <Card title="Description">
+            <Description
+              id="chore-detail-description"
+              text={chore.description}
+              busy={busy}
+              onSave={(description) => patch({ description })}
+            />
+          </Card>
+
           <Card title="Steps">
             {editingSteps ? (
               <StepsEditor
@@ -255,16 +274,29 @@ function ChoreDetails({
                 onSave={(firstStep) => patch({ firstStep: firstStep || null })}
               />
               <DetailRow label="Who does it">
-                <PersonPicker
-                  id={`assignee-${chore.id}`}
-                  label={`Who does "${chore.title}"`}
-                  shown={userById(chore.effectiveAssigneeId)}
-                  value={chore.assigneeId}
-                  users={users}
-                  emptyLabel="The area's owner"
-                  onChange={(assigneeId) => patch({ assigneeId })}
-                  disabled={busy}
-                />
+                <div>
+                  <WhoPicker
+                    label={`Who does "${chore.title}"`}
+                    value={
+                      chore.together?.people ??
+                      (chore.assigneeId === null ? [] : [chore.assigneeId])
+                    }
+                    owner={
+                      chore.whoDoes === "owner"
+                        ? userById(areas.find((a) => a.id === chore.areaId)?.ownerId ?? null)
+                        : undefined
+                    }
+                    onChange={changeWho}
+                    disabled={busy}
+                  />
+                  {chore.whoDoes !== "owner" && (
+                    <p className="muted small">
+                      {chore.whoDoes === "turns"
+                        ? "It takes turns now. Pick someone to end that."
+                        : "It's for whoever gets to it. Pick someone to end that."}
+                    </p>
+                  )}
+                </div>
               </DetailRow>
               <DetailRow label="Area">
                 <select

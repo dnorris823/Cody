@@ -20,6 +20,7 @@ import { isFinished, isTask, kindOf } from "../../shared/tasks.ts";
 import { EVENING_MAX, EVENING_MIN } from "../../shared/tonight.ts";
 import { whyWords } from "../../shared/tonightWords.ts";
 import {
+  CHORE_DESCRIPTION_MAX,
   ENERGIES,
   EVERY_DAYS_MAX,
   EVERY_DAYS_MIN,
@@ -66,6 +67,7 @@ import { listPlans } from "../plans.ts";
 import { planLibrary } from "../planTemplates.ts";
 import type { Notifier } from "../push.ts";
 import * as repo from "../repo.ts";
+import { changeForAll, createForAll, type Given } from "../together.ts";
 import {
   addToTonight,
   moveRound,
@@ -151,6 +153,13 @@ const whoDoes = z.enum(WHO_DOES);
 const WHO_DOES_HELP =
   "For a chore that repeats, who_does 'turns' passes it round to whoever did it longest ago, " +
   "'either' leaves it for whoever gets to it first, and 'owner' is one person every time.";
+const assigneeIds = z.array(id).min(2).max(20);
+const ASSIGNEE_IDS_HELP =
+  "When several people each have to do it for themselves, send assignee_ids with all of them. Each gets a copy to tick, " +
+  "and list_chores shows one line for each.";
+const choreDescription = z.string().trim().max(CHORE_DESCRIPTION_MAX);
+/** How much of a description list_chores gives. */
+const DESCRIPTION_SHOWN = 500;
 const title = z.string().trim().min(1).max(200);
 const ymd = z.string().refine(isYmd, "Use a YYYY-MM-DD date.");
 
@@ -234,6 +243,10 @@ export function codyTools(ctx: ToolContext) {
   const { db, timezone: tz, notifier, calendar, user } = ctx;
   const actor: repo.Actor = { userId: user.id, via: "cody", from: "chat" };
   const named = (name: string) => ctx.onTool?.(name);
+  const tellGiven = (given: readonly Given[]) => {
+    for (const { before, after } of given)
+      notify(choreAssigned(db, notifier, actor, before, after));
+  };
   const notify = (work: Promise<unknown>) => {
     work.catch((error) => console.error("Notification failed:", error));
   };
@@ -281,6 +294,8 @@ export function codyTools(ctx: ToolContext) {
             doneBy: c.effectiveAssigneeId,
             pinned: c.assigneeId !== null,
             whoDoes: c.whoDoes,
+            ...(c.together ? { eachDoesTheirOwn: c.together.people } : {}),
+            ...(c.description ? { description: c.description.slice(0, DESCRIPTION_SHOWN) } : {}),
             cadence: c.cadence,
             everyDays: c.everyDays,
             weekday: c.weekday === null ? null : weekdayName(c.weekday),
@@ -452,7 +467,8 @@ export function codyTools(ctx: ToolContext) {
         "starts_on is the day it first shows on people's lists, such as 'don't show me this until March 1'. " +
         "Both are YYYY-MM-DD and optional. Set only what the person said, and leave both out for a task with no date. " +
         "It goes to the area's owner unless assignee_id pins it to someone else. " +
-        `${WHO_DOES_HELP} ` +
+        `${WHO_DOES_HELP} ${ASSIGNEE_IDS_HELP} ` +
+        "description is anything more the person said about how to do it. Keep their words, and never make one up. " +
         "tag_ids are tags from list_tags. Set them only when the person asks for a tag, or for the minimum evening. " +
         "Energy is how much the chore takes out of you, medium if left out. " +
         "first_step is the first physical move, such as 'Open the dishwasher'. " +
@@ -478,6 +494,8 @@ export function codyTools(ctx: ToolContext) {
         due_on: z.string().max(10).nullable().optional(),
         area_id: id.nullable().optional(),
         assignee_id: id.nullable().optional(),
+        assignee_ids: assigneeIds.optional(),
+        description: choreDescription.optional(),
         who_does: whoDoes.optional(),
         tag_ids: z.array(id).max(50).optional(),
         energy: energy.optional(),
@@ -498,7 +516,7 @@ export function codyTools(ctx: ToolContext) {
               "Only a task, with cadence once, has due_on. A repeating chore falls due on its schedule.",
             );
           }
-          const chore = repo.createChore(db, actor, tz, {
+          const { chore, given } = createForAll(db, actor, tz, {
             title: args.title,
             cadence: args.cadence,
             everyDays: args.every_days ?? null,
@@ -511,12 +529,14 @@ export function codyTools(ctx: ToolContext) {
             dueOn: args.due_on ?? null,
             areaId: args.area_id ?? null,
             assigneeId: args.assignee_id ?? null,
+            assigneeIds: args.assignee_ids,
+            description: args.description ?? null,
             whoDoes: args.who_does ?? "owner",
             tagIds: args.tag_ids ?? [],
             energy: args.energy ?? "medium",
             firstStep: args.first_step ?? null,
           });
-          notify(choreAssigned(db, notifier, actor, null, chore));
+          tellGiven(given);
           return chore;
         });
       },
@@ -639,20 +659,37 @@ export function codyTools(ctx: ToolContext) {
     tool(
       "assign_chore",
       "Pin a chore or a task to a person, or pass null to give it back to its area's owner. " +
-        `${WHO_DOES_HELP} Leave who_does out to keep it as it is.`,
-      { chore_id: id, assignee_id: id.nullable(), who_does: whoDoes.optional() },
+        `${WHO_DOES_HELP} Leave who_does out to keep it as it is. ${ASSIGNEE_IDS_HELP} ` +
+        "assignee_ids wins over assignee_id. To give it back to one person, send assignee_id alone.",
+      {
+        chore_id: id,
+        assignee_id: id.nullable(),
+        assignee_ids: assigneeIds.optional(),
+        who_does: whoDoes.optional(),
+      },
       async (args) => {
         named("assign_chore");
         return guarded(() => {
-          const before =
-            repo.listChores(db, tz, user.id).find((c) => c.id === args.chore_id) ?? null;
-          const after = repo.updateChore(db, actor, tz, args.chore_id, {
+          const { chore, given } = changeForAll(db, actor, tz, args.chore_id, {
             assigneeId: args.assignee_id,
+            assigneeIds: args.assignee_ids,
             ...(args.who_does === undefined ? {} : { whoDoes: args.who_does }),
           });
-          notify(choreAssigned(db, notifier, actor, before, after));
-          return after;
+          tellGiven(given);
+          return chore;
         });
+      },
+    ),
+    tool(
+      "describe_chore",
+      "Write or replace the description of a chore or a task. It is the whole text, so keep what list_chores " +
+        "shows unless they want it gone. An empty one clears it.",
+      { chore_id: id, description: choreDescription },
+      async (args) => {
+        named("describe_chore");
+        return guarded(
+          () => changeForAll(db, actor, tz, args.chore_id, { description: args.description }).chore,
+        );
       },
     ),
     tool(

@@ -296,6 +296,8 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
         ...(before.energy ? { energy: before.energy } : {}),
         // Entries from before issue 87 carry no first step. Leave it alone.
         firstStep: before.firstStep,
+        // Entries from before descriptions carry none. Leave it alone.
+        ...(before.description === undefined ? {} : { description: before.description }),
         // Entries from before issue 86 carry no typed estimate. Leave it alone.
         typedEstimateMinutes: before.typedEstimateMinutes,
       };

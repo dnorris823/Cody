@@ -103,6 +103,9 @@ export interface AreaWithHealth extends Area {
 export const WHO_DOES = ["owner", "turns", "either"] as const;
 export type WhoDoes = (typeof WHO_DOES)[number];
 
+/** The longest description the server takes. */
+export const CHORE_DESCRIPTION_MAX = 4000;
+
 export interface Chore extends ChoreDates {
   id: number;
   title: string;
@@ -136,6 +139,13 @@ export interface Chore extends ChoreDates {
   energy: Energy;
   /** The first physical move, such as "Open the dishwasher". Null when unset. */
   firstStep: string | null;
+  /** Anything more there is to say about it, in lines. Null when nobody wrote one. */
+  description: string | null;
+  /**
+   * Set when several people do it, each for themselves. This is one person's copy, `people` is
+   * everybody who has one, and `id` is the same for all of them.
+   */
+  together: { id: number; people: number[] } | null;
   /** A checklist for a big chore, in order (issue 90). Empty for most chores. */
   steps: ChoreStep[];
   lastDoneAt: string | null;

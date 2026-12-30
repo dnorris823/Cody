@@ -6,10 +6,12 @@ import { GUESS_MINUTES } from "../../shared/load.ts";
 import { groceriesIn, type ReadGrocery } from "../../shared/readGroceries.ts";
 import { type Mark, readLine } from "../../shared/readLine.ts";
 import type { Area, Chore } from "../../shared/types.ts";
+import { DescriptionBox } from "../components/Description.tsx";
 import { HowOftenSelect, type HowOftenValue, howOftenLabel } from "../components/HowOften.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { ErrorNote } from "../components/ui.tsx";
+import { WhoPicker, whoInput } from "../components/WhoPicker.tsx";
 import { type AddPreset, closeAdd, useAddBox } from "../lib/addBox.ts";
 import { api, notifyChanged, sendUndoable } from "../lib/api.ts";
 import { changeGroceries, useGroceries } from "../lib/groceries.ts";
@@ -37,7 +39,7 @@ export function AddBox() {
 interface Picked {
   often?: HowOftenValue;
   dueOn?: string | null;
-  whoId?: number | null;
+  whoIds?: number[];
   minutes?: number;
   areaId?: number | null;
 }
@@ -62,6 +64,7 @@ function AddForm({ preset }: { preset: AddPreset }) {
   const [text, setText] = useState("");
   const [skip, setSkip] = useState<Array<Mark["what"]>>([]);
   const [picked, setPicked] = useState<Picked>({});
+  const [description, setDescription] = useState("");
   const [added, setAdded] = useState<Added[]>([]);
   const [bought, setBought] = useState<Bought[]>([]);
   const groceries = useGroceries();
@@ -93,13 +96,13 @@ function AddForm({ preset }: { preset: AddPreset }) {
   const owner = users.find((u) => u.id === area?.ownerId);
   // Alone in the house, there is nobody else it could be for.
   const alone = users.length === 1;
-  const whoId =
-    picked.whoId !== undefined ? picked.whoId : (read.whoId ?? (alone && !owner ? me.id : null));
+  const whoIds = picked.whoIds ?? read.whoIds ?? (alone && !owner ? [me.id] : []);
+  const names = users.filter((u) => whoIds.includes(u.id)).map((u) => u.name);
   const says: Record<Mark["what"], string> = {
     often: howOftenLabel(often),
     day: dueOn ? `By ${dayWord(dueOn, today)}` : "",
     minutes: minutes === null ? "" : lasts(minutes),
-    who: `For ${users.find((u) => u.id === whoId)?.name ?? "anyone"}`,
+    who: `For ${names.length > 0 ? named(names) : "anyone"}`,
   };
 
   // The box grows with its words.
@@ -118,17 +121,19 @@ function AddForm({ preset }: { preset: AddPreset }) {
       const { body: chore, undoId } = await sendUndoable<Chore>("POST", "/chores", {
         title: read.title,
         areaId,
-        assigneeId: whoId,
+        ...whoInput(whoIds),
+        description: description.trim() || null,
         ...often,
         dueOn,
         ...(minutes === null ? {} : { typedEstimateMinutes: minutes }),
       });
-      const what = [once ? says.day : says.often, whoId === null || alone ? "" : says.who];
+      const what = [once ? says.day : says.often, whoIds.length === 0 || alone ? "" : says.who];
       const line = { id: chore.id, title: chore.title, says: what.filter(Boolean).join(", ") };
       setAdded((all) => [{ ...line, undoId }, ...all]);
       setText("");
       setSkip([]);
       setPicked({});
+      setDescription("");
       box.current?.focus();
     });
   }
@@ -219,6 +224,7 @@ function AddForm({ preset }: { preset: AddPreset }) {
             ))}
             {toBuy.length > 0 && <ToGroceries items={toBuy} onPick={() => void buy(toBuy)} />}
           </div>
+          <DescriptionBox id="add-description" value={description} onChange={setDescription} />
           <dl className="add-fields">
             {once && (
               <Field name="When">
@@ -248,18 +254,12 @@ function AddForm({ preset }: { preset: AddPreset }) {
             </Field>
             {!alone && (
               <Field name="Who">
-                <div className="choices">
-                  <Choice on={whoId === null} onPick={() => pick({ whoId: null })}>
-                    {owner ? `${owner.name}, who has ${area?.name}` : "Nobody yet"}
-                  </Choice>
-                  {users
-                    .filter((u) => u.id !== owner?.id)
-                    .map((u) => (
-                      <Choice key={u.id} on={whoId === u.id} onPick={() => pick({ whoId: u.id })}>
-                        {u.name}
-                      </Choice>
-                    ))}
-                </div>
+                <WhoPicker
+                  label="Who"
+                  value={whoIds}
+                  owner={owner}
+                  onChange={(next) => pick({ whoIds: next })}
+                />
               </Field>
             )}
             <Field name="Takes">
@@ -368,22 +368,6 @@ function Field({ name, children }: { name: string; children: ReactNode }) {
       <dt>{name}</dt>
       <dd>{children}</dd>
     </div>
-  );
-}
-
-function Choice({
-  on,
-  onPick,
-  children,
-}: {
-  on: boolean;
-  onPick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button type="button" className="secondary" aria-pressed={on} onClick={onPick}>
-      {children}
-    </button>
   );
 }
 

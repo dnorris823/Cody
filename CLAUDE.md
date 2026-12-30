@@ -53,7 +53,8 @@ The TypeScript app in `app/` is the MVP. It has:
 - Today: tonight's chores cut to each person's minutes, with the reason for each, and the
   next seven days with the calendar. On a computer, chores can be dragged between days
 - "Not tonight", and one question on Sunday about a chore that kept waiting
-- chores that take turns, or go to whoever gets to them
+- chores that take turns, or go to whoever gets to them, or that several people each do for themselves
+- a description on a chore or a task, from the moment it is made
 - Groceries: one list for everyone, by store and by section, that works with no signal, and a
   "Running low?" row learned from what the family buys
 - Meals: dinner for the next evenings and the family's usual dinners. Cody suggests three or four a
@@ -276,6 +277,7 @@ app/
     app.ts           Routes, request validation, identity
     repo.ts          Every read and write of family data
     tonight.ts       Each person's evening: what Cody picked, and what they changed
+    together.ts      One chore for several people: a copy for each, changed together
     slips.ts         Which chores kept waiting, for the Sunday question
     week.ts          The seven days on Today
     pause.ts         Pausing the house, and what stands still

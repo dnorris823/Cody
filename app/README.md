@@ -258,6 +258,9 @@ screen agrees.
 - `GET /tonight` returns your list, what can wait, what nobody has, and the others' lists.
   Your minutes never go to anyone else.
 - `who_does` on a chore is `owner`, `turns` or `either`. `turns_at` is when turns began.
+- A chore that several people do, each for themselves, is one row for each of them with the same
+  `shared_id`. `server/together.ts` makes, changes and removes them as one change. The routes and
+  the chat's tools go through it. `repo.ts` writes one row, and undo works with that.
 - `moved_to` puts one round on another day. The next rounds stay as they are.
 - A slip, and what counts as one, is in `server/tonight.ts`. `slip_answers` holds the answers.
 - `GET /week` is the seven days on Today. Events come from `GET /calendar`, because Google

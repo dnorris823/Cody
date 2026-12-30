@@ -9,11 +9,13 @@ import { notifyChanged, send } from "../lib/api.ts";
 import { useSession } from "../lib/session.tsx";
 import { useSubmit } from "../lib/useSubmit.ts";
 import { ENERGY_LABEL } from "./ChoreRow.tsx";
+import { DescriptionBox } from "./Description.tsx";
 import { HowOftenSelect, type HowOftenValue } from "./HowOften.tsx";
 import { PersonPicker } from "./PersonPicker.tsx";
 import { NewTagSheet, TagPicker, useTags } from "./Tags.tsx";
 import { ErrorNote } from "./ui.tsx";
 import { TaskDateFields, WhenFields } from "./WhenFields.tsx";
+import { WhoPicker, whoInput } from "./WhoPicker.tsx";
 
 /** The longest area description the server takes. */
 export const DESCRIPTION_MAX = 500;
@@ -65,11 +67,12 @@ export function AddChore({
   areaId?: number | null;
   onAdded: () => void;
 }) {
-  const { users } = useSession();
+  const { userById } = useSession();
   const task = kind === "task";
   const [title, setTitle] = useState("");
   const [areaId, setAreaId] = useState(presetArea === null ? "" : String(presetArea));
-  const [assigneeId, setAssigneeId] = useState("");
+  const [whoIds, setWhoIds] = useState<number[]>([]);
+  const [description, setDescription] = useState("");
   const [howOften, setHowOften] = useState<HowOftenValue>({
     cadence: task ? "once" : "daily",
     everyDays: null,
@@ -90,7 +93,8 @@ export function AddChore({
       send("POST", "/chores", {
         title,
         areaId: areaId === "" ? null : Number(areaId),
-        assigneeId: assigneeId === "" ? null : Number(assigneeId),
+        ...whoInput(whoIds),
+        description: description.trim() || null,
         ...howOften,
         ...dates,
         flexible: !task && flexible,
@@ -114,6 +118,10 @@ export function AddChore({
           required
           maxLength={200}
         />
+      </label>
+      <label htmlFor={`${kind}-description`}>
+        Description (optional)
+        <DescriptionBox id={`${kind}-description`} value={description} onChange={setDescription} />
       </label>
       <label>
         First step (optional)
@@ -149,21 +157,6 @@ export function AddChore({
           </label>
         )}
         <label>
-          Who
-          <select
-            id={`${kind}-who`}
-            value={assigneeId}
-            onChange={(e) => setAssigneeId(e.target.value)}
-          >
-            <option value="">Area owner</option>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
           Energy
           <select
             id={`${kind}-energy`}
@@ -177,6 +170,15 @@ export function AddChore({
             ))}
           </select>
         </label>
+      </div>
+      <div className="field">
+        <span>Who</span>
+        <WhoPicker
+          label="Who"
+          value={whoIds}
+          owner={userById(areas.find((a) => String(a.id) === areaId)?.ownerId ?? null)}
+          onChange={setWhoIds}
+        />
       </div>
       {task ? (
         <TaskDateFields id="task" value={dates} onChange={setDates} />

@@ -81,6 +81,7 @@ import {
 import { THEMES } from "../shared/themes.ts";
 import { EVENING_MAX, EVENING_MIN } from "../shared/tonight.ts";
 import {
+  CHORE_DESCRIPTION_MAX,
   type ChatState,
   type ChoreDone,
   ENERGIES,
@@ -255,6 +256,14 @@ import { sessionStarted } from "./sessions.ts";
 import { answerSlip, SlipError } from "./slips.ts";
 import { finishTell, withTellUndo } from "./tell.ts";
 import {
+  changeForAll,
+  createForAll,
+  type Given,
+  removeForAll,
+  saveStepsForAll,
+  waitForAll,
+} from "./together.ts";
+import {
   addToTonight,
   doInstead,
   moveRound,
@@ -298,6 +307,9 @@ const choreCreate = z.object({
   title: text,
   areaId: nullableId,
   assigneeId: nullableId,
+  // Everybody who does it, each for themselves. It wins over assigneeId.
+  assigneeIds: z.array(z.number().int().positive()).max(20).optional(),
+  description: z.string().trim().max(CHORE_DESCRIPTION_MAX).nullable().optional(),
   whoDoes: z.enum(WHO_DOES).optional(),
   cadence,
   // Required with cadence "every". repo.ts checks the pair, since a PATCH
@@ -1024,32 +1036,35 @@ export function createApp(
     return c.body(null, 204);
   });
 
+  const tellGiven = (actor: repo.Actor, given: readonly Given[]) => {
+    for (const { before, after } of given) later(choreAssigned(db, notifier, actor, before, after));
+  };
   app.get("/chores", (c) => c.json(repo.listChores(db, tz, c.var.user.id)));
   app.post("/chores", async (c) => {
     const body = choreCreate.parse(await c.req.json());
-    const chore = repo.createChore(db, c.var.actor, tz, body);
-    later(choreAssigned(db, notifier, c.var.actor, null, chore));
+    const { chore, given } = createForAll(db, c.var.actor, tz, body);
+    tellGiven(c.var.actor, given);
     return c.json(chore, 201);
   });
   app.patch("/chores/:id", async (c) => {
     const { moveWaiting, ...body } = choreUpdate.parse(await c.req.json());
     const choreId = id.parse(c.req.param("id"));
-    const before = repo.listChores(db, tz, c.var.user.id).find((ch) => ch.id === choreId) ?? null;
-    const update = moveWaiting ? repo.updateChoreAndWaiting : repo.updateChore;
-    const after = update(db, c.var.actor, tz, choreId, body);
-    later(choreAssigned(db, notifier, c.var.actor, before, after));
-    return c.json(after);
+    const { chore, given } = changeForAll(db, c.var.actor, tz, choreId, body, {
+      moveWaiting: moveWaiting === true,
+    });
+    tellGiven(c.var.actor, given);
+    return c.json(chore);
   });
   // What has to finish before this can start (issue 200).
   app.post("/chores/:id/waits", async (c) => {
     const { waitsForId } = waitAdd.parse(await c.req.json());
     const choreId = id.parse(c.req.param("id"));
-    return c.json(repo.addWait(db, c.var.actor, tz, choreId, waitsForId), 201);
+    return c.json(waitForAll(db, c.var.actor, tz, choreId, waitsForId, true), 201);
   });
   app.delete("/chores/:id/waits/:waitsForId", (c) => {
     const choreId = id.parse(c.req.param("id"));
     const waitsForId = id.parse(c.req.param("waitsForId"));
-    return c.json(repo.removeWait(db, c.var.actor, tz, choreId, waitsForId));
+    return c.json(waitForAll(db, c.var.actor, tz, choreId, waitsForId, false));
   });
   // Break it down (issue 90). Proposing saves nothing. Only the person's save writes.
   app.post("/chores/:id/breakdown", async (c) => {
@@ -1062,7 +1077,7 @@ export function createApp(
   app.put("/chores/:id/steps", async (c) => {
     const body = stepsSave.parse(await c.req.json());
     const actor: repo.Actor = body.fromCody ? { userId: c.var.user.id, via: "cody" } : c.var.actor;
-    return c.json(repo.saveChoreSteps(db, actor, tz, id.parse(c.req.param("id")), body.steps));
+    return c.json(saveStepsForAll(db, actor, tz, id.parse(c.req.param("id")), body.steps));
   });
   app.patch("/chores/:id/steps/:stepId", async (c) => {
     const { done } = stepTick.parse(await c.req.json());
@@ -1121,7 +1136,7 @@ export function createApp(
     return c.body(null, 204);
   });
   app.delete("/chores/:id", (c) => {
-    repo.archiveChore(db, c.var.actor, tz, id.parse(c.req.param("id")));
+    removeForAll(db, c.var.actor, tz, id.parse(c.req.param("id")));
     return c.body(null, 204);
   });
 

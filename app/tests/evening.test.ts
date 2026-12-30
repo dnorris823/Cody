@@ -31,6 +31,8 @@ const chore = (title: string, minimum = false): Chore => ({
   tags: minimum ? [MINIMUM] : [],
   energy: "medium",
   firstStep: null,
+  description: null,
+  together: null,
   steps: [],
   lastDoneAt: null,
   lastDoneBy: null,
