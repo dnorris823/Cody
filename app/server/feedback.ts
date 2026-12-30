@@ -3,9 +3,17 @@
 // lost while GitHub can't be reached. A job sends what waits, and tells the writer when their
 // issue is closed and live.
 //
+// A screenshot of Cody shows the family's names, chores and events, so it never goes to GitHub.
+// It stays in a folder beside the database until the issue is settled, and the issue names it.
+//
 // The issue never says who wrote it. The key can only touch the issues of one repository.
 
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { isImageType } from "../shared/attachments.ts";
 import {
+  BODY_MAX,
+  FEEDBACK_TITLE_MAX,
   type FeedbackItem,
   type FeedbackPlace,
   type FeedbackSent,
@@ -14,11 +22,14 @@ import {
   labelsFor,
   namesIn,
   ownersIn,
+  withoutContact,
+  withoutNames,
 } from "../shared/feedback.ts";
-import { guardWrite } from "../shared/neverStore.ts";
+import { guardWrite, scanForNeverStore } from "../shared/neverStore.ts";
+import { deleteUnsent, readAttachment } from "./attachments.ts";
 import { type Db, transaction } from "./db.ts";
 import { type Notifier, notifyUser } from "./push.ts";
-import { type Actor, listUsers, recordChange, resolveSettings } from "./repo.ts";
+import { type Actor, listUsers, NotFoundError, recordChange, resolveSettings } from "./repo.ts";
 import type { Job } from "./scheduler.ts";
 import { readTown } from "./weather.ts";
 
@@ -103,6 +114,53 @@ export function privateNames(db: Db): string[] {
   ].filter(Boolean);
 }
 
+/** What a model wrote, made ready for a person to look over. One that can't be saved is left out. */
+export function cleanItems(
+  db: Db,
+  raw: ReadonlyArray<Omit<FeedbackItem, "sameAs"> & { sameAs?: number | null | undefined }>,
+): FeedbackItem[] {
+  const names = privateNames(db);
+  const known = new Set(openFeedback(db).map((o) => o.number));
+  const clean = (text: string, most: number) =>
+    withoutNames(inert(withoutContact(text)), names).slice(0, most);
+  return raw.flatMap(({ kind, area, sameAs, ...said }) => {
+    const [title, body] = [clean(said.title, FEEDBACK_TITLE_MAX), clean(said.body, BODY_MAX)];
+    if (title === "" || scanForNeverStore(`${title}\n${body}`).length > 0) return [];
+    return [
+      { kind, area, title, body, sameAs: sameAs != null && known.has(sameAs) ? sameAs : null },
+    ];
+  });
+}
+
+// ---------------------------------------------------------------- screenshots
+
+/** Where the screenshots are. In the live copy it is `live/app/feedback` on the computer. */
+export const feedbackDir = (dataDir: string): string => join(dataDir, "feedback");
+
+interface Picture {
+  id: number;
+  data: Buffer;
+  ending: string;
+}
+
+/** A person's own uploads. Only pictures, because nobody else will know what a file is. */
+function picturesOf(db: Db, userId: number, ids: readonly number[]): Picture[] {
+  return [...new Set(ids)].map((id) => {
+    const { name, type, data } = readAttachment(db, userId, id);
+    if (!isImageType(type)) throw new FeedbackError(`${name} isn't a picture.`);
+    return { id, data, ending: type === "image/jpeg" ? "jpg" : type.slice("image/".length) };
+  });
+}
+
+/** Deletes the pictures that no open feedback has any more. */
+function dropPictures(db: Db, dir: string, files: readonly string[]): void {
+  const open = db
+    .prepare("SELECT files FROM feedback WHERE state IN ('waiting', 'sent')")
+    .all() as Array<{ files: string }>;
+  const kept = new Set(open.flatMap((r) => JSON.parse(r.files) as string[]));
+  for (const file of new Set(files)) if (!kept.has(file)) rmSync(join(dir, file), { force: true });
+}
+
 // ---------------------------------------------------------------- saving and sending
 
 interface Row {
@@ -113,6 +171,7 @@ interface Row {
   labels: string;
   same_as: number | null;
   issue: number | null;
+  files: string;
 }
 
 /** The issues from the app that are still open, so the same wish doesn't make a second one. */
@@ -124,8 +183,12 @@ export const openFeedback = (db: Db): Array<{ number: number; title: string }> =
     )
     .all() as Array<{ number: number; title: string }>;
 
-const placeLine = ({ page, theme, screen }: FeedbackPlace) =>
-  `Sent from the app: the page ${page}, in the theme ${theme}, on a ${screen}.`;
+const placeLine = ({ page, theme, screen }: FeedbackPlace, files: readonly string[]) =>
+  `Sent from the app: the page ${page}, in the theme ${theme}, on a ${screen}.${
+    files.length === 0
+      ? ""
+      : `\n\nScreenshots: ${files.join(", ")}. They stay in Cody, because anyone can read this page.`
+  }`;
 
 /** Saves what a person approved. It throws when a text has a secret or a name in it. */
 export function saveFeedback(
@@ -133,11 +196,17 @@ export function saveFeedback(
   actor: Actor & { userId: number },
   items: readonly FeedbackItem[],
   place: FeedbackPlace,
+  { dir, attachmentIds }: { dir: string; attachmentIds: readonly number[] },
 ): number[] {
   const names = privateNames(db);
   const open = new Set(openFeedback(db).map((o) => o.number));
-  return transaction(db, () =>
-    items.map((item) => {
+  return transaction(db, () => {
+    const pictures = picturesOf(db, actor.userId, attachmentIds);
+    const { next } = db.prepare("SELECT COALESCE(MAX(id), 0) + 1 AS next FROM feedback").get() as {
+      next: number;
+    };
+    const files = pictures.map(({ ending }, i) => `feedback-${next}-${i + 1}.${ending}`);
+    const ids = items.map((item) => {
       const [title, body] = [inert(item.title).replace(/\s+/g, " "), inert(item.body)];
       guardWrite(title, body);
       // The whole text as it was typed. `inert` takes the @ out of an address.
@@ -153,16 +222,17 @@ export function saveFeedback(
       }
       const { lastInsertRowid } = db
         .prepare(
-          `INSERT INTO feedback (user_id, title, body, labels, same_as, state, created_at)
-           VALUES (?, ?, ?, ?, ?, 'waiting', ?)`,
+          `INSERT INTO feedback (user_id, title, body, labels, same_as, state, created_at, files)
+           VALUES (?, ?, ?, ?, ?, 'waiting', ?, ?)`,
         )
         .run(
           actor.userId,
           title,
-          [body, placeLine(place)].filter(Boolean).join("\n\n---\n"),
+          [body, placeLine(place, files)].filter(Boolean).join("\n\n---\n"),
           labelsFor(item).join(","),
           item.sameAs !== null && open.has(item.sameAs) ? item.sameAs : null,
           new Date().toISOString(),
+          JSON.stringify(files),
         );
       const id = Number(lastInsertRowid);
       recordChange(db, actor, {
@@ -172,8 +242,24 @@ export function saveFeedback(
         summary: `Sent feedback: "${title}"`,
       });
       return id;
-    }),
-  );
+    });
+    // Last, so a text that is refused leaves no picture behind.
+    if (pictures.length > 0) mkdirSync(dir, { recursive: true });
+    for (const [i, { id, data }] of pictures.entries()) {
+      writeFileSync(join(dir, files[i] as string), data);
+      dropUpload(db, actor.userId, id);
+    }
+    return ids;
+  });
+}
+
+/** An upload from the tab has done its job. One from the chat stays with its message. */
+function dropUpload(db: Db, userId: number, id: number): void {
+  try {
+    deleteUnsent(db, userId, id);
+  } catch (error) {
+    if (!(error instanceof NotFoundError)) throw error;
+  }
 }
 
 /** One at a time, so the job and a person can't send the same one twice. */
@@ -227,6 +313,7 @@ export async function followUp(
   timezone: string,
   now: Date,
   startedAt: Date,
+  dir: string,
 ): Promise<void> {
   const hour = Number(
     new Intl.DateTimeFormat("en-US", {
@@ -247,6 +334,11 @@ export async function followUp(
       closed.done ? "done" : "dropped",
       issue,
     );
+    dropPictures(
+      db,
+      dir,
+      mine.flatMap((r) => JSON.parse(r.files) as string[]),
+    );
     if (!closed.done) continue;
     // Somebody who asked twice hears once.
     const latest = new Map(mine.map((r) => [r.user_id, r]));
@@ -265,13 +357,13 @@ export async function followUp(
 
 const STARTED = new Date();
 
-export function feedbackJob(db: Db, issues: Issues, notifier: Notifier): Job {
+export function feedbackJob(db: Db, issues: Issues, notifier: Notifier, dir: string): Job {
   return {
     name: "feedback",
     due: () => true,
     run: async ({ now, timezone }) => {
       await sendWaiting(db, issues);
-      await followUp(db, issues, notifier, timezone, now, STARTED);
+      await followUp(db, issues, notifier, timezone, now, STARTED, dir);
     },
   };
 }

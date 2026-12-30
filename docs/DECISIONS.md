@@ -22,6 +22,14 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-30 Screenshots with feedback stay at home
+
+Decision: feedback can have screenshots, and so can feedback written in the chat. The picture is a
+file beside the live database. The issue says its name and that it isn't public. It is deleted once
+the issue is closed, and no backup has it.
+Reason: a screenshot of Cody shows names, chores and the calendar, and nobody can check a picture the
+way the server checks text. Whoever works on the issue has the computer it is on.
+
 ## 2026-12-30 A chore for several people is a copy for each
 
 Decision: when several people do a chore, each has a row of their own, tied by `shared_id`. Each

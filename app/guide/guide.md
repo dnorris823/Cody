@@ -1760,6 +1760,7 @@ There is a small Feedback tab on the right edge of every page. Use it to say wha
 is missing and what should go.
 
 1. Tap **Feedback** and say it any way you like. One message can have several things in it.
+   Tap **Add a screenshot** to show it. Take the screenshot first.
 2. Tap **Next**. Cody writes one request for each thing and shows them to you.
 3. Read them. Change the words, or tap X to leave one out.
 4. Tap **Send**.
@@ -1767,6 +1768,13 @@ is missing and what should go.
 **Anyone on the internet can read what you send**, because Cody's code is public. Cody leaves out
 names, and it refuses a request that has one of our names, our town, an email address or a phone
 number in it. It can't know everything that is private, so read it before you send it.
+
+Screenshots are never public, because they show our names and plans. Cody keeps them at home
+and deletes them once the request is settled. The request only says that there is one.
+
+You can also tell Cody in the [chat](#ask-cody), such as "the days on Today are too small, file
+that". A picture from the chat can go along. Cody shows you the text, and you check it and send it
+there.
 
 You get a notification when what you asked for is in Cody. To stop those, turn off "Tell me when
 my feedback is live" in [Settings](#notifications). Nothing comes if it won't be built.
@@ -2048,7 +2056,8 @@ Cody is built to be private and still useful. Here is exactly where things go.
 - **What a notification sends.** The text goes through Google's or Apple's push service,
   scrambled, so only your phone can read it. The evening nudge can name tonight's events.
   Cody doesn't keep those names.
-- **What feedback sends.** Your words go to Anthropic, and Cody doesn't keep them. What you approve
+- **What feedback sends.** Your words and screenshots go to Anthropic. Cody doesn't keep the words, and
+  it keeps the screenshots until the request is settled. They never go to GitHub. What you approve
   goes to GitHub, where anyone can read it. It says the page, the theme, and phone or computer.
   It never says who wrote it.
 - **What a web search sends.** When Cody looks something up, a few search words

@@ -11,6 +11,7 @@ import type { Chat } from "../lib/useChat.ts";
 import { ChatChoiceSheet } from "./ChatChoiceSheet.tsx";
 import { MessageFiles, UploadChips } from "./ChatFiles.tsx";
 import { StepsEditor } from "./ChoreSteps.tsx";
+import { FeedbackCard } from "./Feedback.tsx";
 import { Icon } from "./Icon.tsx";
 import { PastChats } from "./PastChats.tsx";
 import { PlanReviewForm } from "./PlanDraft.tsx";
@@ -211,7 +212,7 @@ export function ChatPending({ chat }: ChatPartProps) {
 
 /** Steps and plans Cody drafted, waiting for the person to save them. */
 export function ChatDrafts({ chat }: ChatPartProps) {
-  const { proposals, dropProposal, drafts, setOpenDraft, setOpen } = chat;
+  const { proposals, dropProposal, drafts, setOpenDraft, setOpen, feedback, sentFeedback } = chat;
   return (
     <>
       {proposals.map((p) => (
@@ -226,6 +227,11 @@ export function ChatDrafts({ chat }: ChatPartProps) {
             proposedByCody
             onClose={() => dropProposal(p.key)}
           />
+        </div>
+      ))}
+      {feedback.map((f) => (
+        <div key={f.key} className="bubble assistant steps-card">
+          <FeedbackCard {...f} onSent={(sent) => sentFeedback(f.key, sent)} />
         </div>
       ))}
       {drafts.map((d) => (

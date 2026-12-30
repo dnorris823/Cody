@@ -2,6 +2,7 @@
 
 import type { BriefBlock } from "./briefBlocks.ts";
 import type { ChoreDates, Closed } from "./choreDates.ts";
+import type { FeedbackDraft } from "./feedback.ts";
 import type { Made } from "./made.ts";
 import type { TonightWhy } from "./tonight.ts";
 
@@ -929,6 +930,8 @@ export type ChatEvent =
   | { type: "steps"; proposal: StepProposal }
   /** Cody drafted a plan. The chat offers it for the person to look over and save. */
   | { type: "plan"; draft: PlanDraft }
+  /** Cody wrote feedback about the app. The person checks it and sends it. */
+  | { type: "feedback"; draft: FeedbackDraft; pictures: ChatAttachment[] }
   | { type: "done"; message: ChatMessage }
   | { type: "error"; error: string };
 

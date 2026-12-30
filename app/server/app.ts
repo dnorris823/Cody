@@ -148,6 +148,7 @@ import { DocxError } from "./docx.ts";
 import { timerStarted } from "./evening.ts";
 import {
   FeedbackError,
+  feedbackDir,
   githubIssues,
   type Issues,
   saveFeedback,
@@ -663,11 +664,15 @@ const feedbackPlace = z.object({
   theme: z.enum(THEMES.map((t) => t.label)),
   screen: z.enum(["phone", "computer"]),
 });
+/** Uploads from POST /chat/attachments, of the person who asks. */
+const pictureIds = z.array(z.number().int().positive()).max(ATTACHMENTS_PER_MESSAGE).default([]);
 const feedbackWords = z.object({
+  attachmentIds: pictureIds,
   words: z.string().trim().min(3).max(WORDS_MAX),
   place: feedbackPlace,
 });
 const feedbackItems = z.object({
+  attachmentIds: pictureIds,
   items: z
     .array(
       z.object({
@@ -1354,12 +1359,15 @@ export function createApp(
   // Feedback about the app. The first call only sorts what they said, and saves nothing. The
   // second takes the text they approved.
   app.post("/feedback/draft", async (c) => {
-    const { words, place } = feedbackWords.parse(await c.req.json());
-    return c.json(await draftFeedback(dinnerDeps(), c.var.user, words, place));
+    const { words, place, attachmentIds } = feedbackWords.parse(await c.req.json());
+    return c.json(await draftFeedback(dinnerDeps(), c.var.user, words, place, attachmentIds));
   });
   app.post("/feedback", async (c) => {
-    const { items, place } = feedbackItems.parse(await c.req.json());
-    const ids = saveFeedback(db, { userId: c.var.user.id, via: "app" }, items, place);
+    const { items, place, attachmentIds } = feedbackItems.parse(await c.req.json());
+    const ids = saveFeedback(db, { userId: c.var.user.id, via: "app" }, items, place, {
+      dir: feedbackDir(config.dataDir),
+      attachmentIds,
+    });
     await sendWaiting(db, issues);
     return c.json({ sent: sentFeedback(db, ids) }, 201);
   });

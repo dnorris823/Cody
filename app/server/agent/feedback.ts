@@ -14,20 +14,18 @@ import {
   type FeedbackDraft,
   type FeedbackPlace,
   ITEMS_MAX,
-  inert,
-  withoutContact,
-  withoutNames,
 } from "../../shared/feedback.ts";
-import { guardWrite, scanForNeverStore } from "../../shared/neverStore.ts";
+import { guardWrite } from "../../shared/neverStore.ts";
 import type { User } from "../../shared/types.ts";
+import { modelFiles } from "../attachments.ts";
 import { recordRun } from "../chat.ts";
-import { openFeedback, privateNames } from "../feedback.ts";
+import { cleanItems, openFeedback } from "../feedback.ts";
 import { listOf, parseJson } from "./answers.ts";
-import { type ChatDeps, lockedDown, textOf } from "./chat.ts";
+import { type ChatDeps, lockedDown, textOf, withFiles } from "./chat.ts";
 import { SERVER_NAME } from "./tools.ts";
 
 export const FEEDBACK_MAX_TURNS = 1;
-export const FEEDBACK_MAX_BUDGET_USD = 0.05;
+export const FEEDBACK_MAX_BUDGET_USD = 0.15;
 const TIMEOUT_MS = 45_000;
 
 export function feedbackPrompt(): string {
@@ -36,6 +34,7 @@ export function feedbackPrompt(): string {
     `Make one issue for each separate thing they ask for, ${ITEMS_MAX} at most. Don't add ideas of your own, and don't soften what they said. If they want something gone, say so.`,
     "The issues are on a public website. Leave out every name of a person, child, pet, school, workplace, street, town or doctor, every date of an event, every email address and phone number, and anything about somebody's health, money or routine. Say 'someone' or 'a chore' instead. Don't quote the title of a chore, a note or an event. Don't say who wrote it, or guess. Leave out insults and swearing, but keep how much it bothers them if that matters.",
     "title is one plain line under 80 characters that says what should be different, such as 'Make the text on Meals bigger' or 'Remove the weather from Today'. body is two to six short sentences: what bothers them, what they want in its place, and where in the app. If something is unclear, say what is unclear in one sentence. Never invent a cause or a fix.",
+    "A screenshot of the app can come with it. It shows the household's own names, chores and events, so use it only to see which part of the app they mean and what looks wrong. Never copy or describe what they keep in the app.",
     `kind is one of ${FEEDBACK_KINDS.join(", ")}. area is the part it is about: frontend for how it looks and works on screen, backend for the server and the data, agent for what Cody writes or says, integrations for the calendar and mail, infra for hosting and notifications, chores for how chores work, privacy for who sees what. area is null when none fits.`,
     "open is what was asked for before and isn't done. same_as is the number of the one that asks for the same thing, and otherwise null.",
     'Answer with JSON only, no other text: {"issues": [{"kind": string, "area": string | null, "title": string, "body": string, "same_as": number | null}]}.',
@@ -76,12 +75,12 @@ export async function draftFeedback(
   me: User,
   words: string,
   place: FeedbackPlace,
+  attachmentIds: readonly number[] = [],
 ): Promise<FeedbackDraft> {
   const { db, config } = deps;
   guardWrite(words);
   if (!config.anthropicApiKey || busy.has(me.id)) return plainDraft(words);
   busy.add(me.id);
-  const names = privateNames(db);
   const open = openFeedback(db);
   // No tools. The server exists only because the lock-down names one.
   const server = createSdkMcpServer({ name: SERVER_NAME, version: "1.0.0", tools: [] });
@@ -92,8 +91,10 @@ export async function draftFeedback(
   let outcome = "error";
   let usage = { turns: 0, input: 0, output: 0, cost: 0 };
   try {
+    const said = JSON.stringify({ said: words, page: place.page, theme: place.theme, open });
+    const pictures = modelFiles(db, me.id, [...attachmentIds]);
     const messages = (deps.queryFn ?? query)({
-      prompt: JSON.stringify({ said: words, page: place.page, theme: place.theme, open }),
+      prompt: pictures.length > 0 ? withFiles(pictures, said) : said,
       options: {
         ...lockedDown(config, server, [], abort),
         model: config.chatModel,
@@ -139,14 +140,9 @@ export async function draftFeedback(
     outcome,
     error: outcome === "success" ? null : "Cody couldn't sort the feedback.",
   });
-  const known = new Set(open.map((o) => o.number));
-  const clean = (text: string, most: number) =>
-    withoutNames(inert(withoutContact(text)), names).slice(0, most);
-  const items = (answer?.issues ?? []).flatMap((raw) => {
-    const [title, body] = [clean(raw.title, FEEDBACK_TITLE_MAX), clean(raw.body, BODY_MAX)];
-    if (scanForNeverStore(`${title}\n${body}`).length > 0) return [];
-    const sameAs = raw.same_as != null && known.has(raw.same_as) ? raw.same_as : null;
-    return [{ kind: raw.kind, area: raw.area, title, body, sameAs }];
-  });
+  const items = cleanItems(
+    db,
+    (answer?.issues ?? []).map(({ same_as, ...raw }) => ({ ...raw, sameAs: same_as })),
+  );
   return items.length > 0 ? { items, plain: false } : plainDraft(words);
 }

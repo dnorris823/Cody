@@ -1,10 +1,21 @@
 // Feedback from the app to GitHub. Invented people, a fake GitHub and a fake model.
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { QueryFn } from "../server/agent/chat.ts";
+import { codyTools } from "../server/agent/tools.ts";
 import { createApp } from "../server/app.ts";
+import { saveAttachment } from "../server/attachments.ts";
 import { calendarFor } from "../server/calendar.ts";
-import { followUp, githubIssues, type Issues, sendWaiting } from "../server/feedback.ts";
+import {
+  feedbackDir,
+  followUp,
+  githubIssues,
+  type Issues,
+  sendWaiting,
+} from "../server/feedback.ts";
 import { googleFor } from "../server/google.ts";
 import * as repo from "../server/repo.ts";
 import {
@@ -26,9 +37,15 @@ const item = {
   sameAs: null,
 };
 let t: ReturnType<typeof makeApp>;
+/** A data folder of its own for each test, because screenshots are files. */
+let dataDir: string;
+let dir: string;
 beforeEach(() => {
   t = makeApp();
+  dataDir = mkdtempSync(join(tmpdir(), "cody-feedback-"));
+  dir = feedbackDir(dataDir);
 });
+afterEach(() => rmSync(dataDir, { recursive: true, force: true }));
 
 function fakeModel(answer: unknown, seen: string[] = []): QueryFn {
   return ((call: { prompt: string }) => {
@@ -79,7 +96,7 @@ function fakeGithub() {
 
 const calendar = calendarFor(googleFor(null, "unused"), testConfig.timezone);
 function call(issues: Issues | null, model?: QueryFn) {
-  const config = { ...testConfig, anthropicApiKey: model ? "invented" : null };
+  const config = { ...testConfig, dataDir, anthropicApiKey: model ? "invented" : null };
   const app = createApp(t.db, config, t.notifier, calendar, model, null, undefined, null, issues);
   return (user: User, path: string, body: unknown) =>
     app.request(`/api${path}`, {
@@ -126,7 +143,7 @@ describe("sorting", () => {
     });
     const res = await call(null, model)(t.sam, "/feedback/draft", { words: "it broke", place });
     const { items } = await t.json<FeedbackDraft>(res);
-    expect(items[0]).toMatchObject({ title: "someone can't tick it", body: "someone is asleep." });
+    expect(items[0]).toMatchObject({ title: "Someone can't tick it", body: "Someone is asleep." });
   });
 
   it("hands back their own words when Cody can't sort them", async () => {
@@ -198,10 +215,130 @@ describe("sending", () => {
   });
 });
 
+describe("screenshots", () => {
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+  const upload = (user: User, name = "Sam at school.png", bytes = png) =>
+    saveAttachment(t.db, user.id, name, bytes).id;
+  const send = (hub: ReturnType<typeof fakeGithub>, user: User, ids: number[], items = [item]) =>
+    call(hub.issues)(user, "/feedback", { items, place, attachmentIds: ids });
+
+  it("stay in Cody, and the issue only names them", async () => {
+    const hub = fakeGithub();
+    await send(hub, t.sam, [upload(t.sam), upload(t.sam)], [item, { ...item, title: "Two" }]);
+    expect(readdirSync(dir)).toEqual(["feedback-1-1.png", "feedback-1-2.png"]);
+    expect(readFileSync(join(dir, "feedback-1-1.png"))).toEqual(png);
+    for (const { body } of hub.made) {
+      expect(body).toContain("Screenshots: feedback-1-1.png, feedback-1-2.png.");
+      expect(body).not.toMatch(/Sam|school/);
+    }
+    expect(hub.made).toHaveLength(2);
+    // The upload itself is gone, so there is one copy.
+    expect(t.db.prepare("SELECT count(*) AS n FROM chat_attachments").get()).toEqual({ n: 0 });
+  });
+
+  it("can't be somebody else's, or anything but a picture", async () => {
+    const hub = fakeGithub();
+    const text = upload(t.sam, "list.txt", Buffer.from("milk"));
+    expect((await send(hub, t.alex, [upload(t.sam)])).status).toBe(404);
+    expect((await send(hub, t.sam, [text])).status).toBe(422);
+    expect(hub.made).toEqual([]);
+    expect(existsSync(dir)).toBe(false);
+  });
+
+  it("leave nothing behind when the text is refused", async () => {
+    const hub = fakeGithub();
+    const res = await send(hub, t.sam, [upload(t.sam)], [{ ...item, body: "Alex hates it." }]);
+    expect(res.status).toBe(422);
+    expect(existsSync(dir)).toBe(false);
+  });
+
+  it("go once every issue that names them is settled", async () => {
+    const hub = fakeGithub();
+    await send(hub, t.sam, [upload(t.sam)], [item, { ...item, title: "Two" }]);
+    const look = () =>
+      followUp(
+        t.db,
+        hub.issues,
+        t.notifier,
+        testConfig.timezone,
+        new Date("2026-12-31T20:00:00Z"),
+        new Date("2026-12-31T19:40:00Z"),
+        dir,
+      );
+    hub.closed.set(101, { at: "2026-12-31T19:30:00Z", done: true });
+    await look();
+    expect(readdirSync(dir)).toHaveLength(1);
+    hub.closed.set(102, { at: "2026-12-31T19:30:00Z", done: false });
+    await look();
+    expect(readdirSync(dir)).toEqual([]);
+  });
+
+  it("go to the model when Cody sorts the words", async () => {
+    const seen: unknown[] = [];
+    const answer = { issues: [{ kind: "bug", area: null, title: "It overlaps", body: "See it." }] };
+    const model = fakeModel(answer, seen as string[]);
+    const body = { words: "looks odd", place, attachmentIds: [upload(t.sam)] };
+    await call(null, model)(t.sam, "/feedback/draft", body);
+    const sent = [];
+    for await (const m of seen[0] as AsyncIterable<{ message: { content: unknown[] } }>)
+      sent.push(m);
+    expect(JSON.stringify(sent[0]?.message.content)).toContain('"type":"image"');
+  });
+});
+
+describe("in the chat", () => {
+  const tools = (shown: unknown[]) => {
+    const list = codyTools({
+      db: t.db,
+      timezone: testConfig.timezone,
+      notifier: t.notifier,
+      calendar,
+      user: t.sam,
+      onFeedback: (...said) => shown.push(said),
+    });
+    return async (name: string, args: Record<string, unknown> = {}) => {
+      // biome-ignore lint/suspicious/noExplicitAny: each tool checks its own input
+      const result: any = await list.find((x) => x.name === name)?.handler(args as any, undefined);
+      return result.content[0].text as string;
+    };
+  };
+
+  it("writes it up without names, and sends nothing", async () => {
+    const shown: unknown[] = [];
+    const said = await tools(shown)("draft_feedback", {
+      issues: [{ kind: "remove", title: "Sam wants no weather", body: "Alex agrees.", same_as: 7 }],
+      with_screenshots: true,
+    });
+    expect(JSON.parse(said)).toMatchObject({ sent: false });
+    expect(shown).toEqual([
+      [
+        [
+          {
+            kind: "remove",
+            area: null,
+            title: "Someone wants no weather",
+            body: "Someone agrees.",
+            sameAs: null,
+          },
+        ],
+        true,
+      ],
+    ]);
+    expect(t.db.prepare("SELECT count(*) AS n FROM feedback").get()).toEqual({ n: 0 });
+  });
+
+  it("knows what was asked for and isn't done", async () => {
+    await call(fakeGithub().issues)(t.sam, "/feedback", { items: [item], place });
+    expect(JSON.parse(await tools([])("list_feedback"))).toEqual([
+      { number: 101, title: item.title },
+    ]);
+  });
+});
+
 describe("when it is live", () => {
   const noon = new Date("2026-12-31T20:00:00Z");
   const look = (hub: ReturnType<typeof fakeGithub>, started: string, now = noon) =>
-    followUp(t.db, hub.issues, t.notifier, testConfig.timezone, now, new Date(started));
+    followUp(t.db, hub.issues, t.notifier, testConfig.timezone, now, new Date(started), dir);
   const phone = (user: User) =>
     t.request(user, "/api/push/subscriptions", "POST", {
       endpoint: `https://push.example/${user.id}`,

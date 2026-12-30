@@ -3,7 +3,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
+import type { FeedbackDraft, FeedbackSent } from "../../shared/feedback.ts";
 import type {
+  ChatAttachment,
   ChatChoice,
   ChatConversation,
   ChatEvent,
@@ -42,6 +44,8 @@ const TOOL_LABEL: Record<string, string> = {
   recent_history: "Checking history",
   break_down_chore: "Breaking it down",
   draft_plan: "Writing the list",
+  draft_feedback: "Writing it up",
+  list_feedback: "Looking at what was asked for",
   list_plan_templates: "Checking templates",
   read_guide: "Reading the guide",
   read_weather: "Checking the weather",
@@ -75,6 +79,14 @@ function ask(
   });
 }
 
+/** Feedback in the chat: what Cody wrote, and what went out. */
+export interface FeedbackInChat {
+  key: number;
+  draft: FeedbackDraft;
+  pictures: ChatAttachment[];
+  sent: FeedbackSent[] | null;
+}
+
 export type Chat = ReturnType<typeof useChat>;
 
 export function useChat() {
@@ -91,6 +103,8 @@ export function useChat() {
   const [proposals, setProposals] = useState<Array<StepProposal & { key: number }>>([]);
   // Plans Cody drafted in this conversation. Each keeps its changes until it is saved.
   const [drafts, setDrafts] = useState<PlanInChat[]>([]);
+  // Feedback about the app that Cody wrote up, until somebody sends it or drops it.
+  const [feedback, setFeedback] = useState<FeedbackInChat[]>([]);
   const [openDraft, setOpenDraft] = useState<number | null>(null);
   const [showPast, setShowPast] = useState(false);
   const [showChoice, setShowChoice] = useState(false);
@@ -184,6 +198,9 @@ export function useChat() {
       } else if (event.type === "plan") {
         const draft = { key: nextProposal++, review: startReview(event.draft, true), saved: null };
         setDrafts((list) => [...list, draft]);
+      } else if (event.type === "feedback") {
+        const { draft, pictures } = event;
+        setFeedback((list) => [...list, { key: nextProposal++, draft, pictures, sent: null }]);
       } else if (event.type === "done") {
         // Reload rather than trust the stream: the saved answer may differ.
         // The stream stays open a moment longer while Cody names a new chat.
@@ -229,6 +246,7 @@ export function useChat() {
     setPicked(null);
     setProposals([]);
     setDrafts([]);
+    setFeedback([]);
     setState((s) => (s ? { ...s, conversation: null, messages: [] } : s));
     setError(null);
     toInput();
@@ -241,6 +259,7 @@ export function useChat() {
     setError(null);
     setProposals([]);
     setDrafts([]);
+    setFeedback([]);
     try {
       const opened = await api<ChatState>(`/chat/conversations/${chat.id}`);
       if (view.current === mine) setState(opened);
@@ -292,6 +311,9 @@ export function useChat() {
     updateDraft: (key: number, change: (draft: PlanInChat) => PlanInChat) =>
       setDrafts((list) => list.map((x) => (x.key === key ? change(x) : x))),
     dropDraft: (key: number) => setDrafts((list) => list.filter((x) => x.key !== key)),
+    feedback,
+    sentFeedback: (key: number, sent: FeedbackSent[]) =>
+      setFeedback((list) => list.map((x) => (x.key === key ? { ...x, sent } : x))),
     openDraft,
     setOpenDraft,
     showPast,

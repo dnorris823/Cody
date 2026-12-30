@@ -9,6 +9,13 @@ import { createSdkMcpServer, tool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { isYmd } from "../../shared/calendarDates.ts";
 import { closedLabel, whenLabel } from "../../shared/choreDates.ts";
+import {
+  BODY_MAX,
+  FEEDBACK_AREAS,
+  FEEDBACK_KINDS,
+  type FeedbackItem,
+  ITEMS_MAX,
+} from "../../shared/feedback.ts";
 import { aqiName, clockOf, dayOf, hourWords, kindWord, pointOf } from "../../shared/forecast.ts";
 import { AMOUNT_MAX, ITEM_MAX, runningLow } from "../../shared/groceries.ts";
 import { split } from "../../shared/load.ts";
@@ -39,6 +46,7 @@ import { choreAssigned } from "../assignments.ts";
 import { type Calendar, calendarProblem } from "../calendar.ts";
 import { localDate } from "../dates.ts";
 import type { Db } from "../db.ts";
+import { cleanItems, openFeedback } from "../feedback.ts";
 import { findEvents, MAX_FOUND } from "../findEvents.ts";
 import {
   addGroceries,
@@ -95,6 +103,8 @@ export interface ToolContext {
   onTool?: (name: string) => void;
   /** Called with steps Cody proposed, so the chat can show them for the person to save. */
   onSteps?: (proposal: StepProposal) => void;
+  /** Called with feedback Cody wrote, for the person to look over and send. Only the chat sets this. */
+  onFeedback?: (items: FeedbackItem[], withPictures: boolean) => void;
   /**
    * Writes a draft of a plan and shows it to the person. Only the chat sets
    * this. The draft is a run of its own, in draftPlan.ts.
@@ -601,6 +611,63 @@ export function codyTools(ctx: ToolContext) {
             note: "Shown to the person to look over and save. Nothing is saved until they do. Don't repeat the tasks.",
           };
         });
+      },
+    ),
+    tool(
+      "draft_feedback",
+      "Turn what the person says about Cody, this app, into requests for the people who build it: something broken, " +
+        "or something to change, add or remove. Use it when they ask for that, or when they complain about the app and say yes to filing it. " +
+        "It sends nothing. The person sees the text in the chat, changes it and sends it. Never say it is sent. " +
+        `Make one issue for each separate thing, ${ITEMS_MAX} at most, and add no ideas of your own. ` +
+        "The issues are on a public website. Leave out every name of a person, child, pet, school, workplace and town, " +
+        "the titles of chores, notes and events, dates, and anything about health, money or routine. Never say who asked. " +
+        "title is one plain line under 80 characters, such as 'Make the text on Meals bigger'. body is two to six short " +
+        "sentences: what bothers them, what they want in its place, and where in the app. Never invent a cause. " +
+        "same_as is the number from open that asks for the same thing. with_screenshots sends the pictures from this chat along. " +
+        "They stay in Cody and aren't public. Set it only when a picture shows the problem.",
+      {
+        issues: z
+          .array(
+            z.object({
+              kind: z.enum(FEEDBACK_KINDS),
+              area: z.enum(FEEDBACK_AREAS).nullable().optional(),
+              title: z.string().trim().min(1).max(400),
+              body: z.string().trim().max(BODY_MAX),
+              same_as: z.number().int().nullable().optional(),
+            }),
+          )
+          .min(1)
+          .max(ITEMS_MAX),
+        with_screenshots: z.boolean().optional(),
+      },
+      async (args) => {
+        named("draft_feedback");
+        if (!ctx.onFeedback) return fail("Feedback can't be drafted here.");
+        const items = cleanItems(
+          db,
+          args.issues.map(({ same_as, area, ...i }) => ({
+            ...i,
+            area: area ?? null,
+            sameAs: same_as,
+          })),
+        );
+        if (items.length === 0)
+          return fail("Nothing was left that can be public. Say it in other words.");
+        ctx.onFeedback(items, args.with_screenshots === true);
+        return ok({
+          shown: items.map((i) => i.title),
+          sent: false,
+          note: "Shown to the person to check and send. Don't repeat the text.",
+        });
+      },
+    ),
+    tool(
+      "list_feedback",
+      "What people asked for with the Feedback tab or draft_feedback that isn't done yet: its number and title.",
+      {},
+      async () => {
+        named("list_feedback");
+        return ok(openFeedback(db));
       },
     ),
     tool(
