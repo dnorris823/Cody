@@ -26,6 +26,7 @@ import {
   type SDKMessage,
   type SDKUserMessage,
 } from "@anthropic-ai/claude-agent-sdk";
+import { ATTACHMENTS_PER_MESSAGE, isImageType } from "../../shared/attachments.ts";
 import {
   type ChatEffort,
   type ChatModelId,
@@ -35,8 +36,10 @@ import {
   isChatEffort,
   isChatModel,
 } from "../../shared/chatModels.ts";
+import type { FeedbackItem } from "../../shared/feedback.ts";
 import { guardWrite, NeverStoreError } from "../../shared/neverStore.ts";
 import type {
+  ChatAttachment,
   ChatChoice,
   ChatConversation,
   ChatEvent,
@@ -326,6 +329,7 @@ export function chatOptions(
   onSteps?: (proposal: StepProposal) => void,
   onPlan?: (draft: PlanDraft) => void,
   device: DeviceAt | null = null,
+  onFeedback?: (items: FeedbackItem[], withPictures: boolean) => void,
 ): Options {
   const { db, config, notifier, calendar, weather } = deps;
   const { tools, server } = codyServer({
@@ -338,6 +342,7 @@ export function chatOptions(
     user: me,
     onTool,
     ...(onSteps ? { onSteps } : {}),
+    ...(onFeedback ? { onFeedback } : {}),
     ...(onPlan ? { draftPlan: oneDraft(deps, me, onPlan) } : {}),
   });
   const base = lockedDown(config, server, toolNames(tools), abortController);
@@ -449,6 +454,7 @@ export async function* answer(
   const history = conversation ? listChat(db, me.id, conversation.id, CONTEXT_MESSAGES) : [];
   const choice = pickChoice(options.choice ?? {}, conversation, defaultChoice(db, me.id));
   let files: ModelFile[] = [];
+  let pictures: ChatAttachment[] = [];
   let leftOut: string[] = [];
   let newNames: string[] = [];
   try {
@@ -473,6 +479,9 @@ export async function* answer(
       return;
     }
     ({ files, leftOut } = picked);
+    pictures = [...history.flatMap((m) => m.attachments), ...attached]
+      .filter((a) => !a.expired && isImageType(a.type))
+      .slice(-ATTACHMENTS_PER_MESSAGE);
     newNames = attached.map((a) => a.name);
     conversation ??= createConversation(db, me.id);
     saveChatMessage(
@@ -530,6 +539,12 @@ export async function* answer(
         (proposal) => proposals.push({ type: "steps", proposal }),
         (draft) => proposals.push({ type: "plan", draft }),
         options.device,
+        (items, withPictures) =>
+          proposals.push({
+            type: "feedback",
+            draft: { items, plain: false },
+            pictures: withPictures ? pictures : [],
+          }),
       ),
     });
 

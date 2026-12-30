@@ -91,9 +91,15 @@ export const withoutContact = (text: string): string => text.replace(CONTACT, "(
 /** The names that a text still has in it. */
 export const namesIn = (text: string, names: readonly string[]): string[] =>
   names.filter((name) => wordOf(name).test(text));
-/** The same text with "someone" for each name. */
+/** The same text with "someone" for each name, and "Someone" where a sentence starts. */
 export const withoutNames = (text: string, names: readonly string[]): string =>
-  names.reduce((so, name) => so.replace(wordOf(name), "someone"), text);
+  names.reduce(
+    (so, name) =>
+      so.replace(wordOf(name), (_, at: number) =>
+        /(^|[.!?]\s+|\n)$/.test(so.slice(0, at)) ? "Someone" : "someone",
+      ),
+    text,
+  );
 
 /** Words that stand before 's in a title and aren't anybody's name. */
 const NOT_NAMES = new Set(

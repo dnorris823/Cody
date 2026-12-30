@@ -988,6 +988,11 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   ALTER TABLE chores ADD COLUMN shared_id INTEGER REFERENCES chores(id) ON DELETE SET NULL;
   CREATE INDEX chores_shared ON chores(shared_id);
   `,
+  // The names of the screenshots that go with feedback, as JSON. The pictures are files beside
+  // the database, so no backup has them.
+  `
+  ALTER TABLE feedback ADD COLUMN files TEXT NOT NULL DEFAULT '[]';
+  `,
 ];
 
 export function openDb(path: string): Db {

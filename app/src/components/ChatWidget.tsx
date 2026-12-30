@@ -28,7 +28,19 @@ import { Icon } from "./Icon.tsx";
 
 export function ChatWidget() {
   const chat = useChat();
-  const { online, open, setOpen, state, reply, pending, working, proposals, drafts, error } = chat;
+  const {
+    online,
+    open,
+    setOpen,
+    state,
+    reply,
+    pending,
+    working,
+    proposals,
+    drafts,
+    feedback,
+    error,
+  } = chat;
   const end = useRef<HTMLDivElement>(null);
   const wide = useWide();
 
@@ -36,7 +48,7 @@ export function ChatWidget() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on every change in content
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [state, reply, pending, working, proposals, drafts.length]);
+  }, [state, reply, pending, working, proposals, drafts.length, feedback]);
 
   if (!online && !open) return null;
   if (!open) {

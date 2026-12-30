@@ -839,6 +839,13 @@ The Feedback tab files issues in this repository with the label `feedback`. To t
 2. Put it in `.env` as `CODY_GITHUB_TOKEN`, and the repository as `CODY_GITHUB_REPO=owner/name`.
 3. Start Cody again.
 
+Screenshots stay out of GitHub, because this repository is public and they show the family's
+data. They are files in the data folder, `live/app/feedback/` for the Docker copy, and the issue
+says their names. No backup has them. `followUp` deletes one once every issue that names it is closed.
+
+In the chat, `draft_feedback` writes the same kind of draft and sends nothing. The person sends it
+from the card, with the same check.
+
 A token ends after a year at most. Feedback then waits in the database, and the log says "Feedback
 waits for GitHub". With a new token, the next run of the job sends it. To see what people asked for:
 

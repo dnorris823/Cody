@@ -217,6 +217,8 @@ goes into the backups.
 only after somebody saw the exact text, and it refuses family names, the town, email addresses and
 phone numbers. An issue never says who wrote it. The words as they were typed are never stored or
 logged. The GitHub token can only touch issues. Keep it that way.
+A screenshot never goes to GitHub or into git. The issue names it, and it is in
+`app/live/app/feedback/` on the PC. Read it there, and describe only the app's part of it in public.
 
 **Where the family lives stays home.** Only the server asks a weather service, with a place
 rounded to 0.02 degrees and the client name `weather-client`. Never add an email or a name to
