@@ -24,6 +24,11 @@ export interface Config {
    * Null until it is set, which leaves the Calendar page asking for setup.
    */
   googleClient: { clientId: string; clientSecret: string } | null;
+  /**
+   * Where feedback from the app goes: a key that can only touch the issues of one repository,
+   * and that repository as "owner/name". Null keeps feedback in the database until it is set.
+   */
+  github: { token: string; repo: string } | null;
   /** The key Cody's agent uses, from the Cody workspace. Null turns chat off. */
   anthropicApiKey: string | null;
   /** The model Cody's other runs use: plan drafts, break down and perks. */
@@ -63,6 +68,10 @@ export function loadConfig(): Config {
     googleClient:
       env.CODY_GOOGLE_CLIENT_ID && env.CODY_GOOGLE_CLIENT_SECRET
         ? { clientId: env.CODY_GOOGLE_CLIENT_ID, clientSecret: env.CODY_GOOGLE_CLIENT_SECRET }
+        : null,
+    github:
+      env.CODY_GITHUB_TOKEN && env.CODY_GITHUB_REPO
+        ? { token: env.CODY_GITHUB_TOKEN, repo: env.CODY_GITHUB_REPO }
         : null,
     anthropicApiKey: env.CODY_ANTHROPIC_API_KEY || null,
     chatModel: env.CODY_CHAT_MODEL ?? "claude-sonnet-5-5",

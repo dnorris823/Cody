@@ -963,6 +963,24 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   );
   CREATE INDEX snow_alerts_user ON snow_alerts(user_id, ends_at);
   `,
+  // Feedback about the app, as its writer approved it for a public page. `waiting` until GitHub
+  // has it, `sent` while its issue is open, then `done` or `dropped`. What they typed first
+  // isn't here.
+  `
+  CREATE TABLE feedback (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    labels TEXT NOT NULL,
+    same_as INTEGER,
+    issue INTEGER,
+    url TEXT,
+    state TEXT NOT NULL CHECK (state IN ('waiting', 'sent', 'done', 'dropped')),
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX feedback_state ON feedback(state);
+  `,
 ];
 
 export function openDb(path: string): Db {

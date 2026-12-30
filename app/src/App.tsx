@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import { ChatWidget } from "./components/ChatWidget.tsx";
+import { Feedback } from "./components/Feedback.tsx";
 import { Icon } from "./components/Icon.tsx";
 import { MenuButton, SideMenu, SkipLink } from "./components/Menu.tsx";
 import { PageBoundary } from "./components/PageBoundary.tsx";
@@ -136,6 +137,7 @@ export function App() {
         <WelcomeBack />
         <Surprise />
         <ChatWidget />
+        <Feedback />
         <AddBox />
       </SessionProvider>
     </LookProvider>

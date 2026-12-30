@@ -1,6 +1,7 @@
 // Every behavior is a setting. The family sets a default, and each person can
 // override it. A new setting is one entry here.
 
+import { APP_ICONS, DEFAULT_ICON } from "./appIcons.ts";
 import {
   CHAT_EFFORTS,
   CHAT_MODELS,
@@ -200,6 +201,13 @@ export const SETTINGS = {
     personal: true,
     onForFirstPerson: true,
   } satisfies SettingDef<boolean>,
+  notifyOnFeedback: {
+    label: "Tell me when my feedback is live",
+    help: "One notification when something you asked for with the Feedback tab is done and in Cody.",
+    group: "notifications",
+    default: true,
+    kind: "boolean",
+  } satisfies SettingDef<boolean>,
   morningBrief: {
     label: "Morning brief",
     help: "For whoever hasn't picked their own on the page Your brief. Only when I ask puts a button on that page.",
@@ -348,6 +356,16 @@ export const SETTINGS = {
     default: BY_CALENDAR,
     kind: "choice",
     choices: PICTURE_HOLIDAYS,
+    personal: true,
+  } satisfies SettingDef<string>,
+  // server/icons.ts serves it, and src/themes/LookProvider.tsx tells an open page.
+  appIcon: {
+    label: "App icon",
+    help: "The picture for Cody on your home screen.",
+    group: "look",
+    default: DEFAULT_ICON,
+    kind: "choice",
+    choices: APP_ICONS,
     personal: true,
   } satisfies SettingDef<string>,
 } as const;

@@ -3,6 +3,7 @@ import type { ResolvedSetting, SettingValue } from "../../shared/settings.ts";
 import { APPEARANCES, type Mode, type ThemeId, themeLabel } from "../../shared/themes.ts";
 import type { SaveSetting, Scope } from "../components/SettingScope.tsx";
 import { Card } from "../components/ui.tsx";
+import { AppIcon } from "./AppIcon.tsx";
 import { coverOf } from "./covers.ts";
 import { type Look, resolveMode, toLook, useReducedMotion, useSystemDark } from "./look.ts";
 import { PictureHoliday } from "./PictureHoliday.tsx";
@@ -76,6 +77,7 @@ export function ThemePicker({
   const theme = find("theme");
   const appearance = find("appearance");
   const timeOfDay = find("timeOfDay");
+  const appIcon = find("appIcon");
   if (!theme || !appearance) return null;
 
   const family = toLook(theme.family, appearance.family);
@@ -146,6 +148,9 @@ export function ThemePicker({
           </p>
         )}
       </Card>
+      {!forAll && appIcon && (
+        <AppIcon setting={appIcon} save={(value) => save("appIcon", "mine", value)} />
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
+import { DEFAULT_ICON, iconFor } from "../shared/appIcons.ts";
 import {
   ATTACHMENT_MAX_BYTES,
   ATTACHMENTS_PER_MESSAGE,
@@ -25,6 +26,14 @@ import {
   RUNS_PAGE,
 } from "../shared/costs.ts";
 import { TYPED_MAX } from "../shared/estimate.ts";
+import {
+  BODY_MAX,
+  FEEDBACK_AREAS,
+  FEEDBACK_KINDS,
+  FEEDBACK_TITLE_MAX,
+  ITEMS_MAX,
+  WORDS_MAX,
+} from "../shared/feedback.ts";
 import { AMOUNT_MAX, ITEM_MAX } from "../shared/groceries.ts";
 import { HISTORY_GROUPS, HISTORY_MAX, WHEN_DAYS } from "../shared/history.ts";
 import {
@@ -69,6 +78,7 @@ import {
   TELL_ROUNDS,
   type TellState,
 } from "../shared/tell.ts";
+import { THEMES } from "../shared/themes.ts";
 import { EVENING_MAX, EVENING_MIN } from "../shared/tonight.ts";
 import {
   type ChatState,
@@ -91,6 +101,7 @@ import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
 import { answer, type ChatDeps, defaultChoice, isBusy, type QueryFn } from "./agent/chat.ts";
 import { DinnersError, fillInMeals, suggestDinners } from "./agent/dinners.ts";
 import { draftPlan } from "./agent/draftPlan.ts";
+import { draftFeedback } from "./agent/feedback.ts";
 import { planWeek } from "./agent/planWeek.ts";
 import { proposePerks, StockPerksError } from "./agent/stockPerks.ts";
 import type { TalkRequest } from "./agent/talk.ts";
@@ -134,6 +145,14 @@ import { addDays, daysBetween, localDate, localMidnight } from "./dates.ts";
 import type { Db } from "./db.ts";
 import { DocxError } from "./docx.ts";
 import { timerStarted } from "./evening.ts";
+import {
+  FeedbackError,
+  githubIssues,
+  type Issues,
+  saveFeedback,
+  sendWaiting,
+  sentFeedback,
+} from "./feedback.ts";
 import { googleFor, tokenPath } from "./google.ts";
 import {
   archiveStore,
@@ -623,6 +642,34 @@ const stepsSave = z.object({
 const stepTick = z.object({ done: z.boolean() });
 const handoffAsk = z.object({ toId: z.number().int().positive() });
 const townSearch = z.object({ text: z.string().trim().min(2).max(80) });
+const feedbackPlace = z.object({
+  page: z
+    .string()
+    .trim()
+    .max(60)
+    .regex(/^[\w ,'-]+$/),
+  theme: z.enum(THEMES.map((t) => t.label)),
+  screen: z.enum(["phone", "computer"]),
+});
+const feedbackWords = z.object({
+  words: z.string().trim().min(3).max(WORDS_MAX),
+  place: feedbackPlace,
+});
+const feedbackItems = z.object({
+  items: z
+    .array(
+      z.object({
+        kind: z.enum(FEEDBACK_KINDS),
+        area: z.enum(FEEDBACK_AREAS).nullable(),
+        title: z.string().trim().min(1).max(FEEDBACK_TITLE_MAX),
+        body: z.string().trim().max(BODY_MAX),
+        sameAs: z.number().int().positive().nullable(),
+      }),
+    )
+    .min(1)
+    .max(ITEMS_MAX),
+  place: feedbackPlace,
+});
 const townChoice = z
   .object({
     name: z.string().trim().min(1).max(80),
@@ -683,6 +730,13 @@ function identify(
   return null;
 }
 
+/** The app icon of whoever is asking. Somebody Cody doesn't know gets the default. */
+export function appIconOf(db: Db, config: Config, header: (name: string) => string | undefined) {
+  const user = identify(db, config, header);
+  if (!user) return DEFAULT_ICON;
+  return iconFor(repo.resolveSettings(db, user.id).find((s) => s.key === "appIcon")?.effective);
+}
+
 export function createApp(
   db: Db,
   config: Config,
@@ -703,6 +757,8 @@ export function createApp(
   topicSearcher: TopicSearcher | null = config.anthropicApiKey
     ? anthropicSearcher(config.anthropicApiKey)
     : null,
+  /** Where feedback goes. Tests pass a fake, so CI never writes to GitHub. */
+  issues: Issues | null = config.github ? githubIssues(config.github) : null,
 ): Hono<Env> {
   const app = new Hono<Env>().basePath("/api");
   const tz = config.timezone;
@@ -717,6 +773,7 @@ export function createApp(
     if (error instanceof UndoError) return c.json({ error: error.message }, 409);
     // Not 503: the frontend reads 502 to 504 as "Cody's server is down".
     if (error instanceof StockPerksError) return c.json({ error: error.message }, 424);
+    if (error instanceof FeedbackError) return c.json({ error: error.message }, 422);
     if (error instanceof DinnersError) return c.json({ error: error.message }, 424);
     if (error instanceof MealError) return c.json({ error: error.message }, 409);
     if (error instanceof DraftPlanError) return c.json({ error: error.message }, 424);
@@ -1277,6 +1334,19 @@ export function createApp(
     const target = { userId: body.scope === "family" ? null : c.var.user.id };
     repo.setSetting(db, c.var.actor, target, c.req.param("key"), body.value);
     return c.json(repo.resolveSettings(db, c.var.user.id));
+  });
+
+  // Feedback about the app. The first call only sorts what they said, and saves nothing. The
+  // second takes the text they approved.
+  app.post("/feedback/draft", async (c) => {
+    const { words, place } = feedbackWords.parse(await c.req.json());
+    return c.json(await draftFeedback(dinnerDeps(), c.var.user, words, place));
+  });
+  app.post("/feedback", async (c) => {
+    const { items, place } = feedbackItems.parse(await c.req.json());
+    const ids = saveFeedback(db, { userId: c.var.user.id, via: "app" }, items, place);
+    await sendWaiting(db, issues);
+    return c.json({ sent: sentFeedback(db, ids) }, 201);
   });
 
   app.get("/weather", async (c) => c.json(await weatherNow(db, weather, tz)));

@@ -3221,6 +3221,31 @@ textarea.plain-text {
   margin: 0;
 }
 
+.icon-picker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 56px));
+  gap: 4px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+.icon-picker button {
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: none;
+}
+.icon-picker button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.icon-picker img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 22%;
+}
+
 /* ------------------------------------------------------- past chats */
 
 .chat-head-title {
@@ -3889,4 +3914,78 @@ textarea.plain-text {
 }
 .roomy > .page-body:has(> .card .history-search) > .error {
   grid-column: 1 / -1;
+}
+
+/* ------------------------------------------------------------- feedback
+   A tab at the right edge of every page, over "Just one" too. On a phone it lies in the space
+   beside the words, so it is no wider than a finger needs. */
+.feedback-tab {
+  position: fixed;
+  right: 0;
+  /* Above the days on Today, and no wider than a page's own edge, so it covers no button. */
+  bottom: calc(var(--bar-h) + 190px + env(safe-area-inset-bottom, 0px));
+  z-index: 16;
+  width: 18px;
+  min-height: 88px;
+  padding: 6px 0;
+  border: 1px solid var(--line);
+  border-right: 0;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  line-height: 1;
+  writing-mode: vertical-rl;
+}
+.feedback-tab:hover {
+  color: var(--text);
+}
+@media (min-width: 900px) {
+  .feedback-tab {
+    bottom: 32px;
+    width: 30px;
+    min-height: 104px;
+    font-size: var(--type-sm);
+  }
+  /* Beside the open chat, and not under it. */
+  body:has(.chat-panel) .feedback-tab {
+    right: 400px;
+  }
+}
+.feedback label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+.feedback textarea,
+.feedback input {
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+}
+.feedback-public {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunk);
+}
+.feedback-item {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.feedback-item + .feedback-item {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.feedback-kind {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.feedback-sent {
+  margin: 0;
+  padding-left: 1.2em;
 }

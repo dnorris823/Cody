@@ -1744,6 +1744,23 @@ With [points and perks](#points-and-perks) on, it also shows:
 - **My points.** Your balance and your recent points.
 - **My perks.** Perks you bought and haven't used yet.
 
+## Feedback
+
+There is a small Feedback tab on the right edge of every page. Use it to say what is wrong, what
+is missing and what should go.
+
+1. Tap **Feedback** and say it any way you like. One message can have several things in it.
+2. Tap **Next**. Cody writes one request for each thing and shows them to you.
+3. Read them. Change the words, or tap X to leave one out.
+4. Tap **Send**.
+
+**Anyone on the internet can read what you send**, because Cody's code is public. Cody leaves out
+names, and it refuses a request that has one of our names, our town, an email address or a phone
+number in it. It can't know everything that is private, so read it before you send it.
+
+You get a notification when what you asked for is in Cody. To stop those, turn off "Tell me when
+my feedback is live" in [Settings](#notifications). Nothing comes if it won't be built.
+
 ## Themes
 
 Pick how Cody looks. Each theme changes color, type, shape and motion, and each has a light
@@ -1775,6 +1792,14 @@ These are under the themes, or beside them on a computer.
   [Weather where you are](#weather-where-you-are).
 
 ![Snow picked for the picture, with the light held at seven in the evening](images/time-of-day.webp)
+
+### The app icon
+
+At the end of the page, pick one of six pictures for Cody on your home screen. It is only for you.
+
+A home screen keeps the icon it has. To change it there, remove Cody from the home screen and
+add it again, as you did the first time. On an iPhone, turn notifications on again after
+that. Android may change the icon by itself after some days.
 
 ### Rainier, Orcas Island and Bainbridge
 
@@ -1875,6 +1900,7 @@ separately.
 | Tell me when someone buys a perk    | When someone else spends points                                          | Off       |
 | Tell me when someone uses a perk    | So you know to honor it                                                  | On        |
 | Tell me about new perks             | When a new set goes on sale                                              | Off       |
+| Tell me when my feedback is live    | When something you asked for with the [Feedback](#feedback) tab is done  | On        |
 | Tell me about snow                  | When snow and frost are coming, at about 6 PM the evening before         | Off       |
 
 The three about perks show only if you turned on [points and perks](#points-and-perks). "Tell me about
@@ -1950,6 +1976,7 @@ Cody sends a notification when:
 - **Someone gives you a chore** or an area.
 - **Someone asks you for a hand**, and when they hear back.
 - **Someone high-fives you.**
+- **Something you asked for is in Cody.** See [Feedback](#feedback).
 - **Someone uses a perk that needs you.** This one comes even if you have
   [points and perks](#points-and-perks) off.
 
@@ -2011,6 +2038,9 @@ Cody is built to be private and still useful. Here is exactly where things go.
 - **What a notification sends.** The text goes through Google's or Apple's push service,
   scrambled, so only your phone can read it. The evening nudge can name tonight's events.
   Cody doesn't keep those names.
+- **What feedback sends.** Your words go to Anthropic, and Cody doesn't keep them. What you approve
+  goes to GitHub, where anyone can read it. It says the page, the theme, and phone or computer.
+  It never says who wrote it.
 - **What a web search sends.** When Cody looks something up, a few search words
   go out through Anthropic's search. Cody is told to leave out our names, our
   address, and anything from the notes or the calendar. If you ask about a
