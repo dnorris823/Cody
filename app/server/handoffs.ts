@@ -9,7 +9,7 @@
 // two people settle it together in the Sunday reset, so undo takes it back.
 
 import { isTask } from "../shared/tasks.ts";
-import type { Handoff, HandoffState } from "../shared/types.ts";
+import type { Chore, Handoff, HandoffState } from "../shared/types.ts";
 import { type Db, transaction } from "./db.ts";
 import { type Notifier, notifyUser, type PushMessage } from "./push.ts";
 import {
@@ -71,6 +71,13 @@ const name = (db: Db, id: number | null) =>
  * Ask `toId` to take a chore for one round. Only the person who carries the
  * chore now can ask, and a chore has at most one open handoff.
  */
+/** Somebody who has a copy of their own can't take this one too. */
+function notTheirsToo(db: Db, chore: Chore, toId: number): void {
+  if (chore.together?.people.includes(toId)) {
+    throw new HandoffError(`${name(db, toId)} has "${chore.title}" too, and does their own.`);
+  }
+}
+
 export function askHandoff(
   db: Db,
   actor: Actor,
@@ -92,6 +99,7 @@ export function askHandoff(
     }
     if (toId === actor.userId) throw new HandoffError("Ask someone other than yourself.");
     if (!getUser(db, toId)) throw new NotFoundError(`No person ${toId}`);
+    notTheirsToo(db, chore, toId);
 
     const at = new Date().toISOString();
     const id = Number(
@@ -209,6 +217,7 @@ export function agreeHandoff(
   return transaction(db, () => {
     const chore = getChore(db, choreId, timezone, actor.userId);
     if (isTask(chore)) throw new HandoffError(`"${chore.title}" is a task, so it has one round.`);
+    notTheirsToo(db, chore, toId);
     if (chore.handoff) {
       throw new HandoffError(`"${chore.title}" is already with someone for this round.`);
     }

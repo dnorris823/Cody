@@ -298,7 +298,13 @@ function tasksOf(
   timezone: string,
   template: PlanTemplate | null,
 ): PlanTemplateTask[] {
-  const mine = chores.filter((c) => c.plan?.id === plan.id).sort(byPlanOrder);
+  const mine = chores
+    .filter((c) => c.plan?.id === plan.id)
+    // One that several people do is one task in a template.
+    .filter(
+      (c, i, all) => !c.together || i === all.findIndex((o) => o.together?.id === c.together?.id),
+    )
+    .sort(byPlanOrder);
   const length = daysFrom(plan.eventOn, plan.endsOn);
   const late = delays(db, mine);
   const tasks = mine.map((chore): PlanTemplateTask => {

@@ -691,6 +691,30 @@ function turnOrders(db: Db, choreId?: number): Map<number, number[]> {
   return orders;
 }
 
+/** Everybody who has a copy of a chore, by the id the copies share. One copy alone isn't shared. */
+function peopleTogether(db: Db): Map<number, number[]> {
+  const rows = db
+    .prepare(
+      `SELECT shared_id, assignee_id FROM chores
+       WHERE shared_id IS NOT NULL AND archived = 0 AND who_does = 'owner' AND assignee_id IS NOT NULL
+       ORDER BY assignee_id`,
+    )
+    .all() as Row[];
+  const people = new Map<number, number[]>();
+  for (const row of rows) {
+    const id = row.shared_id as number;
+    people.set(id, [...new Set([...(people.get(id) ?? []), row.assignee_id as number])]);
+  }
+  return people;
+}
+
+/** The people who each do this one for themselves. Null for a chore that is one person's. */
+function togetherOf(row: Row, people: ReadonlyMap<number, number[]>): Chore["together"] {
+  const id = (row.shared_id as number | null) ?? null;
+  const all = id === null || row.who_does !== "owner" ? undefined : people.get(id);
+  return id === null || all === undefined || all.length < 2 ? null : { id, people: all };
+}
+
 /** Who has this round when nobody took it over. */
 function usualPerson(row: Row, turnOrder: readonly number[]): number | null {
   if (row.who_does === "either") return null;
@@ -718,6 +742,7 @@ function toChore(
   waited: readonly DaySpan[],
   paused: readonly DaySpan[],
   turnOrder: number[],
+  together: Chore["together"],
 ): Chore {
   const assigneeId = (row.assignee_id as number | null) ?? null;
   const cadence = row.cadence as Cadence;
@@ -797,6 +822,8 @@ function toChore(
     tags,
     energy,
     firstStep: (row.first_step as string | null) ?? null,
+    description: (row.description as string | null) ?? null,
+    together,
     steps: steps.map(
       (s): ChoreStep => ({ id: s.id, text: s.text, done: stepDone(s.done_at, due, lastDoneAt) }),
     ),
@@ -849,6 +876,7 @@ export function listChores(
   const waited = waitedSpans(db, timezone, at);
   const paused = pausedSpans(db);
   const turns = turnOrders(db);
+  const together = peopleTogether(db);
   const chores = (
     db.prepare(`${CHORE_WITH_PAID} WHERE w.archived = 0 ORDER BY w.title`).all() as Row[]
   ).map((row) =>
@@ -863,6 +891,7 @@ export function listChores(
       waited.get(row.id as number) ?? [],
       paused.get(row.id as number) ?? [],
       turns.get(row.id as number) ?? [],
+      togetherOf(row, together),
     ),
   );
   const links = waitRows(db);
@@ -910,6 +939,7 @@ export function getChore(
   if (!row) throw new NotFoundError(`No chore ${id}`);
   const waited = waitedSpans(db, timezone, at);
   const paused = pausedSpans(db);
+  const together = peopleTogether(db);
   const chore = toChore(
     row,
     at,
@@ -921,6 +951,7 @@ export function getChore(
     waited.get(id) ?? [],
     paused.get(id) ?? [],
     turnOrders(db, id).get(id) ?? [],
+    togetherOf(row, together),
   );
   const links = waitRows(db, id);
   if (links.length === 0) return chore;
@@ -940,7 +971,7 @@ export function getChore(
         const spans = waited.get(otherId) ?? [];
         const still = paused.get(otherId) ?? [];
         const order = turns.get(otherId) ?? [];
-        const other = toChore(r, at, timezone, viewerId, null, [], [], spans, still, order);
+        const other = toChore(r, at, timezone, viewerId, null, [], [], spans, still, order, null);
         return [otherId, other] as const;
       }),
     ),
@@ -1150,6 +1181,8 @@ export interface ChoreInput extends Partial<ChoreDates> {
   energy?: Energy;
   /** Up to 100 characters. Blank or null clears it. */
   firstStep?: string | null;
+  /** Up to CHORE_DESCRIPTION_MAX characters, in lines. Blank or null clears it. */
+  description?: string | null;
   /** A person's guess in whole minutes. Null clears it. */
   typedEstimateMinutes?: number | null;
   /**
@@ -1317,14 +1350,21 @@ function howOften(chore: Pick<Chore, "cadence" | "everyDays" | "weekday" | "flex
   return chore.flexible ? `${base} or so` : base;
 }
 
-/** A blank first step means none. */
-function cleanStep(step: string | null | undefined): string | null {
+/** A blank first step or description means none. */
+function cleanText(step: string | null | undefined): string | null {
   const trimmed = step?.trim() ?? "";
   return trimmed === "" ? null : trimmed;
 }
 
-export function createChore(db: Db, actor: Actor, timezone: string, input: ChoreInput): Chore {
-  guardWrite(input.title, input.firstStep);
+export function createChore(
+  db: Db,
+  actor: Actor,
+  timezone: string,
+  input: ChoreInput,
+  /** The history line, in place of the usual one. */
+  options: { summary?: string } = {},
+): Chore {
+  guardWrite(input.title, input.firstStep, input.description);
   const repeat = repeatFields(input.cadence, input.everyDays, input.weekday, input.flexible);
   const whoDoes = input.cadence === "once" ? "owner" : (input.whoDoes ?? "owner");
   return transaction(db, () => {
@@ -1335,7 +1375,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
       db
         .prepare(
           "INSERT INTO chores (title, area_id, assignee_id, cadence, every_days, weekday, flexible, energy, first_step, estimate_minutes, starts_on, ends_on, season_from, season_to, due_on, plan_id, due_offset, show_days, created_at, " +
-            `who_does, turns_at, ${MADE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `who_does, turns_at, description, ${MADE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           input.title,
@@ -1346,7 +1386,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           repeat.weekday,
           repeat.flexible ? 1 : 0,
           input.energy ?? "medium",
-          cleanStep(input.firstStep),
+          cleanText(input.firstStep),
           input.typedEstimateMinutes ?? null,
           dates.startsOn,
           dates.endsOn,
@@ -1359,6 +1399,7 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
           at,
           whoDoes,
           whoDoes === "turns" ? at : null,
+          cleanText(input.description),
           ...madeValues(actor, at, input.guessed),
         ),
     );
@@ -1372,11 +1413,12 @@ export function createChore(db: Db, actor: Actor, timezone: string, input: Chore
         entityId: id,
         action: "create",
         summary:
-          chore.plan === null
+          options.summary ??
+          (chore.plan === null
             ? `Added "${chore.title}" for ${userName(db, chore.effectiveAssigneeId)}`
             : chore.effectiveAssigneeId === null
               ? `Added "${chore.title}" to ${chore.plan.title}`
-              : `Added "${chore.title}" to ${chore.plan.title}, for ${userName(db, chore.effectiveAssigneeId)}`,
+              : `Added "${chore.title}" to ${chore.plan.title}, for ${userName(db, chore.effectiveAssigneeId)}`),
       },
       null,
       chore,
@@ -1425,7 +1467,7 @@ export function updateChore(
   input: Partial<ChoreInput>,
   options: UpdateOptions = {},
 ): Chore {
-  guardWrite(input.title, input.firstStep);
+  guardWrite(input.title, input.firstStep, input.description);
   return transaction(db, () => {
     const before = getChore(db, id, timezone, actor.userId);
     const cadence = input.cadence ?? before.cadence;
@@ -1450,14 +1492,16 @@ export function updateChore(
         ...plan,
       }),
       energy: input.energy ?? before.energy,
-      firstStep: input.firstStep === undefined ? before.firstStep : cleanStep(input.firstStep),
+      firstStep: input.firstStep === undefined ? before.firstStep : cleanText(input.firstStep),
+      description:
+        input.description === undefined ? before.description : cleanText(input.description),
       typedEstimateMinutes:
         input.typedEstimateMinutes === undefined
           ? before.typedEstimateMinutes
           : input.typedEstimateMinutes,
     };
     db.prepare(
-      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, weekday = ?, flexible = ?, energy = ?, first_step = ?, estimate_minutes = ?, starts_on = ?, ends_on = ?, season_from = ?, season_to = ?, due_on = ?, plan_id = ?, due_offset = ?, show_days = ? WHERE id = ?",
+      "UPDATE chores SET title = ?, area_id = ?, assignee_id = ?, cadence = ?, every_days = ?, weekday = ?, flexible = ?, energy = ?, first_step = ?, description = ?, estimate_minutes = ?, starts_on = ?, ends_on = ?, season_from = ?, season_to = ?, due_on = ?, plan_id = ?, due_offset = ?, show_days = ? WHERE id = ?",
     ).run(
       next.title,
       next.areaId,
@@ -1468,6 +1512,7 @@ export function updateChore(
       next.flexible ? 1 : 0,
       next.energy,
       next.firstStep,
+      next.description,
       next.typedEstimateMinutes,
       next.startsOn,
       next.endsOn,
@@ -1528,6 +1573,10 @@ export function updateChore(
       summary = after.firstStep
         ? `"${after.title}" starts with: ${after.firstStep}`
         : `"${after.title}" has no first step now`;
+    } else if (before.description !== after.description) {
+      summary = after.description
+        ? `"${after.title}" has a new description`
+        : `"${after.title}" has no description now`;
     } else if (before.typedEstimateMinutes !== after.typedEstimateMinutes) {
       summary =
         after.typedEstimateMinutes === null

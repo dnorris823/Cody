@@ -22,8 +22,10 @@ import {
   type Unit,
 } from "../lib/taskDays.ts";
 import { useSubmit } from "../lib/useSubmit.ts";
+import { DescriptionBox } from "./Description.tsx";
 import { Sheet } from "./Sheet.tsx";
 import { ErrorNote } from "./ui.tsx";
+import { WhoPicker, whoInput } from "./WhoPicker.tsx";
 
 const shortDay = (ymd: string) =>
   new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", {
@@ -266,10 +268,10 @@ export function TaskDaysFields({
 
 /** Add one task to a plan. It stays open, so a list of them goes in quickly. */
 export function AddPlanTask({ plan }: { plan: Plan }) {
-  const { users } = useSession();
   const [title, setTitle] = useState("");
   const [days, setDays] = useState<TaskDays>(NEW_TASK);
-  const [assigneeId, setAssigneeId] = useState("");
+  const [whoIds, setWhoIds] = useState<number[]>([]);
+  const [description, setDescription] = useState("");
   const [added, setAdded] = useState<string | null>(null);
   const { error, busy, submit } = useSubmit();
 
@@ -279,7 +281,8 @@ export function AddPlanTask({ plan }: { plan: Plan }) {
       send("POST", "/chores", {
         title,
         areaId: null,
-        assigneeId: assigneeId === "" ? null : Number(assigneeId),
+        ...whoInput(whoIds),
+        description: description.trim() || null,
         cadence: "once",
         planId: plan.id,
         ...taskDaysInput(days),
@@ -288,6 +291,7 @@ export function AddPlanTask({ plan }: { plan: Plan }) {
     if (!ok) return;
     setAdded(title.trim());
     setTitle("");
+    setDescription("");
     document.getElementById("plan-task-title")?.focus();
   }
 
@@ -305,21 +309,14 @@ export function AddPlanTask({ plan }: { plan: Plan }) {
         />
       </label>
       <TaskDaysFields id="plan-task" eventOn={plan.eventOn} value={days} onChange={setDays} />
-      <label>
-        Who
-        <select
-          id="plan-task-who"
-          value={assigneeId}
-          onChange={(e) => setAssigneeId(e.target.value)}
-        >
-          <option value="">Nobody yet</option>
-          {users.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name}
-            </option>
-          ))}
-        </select>
+      <label htmlFor="plan-task-description">
+        Description (optional)
+        <DescriptionBox id="plan-task-description" value={description} onChange={setDescription} />
       </label>
+      <div className="field">
+        <span>Who</span>
+        <WhoPicker label="Who" value={whoIds} onChange={setWhoIds} />
+      </div>
       <ErrorNote error={error} />
       <p className="muted small" role="status">
         {added === null

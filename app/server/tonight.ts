@@ -436,6 +436,9 @@ export function doInstead(
   if (chore.effectiveAssigneeId === userId) {
     throw new TonightError(`"${chore.title}" is yours already.`);
   }
+  if (chore.together?.people.includes(userId)) {
+    throw new TonightError(`You have "${chore.title}" too. Each of you does your own.`);
+  }
   if (chore.effectiveAssigneeId === null) {
     throw new TonightError(`"${chore.title}" is nobody's, so just take it.`);
   }

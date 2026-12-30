@@ -218,7 +218,9 @@ Tap a chore's name anywhere to open its card.
 - **Done, Start and Not tonight.** Start runs a stopwatch. See
   [Start, and doing chores together](#start-and-doing-chores-together).
 - **Ask Sam.** Asks Sam to take it this once. See [Ask for a hand](#ask-for-a-hand).
-- **Who does it.** One of us, Take turns, or Whoever gets to it. See
+- **The description.** Anything more there is to say. Add one, or change it. An address in it is
+  a link you can tap.
+- **Who does it.** One of us, Both of us, Take turns, or Whoever gets to it. See
   [Who does a chore](#who-does-a-chore).
 - **Move this one to.** Puts this round on another day. The next rounds stay as they are.
 - **Takes.** How long it takes, until Cody learns the real time.
@@ -467,10 +469,12 @@ phone, so it is free and works at once.
 | Mop the floor every Saturday    | A chore on Saturdays               |
 | Change the filter every 30 days | A chore that comes every 30 days   |
 | Wash the car 20 min             | A task that takes about 20 minutes |
+| Sign the form for Alex and Sam  | A task for each of them            |
 
 A line with "every" in it makes a [chore](#chores-and-tasks), and any other line makes a
-task. Under the line you can change the day, how often, the person, the minutes and the
-area. The box stays open for the next one, and each line it added has Undo.
+task. Under the line is a box for a description, such as where things are or a link. Below that you
+can change the day, how often, who, the minutes and the area. Tap more than one person to
+give it to [each of them](#who-does-a-chore). The box stays open for the next one, and each line it added has Undo.
 
 For a long list, tap "Talk or paste a list". Several lines at once can also go to Cody.
 Tap "Let Cody sort them" to open [Tell Cody](#tell-cody) with them.
@@ -631,6 +635,11 @@ own page.
 Every chore has one of these. Change it on the chore's card.
 
 - **One person.** A new chore goes to whoever looks after its area.
+- **Several people.** Each does it for themselves, such as "Sign the form". It is on each
+  person's list, and you tick only your own. So it can be done for one and open for the
+  other. On a card, tap "Both of us". In a form, tap each name. A change to the name, the days,
+  the description or the steps is for everyone who has it, and so is Remove. Not tonight and
+  another day are only for you. What waits for it starts once everybody is done.
 - **Take turns.** The next turn goes to whoever did the chore longest ago. So doing it for
   someone never costs you your turn. Whoever has the chore when turns begin goes first.
   The row says "Your turn".
@@ -713,6 +722,7 @@ Tap "Everything about it" on a chore's card to open its page.
 
 At the top are Done and Start, the same as in the list. Below that:
 
+- **Description.** Anything more there is to say, in as many lines as you like.
 - **Steps.** A short checklist. See [Steps](#steps).
 - **Waits for** and **Holds up.** What has to finish before this can start, and
   what can't start until this is done. See
@@ -727,7 +737,7 @@ The details are:
 | Setting     | What it does                                                                          |
 | ----------- | ------------------------------------------------------------------------------------- |
 | First step  | Shows as "Start with" on the chore and in the evening nudge                           |
-| Who does it | A person, the area's owner, turns, or [whoever gets to it](#who-does-a-chore)         |
+| Who does it | One person or several, or the area's owner. See [Who does a chore](#who-does-a-chore) |
 | Area        | Which part of the house                                                               |
 | How often   | See [How often a chore repeats](#how-often-a-chore-repeats). Flexible sits next to it |
 | When        | See [When a chore runs](#when-a-chore-runs). For a task, see [Tasks](#tasks)          |
@@ -2014,7 +2024,7 @@ Cody is built to be private and still useful. Here is exactly where things go.
   chat or tap a spark button, Cody sends your question to
   Anthropic. To write a brief, it sends the parts you left on, such as the events,
   your chores and the notes that aren't marked sensitive. For ideas in a brief it sends the weather,
-  the free hours and what you said you like, and not what is on the calendar. It also sends what it looks up to answer, such as the chores, notes
+  the free hours and what you said you like, and not what is on the calendar. It also sends what it looks up to answer, such as the chores with their descriptions, notes
   or the week's events, and any file you attach. To find an event months away,
   Cody's own server searches the calendar and sends only the matches, 20 at
   most. To write the list for a plan, it sends what you said, our names, our tags,

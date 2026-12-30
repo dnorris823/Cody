@@ -26,10 +26,21 @@ describe("the Add box", () => {
     expect(read("buy wipes by Friday for Sam, 20 min")).toEqual({
       title: "Buy wipes",
       dueOn: "2027-05-07",
-      whoId: 2,
+      whoIds: [2],
       minutes: 20,
       words: ["by Friday", "20 min", "for Sam"],
     });
+  });
+
+  it.each([
+    ["Sign the form for Alex and Sam", [1, 2], "Sign the form"],
+    ["Sign the form for both of us by Friday", [1, 2], "Sign the form"],
+    ["Pack a bag for each of us", [1, 2], "Pack a bag"],
+    ["Buy snacks for everyone", undefined, "Buy snacks for everyone"],
+    ["Get a gift for Sam and Robin", [2], "Get a gift and Robin"],
+  ])("reads several people: %s", (text, whoIds, title) => {
+    expect(read(text)).toMatchObject({ title });
+    expect(read(text).whoIds).toEqual(whoIds);
   });
 
   it("says where the words are, so the box can mark them", () => {

@@ -7,6 +7,7 @@ import { isTask } from "../../shared/tasks.ts";
 import type { Area, Chore, HistoryEntry, PutOff, WhoDoes } from "../../shared/types.ts";
 import { choreLink } from "../components/ChoreRow.tsx";
 import { StepList } from "../components/ChoreSteps.tsx";
+import { Description } from "../components/Description.tsx";
 import { HighFiveButton } from "../components/HighFive.tsx";
 import { PointsChip } from "../components/PointsChip.tsx";
 import { timeAgo } from "../components/ui.tsx";
@@ -161,7 +162,7 @@ function Card({
           mine &&
           !handoff &&
           users
-            .filter((u) => u.id !== me.id)
+            .filter((u) => u.id !== me.id && !chore.together?.people.includes(u.id))
             .map((u) => (
               <span key={u.id}>
                 {button(`Ask ${u.name}`, () =>
@@ -174,10 +175,26 @@ function Card({
         {!done &&
           who !== null &&
           !mine &&
+          !chore.together?.people.includes(me.id) &&
           button(`Do it for ${nameOf(who)}`, () =>
             post(`/tonight/chores/${chore.id}/instead`, `${title} is yours. ${nameOf(who)} knows.`),
           )}
       </div>
+      <section>
+        <Description
+          id="card-description"
+          text={chore.description}
+          busy={busy}
+          onSave={(description) =>
+            change({
+              method: "PATCH",
+              path: `/chores/${chore.id}`,
+              body: { description },
+              text: `Saved the description of ${title}.`,
+            })
+          }
+        />
+      </section>
       {done && <Thanks choreId={chore.id} />}
       <WhoDoesIt chore={chore} />
       {chore.steps.length > 0 && (
@@ -216,7 +233,7 @@ function Card({
             void go({
               method: "DELETE",
               path: `/chores/${chore.id}`,
-              text: `Removed ${title}.`,
+              text: `Removed ${title}${chore.together ? " for all of you" : ""}.`,
             })
           }
         >
@@ -293,8 +310,10 @@ function WhoDoesIt({ chore }: { chore: Chore }) {
   const { busy, change, nameOf } = useToday();
   const usual =
     chore.handoff?.state === "accepted" ? chore.handoff.fromId : chore.effectiveAssigneeId;
-  const pick = (body: { whoDoes: WhoDoes; assigneeId?: number }, text: string) =>
-    void change({ method: "PATCH", path: `/chores/${chore.id}`, body, text });
+  const pick = (
+    body: { whoDoes: WhoDoes; assigneeId?: number; assigneeIds?: number[] },
+    text: string,
+  ) => void change({ method: "PATCH", path: `/chores/${chore.id}`, body, text });
   const choice = (label: string, chosen: boolean, act: () => void) => (
     <button
       key={label}
@@ -308,15 +327,25 @@ function WhoDoesIt({ chore }: { chore: Chore }) {
   );
   const title = `"${chore.title}"`;
   const [now, next] = chore.turnOrder;
+  const people = chore.together?.people;
+  const everyone = people !== undefined && people.length === users.length;
+  const has = (id: number) => (people ? !everyone && people.includes(id) : usual === id);
   return (
     <section>
       <h3>Who does it</h3>
       <div className="choices">
         {users.map((u) =>
-          choice(u.name, chore.whoDoes === "owner" && usual === u.id, () =>
+          choice(u.name, chore.whoDoes === "owner" && has(u.id), () =>
             pick({ whoDoes: "owner", assigneeId: u.id }, `${title} is ${u.name}'s now.`),
           ),
         )}
+        {users.length > 1 &&
+          choice(users.length === 2 ? "Both of us" : "All of us", everyone, () =>
+            pick(
+              { whoDoes: "owner", assigneeIds: users.map((u) => u.id) },
+              `${title} is on everybody's list. Each of you ticks your own.`,
+            ),
+          )}
         {!isTask(chore) &&
           choice("Take turns", chore.whoDoes === "turns", () =>
             pick({ whoDoes: "turns" }, `${title} takes turns now.`),
@@ -326,6 +355,7 @@ function WhoDoesIt({ chore }: { chore: Chore }) {
             pick({ whoDoes: "either" }, `${title} is for whoever gets to it.`),
           )}
       </div>
+      {people && <p className="muted small">Each of you ticks your own.</p>}
       {now !== undefined && next !== undefined && (
         <p className="muted small">
           {now === me.id

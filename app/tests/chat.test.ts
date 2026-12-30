@@ -93,6 +93,26 @@ describe("Cody's tools", () => {
     expect(secret.error).toBe(true);
   });
 
+  it("gives a chore to two people, each for themselves, with a description", async () => {
+    const call = tools();
+    const { value } = await call("add_chore", {
+      title: "Sign the form",
+      cadence: "once",
+      assignee_ids: [alex.id, sam.id],
+      description: "Blue ink",
+    });
+    expect(value).toMatchObject({ assigneeId: alex.id, together: { people: [alex.id, sam.id] } });
+    await call("describe_chore", { chore_id: value.id, description: "Black ink" });
+    const listed = (await call("list_chores")).value;
+    expect(listed).toHaveLength(2);
+    for (const c of listed) {
+      expect(c).toMatchObject({ description: "Black ink", eachDoesTheirOwn: [alex.id, sam.id] });
+    }
+    await call("assign_chore", { chore_id: value.id, assignee_id: sam.id });
+    const left = (await call("list_chores")).value;
+    expect(left.map((c: { doneBy: number }) => c.doneBy)).toEqual([sam.id]);
+  });
+
   it("lets a chore take turns, and gives it back to one person", async () => {
     const call = tools();
     const { value } = await call("add_chore", {

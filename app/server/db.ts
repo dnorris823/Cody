@@ -981,6 +981,13 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   );
   CREATE INDEX feedback_state ON feedback(state);
   `,
+  // A description, in a person's own words. And shared_id, for a chore several people do, each
+  // for themselves: every copy has the id of the first one. See together.ts.
+  `
+  ALTER TABLE chores ADD COLUMN description TEXT;
+  ALTER TABLE chores ADD COLUMN shared_id INTEGER REFERENCES chores(id) ON DELETE SET NULL;
+  CREATE INDEX chores_shared ON chores(shared_id);
+  `,
 ];
 
 export function openDb(path: string): Db {

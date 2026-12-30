@@ -22,6 +22,16 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-30 A chore for several people is a copy for each
+
+Decision: when several people do a chore, each has a row of their own, tied by `shared_id`. Each
+ticks their own. What the chore is, such as its name, days, steps and description, changes for all of
+them in one change with one undo. A tick, "Not tonight" and another day stay with one person. A chore
+that waits for it waits for every copy.
+Reason: Dominic chose that each person ticks their own. With a row each, tonight's list, points,
+turns, the nudge and undo work as they do for any chore. One row with many ticks would need a rule of
+its own in each of those.
+
 ## 2026-12-30 Feedback from the app becomes public issues
 
 Decision: every page has a Feedback tab on its right edge. Cody turns what somebody says into one

@@ -23,6 +23,8 @@ function chore(id: number, fields: Partial<Chore> = {}): Chore {
     tags: [],
     energy: "medium",
     firstStep: null,
+    description: null,
+    together: null,
     steps: [],
     points: pointsWorth(),
     estimateMinutes: null,

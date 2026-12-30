@@ -33,6 +33,7 @@ const TOOL_LABEL: Record<string, string> = {
   change_groceries: "Changing the grocery list",
   complete_chore: "Marking it done",
   assign_chore: "Reassigning",
+  describe_chore: "Writing a description",
   list_notes: "Reading notes",
   add_note: "Saving a note",
   edit_note: "Updating a note",

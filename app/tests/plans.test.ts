@@ -568,7 +568,15 @@ describe("the migration", () => {
     // Later migrations add columns of their own, and none of these came from Cody.
     const made = { made_from: null, made_by: null, made_guess: null };
     const rounds = { who_does: "owner", turns_at: null, moved_to: null, moved_at: null };
-    const added = { plan_id: null, due_offset: null, show_days: null, ...made, ...rounds };
+    const shared = { description: null, shared_id: null };
+    const added = {
+      plan_id: null,
+      due_offset: null,
+      show_days: null,
+      ...made,
+      ...rounds,
+      ...shared,
+    };
     expect(all("chores")).toEqual(
       oldChores.map((row) => ({ ...row, ...added, checked_at: null, checked_by: null })),
     );

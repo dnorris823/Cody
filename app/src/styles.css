@@ -3916,6 +3916,31 @@ textarea.plain-text {
   grid-column: 1 / -1;
 }
 
+/* ------------------------------------------------------- a chore's description, and who does it */
+
+.description {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+textarea.description-box {
+  width: 100%;
+  resize: vertical;
+}
+.description-edit {
+  display: grid;
+  gap: 8px;
+}
+.who-picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.who-picker p {
+  margin: 0;
+}
+
 /* ------------------------------------------------------------- feedback
    A tab at the right edge of every page, over "Just one" too. On a phone it lies in the space
    beside the words, so it is no wider than a finger needs. */

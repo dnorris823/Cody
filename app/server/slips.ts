@@ -25,6 +25,7 @@ import {
   userName,
   withUndo,
 } from "./repo.ts";
+import { changeForAll } from "./together.ts";
 
 /** An answer that doesn't fit, such as one about somebody else's chore. */
 export class SlipError extends Error {
@@ -189,7 +190,7 @@ export function answerSlip(
         const everyDays = lessOften(chore);
         if (everyDays === null)
           throw new SlipError(`"${chore.title}" can't come round less often.`);
-        updateChore(db, actor, timezone, choreId, { cadence: "every", everyDays });
+        changeForAll(db, actor, timezone, choreId, { cadence: "every", everyDays });
         break;
       }
       case "date":
