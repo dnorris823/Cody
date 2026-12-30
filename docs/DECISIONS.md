@@ -22,6 +22,15 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-30 A theme that is just a list
+
+Decision: "Just a list" is a fourth theme, with no picture, no texture and no motion. It is also the
+first theme that changes what is on a page. Its Today has a box and a name for each chore, and the
+rest of Today is under "Everything else". Nothing celebrates. `bare` in the theme registry says so,
+and a component asks for that and never for the theme's name. Rainier stays the default.
+Reason: somebody in the family doesn't like the themes and wants a list with checkboxes. New colors
+on the same page would still be the same page. Nothing is taken away, so a person can go back.
+
 ## 2026-12-30 On a computer, every page is in view in the menu
 
 Decision: the links in the menu share the height of the window, from 24 to 40 px each. A window that

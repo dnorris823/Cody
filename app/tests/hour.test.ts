@@ -74,7 +74,9 @@ describe("a held hour", () => {
     expect(sky("rainier", heldAt(19 * 60))).toBe(before);
   });
 
-  it.each(THEMES.map((t) => t.value))("changes the sky of %s through the day", (id) => {
+  // A theme without a picture has no sky.
+  const pictured = THEMES.map((t) => t.value).filter((id) => !themeFor(id).bare);
+  it.each(pictured)("changes the sky of %s through the day", (id) => {
     const at = [1, 7, 13, 19].map((h) => sky(id, heldAt(h * 60)));
     expect(new Set(at).size).toBe(4);
   });

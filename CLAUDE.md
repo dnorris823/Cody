@@ -75,7 +75,8 @@ The TypeScript app in `app/` is the MVP. It has:
 - points and perks, off for each person until they turn them on
 - a history log of every change, with undo
 - family and per-person settings
-- Themes, a page with three of them. Rainier is the default. Each person can hold the light in
+- Themes, a page with four of them. Rainier is the default. "Just a list" is plain: its Today is only
+  boxes to tick, with the rest under "Everything else". Each person can hold the light in
   a theme's picture at one hour, and pick the weather in it
 - art for fifteen holidays in every theme, by the calendar or picked by each person
 - the weather in one town, in the pictures and beside the date. The words

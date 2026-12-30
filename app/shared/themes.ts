@@ -1,4 +1,4 @@
-// The three themes and the three appearances, by id. Both sides use these: the
+// The four themes and the three appearances, by id. Both sides use these: the
 // server checks a new setting against them, and the frontend's registry in
 // src/themes/registry.ts holds what each one brings. index.html holds the same
 // ids, for the first paint. See app/DESIGN.md.
@@ -12,6 +12,7 @@ export const THEMES = [
   { value: "rainier", label: "Rainier" },
   { value: "orcas-island", label: "Orcas Island" },
   { value: "bainbridge", label: "Bainbridge" },
+  { value: "just-a-list", label: "Just a list" },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["value"];

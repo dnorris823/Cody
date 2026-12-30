@@ -1213,3 +1213,29 @@ body main:where(:has(> .today)) {
 .rest-more {
   margin-left: 44px;
 }
+
+/* ------------------------------------------------------------ just a list
+   The first page for a theme with `bare`: JustList.tsx. */
+.just-list {
+  padding-bottom: 24px;
+}
+.just-list .rows {
+  padding: 0 var(--today-x) 0 calc(var(--today-x) - 11px);
+}
+.just-list h3 {
+  padding: 14px var(--today-x) 0;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.just-list .slim .chore-title {
+  font-weight: 400;
+}
+.just-list > .today-fold {
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.just-none {
+  margin: 0;
+  padding: 10px var(--today-x);
+  color: var(--text-muted);
+}

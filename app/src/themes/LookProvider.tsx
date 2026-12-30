@@ -29,6 +29,8 @@ interface ActiveLook {
   theme: ThemeId;
   mode: Mode;
   touches: ThemeTouches;
+  /** The theme is only boxes to tick. See `bare` in registry.ts. */
+  bare: boolean;
 }
 
 const LookContext = createContext<ActiveLook | null>(null);
@@ -71,7 +73,7 @@ export function LookProvider({ children }: { children: ReactNode }) {
   const { touches } = theme;
   const { Ambient } = touches;
   return (
-    <LookContext.Provider value={{ theme: theme.id, mode, touches }}>
+    <LookContext.Provider value={{ theme: theme.id, mode, touches, bare: theme.bare === true }}>
       {children}
       <Ambient key={theme.id} theme={theme.id} mode={mode} />
     </LookContext.Provider>

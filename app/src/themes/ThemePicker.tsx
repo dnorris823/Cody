@@ -82,7 +82,12 @@ export function ThemePicker({
   const forAll = scope === "family";
   const shown = forAll ? family : toLook(theme.effective, appearance.effective);
   const mode = resolveMode(shown.appearance, systemDark);
-  const { HourView, skyAt } = themeFor(shown.theme).touches;
+  const {
+    bare,
+    touches: { HourView, skyAt },
+  } = themeFor(shown.theme);
+  // What is set for a picture, where there is one. The town has a button on the Weather page too.
+  const pictured = !forAll && !bare;
   const own = theme.mine !== null || appearance.mine !== null;
   const set = (key: "theme" | "appearance", value: SettingValue) =>
     save(key, scope, !forAll && value === family[key] ? null : value);
@@ -91,7 +96,7 @@ export function ThemePicker({
     <div className="themes">
       <ThemeChoices shown={shown.theme} mode={mode} onPick={(id) => set("theme", id)} />
       <Card title={themeLabel(shown.theme)}>
-        {!forAll && <HourView key={`view ${shown.theme}`} theme={shown.theme} mode={mode} />}
+        {pictured && <HourView key={`view ${shown.theme}`} theme={shown.theme} mode={mode} />}
         <div className="look-appearance">
           <strong id="appearance-label">Light or dark</strong>
           <fieldset className="segmented" aria-labelledby="appearance-label">
@@ -110,7 +115,7 @@ export function ThemePicker({
             <p className="muted small look-note">Auto follows this device.</p>
           )}
         </div>
-        {!forAll && timeOfDay && (
+        {pictured && timeOfDay && (
           <TimeOfDay
             key={`time ${shown.theme}`}
             setting={timeOfDay}
@@ -120,9 +125,9 @@ export function ThemePicker({
             save={(value) => save("timeOfDay", "mine", value)}
           />
         )}
-        {!forAll && <PictureHoliday save={(value) => save("pictureHoliday", "mine", value)} />}
-        {!forAll && <PictureWeather save={(value) => save("pictureWeather", "mine", value)} />}
-        <TownSetting />
+        {pictured && <PictureHoliday save={(value) => save("pictureHoliday", "mine", value)} />}
+        {pictured && <PictureWeather save={(value) => save("pictureWeather", "mine", value)} />}
+        {!bare && <TownSetting />}
         {own && (
           <p className="setting-differs">
             {forAll ? "You have your own." : `Only for you. The family has ${lookLabel(family)}.`}

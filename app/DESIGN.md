@@ -3,7 +3,7 @@
 Read this before any UI work. It holds the token contract, how to add a theme,
 the ban list and the theme briefs. The issue
 [Six themes, each with light and dark](https://github.com/dnorris823/Cody/issues/150)
-explains why themes exist. Those six have retired since, and there are three now.
+explains why themes exist. Those six have retired since, and there are four now.
 
 ## Rules for components
 
@@ -29,11 +29,11 @@ ids are in `shared/themes.ts`.
 
 `src/themes/look.ts` puts three attributes on `<html>`:
 
-| Attribute         | Values                                  | Meaning                                                                                             |
-| ----------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `data-theme`      | `rainier`, `orcas-island`, `bainbridge` | The theme on screen. One that has retired shows the default.                                        |
-| `data-appearance` | `auto`, `light`, `dark`                 | The person's setting.                                                                               |
-| `data-mode`       | `light`, `dark`                         | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
+| Attribute         | Values                                                 | Meaning                                                                                             |
+| ----------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `data-theme`      | `rainier`, `orcas-island`, `bainbridge`, `just-a-list` | The theme on screen. One that has retired shows the default.                                        |
+| `data-appearance` | `auto`, `light`, `dark`                                | The person's setting.                                                                               |
+| `data-mode`       | `light`, `dark`                                        | The appearance resolved against the phone. Auto follows `prefers-color-scheme` and changes with it. |
 
 Theme CSS keys on `data-mode`, so each theme writes its dark values once.
 
@@ -154,7 +154,7 @@ knows the answer.
   front of everything there. `Air` is in the open air over the view at the foot,
   on land only. `bubble` is what rises through the water in Orcas Island.
 - On a phone, Today covers the view at the foot. So every holiday needs something in the header
-  too, in all three themes, that says which holiday it is at a glance and is always there. A
+  too, in all three themes with a picture, that says which holiday it is at a glance and is always there. A
   ferry that passes by doesn't count. A test checks it.
 - The haze behind the words fades what is under it. So put the main thing in `Near`, with
   `Stand`. On a phone's Today it lies in front of the haze and behind the words. Keep it to the
@@ -511,7 +511,7 @@ A theme may use one item on the list if its brief asks for it by name.
 ## The themes
 
 Each brief names a real thing to copy, so the design comes from the subject and
-not from defaults. There are three themes. Ten have retired:
+not from defaults. There are four themes. Ten have retired:
 
 - Warm paper, Ink, Garden, Nordic, Sunny and Pastel, on 2026-12-23. The git tag
   `before-redesign` has the last Cody with them.
@@ -558,6 +558,28 @@ The evening ferry across the Sound. No real ferry line's name, logo or livery.
 - Motion: the ferry crosses the scene. It crosses a finished chore too, with its wake.
 - Special touch: the Olympics over Today, in the light of the hour, and the ferry's
   windows lit at night. The line of days is a route, with cars waiting on a full day.
+
+### Just a list
+
+A sheet of paper with boxes to tick. It is for somebody who said that the other themes are too much.
+
+- Colour: black on white. Dark is light gray on `#1b1b1b`, and never white on black.
+- Type: the phone's own. The ban list names `system-ui`, and this brief asks for it, because the
+  phone's own lists look like that.
+- Shape: a square box of 22 px in a place to tap of 44 px. No card, no texture, no picture.
+- Motion: none. A finished chore gets its tick and a line through it.
+- Special touch: there is none. `plainTouches` in `src/themes/plain.ts` draws nothing.
+
+Its registry entry has `bare`, and it is the one theme that changes what a page has. A component asks
+`useLook().bare`, and still never which theme is on. With it:
+
+- Today is `src/today/JustList.tsx`: boxes and names, and the rest of the page under "Everything
+  else". An ask from another person stays at the top, because they wait for an answer.
+- No surprise, no confetti, no chime and no welcome back.
+- The Themes page leaves out what is set for a picture.
+
+Don't add to its first page. A thing that has to be on Today for everybody goes under "Everything
+else" here.
 
 ### What the three share
 
