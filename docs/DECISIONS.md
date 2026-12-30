@@ -22,6 +22,29 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-30 Feedback from the app becomes public issues
+
+Decision: every page has a Feedback tab on its right edge. Cody turns what somebody says into one
+issue for each wish, in one run with no tools. The person reads and changes the exact text, and only
+what they approve goes to this repository, at once, with the label `feedback`. The server refuses a
+text with a family name, the town, an email address or a phone number. An issue never says who wrote
+it. The words somebody typed are never stored. The writer gets one notification, when their issue is
+closed as completed and the server has started since then.
+Reason: Dominic wants to find the requests from T3 and Claude Code, where the other issues are. This
+repository is public, so a person has to see what the world will see. A filter misses things that
+only the family knows are private.
+
+The key is a fine-grained token that can only touch the issues of this repository. It is in
+`app/.env`, outside the database and the backups.
+
+## 2026-12-30 Each person picks their own app icon
+
+Decision: the orange C is gone. A checklist is the default, and the Themes page has five others. The
+addresses a phone asks for, such as `/manifest.webmanifest` and `/apple-touch-icon.png`, stay the
+same, and `server/icons.ts` answers each with the icon of whoever asks.
+Reason: Dominic picked the checklist and asked for a choice in the app. A phone that has Cody already
+only sees a new icon when the address it knows gives another one.
+
 ## 2026-12-30 A theme that is just a list
 
 Decision: "Just a list" is a fourth theme, with no picture, no texture and no motion. It is also the

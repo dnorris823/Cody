@@ -10,6 +10,7 @@ import { closePlansJob } from "./closePlans.ts";
 import { limitAlertsJob } from "./costAlerts.ts";
 import type { Db } from "./db.ts";
 import { nudgeJobs } from "./evening.ts";
+import { feedbackJob, githubIssues } from "./feedback.ts";
 import { laterJob } from "./later.ts";
 import { type OfferJobDeps, offerJob } from "./offerJob.ts";
 import type { Notifier } from "./push.ts";
@@ -55,6 +56,7 @@ export function allJobs(db: Db, options: JobOptions): Job[] {
     laterJob(db, notifier),
     limitAlertsJob(db, notifier),
     ...(weather ? [snowAlertsJob(db, notifier, weather)] : []),
+    ...(config?.github ? [feedbackJob(db, githubIssues(config.github), notifier)] : []),
     expireSessionsJob,
     closePlansJob,
     expireAttachmentsJob,

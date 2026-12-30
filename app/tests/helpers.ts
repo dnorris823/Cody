@@ -18,6 +18,7 @@ export const testConfig: Config = {
   dataDir: "./data-test-unused",
   pushContact: "mailto:test@example.com",
   googleClient: null,
+  github: null,
   anthropicApiKey: null,
   chatModel: "claude-sonnet-5-5",
   briefModel: "claude-sonnet-5-5",

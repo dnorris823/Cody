@@ -827,6 +827,26 @@ months are the family's. Each has its own start and end, so a day the clocks cha
 - `server/costAlerts.ts` looks at the total every 15 minutes, from 8 a.m. to 10 p.m. The table
   `cost_alerts` remembers which notification each person had in which month.
 
+## Feedback from the app
+
+The Feedback tab files issues in this repository with the label `feedback`. To turn it on:
+
+1. On GitHub, open Settings, Developer settings, Fine-grained tokens. Make a token for this
+   repository only, with "Issues: Read and write" and nothing else.
+2. Put it in `.env` as `CODY_GITHUB_TOKEN`, and the repository as `CODY_GITHUB_REPO=owner/name`.
+3. Start Cody again.
+
+A token ends after a year at most. Feedback then waits in the database, and the log says "Feedback
+waits for GitHub". With a new token, the next run of the job sends it. To see what people asked for:
+
+```sh
+gh issue list --label feedback
+```
+
+`server/agent/feedback.ts` writes the draft. `server/feedback.ts` checks what a person approved,
+saves it, sends it, and tells the writer when it is live. Close an issue as "not planned" when it
+won't be built, and nobody gets a notification.
+
 ## The family guide
 
 `guide/guide.md` is the user guide, written for the family. Cody's chat reads

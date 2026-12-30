@@ -164,9 +164,10 @@ describe("the notification about snow", () => {
 
   it("adds its table to an old database, and changes nothing else in it", () => {
     const db = new DatabaseSync(":memory:") as Db;
-    migrate(db, MIGRATIONS.length - 1);
+    const own = MIGRATIONS.findIndex((m) => String(m).includes("CREATE TABLE snow_alerts"));
+    migrate(db, own);
     const before = db.prepare("SELECT name, sql FROM sqlite_schema").all();
-    migrate(db);
+    migrate(db, own + 1);
     const after = db.prepare("SELECT name, sql FROM sqlite_schema").all();
     expect(
       after.filter((row) => !before.some((b) => b.name === row.name)).map((r) => r.name),

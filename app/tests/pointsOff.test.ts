@@ -256,9 +256,11 @@ describe("the screen with points off", () => {
     const using = (pattern: RegExp) =>
       files.filter((f) => pattern.test(readFileSync(join(src, f), "utf8"))).sort();
     // usePages leaves out the hidden pages. These read the whole registry to route,
-    // to match an address and to name the page the chat is on.
+    // to match an address and to name the page the chat or
+    // the feedback is about.
     expect(using(/from ".*pages\/registry\.tsx"|from "\.\/registry\.tsx"/)).toEqual([
       "App.tsx",
+      "components/Feedback.tsx",
       "components/Menu.tsx",
       "components/PageLink.tsx",
       "lib/useChat.ts",

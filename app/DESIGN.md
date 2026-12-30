@@ -65,6 +65,18 @@ belongs there, and has a control of its own.
 - On a phone the covers are one row that goes on past the edge, so the card is on the first
   screen. From 900 px every cover is in view, because a mouse can't swipe.
 
+## The app icon
+
+Each icon has a folder in `public/icons/` and an entry in `shared/appIcons.ts`. Draw `icon.svg` as a
+full square of 512, with everything that matters inside a circle of 410 in the middle, because Android
+cuts its own shape. Then run `scripts/make-icons.ts`. It has to read at 48 px.
+
+## The Feedback tab
+
+It is on every page, so on a phone it is 18 px wide, which is no wider than the edge of a page. It
+stands above the days on Today and above the chat button. Don't make it wider: it would cover the
+buttons at the end of a row.
+
 ## The time of day
 
 A picture that follows the clock asks `useSceneTime` in `src/themes/hour.ts` for its time,
@@ -284,7 +296,7 @@ for every theme. A state change still shows, at once.
    after three rounds.
 
 A new default also changes `DEFAULT_THEME`, `index.html`,
-`public/manifest.webmanifest`, `public/icon.svg` and `scripts/make-icons.ts`.
+`public/manifest.webmanifest`. The app icon is apart from the theme.
 
 ## Retire a theme
 

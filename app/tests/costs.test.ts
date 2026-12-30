@@ -351,6 +351,7 @@ describe("the words", () => {
         "chat",
         "dinners",
         "extras",
+        "feedback",
         "meals",
         "offers",
         "perks",

@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useState,
 } from "react";
+import { iconFor } from "../../shared/appIcons.ts";
 import type { ResolvedSetting } from "../../shared/settings.ts";
 import type { Mode, ThemeId } from "../../shared/themes.ts";
 import { api } from "../lib/api.ts";
@@ -67,6 +68,16 @@ export function LookProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (holiday !== undefined) pickedHoliday.hold(holiday);
   }, [holiday]);
+
+  const icon = data?.find((s) => s.key === "appIcon")?.effective;
+  useEffect(() => {
+    if (icon === undefined) return;
+    // The address changes, so a browser that kept the last icon asks for this one.
+    for (const rel of ["icon", "apple-touch-icon"]) {
+      const link = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+      if (link) link.href = `${link.href.split("?")[0]}?${iconFor(icon)}`;
+    }
+  }, [icon]);
 
   const theme = themeFor(look.theme);
   const mode = resolveMode(look.appearance, systemDark);
