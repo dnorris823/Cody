@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { pointsWord } from "../lib/points.ts";
 import { SURPRISE_EVENT, type Surprise as SurpriseShown } from "../lib/surprises.ts";
+import { useLook } from "../themes/LookProvider.tsx";
 import { useReducedMotion } from "../themes/look.ts";
 import { Confetti } from "./Confetti.tsx";
 
@@ -42,8 +43,11 @@ function playChime() {
 export function Surprise() {
   const [shown, setShown] = useState<Shown | null>(null);
   const reducedMotion = useReducedMotion();
+  // A ticked box is all there is to see then.
+  const { bare } = useLook();
 
   useEffect(() => {
+    if (bare) return;
     const show = (e: Event) => {
       const surprise = (e as CustomEvent<SurpriseShown | null>).detail;
       if (surprise?.kind === "sound") playChime();
@@ -51,7 +55,7 @@ export function Surprise() {
     };
     window.addEventListener(SURPRISE_EVENT, show);
     return () => window.removeEventListener(SURPRISE_EVENT, show);
-  }, []);
+  }, [bare]);
 
   useEffect(() => {
     if (shown === null) return;

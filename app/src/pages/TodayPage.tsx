@@ -13,6 +13,7 @@ import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { DinnerLine } from "../meals/Tonight.tsx";
 import { useDinners } from "../meals/useDinners.ts";
+import { useLook } from "../themes/LookProvider.tsx";
 import { useWide } from "../themes/look.ts";
 import { WeatherCredit, WeatherWords } from "../themes/WeatherWords.tsx";
 import { Board } from "../today/Board.tsx";
@@ -22,11 +23,12 @@ import { DaysLine } from "../today/DaysLine.tsx";
 import { dropOf } from "../today/drop.ts";
 import { TonightEvents, useCalendarDays } from "../today/Events.tsx";
 import { Frame, REFRESH_MS } from "../today/Frame.tsx";
+import { JustList } from "../today/JustList.tsx";
 import { AskLines, MadeLine, OtherColumns, OtherEvenings } from "../today/Lines.tsx";
 import { Month } from "../today/Month.tsx";
 import { Heading } from "../today/parts.tsx";
 import { useToday } from "../today/TodayContext.tsx";
-import { RestColumn, TonightList } from "../today/TonightList.tsx";
+import { RestColumn, TimeButton, TonightList } from "../today/TonightList.tsx";
 import { dropProps, useDrag } from "../today/useDrag.ts";
 import { dayParts } from "../today/words.ts";
 
@@ -53,6 +55,7 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
   // In "Your time tonight" it always is. Here only when the last column has little in it.
   const roomForTidy = plans.length + (summary?.upForGrabs.length ?? 0) < 2;
   const wide = useWide();
+  const { bare } = useLook();
   const [picked, setDay] = useState<string | null>(null);
   const [openDays, setOpenDays] = useState<ReadonlySet<string>>(new Set());
   const [month, setMonth] = useState(false);
@@ -82,13 +85,45 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
     if (month && !week?.days.some((d) => d.date === day)) setDay(today);
     requestAnimationFrame(() => (wide ? showMonth() : scrollToDay("month")));
   }
-  useDrag(wide, (id, place) => {
+  useDrag(wide && !bare, (id, place) => {
     const chore = [...value.evening.chores, ...(week?.chores ?? [])].find((c) => c.id === id);
     const drop = chore && dropOf(chore, place, me.id, value);
     if (drop) void value.change(drop);
   });
 
   const { weekday, date } = dayParts(today);
+  const ahead = week && (
+    <DaysAhead week={week} calendar={calendar} dinners={dinners} open={openDays} onFold={fold} />
+  );
+  if (bare) {
+    return (
+      <>
+        <header className="page-head today-top">
+          <h1>
+            {weekday}, {date}
+          </h1>
+        </header>
+        <div className="page-body just-list">
+          <PausedLine today={today} />
+          {/* Somebody waits for an answer to these. */}
+          {value.asks.length > 0 && <AskLines />}
+          <JustList>
+            <Heading aside={<TimeButton />}>Your time tonight</Heading>
+            <TonightEvents calendar={calendar} date={today} />
+            <DinnerLine dinners={dinners} />
+            {value.asks.length === 0 && <AskLines />}
+            <OtherEvenings />
+            {ahead}
+            <PlanLines plans={plans} />
+            {nobodyHas}
+            <PlanOffers />
+            <MadeLine />
+            <WeatherCredit />
+          </JustList>
+        </div>
+      </>
+    );
+  }
   return (
     <>
       <header className="page-head today-top">
@@ -151,13 +186,7 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
           )}
           {week && !month && !wide && (
             <>
-              <DaysAhead
-                week={week}
-                calendar={calendar}
-                dinners={dinners}
-                open={openDays}
-                onFold={fold}
-              />
+              {ahead}
               <PlanLines plans={plans} />
               {nobodyHas}
               <PlanOffers />

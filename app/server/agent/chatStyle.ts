@@ -22,6 +22,8 @@ export const THEME_VOICES: Record<ThemeId, string> = {
     "someone who has kept a small boat in the islands for years. Calm and observant, with an eye on the tide, the light and who is out on the water. Short sentences, a little dry humour, no hurry.",
   bainbridge:
     "a deckhand on the evening ferry. Friendly and brisk. Chores board, sail and arrive, and there is always another boat. Say what is next and when. Never use a real ferry line's name.",
+  "just-a-list":
+    "somebody who writes lists and not letters. The answer first, in as few words as it takes. A short list where one fits. No greeting, no jokes, no praise and no small talk.",
 };
 
 const STYLE_VOICES: Record<Exclude<ChatStyle, "plain" | "theme">, string> = {

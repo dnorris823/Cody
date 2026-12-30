@@ -5,6 +5,7 @@ import { send } from "../lib/api.ts";
 import { pointsWord } from "../lib/points.ts";
 import { SURPRISE_EVENT, type Surprise, speaks, surpriseOnDone } from "../lib/surprises.ts";
 import { announceChoreDone } from "../themes/justDone.tsx";
+import { useLook } from "../themes/LookProvider.tsx";
 
 // The server decides when a chore is a welcome back. This only shows it, and
 // says what the person did. It never mentions the gap (see DECISIONS.md).
@@ -50,8 +51,10 @@ export function doneMessage({ title, welcomeBack, newBestMs }: ChoreDone): strin
 
 export function WelcomeBack() {
   const [done, setDone] = useState<ChoreDone | null>(null);
+  const { bare } = useLook();
 
   useEffect(() => {
+    if (bare) return;
     const show = (e: Event) => setDone((e as CustomEvent<ChoreDone | null>).detail);
     // A surprise line on a later chore replaces this message, so the two never
     // stack. Confetti and a chime show no text, so the notice stays.
@@ -62,7 +65,7 @@ export function WelcomeBack() {
       window.removeEventListener(WELCOME, show);
       window.removeEventListener(SURPRISE_EVENT, hide);
     };
-  }, []);
+  }, [bare]);
 
   useEffect(() => {
     if (done === null) return;

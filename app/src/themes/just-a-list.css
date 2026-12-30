@@ -1,0 +1,144 @@
+/* Just a list. A sheet of paper with boxes to tick, for somebody who wants nothing else.
+   There is no picture, no texture, no card and no motion. The first page is `JustList` in
+   src/today/JustList.tsx. The brief is in DESIGN.md. */
+
+[data-theme="just-a-list"] {
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --surface-sunk: #f2f2f2;
+  --text: #1c1c1c;
+  --text-muted: #5f5f5f;
+  --line: #d9d9d9;
+  --accent: #1c1c1c;
+  --on-accent: #ffffff;
+  --accent-soft: #e9e9e9;
+  --cody: #8a4b08;
+  --on-cody: #ffffff;
+  --cody-soft: #f6eadb;
+  --good: #1c1c1c;
+  --on-good: #ffffff;
+  --bad: #a3231a;
+  --on-bad: #ffffff;
+  --on-person: #0a0d0e;
+  --calendar-chores: #5f5f5f;
+  --celebrate-1: #1c1c1c;
+  --celebrate-2: #5f5f5f;
+  --celebrate-3: #8a4b08;
+  --celebrate-4: #a3231a;
+  --celebrate-5: #8c8c8c;
+  --shadow-pressed: 0 0 0 1px #d9d9d9;
+  --shadow-float: 0 2px 10px rgb(0 0 0 / 0.18);
+  --shadow-fab: none;
+  --shadow-sheet: 0 -1px 0 #d9d9d9;
+  --shadow-dialog: 0 4px 24px rgb(0 0 0 / 0.2);
+  --shadow-panel: none;
+  --scrim: rgb(0 0 0 / 0.4);
+  /* The phone's own letters, as in its own lists. */
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-body);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-pill: 6px;
+}
+
+[data-theme="just-a-list"][data-mode="dark"] {
+  --canvas: #1b1b1b;
+  --surface: #1b1b1b;
+  --surface-sunk: #282828;
+  --text: #ededed;
+  --text-muted: #a8a8a8;
+  --line: #3d3d3d;
+  --accent: #ededed;
+  --on-accent: #1b1b1b;
+  --accent-soft: #343434;
+  --cody: #e0a15c;
+  --on-cody: #1b1b1b;
+  --cody-soft: #3a2d1d;
+  --good: #ededed;
+  --on-good: #1b1b1b;
+  --bad: #ff9b8f;
+  --on-bad: #1b1b1b;
+  --calendar-chores: #a8a8a8;
+  --celebrate-1: #ededed;
+  --celebrate-2: #a8a8a8;
+  --celebrate-3: #e0a15c;
+  --celebrate-4: #ff9b8f;
+  --celebrate-5: #7a7a7a;
+  --shadow-pressed: 0 0 0 1px #3d3d3d;
+  --shadow-float: 0 2px 10px rgb(0 0 0 / 0.5);
+  --shadow-sheet: 0 -1px 0 #3d3d3d;
+  --shadow-dialog: 0 4px 24px rgb(0 0 0 / 0.6);
+  --scrim: rgb(0 0 0 / 0.6);
+}
+
+/* A box to tick. The box is small, and the place to tap is as big as ever. */
+[data-theme="just-a-list"] .check {
+  border: 0;
+  background: none;
+}
+[data-theme="just-a-list"] .check::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 4px;
+}
+[data-theme="just-a-list"] .check svg {
+  z-index: 1;
+  grid-area: 1 / 1;
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+}
+[data-theme="just-a-list"] .check:hover::before {
+  border-color: var(--text);
+}
+[data-theme="just-a-list"] .chore:not(.done) .check:hover svg {
+  stroke: var(--text-muted);
+}
+[data-theme="just-a-list"] .chore.done .check {
+  background: none;
+}
+[data-theme="just-a-list"] .chore.done .check::before {
+  border-color: var(--text);
+  background: var(--text);
+}
+[data-theme="just-a-list"] .chore.done .chore-title {
+  color: var(--text-muted);
+}
+[data-theme="just-a-list"] .slim.just-done .chore-title {
+  animation: none;
+}
+[data-theme="just-a-list"] .page.today {
+  --check-size: 1;
+  --row-h: 44px;
+}
+
+/* The first page is as wide as a list, and not as wide as the window. */
+[data-theme="just-a-list"] .shell:has(.page.front) {
+  --page-max: 640px;
+}
+[data-theme="just-a-list"] .page.front > .today-top h1 {
+  font-size: 1.25rem;
+}
+[data-theme="just-a-list"] .front .slim-name[data-drag] {
+  cursor: pointer;
+}
+
+/* The chat is one more thing in the bar, and not the loudest one. */
+[data-theme="just-a-list"] .chat-fab {
+  background: none;
+  color: var(--text-muted);
+}
+[data-theme="just-a-list"] body:has(.sidemenu) .chat-fab {
+  background: var(--surface-sunk);
+  color: var(--text);
+}
+
+/* The groceries have the same box. */
+[data-theme="just-a-list"] .gro-tick {
+  border-radius: 4px;
+}

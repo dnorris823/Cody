@@ -1748,7 +1748,7 @@ With [points and perks](#points-and-perks) on, it also shows:
 
 Pick how Cody looks. Each theme changes color, type, shape and motion, and each has a light
 and a dark version. The page shows the first page of Cody in every theme. Tap one to use it.
-On a phone, swipe sideways to see the last one.
+On a phone, swipe sideways to see the last ones.
 
 ![The Themes page](images/themes.webp)
 
@@ -1801,6 +1801,23 @@ Three themes from Washington, printed on paper. Rainier is the one you start wit
 ![Today in Rainier, on a rainy evening](images/weather.webp)
 
 If you had a theme that is gone, you see Rainier now. Your other settings are as they were.
+
+### Just a list
+
+For anybody who wants no pictures at all. It is black on white, or light gray on dark gray.
+
+- **Today is only boxes to tick.** Your chores for tonight, then what anyone can do, then
+  "Later". No minutes, no weather and no pictures.
+- **"Everything else"** at the foot opens what Today has in the other themes: dinner, your time
+  tonight, everyone else's evening and the days ahead.
+- **Nothing celebrates.** A box gets its tick, and that is all.
+- **Every page is still in the menu.** They only look plainer.
+- **It has no picture**, so the time of day, the holidays and the weather in it aren't there to
+  set. The town for the weather is on the [Weather](#weather) page.
+
+For the dark one, choose Dark. Auto follows your phone.
+
+![Today in Just a list, in the dark](images/just-a-list.webp)
 
 ### Holidays in the picture
 
