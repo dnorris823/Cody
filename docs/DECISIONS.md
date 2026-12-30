@@ -22,6 +22,15 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2026-12-30 On a computer, every page is in view in the menu
+
+Decision: the links in the menu share the height of the window, from 24 to 40 px each. A window that
+is 680 px high shows all twenty. A low window between 900 and 1139 px wide gets a menu 140 px wide with
+the names beside the pictures, because names under them need 1160 px of height. The days on Today are
+as wide as the sheets above and below them.
+Reason: at 950 px high, which is a browser on a common screen, Themes, Settings and Perks were below
+the edge, and nothing said so.
+
 ## 2026-12-26 Rain, snow and wind are worked out once, for every place that says them
 
 Decision: `shared/skyWords.ts` has every sentence about rain, snow and wind. The line under the date

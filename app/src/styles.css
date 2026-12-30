@@ -329,22 +329,51 @@ main:focus {
     background: var(--accent-soft);
   }
 }
+/* A wide menu has each name beside its picture. So has a narrow one on a screen that is too
+   low for a name under each. */
+@media (min-width: 1140px), (min-width: 900px) and (max-height: 1159px) {
+  :root {
+    --side-w: 140px;
+  }
+  .sidemenu {
+    /* What isn't a link: the name, Add, the headings, the lines and the chat button. */
+    --menu-rest: 282px;
+    gap: 8px;
+    padding-top: 12px;
+  }
+  /* Every page stays in view. The links share the height there is. */
+  .sidemenu .page-menu {
+    --menu-row: clamp(24px, calc((100dvh - var(--menu-rest)) / var(--links)), 40px);
+  }
+  .sidemenu-add {
+    flex-direction: row;
+    gap: 8px;
+    min-height: 44px;
+  }
+  .sidemenu .menu-group a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 9px;
+    min-height: var(--menu-row);
+    padding: 0 8px;
+    font-size: var(--type-sm);
+    text-align: left;
+  }
+}
 @media (min-width: 1140px) {
   :root {
     --side-w: 236px;
   }
   .sidemenu {
-    padding: 18px 12px 80px;
+    padding-inline: 12px;
   }
   .brand {
     padding: 0 12px;
     text-align: left;
   }
   .sidemenu-add {
-    flex-direction: row;
     justify-content: flex-start;
     gap: 12px;
-    min-height: 44px;
     padding: 0 12px;
   }
   .sidemenu-more {
@@ -355,58 +384,35 @@ main:focus {
     padding-top: 2px;
   }
   .sidemenu .menu-group a {
-    flex-direction: row;
-    justify-content: flex-start;
     gap: 12px;
-    min-height: 40px;
-    padding: 2px 12px;
+    padding-inline: 12px;
     font-size: var(--type-compact);
-    text-align: left;
   }
 }
-/* A low screen gets shorter rows before it has to scroll. */
-@media (min-width: 900px) and (max-width: 1139px) and (max-height: 920px) {
+/* A low screen has no room for the headings. The lines between the groups stay. */
+@media (min-width: 900px) and (max-height: 830px) {
   .sidemenu {
-    padding-top: 8px;
+    --menu-rest: 198px;
+    gap: 6px;
+    padding: 8px 6px 68px;
   }
-  .sidemenu .brand {
+  .sidemenu .brand,
+  .sidemenu .menu-group h3 {
     display: none;
   }
+  .sidemenu-add {
+    min-height: 38px;
+  }
   .sidemenu .page-menu {
-    gap: 3px;
+    gap: 4px;
   }
   .sidemenu .menu-group + .menu-group {
-    padding-top: 3px;
-  }
-  .sidemenu .menu-group a {
-    gap: 0;
-    min-height: 42px;
-    padding-block: 2px;
+    padding-top: 4px;
   }
 }
-@media (min-width: 900px) and (max-width: 1139px) and (max-height: 800px) {
-  .sidemenu .menu-group a {
-    min-height: 37px;
-    padding-block: 0;
-  }
-}
-@media (min-width: 1140px) and (max-height: 930px) {
+@media (min-width: 1140px) and (max-height: 830px) {
   .sidemenu {
-    gap: 6px;
-    padding-top: 10px;
-  }
-  .sidemenu .menu-group a {
-    min-height: 34px;
-  }
-}
-@media (min-width: 1140px) and (max-height: 800px) {
-  .sidemenu .menu-group a {
-    min-height: 30px;
-  }
-}
-@media (min-width: 1140px) and (max-height: 740px) {
-  .sidemenu .menu-group a {
-    min-height: 28px;
+    padding-inline: 12px;
   }
 }
 /* With this much room the open chat stands beside the page and not over it. */
@@ -489,6 +495,11 @@ main:focus {
   color: var(--text-muted);
   margin-top: 6px;
   max-width: 60ch;
+}
+/* Two lines of the same length, so no word is left on a line of its own. */
+.roomy .intro {
+  max-width: 68ch;
+  text-wrap: balance;
 }
 .grid {
   display: grid;
@@ -2395,13 +2406,6 @@ textarea {
   font-weight: 600;
   pointer-events: auto;
 }
-@media (min-width: 900px) {
-  .welcome-back-region,
-  .surprise-region {
-    bottom: 18px;
-    left: calc(var(--side-w) + 26px);
-  }
-}
 
 /* Now and then, a surprise when a chore is done. */
 .surprise-region {
@@ -2411,6 +2415,13 @@ textarea {
   bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom, 0px));
   z-index: 11;
   pointer-events: none;
+}
+@media (min-width: 900px) {
+  .welcome-back-region,
+  .surprise-region {
+    bottom: 18px;
+    left: calc(var(--side-w) + 26px);
+  }
 }
 .surprise {
   width: fit-content;
@@ -3101,11 +3112,6 @@ textarea.plain-text {
   margin: 0;
   accent-color: var(--accent);
 }
-.roomy .themes {
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
-  align-items: start;
-  column-gap: 32px;
-}
 /* A mouse can't swipe, so from here every choice is in view. */
 @media (min-width: 900px) {
   .theme-picker {
@@ -3119,6 +3125,15 @@ textarea.plain-text {
 }
 .roomy .theme-picker {
   gap: 16px;
+}
+/* The pictures are as wide as the page, and what a theme lets you set goes under them in two
+   columns. */
+.roomy .themes > .card {
+  columns: 2;
+  column-gap: 48px;
+}
+.roomy .themes > .card > * {
+  break-inside: avoid;
 }
 .look-appearance {
   display: flex;

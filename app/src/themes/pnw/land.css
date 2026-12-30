@@ -281,8 +281,22 @@ html:where([data-theme="rainier"], [data-theme="orcas-island"], [data-theme="bai
     & .page {
       --hang: 28px;
     }
+    /* The days are as wide as the two sheets they lie between. */
+    & .days-line {
+      /* The cut edge of a sheet lies a little further in. */
+      --cut: 3px;
+      margin-inline: calc(var(--out) + var(--cut));
+      --today-x: calc(var(--hang) - var(--cut));
+    }
+    /* The land runs on past its last day. */
+    & .line-art {
+      overflow-x: clip;
+    }
     & .pnw-low {
       bottom: 0;
+      /* On a low window the height stops first. Without a width of its own it would end short
+         of the right edge. */
+      width: 100%;
       height: auto;
       max-height: 72vh;
       aspect-ratio: var(--pnw-low-shape);

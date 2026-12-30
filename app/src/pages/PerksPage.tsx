@@ -97,20 +97,22 @@ export function PerksPage() {
     >
       <ErrorNote error={error} />
       <div className="stack">
-        <Card title="Your points">
-          <p className="balance">
-            {data ? balance : "–"} <small>points</small>
-          </p>
-          {bought && (
-            <p className="bought" role="status">
-              You bought "{bought.perkTitle}" for {points(bought.price)}. It waits under Your perks
-              until you use it. A mistake? Undo it on the History page.
+        <div className="grid two">
+          <Card title="Your points">
+            <p className="balance">
+              {data ? balance : "–"} <small>points</small>
             </p>
-          )}
-        </Card>
-        <Card title="Your perks">
-          <OwnedPerks />
-        </Card>
+            {bought && (
+              <p className="bought" role="status">
+                You bought "{bought.perkTitle}" for {points(bought.price)}. It waits under Your
+                perks until you use it. A mistake? Undo it on the History page.
+              </p>
+            )}
+          </Card>
+          <Card title="Your perks">
+            <OwnedPerks />
+          </Card>
+        </div>
         <Card title="Perks">
           {data && data.perks.length === 0 && <SmallPrint name="perks" />}
           {data && data.perks.length === 0 && (

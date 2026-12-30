@@ -297,7 +297,8 @@ describe("the token contract", () => {
     const styles = readFileSync(join(ROOT, "src", "styles.css"), "utf8");
     const defaults = new Set([...styles.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
     const themeTokens = new Set([...COLOUR_TOKENS, ...OTHER_THEME_TOKENS].map((t) => `--${t}`));
-    // Set per element at run time: confetti pieces, calendar chips, health bars, the hour.
+    // Set per element at run time: confetti pieces, calendar chips, health bars, the hour,
+    // and how many links the menu has.
     const runtime = new Set([
       "--x",
       "--drift",
@@ -306,6 +307,7 @@ describe("the token contract", () => {
       "--cal",
       "--health",
       "--hour-track",
+      "--links",
     ]);
     const used = new Set([...styles.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1] as string));
     const undefinedTokens = [...used].filter(

@@ -1,7 +1,7 @@
 // Every page, one tap away. On a computer the menu is always there, down the left side. On
 // a phone it slides up from the bar, over the page you are on. Both read pages/registry.tsx.
 
-import { type RefObject, useEffect, useState } from "react";
+import { type CSSProperties, type RefObject, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 import { openAdd } from "../lib/addBox.ts";
@@ -14,13 +14,15 @@ import { Sheet } from "./Sheet.tsx";
 /** The pages in their groups. `onPick` hears a tap on any of them. */
 function MenuLinks({ onPick }: { onPick?: () => void }) {
   const mine = usePages();
+  const links = mine.filter((p) => MENU_GROUPS.some(({ navs }) => navs.includes(p.nav)));
   return (
-    <div className="page-menu">
+    // How many there are says how high each one can be. See --menu-row.
+    <div className="page-menu" style={{ "--links": links.length } as CSSProperties}>
       {MENU_GROUPS.map(({ title, navs }) => (
         <section key={title ?? "first"} className="menu-group">
           {title && <h3>{title}</h3>}
           <ul>
-            {mine
+            {links
               .filter((p) => navs.includes(p.nav))
               .map((p) => (
                 <li key={p.path}>
