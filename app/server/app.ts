@@ -55,7 +55,7 @@ import {
   realLink,
 } from "../shared/meals.ts";
 import { guardWrite, NeverStoreError } from "../shared/neverStore.ts";
-import { FINDS_MAX, NOTE_BODY_LIMIT, NOTE_LABEL_IDS } from "../shared/notes.ts";
+import { FINDS_MAX, NOTE_BODY_LIMIT, NOTE_LABEL_IDS, surpriseDay } from "../shared/notes.ts";
 import { MAX_NEW_PLAN_TASKS } from "../shared/planDraft.ts";
 import { TAG_POINTS_MAX } from "../shared/points.ts";
 import { ANSWER_MAX } from "../shared/questionnaire.ts";
@@ -209,8 +209,10 @@ import {
   archiveNote,
   createNote,
   createOwnNote,
+  keepNote,
   listNotes,
   NoteError,
+  notesToday,
   ownNotes,
   updateNote,
 } from "./notes.ts";
@@ -533,6 +535,11 @@ const noteMarks = {
   shared: z.boolean().optional(),
   label: z.enum(NOTE_LABEL_IDS).nullable().optional(),
   pinned: z.boolean().optional(),
+  // A day, or "surprise" for one that Cody picks.
+  backOn: z
+    .union([ymd, z.literal("surprise")])
+    .nullable()
+    .optional(),
 };
 const noteCreate = z.object({
   title: text,
@@ -546,6 +553,7 @@ const ownNote = z.object({
   title: z.string().trim().max(200).optional(),
   body: z.string().trim().min(1).max(NOTE_BODY_LIMIT),
   sensitive: z.boolean().optional(),
+  leftOff: z.boolean().optional(),
   ...noteMarks,
 });
 const noteSort = z.object({ asked: z.boolean() });
@@ -581,7 +589,8 @@ const noteTake = z.object({
     )
     .max(FINDS_MAX),
 });
-const noteUpdate = noteCreate.partial().extend(noteMarks);
+const noteKeep = z.object({ ids: z.array(id).max(500) });
+const noteUpdate = noteCreate.partial().extend({ ...noteMarks, forReset: z.boolean().optional() });
 const questionnaireAnswers = z.object({
   answers: z.record(z.string().max(40), z.string().max(ANSWER_MAX)),
 });
@@ -1764,6 +1773,15 @@ export function createApp(
 
   /** The same actor object, because Undo finds a request's change by it. Here it is always a person. */
   const personOf = (c: Context<Env>) => c.var.actor as repo.Actor & { userId: number };
+  const withDay = <T extends { backOn?: string | null | undefined }>(note: T): T =>
+    note.backOn === "surprise" ? { ...note, backOn: surpriseDay(localDate(new Date(), tz)) } : note;
+  // What the person was in the middle of, and the notes that come back.
+  app.get("/notes/today", (c) => c.json(notesToday(db, c.var.user.id, localDate(new Date(), tz))));
+  app.post("/notes/keep", async (c) => {
+    const { ids } = noteKeep.parse(await c.req.json());
+    for (const note of ids) keepNote(db, c.var.user.id, note);
+    return c.json({ ok: true });
+  });
   // Cody sorts a note once it is saved, or when somebody taps Sort.
   app.post("/notes/:id/sort", async (c) => {
     const { asked } = noteSort.parse(await c.req.json());
@@ -1788,14 +1806,14 @@ export function createApp(
     const json = await c.req.json();
     if (json?.own === true) {
       const { own: _, ...note } = ownNote.parse(json);
-      return c.json(createOwnNote(db, personOf(c), note), 201);
+      return c.json(createOwnNote(db, personOf(c), withDay(note)), 201);
     }
     const body = noteCreate.parse(json);
     return c.json(createNote(db, c.var.actor, body), 201);
   });
   app.patch("/notes/:id", async (c) => {
     const body = noteUpdate.parse(await c.req.json());
-    return c.json(updateNote(db, c.var.actor, id.parse(c.req.param("id")), body));
+    return c.json(updateNote(db, c.var.actor, id.parse(c.req.param("id")), withDay(body)));
   });
   app.delete("/notes/:id", (c) => {
     archiveNote(db, c.var.actor, id.parse(c.req.param("id")));

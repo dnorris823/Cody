@@ -177,6 +177,10 @@ and what is coming is under it.
 - **An ask** shows when someone wants you to take a chore. See
   [Ask for a hand](#ask-for-a-hand).
 
+- **I got interrupted** keeps your place. See [Where you were](#where-you-were).
+- **Your own notes** show under the list when one [comes back](#see-a-note-again), and on a weekend for
+  [your parked ideas](#look-through-your-ideas). Only you see them.
+
 Cody sets the list once an evening. Ticking one off never brings another. Two of us who
 look at the same evening see the same chores. When yours is done, it says "That's
 tonight".
@@ -327,7 +331,9 @@ they could anything else.
 ![Customize your brief on a phone](images/brief.webp)
 
 - **What is in it.** A switch for each part. A part that is off is never read, and Cody never
-  hears of it. Tomorrow, groceries, upcoming plans and everything in the next four lines start off.
+  hears of it. Tomorrow, groceries, upcoming plans and web topics, a look back, ideas and something fun start off.
+- **Your notes that come back.** The ones you asked to [see again](#see-a-note-again) that day. Only in the
+  morning brief, and only yours.
 - **Web topics.** Up to 5 things for Cody to look up, such as ferry news. Only those words and
   the date go to the search, and nothing about us. So leave names out of them. The pages it used
   are links on the card. If the search fails, the brief still comes and says so. It adds
@@ -1197,7 +1203,7 @@ week. Before that, it plans the week you're in.
 
 1. Put the phone on the table between you and tap the big microphone.
 2. Talk through the list under "Talk about": last week's wins, what slipped,
-   dinners, and what the calendar holds.
+   [ideas you brought](#look-through-your-ideas), dinners, and what the calendar holds.
 3. Your words show up in the box. Fix any of them, or type instead.
 4. Tap Done talking.
 
@@ -1620,6 +1626,46 @@ You can also type a question there, such as "What size was the furnace filter?",
 Cody**. The answer shows under it, with the notes it came from. Cody leaves out sensitive notes and says
 how many. Tap that line to look in those too.
 
+### Where you were
+
+Tap **I got interrupted** on Today or in the box on Notes. Type or say what you were doing and what comes
+next, and tap Save my place. It waits at the top of Today, and only you see it there.
+
+Tap **Back on it** when you carry on, or **Let it go**. Both put the line away, and Undo brings it back. You
+can also ask the chat "Where was I?"
+
+### See a note again
+
+Open a note and pick a day under "Show me this again": Tomorrow, This weekend, Surprise me or another day.
+Surprise me picks a day in the next month.
+
+On that day the note shows on Today, under tonight's list, and in your morning brief. It stays on Today
+until you answer:
+
+- **Keep it** leaves it in your notes.
+- **In a week** brings it back then.
+- **Make it a task** opens the Add box with the note in it. Everybody here can see a task. The note goes away
+  once you add it, and Undo there brings it back.
+- **Let it go** removes it, with Undo.
+
+Cody sends no notification for this. A sensitive note shows on Today without its words, and never in
+the brief.
+
+### Look through your ideas
+
+On Saturday and Sunday, Today shows the notes with the label Idea that you haven't touched for about a week.
+They come one at a time. Keep it, start it as a task, or let it go. "Not this week" keeps all of them until the
+next weekend.
+
+**Talk about it on Sunday** brings the idea to the next [Sunday reset](#sunday-reset). Everybody sees its
+name there, and never the rest of the note. An open note has the same choice at the bottom.
+
+### Old notes
+
+A note you haven't touched in 60 days leaves the main list. Nothing is deleted. The search still finds it, and
+"Show older notes" at the end of the list brings them all back. A pinned note never gets old. To change
+this, open [Settings](#notes-settings) and pick "Cody asks about a few each weekend" or "They stay".
+
 ### When you save a note
 
 Cody reads it, gives it a label and names a long one. It also looks for things that belong somewhere
@@ -1633,7 +1679,7 @@ Your note stays as you wrote it. If you don't answer, the suggestions wait in th
 Everybody here can read tasks and groceries. So Cody leaves anything unticked that may be private, such
 as a gift, or that names one of us.
 
-To change what happens, open [Settings](#chat) and pick under "When you save a note":
+To change what happens, open [Settings](#notes-settings) and pick under "When you save a note":
 
 - **Suggest what's in it.** It starts as this.
 - **Sort it by itself.** Cody adds it all at once, with Undo. What may be private still waits for your tap.
@@ -1665,6 +1711,9 @@ You can do all of this in the [chat](#ask-cody) too, such as:
 - "What size was the furnace filter?"
 - "Add cedar boards to my note about the raised bed."
 - "Share my paint colors note."
+- "Show me the kayak note again on Saturday."
+- "I got interrupted. I was on page 3 of the tax form."
+- "Go through my parked ideas with me."
 - "Sort this note."
 - "Take the first two suggestions and drop the rest."
 
@@ -2041,7 +2090,11 @@ how early.
 "What a Cody button shows" is for the buttons with a spark on the Notes page. The result can show on the
 page with a button to talk about it, only on the page, or in the chat.
 
+### Notes settings
+
 "When you save a note" says what Cody does with [a new note](#when-you-save-a-note).
+
+"Notes you haven't touched in 60 days" says what happens to [old notes](#old-notes).
 
 ### Points and perks
 

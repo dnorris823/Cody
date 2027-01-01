@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import {
   byStream,
   hasWords,
+  isOld,
   labelName,
   NOTE_BODY_LIMIT,
   NOTE_LABELS,
@@ -15,12 +16,16 @@ import { Icon } from "../components/Icon.tsx";
 import { Empty, ErrorNote, timeAgo } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
 import { useDictation } from "../lib/dictation.ts";
+import { todayHere } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { useSubmit } from "../lib/useSubmit.ts";
+import { useDo } from "../today/useDo.ts";
+import { dayWord } from "../today/words.ts";
 import { Answer, useAskNotes } from "./AskNotes.tsx";
 import { keptDraft } from "./draft.ts";
 import { Finds } from "./Finds.tsx";
+import { InterruptedButton, LeftOffLines } from "./LeftOff.tsx";
 import { type Made, MadeLine } from "./MadeLine.tsx";
 import { NoteSheet } from "./NoteSheet.tsx";
 import "./notes.css";
@@ -48,19 +53,44 @@ export function MyNotes({ notes, error }: { notes: Note[] | undefined; error: st
   const [made, setMade] = useState<Made | null>(null);
   const justSaved = notes?.find((n) => n.id === fresh);
   const asked = useAskNotes(search.trim());
+  const { me } = useSession();
   const openId = Number(params.get("note")) || null;
   const open = notes?.find((n) => n.id === openId);
   const show = (id: number | null) =>
     setParams(id === null ? {} : { note: String(id) }, { replace: true });
 
-  const found = (notes ?? [])
+  const today = todayHere();
+  const doing = useDo();
+  const { data: settings } = useLoad(() => api<ResolvedSetting[]>("/settings"));
+  const setting = (key: string) => settings?.find((s) => s.key === key)?.effective;
+  const [older, setOlder] = useState(false);
+  const leftOff = (notes ?? []).filter((n) => n.leftOff && n.ownerId === me.id);
+  const stream = (notes ?? []).filter((n) => !n.leftOff);
+
+  const matching = stream
     .filter((n) => (only === null || n.label === only) && hasWords(n, search.trim()))
     .sort(byStream);
-  const used = NOTE_LABELS.filter((l) => notes?.some((n) => n.label === l.value));
+  // A search looks in the old ones too.
+  const hidesOld = setting("noteFading") === "fade" && !older && !search.trim();
+  const found = hidesOld ? matching.filter((n) => !isOld(n, today)) : matching;
+  const hidden = matching.length - found.length;
+  const used = NOTE_LABELS.filter((l) => stream.some((n) => n.label === l.value));
 
   return (
     <div className="my-notes">
+      <LeftOffLines notes={leftOff} doing={doing} />
+      {doing.said && (
+        <p className="notes-gone" role="status">
+          {doing.said.text}
+          {doing.said.undoId !== null && (
+            <button type="button" className="today-link" onClick={() => void doing.undo()}>
+              Undo
+            </button>
+          )}
+        </p>
+      )}
       <Capture
+        sorts={setting("noteSorting") !== "tap"}
         onSaved={(note, sorting) => {
           setFresh(note.id);
           setMade(null);
@@ -130,7 +160,7 @@ export function MyNotes({ notes, error }: { notes: Note[] | undefined; error: st
       {notes?.length === 0 && (
         <Empty>Nothing here yet. Put down whatever is on your mind. Only you can read it.</Empty>
       )}
-      {notes && notes.length > 0 && found.length === 0 && !asked.answer && (
+      {notes && notes.length > 0 && found.length === 0 && hidden === 0 && !asked.answer && (
         <Empty>No note has all of those words. Ask Cody looks for what you mean.</Empty>
       )}
       <ul className="note-stream">
@@ -143,6 +173,11 @@ export function MyNotes({ notes, error }: { notes: Note[] | undefined; error: st
       {found.length > shown && (
         <button type="button" className="secondary" onClick={() => setShown(shown + PAGE)}>
           Show more
+        </button>
+      )}
+      {hidden > 0 && (
+        <button type="button" className="today-link" onClick={() => setOlder(true)}>
+          {hidden === 1 ? "Show 1 older note" : `Show ${hidden} older notes`}
         </button>
       )}
       {open && (
@@ -169,6 +204,7 @@ function Row({ note, onOpen }: { note: Note; onOpen: () => void }) {
       ? `From ${userById(note.ownerId)?.name ?? "someone"}`
       : note.shared && "Shared",
     timeAgo(note.updatedAt),
+    note.ownerId === me.id && note.backOn && `Back ${dayWord(note.backOn, todayHere())}`,
     note.finds.length > 0 &&
       (note.finds.length === 1 ? "1 suggestion" : `${note.finds.length} suggestions`),
   ].filter(Boolean);
@@ -186,15 +222,15 @@ function Row({ note, onOpen }: { note: Note; onOpen: () => void }) {
 
 /** Type or talk, and save. No name and no questions. What is typed stays here until it is saved. */
 function Capture({
+  sorts,
   onSaved,
   onSorted,
 }: {
+  sorts: boolean;
   onSaved: (note: Note, sorting: boolean) => void;
   onSorted: (result: SortResult | null) => void;
 }) {
   const { me } = useSession();
-  const { data: settings } = useLoad(() => api<ResolvedSetting[]>("/settings"));
-  const sorts = settings?.find((s) => s.key === "noteSorting")?.effective !== "tap";
   const [words, setWords] = useState(() => keptDraft.read(me.id));
   const box = useRef<HTMLTextAreaElement>(null);
   const { error, busy, submit } = useSubmit();
@@ -235,14 +271,18 @@ function Capture({
         rows={3}
         maxLength={NOTE_BODY_LIMIT}
         value={words}
-        placeholder={dictation.listening ? "Listening…" : "What's on your mind?"}
+        placeholder={
+          dictation.listening ? "Listening…" : "What's on your mind? Only you can read it."
+        }
         onChange={(e) => change(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void save();
         }}
       />
       <div className="note-capture-foot">
-        <span className="muted small">Only you can read it.</span>
+        <span>
+          <InterruptedButton />
+        </span>
         {dictation.supported && (
           <button
             type="button"

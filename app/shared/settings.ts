@@ -12,7 +12,7 @@ import {
 import { CHAT_STYLES, DEFAULT_CHAT_STYLE } from "./chatStyles.ts";
 import { CODY_BUTTONS, DEFAULT_CODY_BUTTONS } from "./codyButtons.ts";
 import { BY_CALENDAR, HOLIDAYS, NO_HOLIDAY } from "./holidays.ts";
-import { DEFAULT_NOTE_SORTING, NOTE_SORTING } from "./notes.ts";
+import { DEFAULT_NOTE_FADING, DEFAULT_NOTE_SORTING, NOTE_FADING, NOTE_SORTING } from "./notes.ts";
 import { APPEARANCES, DEFAULT_THEME, THEMES } from "./themes.ts";
 import { OUTSIDE, PICTURE_WEATHER } from "./weather.ts";
 
@@ -30,6 +30,7 @@ export type SettingGroup =
   | "briefs"
   | "plans"
   | "chat"
+  | "notes"
   | "points"
   | "look"
   | "admin";
@@ -44,7 +45,8 @@ export const SETTING_GROUPS: ReadonlyArray<{ group: SettingGroup; title: string;
     },
     { group: "briefs", title: "Briefs", about: "They have a page of their own" },
     { group: "plans", title: "Plans", about: "How early Cody offers one for an event" },
-    { group: "chat", title: "Chat", about: "How Cody talks" },
+    { group: "chat", title: "Chat", about: "How Cody talks, and when it asks" },
+    { group: "notes", title: "Notes", about: "Sorting a new one, and old ones" },
     { group: "points", title: "Points and perks", about: "Off until you turn them on" },
     { group: "admin", title: "For whoever runs Cody", about: "The model, the costs and the jobs" },
   ];
@@ -335,10 +337,18 @@ export const SETTINGS = {
   noteSorting: {
     label: "When you save a note",
     help: "Cody can name it, give it a label and find the tasks and groceries in it. That sends the note to Cody's AI. Tasks and groceries are on lists that everybody here reads, so anything that looks private waits for your tap.",
-    group: "chat",
+    group: "notes",
     default: DEFAULT_NOTE_SORTING,
     kind: "choice",
     choices: NOTE_SORTING,
+  } satisfies SettingDef<string>,
+  noteFading: {
+    label: "Notes you haven't touched in 60 days",
+    help: "Nothing is ever deleted. The search finds every note, and a pinned one never gets old.",
+    group: "notes",
+    default: DEFAULT_NOTE_FADING,
+    kind: "choice",
+    choices: NOTE_FADING,
   } satisfies SettingDef<string>,
   theme: {
     label: "Theme",

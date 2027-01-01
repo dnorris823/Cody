@@ -217,7 +217,7 @@ describe("every tool that changes something", () => {
     });
     // These read, or show a draft that a person saves.
     const harmless =
-      /^(list|find|read)_|^(recent_history|tonight|points_pace|break_down_chore|draft_plan|draft_feedback)$/;
+      /^(list|find|read)_|^(recent_history|tonight|notes_today|points_pace|break_down_chore|draft_plan|draft_feedback)$/;
     const changing = list.map((x) => x.name).filter((name) => !harmless.test(name));
     expect(changing.sort()).toEqual([...CHANGING].sort());
   });

@@ -22,6 +22,15 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2027-01-01 Notes come back without a notification
+
+Decision: a note comes back on Today and in the morning brief on a day its owner picks, and no notification
+says so. "I got interrupted" keeps a person's place at the top of their own Today. On weekends Today shows the
+ideas they parked, one at a time. A note nobody touched for 60 days leaves the main list, and the search
+still finds it. An idea reaches the shared reset only when its owner taps, and only its name goes.
+Reason: a note nobody sees again is lost, and one more notification is easy to swipe away. Only "where you
+were" comes before tonight's chores, because the rest can wait until the list is read.
+
 ## 2027-01-01 Everything works by hand and in the chat
 
 Decision: each major feature works by hand on its own page, with labeled buttons where Cody can help. The

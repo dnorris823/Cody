@@ -17,7 +17,7 @@ import type { Db } from "./db.ts";
 import { taskNudgeDays } from "./evening.ts";
 import { listStores, openGroceries } from "./groceries.ts";
 import { dinnerOn } from "./meals.ts";
-import { notesForAgent } from "./notes.ts";
+import { notesForAgent, notesToday } from "./notes.ts";
 import { pauseLine } from "./pause.ts";
 import { listPlans } from "./plans.ts";
 import * as repo from "./repo.ts";
@@ -266,6 +266,16 @@ export function briefPrompt(
       `- ${n.aboutUserId === null ? "Household" : `About ${name(n.aboutUserId)}`}: ${n.title}. ${n.body}`.trim(),
     );
     parts.push(`Notes about the household:\n${list(notes, "None.")}`);
+  }
+  if (has("mine")) {
+    // Only the notes of the person who gets this brief, and nothing when there are none.
+    const back = notesToday(db, user.id, today).back.filter((n) => !n.sensitive);
+    if (back.length > 0) {
+      const lines = back.slice(0, 5).map((n) => `- ${n.title}. ${n.body.slice(0, 300)}`);
+      parts.push(
+        `Notes ${user.name} wrote for themselves and asked to see again today:\n${lines.join("\n")}`,
+      );
+    }
   }
   if (facts.topics) {
     parts.push(

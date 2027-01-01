@@ -1006,6 +1006,15 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   `
   ALTER TABLE notes ADD COLUMN finds TEXT;
   `,
+  // back_on is the day somebody wants to see a note again. left_off is a line about what they were
+  // in the middle of. kept_at is when they last said to keep a note. for_reset brings an idea into
+  // the next Sunday reset, where everybody sees its name.
+  `
+  ALTER TABLE notes ADD COLUMN back_on TEXT;
+  ALTER TABLE notes ADD COLUMN left_off INTEGER NOT NULL DEFAULT 0 CHECK (left_off IN (0, 1));
+  ALTER TABLE notes ADD COLUMN kept_at TEXT;
+  ALTER TABLE notes ADD COLUMN for_reset INTEGER NOT NULL DEFAULT 0 CHECK (for_reset IN (0, 1));
+  `,
 ];
 
 export function openDb(path: string): Db {

@@ -26,6 +26,7 @@ import {
   NOTE_BODY_LIMIT,
   NOTE_LABEL_IDS,
   NOTE_LABELS,
+  surpriseDay,
   titleFrom,
 } from "../../shared/notes.ts";
 import { wetWords, windDayWords } from "../../shared/skyWords.ts";
@@ -81,8 +82,10 @@ import {
   createOwnNote,
   findOwnNotes,
   getNote,
+  keepNote,
   NoteError,
   notesForAgent,
+  notesToday,
   ownNotes,
   updateNote,
 } from "../notes.ts";
@@ -188,10 +191,16 @@ const ASSIGNEE_IDS_HELP =
   "When several people each have to do it for themselves, send assignee_ids with all of them. Each gets a copy to tick, " +
   "and list_chores shows one line for each.";
 const noteLabel = z.enum(NOTE_LABEL_IDS);
+const BACK_ON_HELP =
+  "back_on is the day they want to see the note again, as YYYY-MM-DD, or 'surprise' for a day in the next month that Cody picks. It comes back on Today and in their morning brief.";
+const dayFor = (day: string | null | undefined, timezone: string) =>
+  day === "surprise" ? surpriseDay(localDate(new Date(), timezone)) : day;
 /** How much of each note a search gives. One on its own comes in full. */
 const NOTE_SHOWN = 1500;
 /** An own note as the chat sees it. */
 const noteForChat = ({
+  backOn,
+  leftOff,
   id,
   title,
   label,
@@ -207,6 +216,8 @@ const noteForChat = ({
   private: ownerId !== null && !shared,
   pinned,
   sensitive,
+  ...(backOn ? { comesBack: backOn } : {}),
+  ...(leftOff ? { leftOff } : {}),
   changed: updatedAt,
 });
 const choreDescription = z.string().trim().max(CHORE_DESCRIPTION_MAX);
@@ -214,6 +225,7 @@ const choreDescription = z.string().trim().max(CHORE_DESCRIPTION_MAX);
 const DESCRIPTION_SHOWN = 500;
 const title = z.string().trim().min(1).max(200);
 const ymd = z.string().refine(isYmd, "Use a YYYY-MM-DD date.");
+const backOn = z.union([ymd, z.literal("surprise")]);
 
 /**
  * Read-only tools that need no person to work for, so a scheduled run can have
@@ -857,6 +869,8 @@ export function codyTools(ctx: ToolContext) {
       "Save a note. whose is 'mine' for the person's own thought, idea or reminder of where something is. Only they can read it, unless shared is true. " +
         "whose is 'cody' for a fact about the household that Cody should use for everybody, such as 'Bin day is Tuesday', and everybody can read that one. " +
         "When it isn't clear, use mine. Keep the person's own words in body. Leave title out for one of their own unless they give it one. " +
+        `${BACK_ON_HELP} ` +
+        "left_off is for when they were interrupted: body is what they were doing and what comes next, and it waits at the top of Today until they are back on it. " +
         "about_user_id is only for whose 'cody': the person it concerns, or null for the household.",
       {
         whose: z.enum(["mine", "cody"]),
@@ -865,6 +879,8 @@ export function codyTools(ctx: ToolContext) {
         label: noteLabel.nullable().optional(),
         shared: z.boolean().optional(),
         pinned: z.boolean().optional(),
+        back_on: backOn.optional(),
+        left_off: z.boolean().optional(),
         about_user_id: id.nullable().optional(),
         sensitive: z.boolean().optional(),
       },
@@ -884,6 +900,8 @@ export function codyTools(ctx: ToolContext) {
                   shared: args.shared ?? false,
                   pinned: args.pinned ?? false,
                   sensitive: args.sensitive ?? false,
+                  backOn: dayFor(args.back_on, tz) ?? null,
+                  leftOff: args.left_off ?? false,
                 },
               ),
             );
@@ -901,7 +919,9 @@ export function codyTools(ctx: ToolContext) {
       "edit_note",
       "Change a note, one of the person's own or one that Cody knows. Send only what changes. body is the whole new text. " +
         "add puts words on a new line at the end and keeps the rest, so use it to add something. " +
-        "label, shared and pinned are only for the person's own notes. shared lets everybody in the household read it, so set it only when they ask.",
+        "label, shared, pinned, back_on and for_reset are only for the person's own notes. " +
+        `${BACK_ON_HELP} null takes the day off. for_reset brings the note's name into the next Sunday reset, where everybody sees it. ` +
+        " shared lets everybody in the household read it, so set it only when they ask.",
       {
         note_id: id,
         title: title.optional(),
@@ -910,13 +930,21 @@ export function codyTools(ctx: ToolContext) {
         label: noteLabel.nullable().optional(),
         shared: z.boolean().optional(),
         pinned: z.boolean().optional(),
+        back_on: backOn.nullable().optional(),
+        for_reset: z.boolean().optional(),
         sensitive: z.boolean().optional(),
       },
       async ({ note_id, add, ...change }) => {
         named("edit_note");
         return guarded(() => {
           const before = getNote(db, note_id, user.id);
-          const marks = [change.label, change.shared, change.pinned].some((v) => v !== undefined);
+          const marks = [
+            change.label,
+            change.shared,
+            change.pinned,
+            change.back_on,
+            change.for_reset,
+          ].some((v) => v !== undefined);
           if (before.ownerId === null && marks) {
             throw new NoteError(
               "That is a note Cody knows. It has no label or pin, and everybody sees it.",
@@ -932,10 +960,44 @@ export function codyTools(ctx: ToolContext) {
               ...(change.shared === undefined ? {} : { shared: change.shared }),
               ...(change.pinned === undefined ? {} : { pinned: change.pinned }),
               ...(change.sensitive === undefined ? {} : { sensitive: change.sensitive }),
+              ...(change.back_on === undefined
+                ? {}
+                : { backOn: dayFor(change.back_on, tz) ?? null }),
+              ...(change.for_reset === undefined ? {} : { forReset: change.for_reset }),
               ...(whole === before.body ? {} : { body: whole }),
             }),
           );
         });
+      },
+    ),
+    tool(
+      "notes_today",
+      `What ${user.name}'s notes want today: leftOff is what they were in the middle of, back is the notes they asked to see again, ` +
+        "and review is the ideas and old notes to look through this weekend. For 'where was I?' answer from leftOff. " +
+        "Once they are back on it or let it go, remove that one with delete_note. " +
+        "When they look through the review with you, take one at a time and ask: keep it (keep_note), start it, or let it go (delete_note).",
+      {},
+      async () => {
+        named("notes_today");
+        const now = notesToday(db, user.id, localDate(new Date(), tz));
+        const shown = (notes: Note[]) =>
+          notes
+            .filter((n) => !n.sensitive)
+            .map((n) => ({ ...noteForChat(n), body: n.body.slice(0, NOTE_SHOWN) }));
+        return ok({
+          leftOff: shown(now.leftOff),
+          back: shown(now.back),
+          review: shown(now.review),
+        });
+      },
+    ),
+    tool(
+      "keep_note",
+      "The person wants to keep an idea or an old note as it is. It isn't asked about again this week.",
+      { note_id: id },
+      async (args) => {
+        named("keep_note");
+        return guarded(() => noteForChat(keepNote(db, user.id, args.note_id)));
       },
     ),
     tool(

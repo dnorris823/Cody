@@ -104,6 +104,8 @@ The TypeScript app in `app/` is the MVP. It has:
   and something fun. "Try it" writes a sample from the real day
 - Notes: each person's own, private until shared, with labels and a search, and what Cody knows on a
   second tab. The chat can do all of it
+- notes that come back on Today and in the morning brief on a day somebody picks, "I got interrupted", which
+  keeps their place at the top of Today, and a weekend look through parked ideas
 - a Feedback tab on every page, which files public issues that a person read and approved
 - an app icon each person picks on the Themes page, from six
 - the Sunday reset: two people talk, Cody asks, and they approve its changes
@@ -227,7 +229,7 @@ the chat has the tools for the same things. A card in the chat finishes the job 
 raises the monthly limit or picks a pricier model.
 
 **Somebody's own note is theirs alone.** A note with an `owner_id` goes to that person only, until they
-share it. Read one note with `getNote` and the person who asks. Never add own notes to `listNotes`, to
+share it. The Sunday reset shows the name of a note that its owner brings, and nothing else of it. Read one note with `getNote` and the person who asks. Never add own notes to `listNotes`, to
 somebody else's brief or chat, or to a history line that others see. When a batch of changes has a
 private note in it, its first line must not name the note.
 

@@ -13,6 +13,8 @@ import { useSession } from "../lib/session.tsx";
 import { useLoad } from "../lib/useLoad.ts";
 import { DinnerLine } from "../meals/Tonight.tsx";
 import { useDinners } from "../meals/useDinners.ts";
+import { InterruptedButton } from "../notes/LeftOff.tsx";
+import { LeftOffToday, NotesBack } from "../notes/NotesToday.tsx";
 import { useLook } from "../themes/LookProvider.tsx";
 import { useWide } from "../themes/look.ts";
 import { WeatherCredit, WeatherWords } from "../themes/WeatherWords.tsx";
@@ -108,11 +110,14 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
           {/* Somebody waits for an answer to these. */}
           {value.asks.length > 0 && <AskLines />}
           <JustList>
+            <LeftOffToday />
+            <NotesBack today={today} />
             <Heading aside={<TimeButton />}>Your time tonight</Heading>
             <TonightEvents calendar={calendar} date={today} />
             <DinnerLine dinners={dinners} />
             {value.asks.length === 0 && <AskLines />}
             <OtherEvenings />
+            <InterruptedButton />
             {ahead}
             <PlanLines plans={plans} />
             {nobodyHas}
@@ -137,16 +142,19 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
           <TimerCard place="top" />
         </div>
         <PausedLine today={today} />
+        <LeftOffToday />
         {wide ? (
           <section className="today-now">
             <div {...dropProps({ kind: "who", userId: me.id })}>
               <TonightEvents calendar={calendar} date={today} />
               <DinnerLine dinners={dinners} />
               <TonightList restApart={alone} />
+              <InterruptedButton />
             </div>
             <div>
               {alone ? <RestColumn /> : <OtherColumns />}
               <AskLines />
+              <NotesBack today={today} />
               <PlanOffers />
               <MadeLine />
             </div>
@@ -163,6 +171,8 @@ function Front({ week, summary }: { week: Week | undefined; summary: Summary | u
             <TonightEvents calendar={calendar} date={today} />
             <DinnerLine dinners={dinners} />
             <TonightList />
+            <InterruptedButton />
+            <NotesBack today={today} />
             <AskLines />
             <OtherEvenings />
             <GettingStarted />

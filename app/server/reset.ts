@@ -27,7 +27,7 @@ import { addDays, localDate, localMidnight } from "./dates.ts";
 import { type Db, transaction } from "./db.ts";
 import { agreeHandoff, HandoffError } from "./handoffs.ts";
 import { dinnerOn, mealById, planDinners } from "./meals.ts";
-import { createNote } from "./notes.ts";
+import { createNote, ideasForReset, settleIdeas } from "./notes.ts";
 import { type NewPlanTask, savePlan } from "./plans.ts";
 import { type Notifier, notifyUser } from "./push.ts";
 import * as repo from "./repo.ts";
@@ -88,6 +88,7 @@ export async function resetAgenda(
       .map(({ id, title, effectiveAssigneeId }) => ({ id, title, effectiveAssigneeId })),
     calendar: await calendar.range(from, days, now),
     dinners: planDays(from, days).map((day) => ({ day, dinner: dinnerOn(db, day) })),
+    ideas: ideasForReset(db),
   };
 }
 
@@ -305,6 +306,7 @@ export function finishReset(
         .run(input.session, weekOf, me.id, now.toISOString(), saved.length, note?.id ?? null)
         .lastInsertRowid,
     );
+    settleIdeas(db);
     // What undo takes back: each change by its own line. A change of several parts has one.
     const entries = (
       db
