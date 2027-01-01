@@ -109,6 +109,28 @@ import {
   tonight,
 } from "../tonight.ts";
 
+import { choreTools } from "./choreTools.ts";
+import { planChatTools } from "./planChatTools.ts";
+import {
+  ASSIGNEE_IDS_HELP,
+  assigneeIds,
+  cadence,
+  choreDescription,
+  dayNumber,
+  energy,
+  fail,
+  guarded,
+  id,
+  ok,
+  title,
+  WHO_DOES_HELP,
+  weekday,
+  whoDoes,
+  ymd,
+} from "./toolParts.ts";
+
+export { DraftPlanError } from "./toolParts.ts";
+
 /** The MCP server name. Tools reach the model as `mcp__cody__<name>`. */
 export const SERVER_NAME = "cody";
 
@@ -146,53 +168,6 @@ export interface DraftRequest {
   endsOn?: string | null;
 }
 
-/** A draft that didn't work, in a sentence for the person. */
-export class DraftPlanError extends Error {
-  override name = "DraftPlanError";
-}
-
-type Shown = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
-type Result = { content: Shown[]; isError?: boolean };
-
-const ok = (value: unknown): Result => ({
-  content: [{ type: "text", text: JSON.stringify(value) }],
-});
-const fail = (message: string): Result => ({
-  content: [{ type: "text", text: message }],
-  isError: true,
-});
-
-/** Turn the errors a person can fix into a message for the model. */
-async function guarded(run: () => unknown | Promise<unknown>): Promise<Result> {
-  try {
-    return ok(await run());
-  } catch (error) {
-    if (error instanceof NeverStoreError) {
-      return fail(`Cody can't store that: ${error.message} Ask the person to rephrase it.`);
-    }
-    if (error instanceof repo.NotFoundError) return fail(error.message);
-    if (error instanceof repo.ChoreInputError) return fail(error.message);
-    if (error instanceof TonightError) return fail(error.message);
-    if (error instanceof NoteError) return fail(error.message);
-    if (error instanceof MealError) return fail(error.message);
-    if (error instanceof DraftPlanError) return fail(error.message);
-    throw error;
-  }
-}
-
-const id = z.number().int().positive();
-const cadence = z.enum(["daily", "weekly", "every", "once"]);
-const weekdayNames = WEEKDAYS.map((d) => d.name.toLowerCase()) as [string, ...string[]];
-const weekday = z.enum(weekdayNames);
-const energy = z.enum(ENERGIES);
-const whoDoes = z.enum(WHO_DOES);
-const WHO_DOES_HELP =
-  "For a chore that repeats, who_does 'turns' passes it round to whoever did it longest ago, " +
-  "'either' leaves it for whoever gets to it first, and 'owner' is one person every time.";
-const assigneeIds = z.array(id).min(2).max(20);
-const ASSIGNEE_IDS_HELP =
-  "When several people each have to do it for themselves, send assignee_ids with all of them. Each gets a copy to tick, " +
-  "and list_chores shows one line for each.";
 const noteLabel = z.enum(NOTE_LABEL_IDS);
 const BACK_ON_HELP =
   "back_on is the day they want to see the note again, as YYYY-MM-DD, or 'surprise' for a day in the next month that Cody picks. It comes back on Today and in their morning brief.";
@@ -227,11 +202,8 @@ const noteForChat = ({
   ...(leftOff ? { leftOff } : {}),
   changed: updatedAt,
 });
-const choreDescription = z.string().trim().max(CHORE_DESCRIPTION_MAX);
 /** How much of a description list_chores gives. */
 const DESCRIPTION_SHOWN = 500;
-const title = z.string().trim().min(1).max(200);
-const ymd = z.string().refine(isYmd, "Use a YYYY-MM-DD date.");
 const backOn = z.union([ymd, z.literal("surprise")]);
 
 /**
@@ -295,7 +267,7 @@ function lookupTools(
         "kinds picks which ones come with their tasks. Give the kind of event you are asked about, and a second one only when you can't tell. The rest come by title and kind only. " +
         "In tasks, days_before counts from the event's first day and days_after from its last. waits_for holds the n of other tasks in the same list. " +
         "neverDone names the tasks of a past plan that nobody did. " +
-        "You can only read these. A person makes, changes and removes templates, with the Templates button on the Plans page.",
+        "This tool only reads them.",
       { kinds: z.array(z.enum(PLAN_KINDS)).max(2).optional() },
       async (args) => {
         ctx.onTool?.("list_plan_templates");
@@ -305,10 +277,8 @@ function lookupTools(
   ];
 }
 
-/** A weekday's number, 0 for Sunday, from its lowercase name. */
-function dayNumber(name: string): number | null {
-  return WEEKDAYS.find((d) => d.name.toLowerCase() === name)?.value ?? null;
-}
+/** What somebody can also do by hand on a page that is there already. Each area has its own file. */
+const byHand = (ctx: ToolContext) => [plansTool(ctx), ...choreTools(ctx), ...planChatTools(ctx)];
 
 export function codyTools(ctx: ToolContext) {
   const { db, timezone: tz, notifier, calendar, user } = ctx;
@@ -326,12 +296,13 @@ export function codyTools(ctx: ToolContext) {
 
   return [
     ...lookupTools(ctx, showPoints),
+    ...byHand(ctx),
     tool(
       "list_chores",
       "Every active chore and task, with its area, who does it, how often, its energy (low, medium or high), and whether it is due now. " +
         "kind is chore for one that repeats, and task for one done once. " +
         "A task can have showsFrom, the day it first shows, and dueBy, the last day it is on time. Its due is true from the day it shows until someone does it, so say its dueBy day, and call it late only after that day. " +
-        "plan is the plan a task belongs to, such as a trip or a birthday, and null for the rest. You can draft a new plan with draft_plan. Only a person can change a plan, on its own page. " +
+        "plan is the plan a task belongs to, such as a trip or a birthday, and null for the rest. You can draft a new plan with draft_plan, and change_plan changes one. " +
         "Once a plan's event is over, what is left in it is not due and not late. The first page asks the family once whether to keep or drop it, so don't bring it up unless asked. " +
         "Finished tasks are left out. Set include_finished to see them too, with lastDoneAt. " +
         "estimateMinutes is how long it usually takes, in whole minutes, where 0 means under a minute. " +
@@ -339,7 +310,7 @@ export function codyTools(ctx: ToolContext) {
         "everyDays is set when cadence is 'every'. weekday is the day a weekly chore falls on, or null for 7 days after it was last done. A flexible chore is fine a little late: never call it overdue. " +
         "waitsFor lists what has to finish before this can start, with done true for what already has. " +
         "waiting is true while something there still holds it up. It is then not due and not late, so never suggest it. Name what it waits for instead. " +
-        "Only a person can add or remove a wait, on the chore's own page. " +
+        "set_wait adds or removes a wait. steps is its checklist. asked is set while one person asks another to take this round, or has taken it. " +
         "runs says when in the year a repeating chore runs, or Always. notRunning is set while today is outside that, such as 'Starts April 1' or 'Ended', or before a task shows. It is then not due, and not late. " +
         "freshness is fresh, soon or due. For what to do tonight, use the tonight tool and not this list. On a tired evening, suggest what is on that list with low energy, or fewer minutes. " +
         "tags are the chore's tag names. A chore tagged Minimum counts as done-enough on a hard day, so mention it first. " +
@@ -379,6 +350,11 @@ export function codyTools(ctx: ToolContext) {
             estimateMinutes: c.estimateMinutes,
             estimateSource: c.estimateSource,
             plan: c.plan?.title ?? null,
+            ...(c.plan ? { planId: c.plan.id } : {}),
+            ...(c.steps.length > 0 ? { steps: c.steps } : {}),
+            ...(c.handoff
+              ? { asked: { state: c.handoff.state, by: c.handoff.fromId, to: c.handoff.toId } }
+              : {}),
             due: c.due,
             waiting: c.waiting,
             waitsFor: c.waitsFor.map((w) => ({ id: w.id, title: w.title, done: w.done })),
@@ -551,7 +527,8 @@ export function codyTools(ctx: ToolContext) {
         "set season_from and season_to as MM-DD, here 04-01 and 10-31. A season can cross the new year. " +
         "For a repeating chore that runs for one stretch, such as 'until June 5', set starts_on, ends_on or both as YYYY-MM-DD. " +
         "Both ends count as inside. Never set a season and exact dates together. Leave all four out for a chore that always runs. " +
-        "Never set due_on on a repeating chore, or ends_on or a season on a task.",
+        "Never set due_on on a repeating chore, or ends_on or a season on a task. " +
+        "minutes is how long it takes, only when the person said. plan_id puts a task in a plan from list_plans. Then days_before counts from the plan's first day, so the task moves with the plan, or due_on is an exact day.",
       {
         title,
         cadence,
@@ -571,6 +548,9 @@ export function codyTools(ctx: ToolContext) {
         tag_ids: z.array(id).max(50).optional(),
         energy: energy.optional(),
         first_step: z.string().trim().max(100).nullable().optional(),
+        minutes: z.number().int().min(1).max(600).optional(),
+        plan_id: id.optional(),
+        days_before: z.number().int().optional(),
       },
       async (args) => {
         named("add_chore");
@@ -606,6 +586,13 @@ export function codyTools(ctx: ToolContext) {
             tagIds: args.tag_ids ?? [],
             energy: args.energy ?? "medium",
             firstStep: args.first_step ?? null,
+            typedEstimateMinutes: args.minutes ?? null,
+            ...(args.plan_id === undefined
+              ? {}
+              : {
+                  planId: args.plan_id,
+                  dueOffset: args.days_before === undefined ? null : 0 - args.days_before,
+                }),
           });
           tellGiven(given);
           return chore;

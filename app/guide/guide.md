@@ -1438,7 +1438,14 @@ Tap the round button on any page to chat with Cody.
 - Find an event by a word in its title, up to a year ahead. One you added in
   the last 10 minutes may not turn up yet.
 - Add a chore, or a task with the day it shows from and the day it's due by.
-- Mark a chore or a task done.
+- Change one: its name, how often it repeats, its days, how long it takes, its area, tags or plan. Or remove it.
+- Mark a chore or a task done, or take that back.
+- Write the steps of a chore and tick them off, and say that one thing [waits for
+another](#when-one-thing-waits-for-another).
+- [Ask somebody for a hand](#ask-for-a-hand), and answer when they ask you.
+- Start the clock on a chore, and stop it.
+- Add an area, rename it, or say who looks after it.
+- [Pause the house](#going-away), change the days, and end it.
 - Say what is for dinner, and set an evening to one of our dinners, leftovers or takeout.
 - Read the grocery list, add to it, check something off or take it off.
 - Read tonight's list and say why each chore is on it.
@@ -1451,6 +1458,8 @@ Tap the round button on any page to chat with Cody.
 - Write the list of tasks for a [plan](#look-over-codys-list). You look it over
   and save it. If you don't say when it is, Cody looks on the calendar, or asks.
   It starts from one of our [templates](#templates) or past plans when one fits.
+- Change a [plan](#plans) you saved: its name, its days and its tasks. Close it once it's over, or remove it.
+- Save a plan as a [template](#templates), and change or remove a template.
 - Tell you the weather: now, the week, warnings, the air, and your mountains and tides. On a
   phone that [follows you](#weather-where-you-are), it is for where you are.
 - Look something up on the web. The answer ends with the pages it used.
@@ -1462,6 +1471,9 @@ Some things to try:
 - "I only have 15 minutes tonight."
 - "Not the windows tonight."
 - "Move the laundry to Saturday."
+- "Mop every 10 days from now on."
+- "We're away from the 5th to the 9th. Somebody feeds the cat."
+- "Move the lake trip a week, and put 'book the boat' in it."
 - "What is folding the laundry waiting for?"
 - "When is the dentist?"
 - "When is the beach trip, and what else is on that week?"
@@ -1504,12 +1516,6 @@ later.
 
 Do these yourself in the app:
 
-- Remove a chore or a task, or change how often it repeats or its dates.
-- Change a [plan](#plans) you already saved, or add a task to one.
-- Make, change or remove a [template](#templates).
-- Say that one chore [waits for another](#when-one-thing-waits-for-another).
-- Ask for a hand, or answer someone's ask.
-- [Pause the house](#going-away). Cody knows when it is paused.
 - Add a new dinner, or change one.
 - Buy, add or use perks.
 - Change settings.
@@ -2209,7 +2215,8 @@ Cody is built to be private and still useful. Here is exactly where things go.
   their models on it. When you ask for dinners, it sends our dinners, the foods we avoid, the
   week's events and how full each evening is for all of us together. It never says whose
   evening is full. Pages, buttons and lists without the spark send nothing to Anthropic.
-- **What goes out by itself.** Your briefs, and once a day, the titles of new events
+- **What goes out by itself.** Your briefs, a note of your own when you save it, unless you picked "Nothing until
+  I tap Sort" in [Settings](#notes-settings) or marked it sensitive, and once a day, the titles of new events
   on the shared calendars, with how many days each lasts. Cody asks Anthropic which
   of them are trips, birthdays and the like, and asks about each event once. To write
   a list for one, it sends that event's name and days again. Private and Busy events,
