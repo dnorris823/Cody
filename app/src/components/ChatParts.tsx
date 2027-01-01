@@ -1,6 +1,6 @@
 // The pieces of the chat with Cody. ChatWidget.tsx puts them together.
 
-import { type DragEvent, Fragment, type ReactNode, useRef } from "react";
+import { type DragEvent, Fragment, type ReactNode, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ATTACHMENT_ACCEPT } from "../../shared/attachments.ts";
 import { choiceName, choiceParts } from "../../shared/chatModels.ts";
@@ -207,6 +207,75 @@ export function ChatPending({ chat }: ChatPartProps) {
       {pendingFiles.length > 0 && <p className="bubble-by">Sending {pendingFiles.join(", ")}</p>}
       {pending && <Formatted text={pending} links="typed" />}
     </div>
+  );
+}
+
+/** What Cody changed just now, each with Undo, and what waits for a yes. */
+export function ChatChanges({ chat }: ChatPartProps) {
+  const { did, takeBack, asks, dropAsk, settle, busy } = chat;
+  const [settling, setSettling] = useState(false);
+  const answer = async (yes: boolean) => {
+    setSettling(true);
+    await settle(yes);
+    setSettling(false);
+  };
+  return (
+    <>
+      {did.length > 0 && (
+        <ul className="chat-did" aria-label="What Cody changed">
+          {did.map((d) => (
+            <li key={d.key}>
+              <span>{d.undone ? <s>{d.says}</s> : d.says}</span>
+              {d.undoId !== null && !d.undone && (
+                <button type="button" className="today-link" onClick={() => void takeBack(d)}>
+                  Undo
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {asks.length > 0 && !busy && (
+        <section className="bubble assistant chat-asks" aria-label="Waiting for your yes">
+          <ul>
+            {asks.map((a) => (
+              <li key={a.id}>
+                <span>{a.says}</span>
+                {asks.length > 1 && (
+                  <button
+                    type="button"
+                    className="ghost icon-button"
+                    aria-label={`Leave out: ${a.says}`}
+                    disabled={settling}
+                    onClick={() => dropAsk(a.id)}
+                  >
+                    <Icon name="close" size={18} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="button-row">
+            <button
+              type="button"
+              className="primary"
+              disabled={settling}
+              onClick={() => void answer(true)}
+            >
+              {asks.length === 1 ? "Do it" : `Do all ${asks.length}`}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={settling}
+              onClick={() => void answer(false)}
+            >
+              Leave it
+            </button>
+          </div>
+        </section>
+      )}
+    </>
   );
 }
 

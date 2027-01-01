@@ -2,6 +2,7 @@
 // override it. A new setting is one entry here.
 
 import { APP_ICONS, DEFAULT_ICON } from "./appIcons.ts";
+import { CHAT_ASKS, DEFAULT_CHAT_ASKS } from "./chatAsks.ts";
 import {
   CHAT_EFFORTS,
   CHAT_MODELS,
@@ -311,6 +312,15 @@ export const SETTINGS = {
     default: DEFAULT_CHAT_STYLE,
     kind: "choice",
     choices: CHAT_STYLES,
+  } satisfies SettingDef<string>,
+  // Read it with asksOf in server/agent/asking.ts.
+  chatAsks: {
+    label: "Before Cody changes something in chat",
+    help: "A change that waits shows as a card with Do it and Leave it. Every other one shows Undo.",
+    group: "chat",
+    default: DEFAULT_CHAT_ASKS,
+    kind: "choice",
+    choices: CHAT_ASKS,
   } satisfies SettingDef<string>,
   theme: {
     label: "Theme",

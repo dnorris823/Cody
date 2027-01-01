@@ -14,6 +14,7 @@ import { useChat } from "../lib/useChat.ts";
 import { useWide } from "../themes/look.ts";
 import { BriefLine } from "./BriefLine.tsx";
 import {
+  ChatChanges,
   ChatComposer,
   ChatDrafts,
   ChatHead,
@@ -39,6 +40,8 @@ export function ChatWidget() {
     proposals,
     drafts,
     feedback,
+    did,
+    asks,
     error,
   } = chat;
   const end = useRef<HTMLDivElement>(null);
@@ -48,7 +51,7 @@ export function ChatWidget() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on every change in content
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [state, reply, pending, working, proposals, drafts.length, feedback]);
+  }, [state, reply, pending, working, proposals, drafts.length, feedback, did, asks]);
 
   if (!online && !open) return null;
   if (!open) {
@@ -73,6 +76,7 @@ export function ChatWidget() {
         <ChatIntro chat={chat} />
         <ChatMessages chat={chat} />
         <ChatPending chat={chat} />
+        <ChatChanges chat={chat} />
         <ChatDrafts chat={chat} />
         {chat.busy && (
           <div className="bubble assistant">
