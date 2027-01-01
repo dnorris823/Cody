@@ -33,7 +33,7 @@ import {
   setDinner,
   updateMeal,
 } from "./meals.ts";
-import { archiveNote, restoreNote, updateNote } from "./notes.ts";
+import { archiveNote, restoreNote, seesNote, updateNote } from "./notes.ts";
 import { showOffers } from "./offers.ts";
 import { putBackPause } from "./pause.ts";
 import {
@@ -198,6 +198,12 @@ export function undo(
             .all(row.id) as unknown as HistoryRow[]);
     if (entries.some((e) => !isUndoable(e.entity, e.action) || e.entity_id === null)) {
       throw new UndoError("That kind of change can't be undone yet.");
+    }
+    // Somebody else's own note isn't there for them, and neither is its history.
+    for (const e of entries) {
+      if (e.entity === "note" && !seesNote(db, e.entity_id as number, actor.userId)) {
+        throw new NotFoundError(`No history entry ${historyId}`);
+      }
     }
     const newest = db
       .prepare(
@@ -535,6 +541,9 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
         body: before.body,
         aboutUserId: before.aboutUserId,
         sensitive: before.sensitive,
+        // Entries from before own notes carry none of these. Leave them alone.
+        ...(before.label === undefined ? {} : { label: before.label, pinned: before.pinned }),
+        ...(before.shared === undefined ? {} : { shared: before.shared }),
       });
       break;
     }

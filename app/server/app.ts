@@ -55,6 +55,7 @@ import {
   realLink,
 } from "../shared/meals.ts";
 import { guardWrite, NeverStoreError } from "../shared/neverStore.ts";
+import { NOTE_BODY_LIMIT, NOTE_LABEL_IDS } from "../shared/notes.ts";
 import { MAX_NEW_PLAN_TASKS } from "../shared/planDraft.ts";
 import { TAG_POINTS_MAX } from "../shared/points.ts";
 import { ANSWER_MAX } from "../shared/questionnaire.ts";
@@ -196,7 +197,15 @@ import {
   setAvoid,
   updateMeal,
 } from "./meals.ts";
-import { archiveNote, createNote, listNotes, updateNote } from "./notes.ts";
+import {
+  archiveNote,
+  createNote,
+  createOwnNote,
+  listNotes,
+  NoteError,
+  ownNotes,
+  updateNote,
+} from "./notes.ts";
 import { draftOffer } from "./offerJob.ts";
 import {
   answerMove,
@@ -511,12 +520,26 @@ const tagCreate = z.object({
   goesFirst: z.boolean(),
 });
 const tagUpdate = tagCreate.partial();
+const noteMarks = {
+  shared: z.boolean().optional(),
+  label: z.enum(NOTE_LABEL_IDS).nullable().optional(),
+  pinned: z.boolean().optional(),
+};
 const noteCreate = z.object({
   title: text,
   body: z.string().max(20_000),
   aboutUserId: nullableId,
   sensitive: z.boolean(),
 });
+/** A person's own note. Without a title it is named after its first line. */
+const ownNote = z.object({
+  own: z.literal(true),
+  title: z.string().trim().max(200).optional(),
+  body: z.string().trim().min(1).max(NOTE_BODY_LIMIT),
+  sensitive: z.boolean().optional(),
+  ...noteMarks,
+});
+const noteUpdate = noteCreate.partial().extend(noteMarks);
 const questionnaireAnswers = z.object({
   answers: z.record(z.string().max(40), z.string().max(ANSWER_MAX)),
 });
@@ -566,6 +589,8 @@ const chatMessage = z.object({
   text: z.string().trim().max(4000),
   /** The page the person is looking at, such as "/chores". */
   page: z.string().max(100).nullable().optional(),
+  /** The note they have open, so "this note" means that one. */
+  noteId: z.number().int().positive().nullable().optional(),
   /** The open chat. Null or missing starts a new one. */
   conversationId: z.number().int().positive().nullable().optional(),
   /** The model and thinking level for this message. Missing falls back to the chat's, then Settings. */
@@ -790,6 +815,7 @@ export function createApp(
     if (error instanceof UndoError) return c.json({ error: error.message }, 409);
     // Not 503: the frontend reads 502 to 504 as "Cody's server is down".
     if (error instanceof StockPerksError) return c.json({ error: error.message }, 424);
+    if (error instanceof NoteError) return c.json({ error: error.message }, 403);
     if (error instanceof FeedbackError) return c.json({ error: error.message }, 422);
     if (error instanceof DinnersError) return c.json({ error: error.message }, 424);
     if (error instanceof MealError) return c.json({ error: error.message }, 409);
@@ -1496,6 +1522,7 @@ export function createApp(
         choice,
         attachmentIds: body.attachmentIds,
         device: body.device ?? null,
+        noteId: body.noteId ?? null,
       });
       for await (const event of events) {
         await stream.writeSSE({ data: JSON.stringify(event) });
@@ -1680,13 +1707,20 @@ export function createApp(
     return c.json(evening(c.var.user.id));
   });
 
-  app.get("/notes", (c) => c.json(listNotes(db)));
+  // What Cody knows, then the person's own notes and the ones shared with them.
+  app.get("/notes", (c) => c.json([...listNotes(db), ...ownNotes(db, c.var.user.id)]));
   app.post("/notes", async (c) => {
-    const body = noteCreate.parse(await c.req.json());
+    const json = await c.req.json();
+    if (json?.own === true) {
+      const { own: _, ...note } = ownNote.parse(json);
+      const actor = { ...c.var.actor, userId: c.var.user.id };
+      return c.json(createOwnNote(db, actor, note), 201);
+    }
+    const body = noteCreate.parse(json);
     return c.json(createNote(db, c.var.actor, body), 201);
   });
   app.patch("/notes/:id", async (c) => {
-    const body = noteCreate.partial().parse(await c.req.json());
+    const body = noteUpdate.parse(await c.req.json());
     return c.json(updateNote(db, c.var.actor, id.parse(c.req.param("id")), body));
   });
   app.delete("/notes/:id", (c) => {

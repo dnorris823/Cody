@@ -6,8 +6,13 @@
 // Writes follow the same rule as repo.ts: guard, change, record, in one
 // transaction. A sensitive note's title stays out of the history summary,
 // because history is shown on screens and may one day reach the agent.
+//
+// A note with an owner is that person's own. Nobody else gets it, or a line of its history, until
+// the owner shares it. Every read takes the person who asks, and leaving them out gives only what
+// everybody may see.
 
 import { guardWrite } from "../shared/neverStore.ts";
+import { byStream, hasWords, type NoteLabel, titleFrom } from "../shared/notes.ts";
 import type { Note } from "../shared/types.ts";
 import { type Db, transaction } from "./db.ts";
 import {
@@ -20,6 +25,11 @@ import {
   toMade,
 } from "./repo.ts";
 
+/** A change to a note that only its owner can make. */
+export class NoteError extends Error {
+  override name = "NoteError";
+}
+
 type Row = Record<string, unknown>;
 
 function toNote(row: Row): Note {
@@ -29,29 +39,54 @@ function toNote(row: Row): Note {
     body: row.body as string,
     aboutUserId: (row.about_user_id as number | null) ?? null,
     sensitive: row.sensitive === 1,
+    ownerId: (row.owner_id as number | null) ?? null,
+    shared: row.shared === 1,
+    label: (row.label as NoteLabel | null) ?? null,
+    pinned: row.pinned === 1,
     updatedAt: row.updated_at as string,
     updatedBy: (row.updated_by as number | null) ?? null,
     made: toMade(row),
   };
 }
 
+/** Whether a person may see a note: it is Cody's, theirs, or shared by its owner. */
+const SEES = "(n.owner_id IS NULL OR n.shared = 1 OR n.owner_id IS ?)";
+
+export const seesNote = (db: Db, id: number, viewerId: number | null): boolean =>
+  db.prepare(`SELECT 1 FROM notes n WHERE n.id = ? AND ${SEES}`).get(id, viewerId) !== undefined;
+
+/** A person's own notes and the ones shared with them, as the page shows them. */
+export function ownNotes(db: Db, viewerId: number): Note[] {
+  return (
+    db
+      .prepare(
+        `SELECT n.* FROM notes n WHERE n.archived = 0 AND n.owner_id IS NOT NULL AND ${SEES}`,
+      )
+      .all(viewerId) as Row[]
+  )
+    .map(toNote)
+    .sort(byStream);
+}
+
+/** What Cody knows about the household. Nobody's own notes are in it. */
 export function listNotes(db: Db): Note[] {
   return (
     db
       .prepare(
         // The Sunday reset adds a note every week. Those go last, the newest first.
         `SELECT n.* FROM notes n LEFT JOIN weekly_resets r ON r.note_id = n.id
-         WHERE n.archived = 0
+         WHERE n.archived = 0 AND n.owner_id IS NULL
          ORDER BY n.about_user_id IS NOT NULL, r.id IS NOT NULL, r.week_of DESC, r.id DESC, n.title`,
       )
       .all() as Row[]
   ).map(toNote);
 }
 
-function getNote(db: Db, id: number): Note {
-  const row = db.prepare("SELECT * FROM notes WHERE id = ? AND archived = 0").get(id) as
-    | Row
-    | undefined;
+/** One note. Somebody else's own one is as good as missing. */
+export function getNote(db: Db, id: number, viewerId: number | null): Note {
+  const row = db
+    .prepare(`SELECT n.* FROM notes n WHERE n.id = ? AND n.archived = 0 AND ${SEES}`)
+    .get(id, viewerId) as Row | undefined;
   if (!row) throw new NotFoundError(`No note ${id}`);
   return toNote(row);
 }
@@ -64,29 +99,59 @@ export interface NoteInput {
   body: string;
   aboutUserId: number | null;
   sensitive: boolean;
+  /** Left out for what Cody knows. */
+  ownerId?: number | null;
+  shared?: boolean;
+  label?: NoteLabel | null;
+  pinned?: boolean;
+}
+
+/** A note of the person's own. Without a title it is named after its first line. */
+export function createOwnNote(
+  db: Db,
+  actor: Actor & { userId: number },
+  input: Partial<Omit<NoteInput, "ownerId" | "aboutUserId">> & { body: string },
+): Note {
+  const body = input.body.trim();
+  return createNote(db, actor, {
+    title: input.title?.trim() || titleFrom(body),
+    body,
+    aboutUserId: null,
+    sensitive: input.sensitive ?? false,
+    ownerId: actor.userId,
+    shared: input.shared ?? false,
+    label: input.label ?? null,
+    pinned: input.pinned ?? false,
+  });
 }
 
 export function createNote(db: Db, actor: Actor, input: NoteInput): Note {
   guardWrite(input.title, input.body);
   return transaction(db, () => {
     const at = new Date().toISOString();
+    const own = input.ownerId != null;
     const result = db
       .prepare(
-        `INSERT INTO notes (title, body, about_user_id, sensitive, created_at, updated_at, updated_by,
-           ${MADE_COLUMNS})
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO notes (title, body, about_user_id, sensitive, owner_id, shared, label, pinned,
+           created_at, updated_at, updated_by, ${MADE_COLUMNS})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.title,
         input.body,
         input.aboutUserId,
         input.sensitive ? 1 : 0,
+        input.ownerId ?? null,
+        own && input.shared ? 1 : 0,
+        input.label ?? null,
+        input.pinned ? 1 : 0,
         at,
         at,
         actor.userId,
-        ...madeValues(actor, at),
+        // Somebody's own note is their words, also when Cody typed it. There is nothing to check.
+        ...madeValues(own ? { ...actor, via: "app" } : actor, at),
       );
-    const note = getNote(db, Number(result.lastInsertRowid));
+    const note = getNote(db, Number(result.lastInsertRowid), input.ownerId ?? actor.userId);
     recordChange(
       db,
       actor,
@@ -101,41 +166,54 @@ export function createNote(db: Db, actor: Actor, input: NoteInput): Note {
 export function updateNote(db: Db, actor: Actor, id: number, input: Partial<NoteInput>): Note {
   guardWrite(input.title, input.body);
   return transaction(db, () => {
-    const before = getNote(db, id);
+    const before = getNote(db, id, actor.userId);
+    const shared = before.ownerId !== null && (input.shared ?? before.shared);
+    if (shared !== before.shared && before.ownerId !== actor.userId) {
+      throw new NoteError("Only the person whose note it is can share it or stop that.");
+    }
     markChecked(db, actor, "note", id);
+    const body = input.body ?? before.body;
+    // A name nobody typed follows the first line.
+    const unnamed = before.ownerId !== null && before.title === titleFrom(before.body);
     const next = {
-      title: input.title ?? before.title,
-      body: input.body ?? before.body,
+      title: input.title ?? (unnamed ? titleFrom(body) : before.title),
+      body,
       aboutUserId: input.aboutUserId === undefined ? before.aboutUserId : input.aboutUserId,
       sensitive: input.sensitive ?? before.sensitive,
+      label: input.label === undefined ? before.label : input.label,
+      pinned: input.pinned ?? before.pinned,
     };
+    // A label or a pin doesn't bring an own note back to the top.
+    const sameWords = next.title === before.title && next.body === before.body;
+    const at = before.ownerId !== null && sameWords ? before.updatedAt : new Date().toISOString();
     db.prepare(
-      `UPDATE notes SET title = ?, body = ?, about_user_id = ?, sensitive = ?, updated_at = ?,
-       updated_by = ? WHERE id = ?`,
+      `UPDATE notes SET title = ?, body = ?, about_user_id = ?, sensitive = ?, shared = ?, label = ?,
+       pinned = ?, updated_at = ?, updated_by = ? WHERE id = ?`,
     ).run(
       next.title,
       next.body,
       next.aboutUserId,
       next.sensitive ? 1 : 0,
-      new Date().toISOString(),
-      actor.userId,
+      shared ? 1 : 0,
+      next.label,
+      next.pinned ? 1 : 0,
+      at,
+      sameWords && before.ownerId !== null ? before.updatedBy : actor.userId,
       id,
     );
-    const after = getNote(db, id);
+    const after = getNote(db, id, actor.userId);
+    if (sameEdit(db, actor, before, after)) return after;
     let summary = `Edited ${label(after)}`;
     if (!before.sensitive && after.sensitive) {
       summary = "Marked a note as sensitive";
-      // Older entries named the note before it was sensitive. Rename them.
-      db.prepare(
-        `UPDATE history SET summary = CASE action
-           WHEN 'create' THEN 'Added a sensitive note'
-           WHEN 'archive' THEN 'Removed a sensitive note'
-           ELSE 'Edited a sensitive note' END
-         WHERE entity = 'note' AND entity_id = ?`,
-      ).run(id);
+      withoutTitles(db, id, "a sensitive note");
     } else if (before.sensitive && !after.sensitive) {
       summary = `Marked ${label(after)} as not sensitive`;
-    } else if (!after.sensitive && before.title !== after.title) {
+    } else if (before.shared !== after.shared) {
+      summary = after.shared ? `Shared ${label(after)}` : `Made ${label(after)} private again`;
+      // What it was called while it was private stays private.
+      if (after.shared) withoutTitles(db, id, "a note");
+    } else if (!after.sensitive && !unnamed && before.title !== after.title) {
       summary = `Renamed the note "${before.title}" to "${after.title}"`;
     }
     recordChange(
@@ -149,9 +227,59 @@ export function updateNote(db: Db, actor: Actor, id: number, input: Partial<Note
   });
 }
 
+/** Older lines named the note. From now on more people can read them, so the name goes. */
+function withoutTitles(db: Db, id: number, name: string): void {
+  db.prepare(
+    `UPDATE history SET summary = CASE action
+       WHEN 'create' THEN 'Added ' || ?1
+       WHEN 'archive' THEN 'Removed ' || ?1
+       WHEN 'restore' THEN 'Brought back ' || ?1
+       ELSE 'Edited ' || ?1 END
+     WHERE entity = 'note' AND entity_id = ?2`,
+  ).run(name, id);
+}
+
+/** An own note saves itself while somebody types. Their changes within this time are one line. */
+const SAME_EDIT_MS = 10 * 60_000;
+
+/**
+ * Adds a change of an own note's words to the last line of its history, when that was this
+ * person too and only just now. True when it did. One undo then takes back the whole edit.
+ */
+function sameEdit(db: Db, actor: Actor, before: Note, after: Note): boolean {
+  const words = ({ title: _t, body: _b, updatedAt: _a, updatedBy: _u, ...rest }: Note) =>
+    JSON.stringify(rest);
+  if (before.ownerId === null || words(before) !== words(after)) return false;
+  const last = db
+    .prepare(
+      "SELECT * FROM history WHERE entity = 'note' AND entity_id = ? ORDER BY id DESC LIMIT 1",
+    )
+    .get(after.id) as Row | undefined;
+  if (
+    last?.action !== "update" ||
+    last.actor_id !== actor.userId ||
+    last.via !== actor.via ||
+    last.batch_id !== null ||
+    last.undone_by !== null ||
+    words(JSON.parse(last.before as string) as Note) !== words(after) ||
+    Date.now() - Date.parse(last.at as string) > SAME_EDIT_MS
+  ) {
+    return false;
+  }
+  db.prepare("UPDATE history SET after = ?, summary = ? WHERE id = ?").run(
+    JSON.stringify(after),
+    `Edited ${label(after)}`,
+    last.id as number,
+  );
+  return true;
+}
+
 export function archiveNote(db: Db, actor: Actor, id: number): void {
   transaction(db, () => {
-    const before = getNote(db, id);
+    const before = getNote(db, id, actor.userId);
+    if (before.ownerId !== null && before.ownerId !== actor.userId) {
+      throw new NoteError("Only the person whose note it is can remove it.");
+    }
     db.prepare("UPDATE notes SET archived = 1 WHERE id = ?").run(id);
     recordChange(
       db,
@@ -166,7 +294,7 @@ export function archiveNote(db: Db, actor: Actor, id: number): void {
 export function restoreNote(db: Db, actor: Actor, id: number): Note {
   return transaction(db, () => {
     db.prepare("UPDATE notes SET archived = 0 WHERE id = ?").run(id);
-    const note = getNote(db, id);
+    const note = getNote(db, id, actor.userId);
     recordChange(db, actor, {
       entity: "note",
       entityId: id,
@@ -202,4 +330,23 @@ export function notesForAgent(db: Db, options: { includeSensitive?: boolean } = 
   return listNotes(db).filter(
     (note) => (options.includeSensitive === true || !note.sensitive) && !old.has(note.id),
   );
+}
+
+export interface FindNotes {
+  words?: string | undefined;
+  label?: NoteLabel | undefined;
+  includeSensitive?: boolean;
+  limit?: number;
+}
+
+/** A person's own notes for Cody, when it works for that person. The same rule for sensitive ones. */
+export function findOwnNotes(
+  db: Db,
+  viewerId: number,
+  { words = "", label: only, includeSensitive = false, limit = 20 }: FindNotes = {},
+): Note[] {
+  return ownNotes(db, viewerId)
+    .filter((n) => includeSensitive || !n.sensitive)
+    .filter((n) => (only === undefined || n.label === only) && hasWords(n, words))
+    .slice(0, limit);
 }

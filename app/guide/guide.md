@@ -120,7 +120,7 @@ there, or tap the X to stay.
 | [Weather](#weather)                     | The hours and days ahead, and warnings             |
 | [Plans](#plans)                         | Trips, birthdays and visits, and going away        |
 | [Areas](#areas)                         | Who looks after what                               |
-| [Notes](#notes)                         | What Cody knows about us                           |
+| [Notes](#notes)                         | Your own notes, and what Cody knows about us       |
 | [Just one](#just-one)                   | One chore at a time                                |
 | [Your brief](#your-briefs)              | Your briefs, the earlier ones, and what is in them |
 | [Tell Cody](#tell-cody)                 | Say everything, and Cody sets it up                |
@@ -1438,7 +1438,7 @@ Tap the round button on any page to chat with Cody.
 - Change your time tonight, put a chore on your list, or take one off with Not tonight.
 - Move one round of a chore to another day.
 - Give a chore or a task to someone, or back to the area's owner.
-- Read, add and change notes.
+- Find, write, change, share and remove your [own notes](#my-notes), and the facts Cody knows.
 - Suggest steps for a big chore. They show in the chat for you to edit and
   save.
 - Write the list of tasks for a [plan](#look-over-codys-list). You look it over
@@ -1585,22 +1585,54 @@ cost. The Anthropic console has the real bill.
 
 ## Notes
 
-Notes are what Cody knows about each of you and the house, in plain words.
-Anyone can read and change any note.
+Notes has two parts. **My notes** is for your own thoughts, and nobody else can read them unless you
+share one. **What Cody knows** holds facts about each of you and the house, and everybody can read and
+change those.
 
-![The Notes page](images/notes.webp)
+### My notes
 
-- Notes are grouped by Household and by person.
-- Tap New note. Give it a title, say who it's about, and write it.
-- Tap a note to change it. Its title [renames it](#rename-anything) at once. For the rest, tap Save when you're done, or Delete to remove it.
-- If Cody learns something wrong, open the note and fix or delete it.
-- Each [Sunday reset](#sunday-reset) adds a note, such as "Week of January 11". Cody
+Type or talk in the box at the top and tap Save. There is no name to think of. Cody uses the
+first line. What you typed stays in the box until you save it, even if the app closes.
+
+The newest note is first. To find one, type a few words in "Find a note". It looks for notes that
+have all of them.
+
+Tap a note to open it. It saves by itself while you type. Below the words you can:
+
+- **Give it a label:** Idea, Where it is, What works for me, or Good to know. At the top of the page,
+  tap a label to see only those.
+- **Share it.** "Only me" is how every note starts. Choose the other button to let everybody in the
+  house read it and change it. You can take that back. Only you can share, unshare or remove your note.
+- **Keep it at the top.**
+- **Mark it [sensitive](#sensitive-notes).**
+- **Remove it.** Undo shows right after.
+
+Nobody else sees your private notes anywhere in Cody, and that includes the History page, the chat and
+their briefs. They are in Cody's file and its backups, though, so whoever runs the computer
+could open the file and read them.
+
+You can do all of this in the [chat](#ask-cody) too, such as:
+
+- "Write down that the spare key is in the blue tin."
+- "What size was the furnace filter?"
+- "Add cedar boards to my note about the raised bed."
+- "Share my paint colors note."
+
+With a note open, say "this note" and Cody knows which one.
+
+### What Cody knows
+
+- Facts are grouped by Household and by person.
+- Tap New fact. Give it a title, say who it's about, and write it.
+- Tap one to change it. Its title [renames it](#rename-anything) at once. For the rest, tap Save when you're done, or Delete to remove it.
+- If Cody learns something wrong, open it and fix or delete it.
+- Each [Sunday reset](#sunday-reset) adds one, such as "Week of January 11". Cody
   reads only the newest of those.
 
 ### Sensitive notes
 
 Tick "Sensitive" for anything about health, money or a child's details. Cody
-leaves a sensitive note out of what it sends to the AI, unless someone asks
+leaves a sensitive note out of what it sends to the AI, unless you ask
 about that subject directly. Its title stays off the History page.
 
 ### Cody's questions
@@ -2071,6 +2103,8 @@ Cody is built to be private and still useful. Here is exactly where things go.
 - **What Cody never stores.** No passwords, account numbers, card numbers or
   keys. This is built into the code. If you type one into a chore, a note or a
   chat, Cody refuses to save it and says so.
+- **Your own notes.** Cody's AI reads them only when it works for you, in your own chat. Another
+  person's chat and brief never get them.
 - **Sensitive notes.** Mark a note sensitive and Cody leaves it out of what it
   sends to Anthropic, unless someone asks about that subject directly.
 - **Files.** Cody deletes attached files 30 days after upload.

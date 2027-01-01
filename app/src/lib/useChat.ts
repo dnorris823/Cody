@@ -37,6 +37,8 @@ const TOOL_LABEL: Record<string, string> = {
   assign_chore: "Reassigning",
   describe_chore: "Writing a description",
   list_notes: "Reading notes",
+  find_my_notes: "Looking in your notes",
+  delete_note: "Removing a note",
   add_note: "Saving a note",
   edit_note: "Updating a note",
   read_calendar: "Reading the calendar",
@@ -68,6 +70,7 @@ function ask(
   conversationId: number | null,
   choice: ChatChoice | null,
   attachmentIds: number[],
+  noteId: number | null,
 ): AsyncGenerator<ChatEvent | { type: "error"; error: string }> {
   return stream<ChatEvent>("/chat", {
     text,
@@ -75,6 +78,7 @@ function ask(
     conversationId,
     ...choice,
     attachmentIds,
+    noteId,
     device: deviceAt() ?? undefined,
   });
 }
@@ -144,6 +148,10 @@ export function useChat() {
   }, [open]);
 
   const page = pages.find((p) => p.path === location.pathname)?.title ?? null;
+  // The Notes page keeps the open note in its address.
+  const noteId =
+    (location.pathname === "/notes" && Number(new URLSearchParams(location.search).get("note"))) ||
+    null;
   const choice: ChatChoice | null =
     picked ??
     (state
@@ -168,7 +176,7 @@ export function useChat() {
     const mine = ++view.current;
     const current = () => view.current === mine;
     let sent = false;
-    for await (const event of ask(text, page, into, choice, attachmentIds)) {
+    for await (const event of ask(text, page, into, choice, attachmentIds, noteId)) {
       if (event.type === "conversation") {
         // The message is saved, and its files now belong to it.
         if (!sent) {
@@ -191,7 +199,7 @@ export function useChat() {
         setReply((r) => r + event.text);
       } else if (event.type === "tool") {
         setWorking(TOOL_LABEL[event.name] ?? "Working");
-        if (!event.name.startsWith("list_") && !event.name.startsWith("read_")) changed = true;
+        if (!/^(list|read|find)_/.test(event.name)) changed = true;
       } else if (event.type === "steps") {
         const proposal = { ...event.proposal, key: nextProposal++ };
         setProposals((list) => [...list, proposal]);

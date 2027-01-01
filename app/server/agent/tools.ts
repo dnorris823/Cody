@@ -21,6 +21,7 @@ import { AMOUNT_MAX, ITEM_MAX, runningLow } from "../../shared/groceries.ts";
 import { split } from "../../shared/load.ts";
 import { PLAN_DAYS_MAX, planDays } from "../../shared/meals.ts";
 import { NeverStoreError } from "../../shared/neverStore.ts";
+import { NOTE_BODY_LIMIT, NOTE_LABEL_IDS, NOTE_LABELS, titleFrom } from "../../shared/notes.ts";
 import { wetWords, windDayWords } from "../../shared/skyWords.ts";
 import { cleanSteps, DETAIL_STEPS, MAX_STEPS } from "../../shared/steps.ts";
 import { isFinished, isTask, kindOf } from "../../shared/tasks.ts";
@@ -31,6 +32,7 @@ import {
   ENERGIES,
   EVERY_DAYS_MAX,
   EVERY_DAYS_MIN,
+  type Note,
   PLAN_KINDS,
   type PlanDraft,
   type StepProposal,
@@ -67,7 +69,16 @@ import {
   planDinner,
   roomByDay,
 } from "../meals.ts";
-import { createNote, notesForAgent, updateNote } from "../notes.ts";
+import {
+  archiveNote,
+  createNote,
+  createOwnNote,
+  findOwnNotes,
+  getNote,
+  NoteError,
+  notesForAgent,
+  updateNote,
+} from "../notes.ts";
 import { type WeatherSources, weatherPage } from "../outlook.ts";
 import { pauseLine } from "../pause.ts";
 import { perkLibrary, pointsPace } from "../perks.ts";
@@ -148,6 +159,7 @@ async function guarded(run: () => unknown | Promise<unknown>): Promise<Result> {
     if (error instanceof repo.NotFoundError) return fail(error.message);
     if (error instanceof repo.ChoreInputError) return fail(error.message);
     if (error instanceof TonightError) return fail(error.message);
+    if (error instanceof NoteError) return fail(error.message);
     if (error instanceof MealError) return fail(error.message);
     if (error instanceof DraftPlanError) return fail(error.message);
     throw error;
@@ -167,6 +179,28 @@ const assigneeIds = z.array(id).min(2).max(20);
 const ASSIGNEE_IDS_HELP =
   "When several people each have to do it for themselves, send assignee_ids with all of them. Each gets a copy to tick, " +
   "and list_chores shows one line for each.";
+const noteLabel = z.enum(NOTE_LABEL_IDS);
+/** How much of each note a search gives. One on its own comes in full. */
+const NOTE_SHOWN = 1500;
+/** An own note as the chat sees it. */
+const noteForChat = ({
+  id,
+  title,
+  label,
+  shared,
+  pinned,
+  sensitive,
+  ownerId,
+  updatedAt,
+}: Note) => ({
+  id,
+  title,
+  label,
+  private: ownerId !== null && !shared,
+  pinned,
+  sensitive,
+  changed: updatedAt,
+});
 const choreDescription = z.string().trim().max(CHORE_DESCRIPTION_MAX);
 /** How much of a description list_chores gives. */
 const DESCRIPTION_SHOWN = 500;
@@ -761,7 +795,9 @@ export function codyTools(ctx: ToolContext) {
     ),
     tool(
       "list_notes",
-      "Cody's notes about the household. Set include_sensitive only when the person asks about that subject directly.",
+      "What Cody knows about the household and its people, which everybody in it can read. " +
+        `${user.name}'s own notes are in find_my_notes. ` +
+        "Set include_sensitive only when the person asks about that subject directly.",
       { include_sensitive: z.boolean().optional() },
       async (args) => {
         named("list_notes");
@@ -769,37 +805,137 @@ export function codyTools(ctx: ToolContext) {
       },
     ),
     tool(
-      "add_note",
-      "Save a note for Cody to remember. about_user_id is the person it concerns, or null for the household.",
+      "find_my_notes",
+      `${user.name}'s own notes: thoughts, ideas, where things are, and what works for them, the newest first. ` +
+        "private is true for one nobody else can read. Never put what a private note says into a chore, a task, " +
+        "a plan or a note that everybody sees, unless the person asks for that. " +
+        "words finds notes that have every one of those words, so send one or two that matter and try others when nothing comes back. " +
+        "note_id gets one note in full, such as the one they have open. " +
+        `label is one of ${NOTE_LABELS.map((l) => `${l.value} (${l.label})`).join(", ")}. ` +
+        "Set include_sensitive only when the person asks about that subject directly.",
       {
-        title,
-        body: z.string().max(20_000),
+        words: z.string().max(200).optional(),
+        label: noteLabel.optional(),
+        note_id: id.optional(),
+        include_sensitive: z.boolean().optional(),
+      },
+      async (args) => {
+        named("find_my_notes");
+        return guarded(() => {
+          const include = args.include_sensitive === true;
+          const found =
+            args.note_id === undefined
+              ? findOwnNotes(db, user.id, {
+                  words: args.words,
+                  label: args.label,
+                  includeSensitive: include,
+                })
+              : [getNote(db, args.note_id, user.id)].filter((n) => include || !n.sensitive);
+          const most = args.note_id === undefined ? NOTE_SHOWN : NOTE_BODY_LIMIT;
+          return found.map((n) => ({
+            ...noteForChat(n),
+            body: n.body.slice(0, most),
+            cut: n.body.length > most,
+          }));
+        });
+      },
+    ),
+    tool(
+      "add_note",
+      "Save a note. whose is 'mine' for the person's own thought, idea or reminder of where something is. Only they can read it, unless shared is true. " +
+        "whose is 'cody' for a fact about the household that Cody should use for everybody, such as 'Bin day is Tuesday', and everybody can read that one. " +
+        "When it isn't clear, use mine. Keep the person's own words in body. Leave title out for one of their own unless they give it one. " +
+        "about_user_id is only for whose 'cody': the person it concerns, or null for the household.",
+      {
+        whose: z.enum(["mine", "cody"]),
+        title: title.optional(),
+        body: z.string().max(NOTE_BODY_LIMIT),
+        label: noteLabel.nullable().optional(),
+        shared: z.boolean().optional(),
+        pinned: z.boolean().optional(),
         about_user_id: id.nullable().optional(),
         sensitive: z.boolean().optional(),
       },
       async (args) => {
         named("add_note");
-        return guarded(() =>
-          createNote(db, actor, {
-            title: args.title,
+        return guarded(() => {
+          if (args.whose === "mine") {
+            if (!args.body.trim() && !args.title) throw new NoteError("The note is empty.");
+            return noteForChat(
+              createOwnNote(
+                db,
+                { ...actor, userId: user.id },
+                {
+                  ...(args.title === undefined ? {} : { title: args.title }),
+                  body: args.body.trim() || (args.title as string),
+                  label: args.label ?? null,
+                  shared: args.shared ?? false,
+                  pinned: args.pinned ?? false,
+                  sensitive: args.sensitive ?? false,
+                },
+              ),
+            );
+          }
+          return createNote(db, actor, {
+            title: args.title ?? titleFrom(args.body),
             body: args.body,
             aboutUserId: args.about_user_id ?? null,
             sensitive: args.sensitive ?? false,
-          }),
-        );
+          });
+        });
       },
     ),
     tool(
       "edit_note",
-      "Change a note's title or body.",
-      { note_id: id, title: title.optional(), body: z.string().max(20_000).optional() },
-      async (args) => {
+      "Change a note, one of the person's own or one that Cody knows. Send only what changes. body is the whole new text. " +
+        "add puts words on a new line at the end and keeps the rest, so use it to add something. " +
+        "label, shared and pinned are only for the person's own notes. shared lets everybody in the household read it, so set it only when they ask.",
+      {
+        note_id: id,
+        title: title.optional(),
+        body: z.string().max(NOTE_BODY_LIMIT).optional(),
+        add: z.string().trim().min(1).max(NOTE_BODY_LIMIT).optional(),
+        label: noteLabel.nullable().optional(),
+        shared: z.boolean().optional(),
+        pinned: z.boolean().optional(),
+        sensitive: z.boolean().optional(),
+      },
+      async ({ note_id, add, ...change }) => {
         named("edit_note");
         return guarded(() => {
-          const input: { title?: string; body?: string } = {};
-          if (args.title !== undefined) input.title = args.title;
-          if (args.body !== undefined) input.body = args.body;
-          return updateNote(db, actor, args.note_id, input);
+          const before = getNote(db, note_id, user.id);
+          const marks = [change.label, change.shared, change.pinned].some((v) => v !== undefined);
+          if (before.ownerId === null && marks) {
+            throw new NoteError(
+              "That is a note Cody knows. It has no label or pin, and everybody sees it.",
+            );
+          }
+          const body = change.body ?? before.body;
+          const whole = add === undefined ? body : `${body.trimEnd()}\n${add}`.trim();
+          if (whole.length > NOTE_BODY_LIMIT) throw new NoteError("The note would be too long.");
+          return noteForChat(
+            updateNote(db, actor, note_id, {
+              ...(change.title === undefined ? {} : { title: change.title }),
+              ...(change.label === undefined ? {} : { label: change.label }),
+              ...(change.shared === undefined ? {} : { shared: change.shared }),
+              ...(change.pinned === undefined ? {} : { pinned: change.pinned }),
+              ...(change.sensitive === undefined ? {} : { sensitive: change.sensitive }),
+              ...(whole === before.body ? {} : { body: whole }),
+            }),
+          );
+        });
+      },
+    ),
+    tool(
+      "delete_note",
+      "Remove a note. Only when the person asks to, and only the one they mean. Ask which one if more than one fits. They can undo it.",
+      { note_id: id },
+      async (args) => {
+        named("delete_note");
+        return guarded(() => {
+          const { title } = getNote(db, args.note_id, user.id);
+          archiveNote(db, actor, args.note_id);
+          return { removed: title };
         });
       },
     ),

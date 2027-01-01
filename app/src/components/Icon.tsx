@@ -33,6 +33,8 @@ const PATHS = {
   plus: "M12 5v14M5 12h14",
   chat: "M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5",
   close: "M6 6l12 12M18 6 6 18",
+  // A pushpin.
+  pin: "M9 4h6l-1 6 3 3H7l3-3zM12 13v7",
   attach: "M20 11.5 12 19.5a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17.5a2 2 0 0 1-3-3l7.5-7.5",
   send: "M5 12h13M13 6l6 6-6 6",
   up: "M12 19V5M6 11l6-6 6 6",

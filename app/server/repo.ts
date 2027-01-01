@@ -2327,6 +2327,10 @@ function likeEscape(text: string): string {
  *
  * For a reader who has points off, no line says what anything paid.
  */
+/** A line about somebody's own note that the person looking can't see. Its one value is that person. */
+const HIDDEN_NOTE = `h.entity = 'note' AND EXISTS (SELECT 1 FROM notes v WHERE v.id = h.entity_id
+  AND v.owner_id IS NOT NULL AND v.shared = 0 AND v.owner_id IS NOT ?)`;
+
 export function listHistory(
   db: Db,
   limit = 100,
@@ -2409,10 +2413,10 @@ export function listHistory(
        LEFT JOIN completions k
          ON h.entity = 'chore' AND h.action = 'complete' AND h.after IS NOT NULL
         AND k.id = json_extract(h.after, '$.completionId')
-       WHERE ${matching} AND h.entity NOT IN (${left})
+       WHERE ${matching} AND h.entity NOT IN (${left}) AND NOT (${HIDDEN_NOTE})
        ORDER BY h.id ${order} LIMIT ?`,
     )
-    .all(viewerId, ...params, limit) as Row[];
+    .all(viewerId, ...params, viewerId, limit) as Row[];
   const dropped = db.prepare(
     `SELECT json_extract(before, '$.title') AS title FROM history
      WHERE batch_id = ? AND entity = 'chore' AND action = 'archive' ORDER BY id`,

@@ -1,0 +1,202 @@
+import { type FormEvent, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
+import {
+  byStream,
+  hasWords,
+  labelName,
+  NOTE_BODY_LIMIT,
+  NOTE_LABELS,
+  type NoteLabel,
+  restOf,
+} from "../../shared/notes.ts";
+import type { Note } from "../../shared/types.ts";
+import { Icon } from "../components/Icon.tsx";
+import { Empty, ErrorNote, timeAgo } from "../components/ui.tsx";
+import { notifyChanged, send, sendUndoable } from "../lib/api.ts";
+import { useDictation } from "../lib/dictation.ts";
+import { useSession } from "../lib/session.tsx";
+import { useSubmit } from "../lib/useSubmit.ts";
+import { keptDraft } from "./draft.ts";
+import { NoteSheet } from "./NoteSheet.tsx";
+import "./notes.css";
+
+/** How many notes show before "Show more". */
+const PAGE = 60;
+
+/** Your own notes in one stream: a box to type in, a search, and the newest first. */
+export function MyNotes({ notes, error }: { notes: Note[] | undefined; error: string | null }) {
+  const [params, setParams] = useSearchParams();
+  const [search, setSearch] = useState("");
+  const [only, setOnly] = useState<NoteLabel | null>(null);
+  const [shown, setShown] = useState(PAGE);
+  const [gone, setGone] = useState<{ title: string; undoId: number | null } | null>(null);
+  const openId = Number(params.get("note")) || null;
+  const open = notes?.find((n) => n.id === openId);
+  const show = (id: number | null) =>
+    setParams(id === null ? {} : { note: String(id) }, { replace: true });
+
+  const found = (notes ?? [])
+    .filter((n) => (only === null || n.label === only) && hasWords(n, search.trim()))
+    .sort(byStream);
+  const used = NOTE_LABELS.filter((l) => notes?.some((n) => n.label === l.value));
+
+  return (
+    <div className="my-notes">
+      <Capture />
+      <ErrorNote error={error} />
+      {gone && (
+        <p className="notes-gone" role="status">
+          Removed "{gone.title}".
+          {gone.undoId !== null && (
+            <button
+              type="button"
+              className="today-link"
+              onClick={async () => {
+                await send("POST", `/history/${gone.undoId}/undo`);
+                setGone(null);
+                notifyChanged();
+              }}
+            >
+              Undo
+            </button>
+          )}
+        </p>
+      )}
+      {notes && notes.length > 0 && (
+        <div className="notes-find">
+          <input
+            aria-label="Find a note"
+            placeholder="Find a note"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {used.length > 0 && (
+            <fieldset className="notes-labels">
+              <legend className="sr-only">Only one label</legend>
+              {used.map((l) => (
+                <button
+                  key={l.value}
+                  type="button"
+                  className={only === l.value ? "pill on" : "pill"}
+                  aria-pressed={only === l.value}
+                  onClick={() => setOnly(only === l.value ? null : l.value)}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </fieldset>
+          )}
+        </div>
+      )}
+      {notes?.length === 0 && (
+        <Empty>Nothing here yet. Put down whatever is on your mind. Only you can read it.</Empty>
+      )}
+      {notes && notes.length > 0 && found.length === 0 && <Empty>No note has that in it.</Empty>}
+      <ul className="note-stream">
+        {found.slice(0, shown).map((note) => (
+          <li key={note.id}>
+            <Row note={note} onOpen={() => show(note.id)} />
+          </li>
+        ))}
+      </ul>
+      {found.length > shown && (
+        <button type="button" className="secondary" onClick={() => setShown(shown + PAGE)}>
+          Show more
+        </button>
+      )}
+      {open && (
+        <NoteSheet
+          key={open.id}
+          note={open}
+          onClose={() => show(null)}
+          onRemoved={(undoId) => {
+            setGone({ title: open.title, undoId });
+            show(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function Row({ note, onOpen }: { note: Note; onOpen: () => void }) {
+  const { me, userById } = useSession();
+  const rest = restOf(note);
+  const marks = [
+    note.label && labelName(note.label),
+    note.ownerId !== me.id
+      ? `From ${userById(note.ownerId)?.name ?? "someone"}`
+      : note.shared && "Shared",
+    timeAgo(note.updatedAt),
+  ].filter(Boolean);
+  return (
+    <button type="button" className="note-row" onClick={onOpen}>
+      <strong>
+        {note.pinned && <Icon name="pin" size={16} />}
+        {note.title}
+      </strong>
+      {rest && <span className="note-rest">{rest}</span>}
+      <small>{marks.join(" · ")}</small>
+    </button>
+  );
+}
+
+/** Type or talk, and save. No name and no questions. What is typed stays here until it is saved. */
+function Capture() {
+  const { me } = useSession();
+  const [words, setWords] = useState(() => keptDraft.read(me.id));
+  const box = useRef<HTMLTextAreaElement>(null);
+  const { error, busy, submit } = useSubmit();
+  const change = (text: string) => {
+    keptDraft.write(me.id, text);
+    setWords(text);
+  };
+  const dictation = useDictation(change);
+
+  async function save(event?: FormEvent) {
+    event?.preventDefault();
+    const body = words.trim();
+    if (!body || busy) return;
+    dictation.stop();
+    const ok = await submit(() => sendUndoable<Note>("POST", "/notes", { own: true, body }));
+    if (!ok) return;
+    change("");
+    box.current?.focus();
+  }
+
+  return (
+    <form className="note-capture" onSubmit={save}>
+      <textarea
+        ref={box}
+        className="plain-text"
+        aria-label="New note"
+        rows={3}
+        maxLength={NOTE_BODY_LIMIT}
+        value={words}
+        placeholder={dictation.listening ? "Listening…" : "What's on your mind?"}
+        onChange={(e) => change(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void save();
+        }}
+      />
+      <div className="note-capture-foot">
+        <span className="muted small">Only you can read it.</span>
+        {dictation.supported && (
+          <button
+            type="button"
+            className={`ghost composer-icon${dictation.listening ? " listening" : ""}`}
+            aria-pressed={dictation.listening}
+            aria-label={dictation.listening ? "Stop voice typing" : "Voice typing"}
+            onClick={() => (dictation.listening ? dictation.stop() : dictation.start(words.trim()))}
+          >
+            <Icon name={dictation.listening ? "stop" : "mic"} size={20} />
+          </button>
+        )}
+        <button type="submit" className="primary" disabled={busy || !words.trim()}>
+          Save
+        </button>
+      </div>
+      <ErrorNote error={error ?? dictation.error} />
+    </form>
+  );
+}

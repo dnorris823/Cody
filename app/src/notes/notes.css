@@ -1,0 +1,115 @@
+/* A person's own notes: the box, the search and the stream. */
+
+.my-notes {
+  display: grid;
+  gap: 14px;
+}
+.note-capture {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.note-capture textarea {
+  width: 100%;
+  border-color: transparent;
+  background: none;
+}
+.note-capture-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.note-capture-foot > span {
+  flex: 1;
+}
+.notes-find {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.notes-find input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.notes-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.note-stream {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.note-row {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  text-align: left;
+}
+.note-row:hover {
+  background: var(--surface-sunk);
+}
+.note-row strong {
+  overflow-wrap: anywhere;
+}
+.note-row strong .icon {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+.note-row small {
+  color: var(--text-muted);
+}
+.note-rest {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.notes-gone {
+  margin: 0;
+}
+.notes-about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.notes-about p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+.note-sheet {
+  display: grid;
+  gap: 12px;
+}
+.note-sheet textarea {
+  width: 100%;
+}
+.note-sheet h3 {
+  margin: 0 0 6px;
+}
+.note-sheet label.inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

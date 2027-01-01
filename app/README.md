@@ -830,6 +830,17 @@ months are the family's. Each has its own start and end, so a day the clocks cha
 - `server/costAlerts.ts` looks at the total every 15 minutes, from 8 a.m. to 10 p.m. The table
   `cost_alerts` remembers which notification each person had in which month.
 
+## Notes
+
+- A note with no `owner_id` is what Cody knows, and everybody sees it. One with an owner is that
+  person's own, and only they see it until `shared` is 1.
+- `SEES` in `server/notes.ts` is that rule, in SQL. Every read of one note goes through `getNote` with the
+  person who asks. `listNotes` has no own notes in it at all, so a new caller can't leak one.
+- `listHistory` leaves out lines about a note the person can't see, and `undo` says they aren't there.
+- An own note saves itself. Changes of its words within 10 minutes join one line in the history.
+- The chat has `find_my_notes`, `add_note`, `edit_note` and `delete_note`. They do what the page does.
+  The page's address holds the open note, and the chat sends its number.
+
 ## Feedback from the app
 
 The Feedback tab files issues in this repository with the label `feedback`. To turn it on:
