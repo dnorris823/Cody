@@ -49,6 +49,8 @@ interface Added {
   title: string;
   says: string;
   undoId: number | null;
+  /** Brings back the note that it was. */
+  noteUndoId: number | null;
 }
 /** What went on the grocery list, and what takes it back. */
 interface Bought {
@@ -61,10 +63,11 @@ function AddForm({ preset }: { preset: AddPreset }) {
   const { users, me } = useSession();
   const navigate = useNavigate();
   const { data: areas } = useLoad(() => api<Area[]>("/areas"));
-  const [text, setText] = useState("");
+  const [text, setText] = useState(preset.text ?? "");
   const [skip, setSkip] = useState<Array<Mark["what"]>>([]);
   const [picked, setPicked] = useState<Picked>({});
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(preset.description ?? "");
+  const [fromNote, setFromNote] = useState(preset.fromNote);
   const [added, setAdded] = useState<Added[]>([]);
   const [bought, setBought] = useState<Bought[]>([]);
   const groceries = useGroceries();
@@ -108,10 +111,16 @@ function AddForm({ preset }: { preset: AddPreset }) {
   // The box grows with its words.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the height follows the text
   useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
+    const fit = () => {
+      const el = box.current;
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    // The sheet may still be opening, and then the words have no width yet.
+    const later = requestAnimationFrame(fit);
+    return () => cancelAnimationFrame(later);
   }, [text]);
 
   async function add(event?: FormEvent) {
@@ -129,7 +138,16 @@ function AddForm({ preset }: { preset: AddPreset }) {
       });
       const what = [once ? says.day : says.often, whoIds.length === 0 || alone ? "" : says.who];
       const line = { id: chore.id, title: chore.title, says: what.filter(Boolean).join(", ") };
-      setAdded((all) => [{ ...line, undoId }, ...all]);
+      let noteUndoId: number | null = null;
+      if (fromNote !== undefined) {
+        setFromNote(undefined);
+        // The task is there. When the note can't go, it just stays.
+        noteUndoId = await sendUndoable("DELETE", `/notes/${fromNote}`).then(
+          (r) => r.undoId,
+          () => null,
+        );
+      }
+      setAdded((all) => [{ ...line, undoId, noteUndoId }, ...all]);
       setText("");
       setSkip([]);
       setPicked({});
@@ -138,9 +156,10 @@ function AddForm({ preset }: { preset: AddPreset }) {
     });
   }
 
-  async function takeBack({ id, undoId }: Added) {
+  async function takeBack({ id, undoId, noteUndoId }: Added) {
     await submit(async () => {
       await sendUndoable("POST", `/history/${undoId}/undo`);
+      if (noteUndoId !== null) await sendUndoable("POST", `/history/${noteUndoId}/undo`);
       setAdded((all) => all.filter((a) => a.id !== id));
     });
     notifyChanged();
@@ -224,6 +243,13 @@ function AddForm({ preset }: { preset: AddPreset }) {
             ))}
             {toBuy.length > 0 && <ToGroceries items={toBuy} onPick={() => void buy(toBuy)} />}
           </div>
+          {fromNote !== undefined && (
+            <p className="add-from muted small">
+              {alone
+                ? "The note goes away once you add this."
+                : "Everybody here can see a task. Your note goes away once you add it."}
+            </p>
+          )}
           <DescriptionBox id="add-description" value={description} onChange={setDescription} />
           <dl className="add-fields">
             {once && (

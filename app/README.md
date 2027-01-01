@@ -847,9 +847,15 @@ months are the family's. Each has its own start and end, so a day the clocks cha
   owner gets it. A find is `private` when the model says so or when it names somebody here, and those
   are never made without a tap.
 - `askNotes` answers a question from the 60 notes that fit it best.
+- A note can come back on a day (`back_on`), keep somebody's place (`left_off`), or go to the next reset by
+  name (`for_reset`). `notesToday` is what Today, the morning brief and the chat tool `notes_today` read.
+  The rules about days are in `shared/notes.ts`: what is back, what is old, and what the weekend asks.
+- `kept_at` is when somebody last said to keep a note. Like `finds`, it is no change to the note, so it
+  has no line in the history.
 - `openChat` in `src/lib/openChat.ts` hands words and a note from a page to the chat. `useCodyButtons` says
   where the person wants the result of a button with a spark. Use both for a new one.
-- The chat has `find_my_notes`, `add_note`, `edit_note` and `delete_note`. They do what the page does.
+- The chat has `find_my_notes`, `notes_today`, `add_note`, `edit_note`, `keep_note`, `take_suggestions` and
+  `delete_note`. They do what the page does.
   The page's address holds the open note, and the chat sends its number.
 
 ## Feedback from the app

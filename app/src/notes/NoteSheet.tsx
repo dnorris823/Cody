@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { NOTE_BODY_LIMIT, NOTE_LABELS, type NoteLabel } from "../../shared/notes.ts";
+import { addDays } from "../../shared/calendarDates.ts";
+import { NOTE_BODY_LIMIT, NOTE_LABELS, type NoteLabel, nextWeekend } from "../../shared/notes.ts";
 import type { Note } from "../../shared/types.ts";
 import { Sheet } from "../components/Sheet.tsx";
 import { CodyButton, ErrorNote, timeAgo } from "../components/ui.tsx";
 import { notifyChanged, send, sendUndoable } from "../lib/api.ts";
 import { openChat, useCodyButtons } from "../lib/openChat.ts";
+import { todayHere } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
+import { dayWord } from "../today/words.ts";
 import { Finds } from "./Finds.tsx";
 import { type Made, MadeLine } from "./MadeLine.tsx";
 
@@ -42,8 +45,11 @@ export function NoteSheet({
       setBusy(false);
     }
   }
-  const mark = (change: Partial<Pick<Note, "label" | "pinned" | "shared" | "sensitive">>) =>
-    void run(() => send("PATCH", `/notes/${note.id}`, change));
+  const mark = (
+    change: Partial<
+      Pick<Note, "label" | "pinned" | "shared" | "sensitive" | "backOn" | "forReset">
+    >,
+  ) => void run(() => send("PATCH", `/notes/${note.id}`, change));
   const pick = (label: NoteLabel) => mark({ label: note.label === label ? null : label });
 
   return (
@@ -119,6 +125,7 @@ export function NoteSheet({
             ))}
           </fieldset>
         </section>
+        {mine && <Again note={note} busy={busy} onPick={(backOn) => mark({ backOn })} />}
         <section>
           <h3 id="note-who">Who can read it</h3>
           {mine ? (
@@ -165,6 +172,17 @@ export function NoteSheet({
           />
           Sensitive: Cody's AI reads it only when you ask about it
         </label>
+        {mine && others.length > 0 && !note.sensitive && (
+          <label className="inline">
+            <input
+              type="checkbox"
+              checked={note.forReset}
+              disabled={busy}
+              onChange={(e) => mark({ forReset: e.target.checked })}
+            />
+            Bring it up in the next Sunday reset. Everybody sees its name there.
+          </label>
+        )}
         {mine && (
           <div>
             <button
@@ -184,6 +202,60 @@ export function NoteSheet({
         )}
       </div>
     </Sheet>
+  );
+}
+
+/** The day the note comes back on Today and in the morning brief. */
+function Again({
+  note,
+  busy,
+  onPick,
+}: {
+  note: Note;
+  busy: boolean;
+  onPick: (day: string | null) => void;
+}) {
+  const today = todayHere();
+  const tomorrow = addDays(today, 1);
+  const pill = (label: string, day: string) => (
+    <button type="button" className="pill" disabled={busy} onClick={() => onPick(day)}>
+      {label}
+    </button>
+  );
+  return (
+    <section>
+      <h3 id="note-again">Show me this again</h3>
+      <fieldset className="note-again notes-labels" aria-labelledby="note-again">
+        {note.backOn ? (
+          <p>
+            It comes back {dayWord(note.backOn, today)}, on Today and in your morning brief.{" "}
+            <button
+              type="button"
+              className="today-link"
+              disabled={busy}
+              onClick={() => onPick(null)}
+            >
+              Don't bring it back
+            </button>
+          </p>
+        ) : (
+          <>
+            {pill("Tomorrow", tomorrow)}
+            {pill("This weekend", nextWeekend(today))}
+            {pill("Surprise me", "surprise")}
+            <label className="inline">
+              Another day
+              <input
+                type="date"
+                min={tomorrow}
+                disabled={busy}
+                onChange={(e) => e.target.value >= tomorrow && onPick(e.target.value)}
+              />
+            </label>
+          </>
+        )}
+      </fieldset>
+    </section>
   );
 }
 

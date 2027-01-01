@@ -646,6 +646,14 @@ export interface Note {
   label: NoteLabel | null;
   /** Stays at the top. */
   pinned: boolean;
+  /** The day its owner wants to see it again, as YYYY-MM-DD. Null for no day. */
+  backOn: string | null;
+  /** What they were in the middle of. It waits on Today and not in the list. */
+  leftOff: boolean;
+  /** When its owner last said to keep it. */
+  keptAt: string | null;
+  /** Comes up in the next Sunday reset, where everybody sees its name. */
+  forReset: boolean;
   /** What Cody found in it, until the person takes it or leaves it. Only its owner gets these. */
   finds: NoteFind[];
   /** When its words last changed. */

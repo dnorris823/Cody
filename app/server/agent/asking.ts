@@ -68,10 +68,13 @@ const CHANGES: Record<string, (args: Args, around: Around) => string> = {
     `Change the description of ${choreName(chore_id, around)}`,
   add_note: ({ whose, title, body }) =>
     `Save ${whose === "mine" ? "your note" : "a note for everybody"} ${quoted(title ?? body)}`,
-  edit_note: ({ note_id, shared }, around) =>
+  edit_note: ({ note_id, shared, for_reset }, around) =>
     shared === true
       ? `Let everybody here read your note ${noteName(note_id, around)}`
-      : `Change the note ${noteName(note_id, around)}`,
+      : for_reset === true
+        ? `Bring ${noteName(note_id, around)} to the next Sunday reset, where everybody sees its name`
+        : `Change the note ${noteName(note_id, around)}`,
+  keep_note: ({ note_id }, around) => `Keep the note ${noteName(note_id, around)}`,
   take_suggestions: ({ note_id, take }, around) => {
     const count = (take as number[] | undefined)?.length;
     const what = count === undefined ? "everything Cody found" : `${count} of what Cody found`;
@@ -99,7 +102,9 @@ function isBig(name: string, args: Args, { db, user }: Around): boolean {
     return note?.finds.some((f, i) => f.private && (!take || take.includes(i))) === true;
   }
   return (
-    (name === "edit_note" || name === "add_note") && args.whose !== "cody" && args.shared === true
+    (name === "edit_note" || name === "add_note") &&
+    args.whose !== "cody" &&
+    (args.shared === true || args.for_reset === true)
   );
 }
 

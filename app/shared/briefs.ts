@@ -26,6 +26,7 @@ export type BriefPart =
   | "done"
   | "waiting"
   | "notes"
+  | "mine"
   | "offers"
   | "tomorrow"
   | "groceries"
@@ -66,6 +67,11 @@ export const BRIEF_PARTS: Record<BriefKind, Partial<Record<BriefPart, PartDef>>>
     dinner: { label: "Dinner", help: "What is planned for tonight.", on: true },
     weather: { label: "Weather", help: "Today at home.", on: true },
     notes: NOTES,
+    mine: {
+      label: "Your notes that come back",
+      help: "The ones you asked to see again today. Never a sensitive one.",
+      on: true,
+    },
     offers: { label: "Plan offers", help: "When Cody spots an event.", on: true },
     tomorrow: { label: "Tomorrow", help: "Its events, and your chores.", on: false },
     groceries: GROCERIES,

@@ -159,3 +159,69 @@
   align-items: center;
   gap: 8px;
 }
+
+/* -------------------------------------------- what wants something today */
+.notes-today {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+.note-wait {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunk);
+}
+.note-wait h3,
+.note-wait p {
+  margin: 0;
+}
+.note-wait h3 {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.just-list .note-wait h3 {
+  padding: 0;
+}
+.today-now > .interrupted,
+.today-now > div > .interrupted,
+.just-list .interrupted {
+  padding-inline: var(--today-x);
+}
+.note-wait > p {
+  overflow-wrap: anywhere;
+}
+.left-off > p {
+  white-space: pre-line;
+}
+.note-wait-name {
+  color: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.note-wait > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.left-off-form {
+  display: grid;
+  gap: 8px;
+}
+.left-off-form textarea {
+  width: 100%;
+}
+.note-again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.note-again p {
+  flex-basis: 100%;
+  margin: 0;
+}

@@ -80,6 +80,8 @@ export interface ResetAgenda {
   calendar: CalendarResponse;
   /** The evenings of these days, and what is planned for dinner. */
   dinners: DinnerDay[];
+  /** Ideas somebody brought along from their own notes, by name. */
+  ideas: Array<{ id: number; title: string; ownerId: number }>;
 }
 
 export interface ResetState {

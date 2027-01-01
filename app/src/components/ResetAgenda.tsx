@@ -23,7 +23,7 @@ const NO_CALENDAR = {
 export function ResetAgenda({ agenda }: { agenda: Agenda | undefined }) {
   const { userById } = useSession();
   if (!agenda) return <Card title="Talk about">{null}</Card>;
-  const { wins, asks, waiting, calendar, dinners } = agenda;
+  const { wins, asks, waiting, calendar, dinners, ideas } = agenda;
   const planned = dinners.filter((d) => d.dinner !== null);
   const days = calendar.status === "ok" ? calendar.days.filter((d) => d.events.length > 0) : [];
   return (
@@ -45,6 +45,19 @@ export function ResetAgenda({ agenda }: { agenda: Agenda | undefined }) {
           </li>
         ))}
       </ul>
+      {ideas.length > 0 && (
+        <>
+          <h3 className="sheet-subhead">Ideas to talk about</h3>
+          <ul className="reset-agenda">
+            {ideas.map((i) => (
+              <li key={i.id}>
+                <span>{i.title}</span>
+                <span className="muted small">{userById(i.ownerId)?.name}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <h3 className="sheet-subhead">Dinners</h3>
       <p className={planned.length === 0 ? "muted" : undefined}>
         {planned.length === 0

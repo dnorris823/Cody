@@ -12,7 +12,17 @@
 // everybody may see.
 
 import { guardWrite } from "../shared/neverStore.ts";
-import { byStream, hasWords, type NoteFind, type NoteLabel, titleFrom } from "../shared/notes.ts";
+import {
+  byStream,
+  hasWords,
+  isBack,
+  type NoteFading,
+  type NoteFind,
+  type NoteLabel,
+  type NotesToday,
+  titleFrom,
+  toReview,
+} from "../shared/notes.ts";
 import type { Note } from "../shared/types.ts";
 import { type Db, transaction } from "./db.ts";
 import {
@@ -22,6 +32,7 @@ import {
   markChecked,
   NotFoundError,
   recordChange,
+  resolveSettings,
   toMade,
 } from "./repo.ts";
 
@@ -43,6 +54,10 @@ function toNote(row: Row): Note {
     shared: row.shared === 1,
     label: (row.label as NoteLabel | null) ?? null,
     pinned: row.pinned === 1,
+    backOn: (row.back_on as string | null) ?? null,
+    leftOff: row.left_off === 1,
+    keptAt: (row.kept_at as string | null) ?? null,
+    forReset: row.for_reset === 1,
     finds: [],
     updatedAt: row.updated_at as string,
     updatedBy: (row.updated_by as number | null) ?? null,
@@ -98,8 +113,10 @@ export function getNote(db: Db, id: number, viewerId: number | null): Note {
   return toNote(row);
 }
 
-const label = (note: Pick<Note, "title" | "sensitive">) =>
-  note.sensitive ? "a sensitive note" : `the note "${note.title}"`;
+const label = (note: Pick<Note, "title" | "sensitive">, first = false) =>
+  note.sensitive
+    ? `${first ? "A" : "a"} sensitive note`
+    : `${first ? "The" : "the"} note "${note.title}"`;
 
 export interface NoteInput {
   title: string;
@@ -111,6 +128,11 @@ export interface NoteInput {
   shared?: boolean;
   label?: NoteLabel | null;
   pinned?: boolean;
+  /** YYYY-MM-DD, or null for no day. */
+  backOn?: string | null;
+  /** Only when it is made. */
+  leftOff?: boolean;
+  forReset?: boolean;
 }
 
 /** A note of the person's own. Without a title it is named after its first line. */
@@ -129,6 +151,8 @@ export function createOwnNote(
     shared: input.shared ?? false,
     label: input.label ?? null,
     pinned: input.pinned ?? false,
+    backOn: input.backOn ?? null,
+    leftOff: input.leftOff ?? false,
   });
 }
 
@@ -140,8 +164,8 @@ export function createNote(db: Db, actor: Actor, input: NoteInput): Note {
     const result = db
       .prepare(
         `INSERT INTO notes (title, body, about_user_id, sensitive, owner_id, shared, label, pinned,
-           created_at, updated_at, updated_by, ${MADE_COLUMNS})
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           back_on, left_off, created_at, updated_at, updated_by, ${MADE_COLUMNS})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.title,
@@ -152,6 +176,8 @@ export function createNote(db: Db, actor: Actor, input: NoteInput): Note {
         own && input.shared ? 1 : 0,
         input.label ?? null,
         input.pinned ? 1 : 0,
+        input.backOn ?? null,
+        own && input.leftOff ? 1 : 0,
         at,
         at,
         actor.userId,
@@ -182,8 +208,16 @@ export function updateNote(
   return transaction(db, () => {
     const before = getNote(db, id, actor.userId);
     const shared = before.ownerId !== null && (input.shared ?? before.shared);
-    if (shared !== before.shared && before.ownerId !== actor.userId) {
+    const theirs = before.ownerId !== null && before.ownerId !== actor.userId;
+    if (shared !== before.shared && theirs) {
       throw new NoteError("Only the person whose note it is can share it or stop that.");
+    }
+    const day = input.backOn !== undefined && input.backOn !== before.backOn;
+    if ((day || (input.forReset ?? before.forReset) !== before.forReset) && theirs) {
+      throw new NoteError("Only the person whose note it is can say when it comes back.");
+    }
+    if (input.forReset && (input.sensitive ?? before.sensitive)) {
+      throw new NoteError("A sensitive note can't go to the reset. Everybody sees its name there.");
     }
     markChecked(db, actor, "note", id);
     const body = input.body ?? before.body;
@@ -196,13 +230,15 @@ export function updateNote(
       sensitive: input.sensitive ?? before.sensitive,
       label: input.label === undefined ? before.label : input.label,
       pinned: input.pinned ?? before.pinned,
+      backOn: input.backOn === undefined ? before.backOn : input.backOn,
+      forReset: input.forReset ?? before.forReset,
     };
     // A label or a pin doesn't bring an own note back to the top.
     const sameWords = inPlace || (next.title === before.title && next.body === before.body);
     const at = before.ownerId !== null && sameWords ? before.updatedAt : new Date().toISOString();
     db.prepare(
       `UPDATE notes SET title = ?, body = ?, about_user_id = ?, sensitive = ?, shared = ?, label = ?,
-       pinned = ?, updated_at = ?, updated_by = ? WHERE id = ?`,
+       pinned = ?, back_on = ?, for_reset = ?, updated_at = ?, updated_by = ? WHERE id = ?`,
     ).run(
       next.title,
       next.body,
@@ -211,6 +247,8 @@ export function updateNote(
       shared ? 1 : 0,
       next.label,
       next.pinned ? 1 : 0,
+      next.backOn,
+      next.forReset ? 1 : 0,
       at,
       sameWords && before.ownerId !== null ? before.updatedBy : actor.userId,
       id,
@@ -227,6 +265,10 @@ export function updateNote(
       summary = after.shared ? `Shared ${label(after)}` : `Made ${label(after)} private again`;
       // What it was called while it was private stays private.
       if (after.shared) withoutTitles(db, id, "a note");
+    } else if (before.backOn !== after.backOn) {
+      summary = after.backOn
+        ? `${label(after, true)} comes back on ${after.backOn}`
+        : `${label(after, true)} has no day to come back now`;
     } else if (!after.sensitive && !unnamed && before.title !== after.title) {
       summary = `Renamed the note "${before.title}" to "${after.title}"`;
     }
@@ -370,5 +412,58 @@ export const keepFinds = (db: Db, id: number, finds: readonly NoteFind[]): void 
   db.prepare("UPDATE notes SET finds = ? WHERE id = ?").run(
     finds.length > 0 ? JSON.stringify(finds) : null,
     id,
+  );
+};
+
+// ---------------------------------------------------------------- coming back
+
+/** The person looked at a note and keeps it. It is no change to the note, so no history. */
+export function keepNote(db: Db, userId: number, id: number, now = new Date()): Note {
+  const note = getNote(db, id, userId);
+  if (note.ownerId !== userId) throw new NoteError("Only the person whose note it is can do that.");
+  db.prepare("UPDATE notes SET kept_at = ? WHERE id = ?").run(now.toISOString(), id);
+  return getNote(db, id, userId);
+}
+
+const fadingOf = (db: Db, userId: number): NoteFading =>
+  resolveSettings(db, userId).find((s) => s.key === "noteFading")?.effective as NoteFading;
+
+/** A person's own notes that want something today. Shared ones of somebody else never do. */
+export function notesToday(db: Db, userId: number, today: string): NotesToday {
+  const mine = ownNotes(db, userId).filter((n) => n.ownerId === userId);
+  const kept = mine.filter((n) => !n.leftOff);
+  const back = kept.filter((n) => isBack(n, today));
+  return {
+    leftOff: mine
+      .filter((n) => n.leftOff)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.id - a.id),
+    back,
+    review: toReview(
+      kept.filter((n) => !isBack(n, today) && !n.forReset),
+      today,
+      fadingOf(db, userId),
+    ),
+  };
+}
+
+/** The ideas people bring into the Sunday reset. Only the name goes, never the rest. */
+export const ideasForReset = (db: Db): Array<{ id: number; title: string; ownerId: number }> =>
+  (
+    db
+      .prepare(
+        `SELECT id, title, owner_id FROM notes
+         WHERE archived = 0 AND for_reset = 1 AND sensitive = 0 AND owner_id IS NOT NULL ORDER BY id`,
+      )
+      .all() as Row[]
+  ).map((r) => ({
+    id: r.id as number,
+    title: r.title as string,
+    ownerId: r.owner_id as number,
+  }));
+
+/** The reset is saved, so its ideas were talked about. They wait another week, as if kept. */
+export const settleIdeas = (db: Db, now = new Date()): void => {
+  db.prepare("UPDATE notes SET for_reset = 0, kept_at = ? WHERE for_reset = 1").run(
+    now.toISOString(),
   );
 };

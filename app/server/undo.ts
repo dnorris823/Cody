@@ -543,6 +543,9 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
         sensitive: before.sensitive,
         // Entries from before own notes carry none of these. Leave them alone.
         ...(before.label === undefined ? {} : { label: before.label, pinned: before.pinned }),
+        ...(before.backOn === undefined
+          ? {}
+          : { backOn: before.backOn, forReset: before.forReset }),
         ...(before.shared === undefined ? {} : { shared: before.shared }),
       });
       break;
