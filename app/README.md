@@ -216,6 +216,9 @@ The agent is the Claude Agent SDK, locked down in `server/agent/chat.ts`:
   query, and drops any link from an answer that no search returned.
 - No settings files, and a subprocess environment with the API key and none
   of the server's other secrets.
+- The tools for chores, areas and pausing are in `server/agent/choreTools.ts`, and for plans and templates in
+  `server/agent/planChatTools.ts`. What they share is in `toolParts.ts`. A new error that a person can act on goes
+  in `SAYS_WHY` there.
 - `withAsking` in `server/agent/asking.ts` wraps every tool that changes something. By the setting
   `chatAsks`, a change runs and the chat shows Undo, or it waits on a card for `POST /chat/changes`. A new tool
   that changes something needs a line in `CHANGES` there, and a test fails without it. What waits is in

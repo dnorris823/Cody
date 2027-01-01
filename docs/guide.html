@@ -899,7 +899,16 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li>Answer questions about chores, tasks, areas, notes, the calendar and recent changes.</li>
 <li>Find an event by a word in its title, up to a year ahead. One you added in the last 10 minutes may not turn up yet.</li>
 <li>Add a chore, or a task with the day it shows from and the day it's due by.</li>
-<li>Mark a chore or a task done.</li>
+<li>Change one: its name, how often it repeats, its days, how long it takes, its area, tags or plan. Or remove it.</li>
+<li>Mark a chore or a task done, or take that back.</li>
+<li>Write the steps of a chore and tick them off, and say that one thing [waits for</li>
+</ul>
+<p>another](#when-one-thing-waits-for-another).</p>
+<ul>
+<li><a href="#ask-for-a-hand">Ask somebody for a hand</a>, and answer when they ask you.</li>
+<li>Start the clock on a chore, and stop it.</li>
+<li>Add an area, rename it, or say who looks after it.</li>
+<li><a href="#going-away">Pause the house</a>, change the days, and end it.</li>
 <li>Say what is for dinner, and set an evening to one of our dinners, leftovers or takeout.</li>
 <li>Read the grocery list, add to it, check something off or take it off.</li>
 <li>Read tonight's list and say why each chore is on it.</li>
@@ -909,6 +918,8 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li>Find, write, change, share and remove your <a href="#my-notes">own notes</a>, and the facts Cody knows.</li>
 <li>Suggest steps for a big chore. They show in the chat for you to edit and save.</li>
 <li>Write the list of tasks for a <a href="#look-over-codys-list">plan</a>. You look it over and save it. If you don't say when it is, Cody looks on the calendar, or asks. It starts from one of our <a href="#templates">templates</a> or past plans when one fits.</li>
+<li>Change a <a href="#plans">plan</a> you saved: its name, its days and its tasks. Close it once it's over, or remove it.</li>
+<li>Save a plan as a <a href="#templates">template</a>, and change or remove a template.</li>
 <li>Tell you the weather: now, the week, warnings, the air, and your mountains and tides. On a phone that <a href="#weather-where-you-are">follows you</a>, it is for where you are.</li>
 <li>Look something up on the web. The answer ends with the pages it used.</li>
 <li>Answer questions about how Cody works, from this guide.</li>
@@ -919,6 +930,9 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li>&quot;I only have 15 minutes tonight.&quot;</li>
 <li>&quot;Not the windows tonight.&quot;</li>
 <li>&quot;Move the laundry to Saturday.&quot;</li>
+<li>&quot;Mop every 10 days from now on.&quot;</li>
+<li>&quot;We're away from the 5th to the 9th. Somebody feeds the cat.&quot;</li>
+<li>&quot;Move the lake trip a week, and put 'book the boat' in it.&quot;</li>
 <li>&quot;What is folding the laundry waiting for?&quot;</li>
 <li>&quot;When is the dentist?&quot;</li>
 <li>&quot;When is the beach trip, and what else is on that week?&quot;</li>
@@ -953,12 +967,6 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <h3 id="what-cody-cant-do-in-chat">What Cody can't do in chat</h3>
 <p>Do these yourself in the app:</p>
 <ul>
-<li>Remove a chore or a task, or change how often it repeats or its dates.</li>
-<li>Change a <a href="#plans">plan</a> you already saved, or add a task to one.</li>
-<li>Make, change or remove a <a href="#templates">template</a>.</li>
-<li>Say that one chore <a href="#when-one-thing-waits-for-another">waits for another</a>.</li>
-<li>Ask for a hand, or answer someone's ask.</li>
-<li><a href="#going-away">Pause the house</a>. Cody knows when it is paused.</li>
 <li>Add a new dinner, or change one.</li>
 <li>Buy, add or use perks.</li>
 <li>Change settings.</li>
@@ -1360,7 +1368,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li><strong>Where it lives.</strong> Our chores, notes, chats and settings sit in one file. It runs on a computer at home for now, and later on a small server rented from a hosting company. That company runs the machine, so it could in principle read the disk.</li>
 <li><strong>Who can reach it.</strong> Only phones on our Tailscale network. Nothing is open to the internet, and there is no website anyone else can find.</li>
 <li><strong>What goes to Anthropic.</strong> Cody's AI is Claude, made by Anthropic. When you chat or tap a spark button, Cody sends your question to Anthropic. To write a brief, it sends the parts you left on, such as the events, your chores and the notes that aren't marked sensitive. For ideas in a brief it sends the weather, the free hours and what you said you like, and not what is on the calendar. It also sends what it looks up to answer, such as the chores with their descriptions, notes or the week's events, and any file you attach. A photo in a note goes only when you tap &quot;Read it&quot; or ask about it in the chat. To find an event months away, Cody's own server searches the calendar and sends only the matches, 20 at most. To write the list for a plan, it sends what you said, our names, our tags, the tasks that aren't done yet, how much each of us has to do, and our templates and past plans. In Tell Cody, it sends what you said and answered, our chores and plans, the names of our stores, and the titles and first words of our notes that aren't sensitive. In a Sunday reset, it sends what we said and answered, our chores and plans, our dinners and the foods we avoid, and the events up to the end of that week. Under Anthropic's terms for paying customers, they don't train their models on it. When you ask for dinners, it sends our dinners, the foods we avoid, the week's events and how full each evening is for all of us together. It never says whose evening is full. Pages, buttons and lists without the spark send nothing to Anthropic.</li>
-<li><strong>What goes out by itself.</strong> Your briefs, and once a day, the titles of new events on the shared calendars, with how many days each lasts. Cody asks Anthropic which of them are trips, birthdays and the like, and asks about each event once. To write a list for one, it sends that event's name and days again. Private and Busy events, public holidays and anything that repeats more than once a year stay home. If everyone picks &quot;Wait until I ask&quot; in <a href="#plan-offers">Settings</a>, no titles go.</li>
+<li><strong>What goes out by itself.</strong> Your briefs, a note of your own when you save it, unless you picked &quot;Nothing until I tap Sort&quot; in <a href="#notes-settings">Settings</a> or marked it sensitive, and once a day, the titles of new events on the shared calendars, with how many days each lasts. Cody asks Anthropic which of them are trips, birthdays and the like, and asks about each event once. To write a list for one, it sends that event's name and days again. Private and Busy events, public holidays and anything that repeats more than once a year stay home. If everyone picks &quot;Wait until I ask&quot; in <a href="#plan-offers">Settings</a>, no titles go.</li>
 <li><strong>What Cody keeps about events.</strong> For each one it looked at, Google's ID, the kind, the first day, and what we answered. It doesn't keep the title. Two things Cody writes can name an event: a brief, and a list it wrote ahead of time because someone chose &quot;Draft a plan&quot;. It deletes that list once we make the plan, once nobody wants it, or when the event is gone.</li>
 <li><strong>What a notification sends.</strong> The text goes through Google's or Apple's push service, scrambled, so only your phone can read it. The evening nudge can name tonight's events. Cody doesn't keep those names.</li>
 <li><strong>What feedback sends.</strong> Your words and screenshots go to Anthropic. Cody doesn't keep the words, and it keeps the screenshots until the request is settled. They never go to GitHub. What you approve goes to GitHub, where anyone can read it. It says the page, the theme, and phone or computer. It never says who wrote it.</li>

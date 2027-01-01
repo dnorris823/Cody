@@ -12,7 +12,9 @@ import type { User } from "../../shared/types.ts";
 import type { Db } from "../db.ts";
 import { openGroceries } from "../groceries.ts";
 import { getNote, ownNotes } from "../notes.ts";
-import { getChore, isUndoable, resolveSettings, userName } from "../repo.ts";
+import { getPlan } from "../plans.ts";
+import { getPlanTemplate } from "../planTemplates.ts";
+import { getChore, isUndoable, listAreas, resolveSettings, userName } from "../repo.ts";
 
 /** A change that was made, and the history line that takes it back. */
 export interface Did {
@@ -66,6 +68,45 @@ const CHANGES: Record<string, (args: Args, around: Around) => string> = {
   },
   describe_chore: ({ chore_id }, around) =>
     `Change the description of ${choreName(chore_id, around)}`,
+  change_chore: ({ chore_id }, around) => `Change ${choreName(chore_id, around)}`,
+  delete_chore: ({ chore_id }, around) => `Remove ${choreName(chore_id, around)}`,
+  not_done: ({ chore_id }, around) => `Mark ${choreName(chore_id, around)} not done`,
+  set_wait: ({ chore_id, for_id, waits }, around) =>
+    waits === true
+      ? `Let ${choreName(chore_id, around)} wait for ${choreName(for_id, around)}`
+      : `Don't let ${choreName(chore_id, around)} wait for ${choreName(for_id, around)}`,
+  set_steps: ({ chore_id }, around) => `Change the steps of ${choreName(chore_id, around)}`,
+  tick_step: ({ chore_id }, around) => `Tick a step of ${choreName(chore_id, around)}`,
+  ask_for_hand: ({ chore_id, step, to_id }, around) => {
+    const chore = choreName(chore_id, around);
+    if (step === "ask") return `Ask ${userName(around.db, to_id as number)} to take ${chore}`;
+    if (step === "take") return `Take ${chore} this time`;
+    if (step === "decline") return `Say you can't take ${chore}`;
+    return step === "cancel" ? `Take back the ask about ${chore}` : `Give ${chore} back`;
+  },
+  time_chore: ({ chore_id, what }, around) =>
+    `${what === "start" ? "Start" : "Stop"} ${choreName(chore_id, around)}`,
+  change_area: ({ area_id, name }, { db }) =>
+    area_id === undefined
+      ? `Add the area ${quoted(name)}`
+      : `Change the area ${quoted(listAreas(db).find((a) => a.id === area_id)?.name)}`,
+  pause_house: ({ from, until }) =>
+    from && until ? `Pause the house from ${from} to ${until}` : "Change the pause",
+  end_pause: () => "End the pause",
+  change_plan: ({ plan_id, title }, { db }) =>
+    plan_id === undefined
+      ? `Make the plan ${quoted(title)}`
+      : `Change the plan ${quoted(getPlan(db, plan_id as number).title)}`,
+  close_plan: ({ plan_id }, { db }) =>
+    `Close the plan ${quoted(getPlan(db, plan_id as number).title)}`,
+  delete_plan: ({ plan_id }, { db }) =>
+    `Remove the plan ${quoted(getPlan(db, plan_id as number).title)} and its open tasks`,
+  save_plan_template: ({ plan_id }, { db }) =>
+    `Save the plan ${quoted(getPlan(db, plan_id as number).title)} as a template`,
+  change_plan_template: ({ template_id }, { db }) =>
+    `Change the template ${quoted(getPlanTemplate(db, template_id as number).title)}`,
+  delete_plan_template: ({ template_id }, { db }) =>
+    `Remove the template ${quoted(getPlanTemplate(db, template_id as number).title)}`,
   add_note: ({ whose, title, body }) =>
     `Save ${whose === "mine" ? "your note" : "a note for everybody"} ${quoted(title ?? body)}`,
   edit_note: ({ note_id, shared, for_reset }, around) =>
@@ -95,7 +136,8 @@ const noteName = (id: unknown, { db, user }: Around) =>
 
 /** These ask even when most changes don't. Somebody who read a note can't unread it. */
 function isBig(name: string, args: Args, { db, user }: Around): boolean {
-  if (name.startsWith("delete_")) return true;
+  // Closing a plan drops every task that isn't kept.
+  if (name.startsWith("delete_") || name === "close_plan") return true;
   if (name === "take_suggestions") {
     const take = args.take as number[] | undefined;
     const note = ownNotes(db, user.id).find((n) => n.id === args.note_id);

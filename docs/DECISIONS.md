@@ -22,6 +22,14 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2027-01-01 The chat changes chores, plans and pauses
+
+Decision: the chat has a tool for each thing that a person does by hand on a chore's page, on Areas, on Plans
+and when the house is paused. The tools call the same functions as the pages. Removing something, and closing a
+plan, asks first unless the person turned that off.
+Reason: it is the first step of "Everything works by hand and in the chat". Chores and plans come first because
+people change those most.
+
 ## 2027-01-01 Photos in notes live in the database
 
 Decision: a note holds up to six photos, as bytes in the database, so the encrypted backup has them. Cody's AI
