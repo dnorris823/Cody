@@ -8,13 +8,20 @@
 import { randomUUID } from "node:crypto";
 import { ASK_KEEP_MS, CHANGES_AT_ONCE, type ChatAsks } from "../../shared/chatAsks.ts";
 import { named } from "../../shared/groceries.ts";
+import {
+  choiceLabel,
+  SETTINGS,
+  type SettingKey,
+  type SettingValue,
+} from "../../shared/settings.ts";
 import type { User } from "../../shared/types.ts";
 import type { Db } from "../db.ts";
-import { openGroceries } from "../groceries.ts";
+import { listStores, openGroceries } from "../groceries.ts";
+import { mealById } from "../meals.ts";
 import { getNote, ownNotes } from "../notes.ts";
 import { getPlan } from "../plans.ts";
 import { getPlanTemplate } from "../planTemplates.ts";
-import { getChore, isUndoable, listAreas, resolveSettings, userName } from "../repo.ts";
+import { getChore, isUndoable, listAreas, listTags, resolveSettings, userName } from "../repo.ts";
 
 /** A change that was made, and the history line that takes it back. */
 export interface Did {
@@ -107,6 +114,40 @@ const CHANGES: Record<string, (args: Args, around: Around) => string> = {
     `Change the template ${quoted(getPlanTemplate(db, template_id as number).title)}`,
   delete_plan_template: ({ template_id }, { db }) =>
     `Remove the template ${quoted(getPlanTemplate(db, template_id as number).title)}`,
+  save_dinner: ({ dinner_id, name }, { db }) =>
+    dinner_id === undefined
+      ? `Add the dinner ${quoted(name)}`
+      : `Change the dinner ${quoted(mealById(db, dinner_id as number).name)}`,
+  delete_dinner: ({ dinner_id }, { db }) =>
+    `Remove the dinner ${quoted(mealById(db, dinner_id as number).name)}`,
+  set_foods_to_avoid: ({ foods }) => `Write the foods you avoid: ${quoted(foods, 200)}`,
+  change_store: ({ store_id, name }) =>
+    store_id === undefined ? `Add the store ${quoted(name)}` : `Rename a store to ${quoted(name)}`,
+  delete_store: ({ store_id }, { db }) =>
+    `Remove the store ${quoted(listStores(db).find((s) => s.id === store_id)?.name)}`,
+  change_tag: ({ tag_id, name }, { db }) =>
+    tag_id === undefined
+      ? `Make the tag ${quoted(name)}`
+      : `Change the tag ${quoted(listTags(db).find((t) => t.id === tag_id)?.name)}`,
+  delete_tag: ({ tag_id }, { db }) =>
+    `Remove the tag ${quoted(listTags(db).find((t) => t.id === tag_id)?.name)}`,
+  keep_made: ({ items }) => `Mark ${(items as unknown[]).length} of Cody's things as right`,
+  delete_made: ({ kind }) => `Remove one ${kind === "note" ? "fact" : kind} that Cody made`,
+  use_perk: ({ what }) => (what === "buy" ? "Buy a perk" : "Use a perk"),
+  change_perk: ({ perk_id, title }) =>
+    perk_id === undefined ? `Put the perk ${quoted(title)} on sale` : "Change a perk",
+  delete_perk: () => "Retire a perk",
+  change_setting: ({ key, value, whole_family }) =>
+    `Set "${SETTINGS[key as SettingKey]?.label ?? key}" to ${
+      value === null ? "the family's choice" : choiceLabel(key as SettingKey, value as SettingValue)
+    }${whole_family === true ? " for the family" : ""}`,
+  change_usual_evenings: () => "Change your usual evenings",
+  change_brief_setup: ({ kind }) => `Change your ${kind} brief`,
+  answer_waiting: ({ chore_id, answer }, around) =>
+    answer === "drop"
+      ? `Remove ${choreName(chore_id, around)}`
+      : `Settle ${choreName(chore_id, around)}`,
+  finish_reset: () => "Save the Sunday reset and its note for everybody",
   add_note: ({ whose, title, body }) =>
     `Save ${whose === "mine" ? "your note" : "a note for everybody"} ${quoted(title ?? body)}`,
   edit_note: ({ note_id, shared, for_reset }, around) =>
@@ -136,6 +177,12 @@ const noteName = (id: unknown, { db, user }: Around) =>
 
 /** These ask even when most changes don't. Somebody who read a note can't unread it. */
 function isBig(name: string, args: Args, { db, user }: Around): boolean {
+  // Nothing it reads may talk it out of asking, and the family's choice is everybody's.
+  if (name === "change_setting" && (args.key === "chatAsks" || args.whole_family === true)) {
+    return true;
+  }
+  if (name === "keep_made") return true;
+  if (name === "answer_waiting" && args.answer === "drop") return true;
   // Closing a plan drops every task that isn't kept.
   if (name.startsWith("delete_") || name === "close_plan") return true;
   if (name === "take_suggestions") {

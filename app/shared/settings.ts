@@ -328,7 +328,7 @@ export const SETTINGS = {
   } satisfies SettingDef<string>,
   codyButtons: {
     label: "What a Cody button shows",
-    help: "For the buttons with a spark on the Notes page. More pages follow.",
+    help: "For the buttons with a spark on notes, steps, dinners, plans and perks.",
     group: "chat",
     default: DEFAULT_CODY_BUTTONS,
     kind: "choice",

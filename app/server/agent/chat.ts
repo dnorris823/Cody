@@ -99,7 +99,7 @@ import {
 } from "./webSearch.ts";
 
 /** Hard limits on every run. CLAUDE.md: bound the spend. The dollar cap is per model, in config. */
-export const MAX_TURNS = 10;
+export const MAX_TURNS = 16;
 
 /** More thinking takes longer, so the deadline grows with the level. */
 export const TIMEOUT_MS: Record<ChatEffort, number> = {
@@ -189,6 +189,8 @@ export function systemPrompt(
     "Use your tools for every fact about the household. Never guess at chores, events or notes. If a tool doesn't have the answer, say so.",
     "For a question about how Cody itself works, such as a page, a button, a setting, notifications, setup or privacy, read the guide with read_guide and answer from it. Name the page and the buttons to tap. If the guide doesn't cover it, say so.",
     "For what to do now or tonight, use the tonight tool, so your answer is the list the app shows. The rest can wait, so don't push it.",
+    "Finish things here. You have a tool for nearly everything a page does, so never send someone to a page for something you can do. What you can't do is change the monthly limit, the model or the thinking level, the Google calendar, the weather's town and mountains, or a phone's notifications.",
+    "When someone tells you a lot at once about the house, turn it into areas, chores, tasks, plans, groceries and notes. Look at what is there first, make the areas before the chores in them, and send several changes in one step.",
     "Food and household supplies to buy go on the grocery list with add_groceries. They become a task only when the person asks for one or gives a day.",
     "For the weather, use read_weather and not a web search. It never moves a chore, and neither do you because of the weather. Suggest a day, and move the chore only when they ask.",
     "Never compare the people in the household, or count who does more. If someone asks for that, say that Cody doesn't keep score, and offer to change who does what.",

@@ -5,10 +5,12 @@ import { isYmd } from "../../shared/calendarDates.ts";
 import { NeverStoreError } from "../../shared/neverStore.ts";
 import { CHORE_DESCRIPTION_MAX, ENERGIES, WEEKDAYS, WHO_DOES } from "../../shared/types.ts";
 import { AttachmentError } from "../attachments.ts";
+import { GroceryError } from "../groceries.ts";
 import { HandoffError } from "../handoffs.ts";
 import { MealError } from "../meals.ts";
 import { NoteError } from "../notes.ts";
 import { PauseError } from "../pause.ts";
+import { PerkError } from "../perks.ts";
 import { TemplateError } from "../planTemplates.ts";
 import {
   AreaError,
@@ -20,6 +22,7 @@ import {
   TakeError,
   WaitError,
 } from "../repo.ts";
+import { SlipError } from "../slips.ts";
 import { TonightError } from "../tonight.ts";
 
 /** A draft that didn't work, in a sentence for the person. */
@@ -40,23 +43,32 @@ export const fail = (message: string): Result => ({
   isError: true,
 });
 
+/** Something a tool can't do with what it got, in a sentence for the model. */
+export class ToolError extends Error {
+  override name = "ToolError";
+}
+
 /** Errors whose words a person can act on. Any other one is a fault, and its words stay here. */
 const SAYS_WHY = [
   AreaError,
   AttachmentError,
   ChoreInputError,
   DraftPlanError,
+  GroceryError,
   HandoffError,
   MealError,
   NotFoundError,
   NoteError,
   PauseError,
+  PerkError,
   PlanError,
   SessionError,
+  SlipError,
   TagError,
   TakeError,
   TemplateError,
   TonightError,
+  ToolError,
   WaitError,
 ];
 

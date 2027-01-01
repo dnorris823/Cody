@@ -7,7 +7,9 @@
 import { type FormEvent, useState } from "react";
 import type { PerkProposal, PerkProposals, PerkSpan } from "../../shared/types.ts";
 import { api, notifyChanged, send } from "../lib/api.ts";
+import { openChat, useCodyButtons } from "../lib/openChat.ts";
 import { useLoad } from "../lib/useLoad.ts";
+import { TalkLink } from "./TalkLink.tsx";
 import { CodyButton, CodyLegend, ErrorNote } from "./ui.tsx";
 
 export const SPAN_LABEL: Record<PerkSpan, string> = {
@@ -20,7 +22,8 @@ type Row = Omit<PerkProposal, "price"> & { key: number; keep: boolean; price: nu
 
 const perksText = (n: number) => (n === 1 ? "1 perk" : `${n} perks`);
 
-export function AskCodyForPerks() {
+export function AskCodyForPerks({ onLeave }: { onLeave: () => void }) {
+  const where = useCodyButtons();
   const { data: state } = useLoad(() => api<{ enabled: boolean }>("/perks/suggest"));
   const [span, setSpan] = useState<PerkSpan>("week");
   const [ideas, setIdeas] = useState("");
@@ -45,6 +48,12 @@ export function AskCodyForPerks() {
 
   function suggest(event: FormEvent) {
     event.preventDefault();
+    if (where === "chat") {
+      onLeave();
+      const wish = ideas.trim() ? ` ${ideas.trim()}` : "";
+      openChat({ text: `Suggest perks for ${SPAN_LABEL[span].toLowerCase()}.${wish}`, send: true });
+      return;
+    }
     return run(async () => {
       const result = await send<PerkProposals>("POST", "/perks/suggest", { span, ideas });
       setProposals({
@@ -111,6 +120,10 @@ export function AskCodyForPerks() {
             Back
           </button>
         </div>
+        <TalkLink
+          text={`About these perks, ${proposals.rows.map((r) => r.title).join(", ")}: `}
+          onOpen={onLeave}
+        />
       </form>
     );
   }

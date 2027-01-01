@@ -11,6 +11,7 @@ import { PLAN_KIND_LABEL, planDates, withTasks } from "../../shared/plans.ts";
 import { draftFromTemplate } from "../../shared/planTemplates.ts";
 import type { Plan, PlanDraft, PlanTemplate } from "../../shared/types.ts";
 import { api, send } from "../lib/api.ts";
+import { openChat, useCodyButtons } from "../lib/openChat.ts";
 import {
   blankTask,
   daysAfter,
@@ -108,10 +109,14 @@ function TemplateChoices({
 export function NewPlan({
   drafting,
   onSaved,
+  onLeave,
 }: {
   drafting: ReturnType<typeof usePlanDrafting>;
   onSaved: (plan: Plan) => void;
+  /** Closes what this is in, when the chat takes over. */
+  onLeave: () => void;
 }) {
+  const where = useCodyButtons();
   const { data: state } = useLoad(() => api<{ enabled: boolean }>("/plans/draft"));
   const [byHand, setByHand] = useState(false);
   const { text, setText, review, setReview, busy, error, ask, pick, clear } = drafting;
@@ -145,6 +150,12 @@ export function NewPlan({
       className="form"
       onSubmit={(event) => {
         event.preventDefault();
+        if (where === "chat") {
+          clear();
+          onLeave();
+          openChat({ text: `Draft a plan. ${text.trim()}`, send: true });
+          return;
+        }
         void ask();
       }}
     >

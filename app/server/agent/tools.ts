@@ -110,6 +110,8 @@ import {
 } from "../tonight.ts";
 
 import { choreTools } from "./choreTools.ts";
+import { homeTools } from "./homeTools.ts";
+import { personTools } from "./personTools.ts";
 import { planChatTools } from "./planChatTools.ts";
 import {
   ASSIGNEE_IDS_HELP,
@@ -222,7 +224,7 @@ function lookupTools(
       `The tags a chore can have. ${showPoints ? "points is what each tag adds to a chore's points. " : ""}` +
         "goesFirst means its chores lead the evening nudge and the lists. " +
         "The builtin tag, Minimum, marks what counts as done on a hard day. " +
-        "You can use these tags but not make, change or delete one. A person does that on the List page, with the button beside the search box and then Change the tags.",
+        "This tool only reads them.",
       {},
       async () => {
         ctx.onTool?.("list_tags");
@@ -278,7 +280,13 @@ function lookupTools(
 }
 
 /** What somebody can also do by hand on a page that is there already. Each area has its own file. */
-const byHand = (ctx: ToolContext) => [plansTool(ctx), ...choreTools(ctx), ...planChatTools(ctx)];
+const byHand = (ctx: ToolContext) => [
+  plansTool(ctx),
+  ...choreTools(ctx),
+  ...planChatTools(ctx),
+  ...homeTools(ctx),
+  ...personTools(ctx),
+];
 
 export function codyTools(ctx: ToolContext) {
   const { db, timezone: tz, notifier, calendar, user } = ctx;
@@ -487,7 +495,7 @@ export function codyTools(ctx: ToolContext) {
       "Set what is for dinner on one evening in the next two weeks, only when the person asks for it. " +
         "Give meal_id from list_dinners, or what 'leftovers' or 'takeout'. what 'open' takes the plan off that evening. " +
         "A dinner that is on another evening already swaps with this one. It adds nothing to the grocery list. Offer that, and use add_groceries once they say yes. " +
-        "You can't add a new dinner here. A person does that on the Meals page.",
+        "For a dinner that isn't in the list yet, use save_dinner first.",
       {
         day: ymd,
         meal_id: id.nullable().optional(),

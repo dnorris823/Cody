@@ -208,6 +208,9 @@ describe("what waits", () => {
 
 describe("every tool that changes something", () => {
   it("is known to asking.ts, so a new one can't skip the question", () => {
+    // With points on, so the tools for perks are there too.
+    const me = { userId: t.alex.id, via: "app" as const };
+    repo.setSetting(t.db, me, { userId: t.alex.id }, "showPoints", true);
     const list = codyTools({
       db: t.db,
       timezone: testConfig.timezone,
@@ -217,7 +220,7 @@ describe("every tool that changes something", () => {
     });
     // These read, or show a draft that a person saves.
     const harmless =
-      /^(list|find|read)_|^(recent_history|tonight|notes_today|points_pace|break_down_chore|draft_plan|draft_feedback)$/;
+      /^(list|find|read)_|^(recent_history|tonight|notes_today|points_pace|break_down_chore|draft_plan|draft_feedback|reset_agenda)$/;
     const changing = list.map((x) => x.name).filter((name) => !harmless.test(name));
     expect(changing.sort()).toEqual([...CHANGING].sort());
   });
