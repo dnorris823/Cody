@@ -62,6 +62,7 @@ import {
 } from "../chat.ts";
 import type { Config } from "../config.ts";
 import type { Db } from "../db.ts";
+import { seesNote } from "../notes.ts";
 import type { WeatherSources } from "../outlook.ts";
 import type { Notifier } from "../push.ts";
 import { listUsers, resolveSettings, showsPoints } from "../repo.ts";
@@ -160,7 +161,7 @@ export function systemPrompt(
   }).format(new Date());
   const family = people.map((p) => `${p.name} (id ${p.id})`).join(", ");
   return [
-    "You are Cody, the assistant for one household. You keep track of chores, the shared calendar and the household's notes.",
+    "You are Cody, the assistant for one household. You keep track of chores, the shared calendar, the household's notes and each person's own.",
     `You are talking with ${me.name} (id ${me.id}). The household: ${family}.`,
     `It is ${now} in the household's timezone, ${timezone}.`,
     page ? `${me.name} is looking at the app's ${page} page.` : "",
@@ -258,6 +259,8 @@ export interface AnswerOptions {
   attachmentIds?: number[];
   /** Where the device is, when it has its own weather. Only read_weather gets it. */
   device?: DeviceAt | null;
+  /** The note the person has open. */
+  noteId?: number | null;
 }
 
 /** A model and level that are both on offer. */
@@ -506,6 +509,10 @@ export async function* answer(
     throw error;
   }
   let words = buildPrompt(history, me, text, newNames);
+  // Only its number. What is in it comes through the tool, with the tool's rules.
+  if (options.noteId != null && seesNote(db, options.noteId, me.id)) {
+    words += `\n\n(${me.name} has note ${options.noteId} open.)`;
+  }
   if (leftOut.length > 0) {
     words += `\n\n(Earlier files left out to keep this message small enough: ${leftOut.join(", ")}.)`;
   }

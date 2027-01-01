@@ -4,6 +4,7 @@ import type { BriefBlock } from "./briefBlocks.ts";
 import type { ChoreDates, Closed } from "./choreDates.ts";
 import type { FeedbackDraft } from "./feedback.ts";
 import type { Made } from "./made.ts";
+import type { NoteLabel } from "./notes.ts";
 import type { TonightWhy } from "./tonight.ts";
 
 /** How often a chore repeats. `every` repeats every `everyDays` days. */
@@ -638,6 +639,14 @@ export interface Note {
    * what it sends to Claude unless someone asks about them directly.
    */
   sensitive: boolean;
+  /** Whose own note it is. Null for what Cody knows, which everybody sees. */
+  ownerId: number | null;
+  /** Whether its owner lets everybody see it and change it. Only for a note with an owner. */
+  shared: boolean;
+  label: NoteLabel | null;
+  /** Stays at the top. */
+  pinned: boolean;
+  /** When its words last changed. */
   updatedAt: string;
   updatedBy: number | null;
   /** Set when Cody wrote it. Null for a person's own. */

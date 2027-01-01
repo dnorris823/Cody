@@ -22,6 +22,25 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2027-01-01 Everything works by hand and in the chat
+
+Decision: each major feature works by hand on its own page, with labeled buttons where Cody can help. The
+chat can do the same things. A card in the chat finishes the job in the chat. Notes is the first page built this
+way. The older gaps close one area at a time, chores and plans first. The one thing the chat can't do is
+spend more: it can't raise the monthly limit or pick a pricier model.
+Reason: Dominic asked for it as a main principle. Somebody in the chat should never have to stop, open
+another page and start over.
+
+## 2027-01-01 A person's own notes are private
+
+Decision: Notes opens with each person's own notes. A new one is private to its writer, who can share it
+with a tap. What Cody knows is a second tab and stays shared. A private note isn't in anybody else's
+page, history, undo, chat or brief, and the queries enforce it. Cody reads one only when it works for its
+writer. This does for notes what [Owner-only private items](https://github.com/dnorris823/Cody/issues/45)
+asks for. Chores have no private ones.
+Reason: Cody is turning into a place for one person's loose thoughts as much as for the house. Nobody
+writes those down where somebody else reads along.
+
 ## 2026-12-30 Screenshots with feedback stay at home
 
 Decision: feedback can have screenshots, and so can feedback written in the chat. The picture is a

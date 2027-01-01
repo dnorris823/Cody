@@ -993,6 +993,15 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   `
   ALTER TABLE feedback ADD COLUMN files TEXT NOT NULL DEFAULT '[]';
   `,
+  // A person's own notes. One without an owner is what Cody knows, and everybody sees it. One with
+  // an owner is theirs alone until they share it.
+  `
+  ALTER TABLE notes ADD COLUMN owner_id INTEGER REFERENCES users(id) ON DELETE CASCADE;
+  ALTER TABLE notes ADD COLUMN shared INTEGER NOT NULL DEFAULT 0 CHECK (shared IN (0, 1));
+  ALTER TABLE notes ADD COLUMN label TEXT;
+  ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1));
+  CREATE INDEX notes_owner ON notes(owner_id);
+  `,
 ];
 
 export function openDb(path: string): Db {

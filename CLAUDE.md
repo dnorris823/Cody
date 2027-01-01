@@ -102,6 +102,8 @@ The TypeScript app in `app/` is the MVP. It has:
 - Your brief: each person picks the parts, writes the prompt if they want, and picks the days, the
   voice, the look, the length, the model and topics from the web. Also ideas for the day, a look back
   and something fun. "Try it" writes a sample from the real day
+- Notes: each person's own, private until shared, with labels and a search, and what Cody knows on a
+  second tab. The chat can do all of it
 - a Feedback tab on every page, which files public issues that a person read and approved
 - an app icon each person picks on the Themes page, from six
 - the Sunday reset: two people talk, Cody asks, and they approve its changes
@@ -213,6 +215,15 @@ goes to the model with each request. Never write it to the database, the history
 `agent_runs` or a log, and never log an error's message from that run. The database
 goes into the backups.
 
+**Everything works by hand and in the chat.** A feature isn't done until its page has the buttons and
+the chat has the tools for the same things. A card in the chat finishes the job there. The chat never
+raises the monthly limit or picks a pricier model.
+
+**Somebody's own note is theirs alone.** A note with an `owner_id` goes to that person only, until they
+share it. Read one note with `getNote` and the person who asks. Never add own notes to `listNotes`, to
+somebody else's brief or chat, or to a history line that others see. When a batch of changes has a
+private note in it, its first line must not name the note.
+
 **Feedback is public, so a person approves every word of it.** `server/feedback.ts` sends an issue
 only after somebody saw the exact text, and it refuses family names, the town, email addresses and
 phone numbers. An issue never says who wrote it. The words as they were typed are never stored or
@@ -310,6 +321,7 @@ app/
     costs.ts         What Cody costs: the sums and the runs, with no names
     costAlerts.ts    The notifications at 80% and 100% of the monthly limit
     feedback.ts      Feedback: checking it, sending it to GitHub, and the notification when it is live
+    notes.ts         What Cody knows, each person's own notes, and who may see which
     icons.ts         The app icon of whoever asks
     db.ts            SQLite connection and migrations
     dates.ts         When a chore is due, in the family's timezone
@@ -323,6 +335,7 @@ app/
     weather/         The parts of the weather page
     house/           The areas on the Areas page, and pausing the house
     costs/           The parts of the costs page
+    notes/           The parts of the Notes page
     brief/           A brief with its cards and pictures, and the parts of its settings
     components/      Shared UI pieces, with the charts in components/charts/
     lib/             API client, session, connection state, and the grocery list on the phone
