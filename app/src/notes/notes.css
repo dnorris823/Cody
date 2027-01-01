@@ -113,3 +113,49 @@
   align-items: center;
   gap: 8px;
 }
+.note-finds {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunk);
+}
+.note-finds h3,
+.note-finds p {
+  margin: 0;
+}
+.note-finds ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.note-finds li {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+}
+.note-finds li > input {
+  flex: none;
+  margin-top: 12px;
+}
+.note-finds li > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.note-from .today-link {
+  max-width: 100%;
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.note-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

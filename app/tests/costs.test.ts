@@ -346,6 +346,7 @@ describe("the words", () => {
   it("name every kind that Cody records", () => {
     expect(Object.keys(RUN_KINDS).sort()).toEqual(
       [
+        "ask",
         "breakdown",
         "brief",
         "chat",
@@ -358,6 +359,7 @@ describe("the words", () => {
         "plan",
         "reset",
         "sample",
+        "sort",
         "topics",
         "tell",
         "title",

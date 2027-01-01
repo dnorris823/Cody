@@ -12,7 +12,7 @@
 // everybody may see.
 
 import { guardWrite } from "../shared/neverStore.ts";
-import { byStream, hasWords, type NoteLabel, titleFrom } from "../shared/notes.ts";
+import { byStream, hasWords, type NoteFind, type NoteLabel, titleFrom } from "../shared/notes.ts";
 import type { Note } from "../shared/types.ts";
 import { type Db, transaction } from "./db.ts";
 import {
@@ -43,6 +43,7 @@ function toNote(row: Row): Note {
     shared: row.shared === 1,
     label: (row.label as NoteLabel | null) ?? null,
     pinned: row.pinned === 1,
+    finds: [],
     updatedAt: row.updated_at as string,
     updatedBy: (row.updated_by as number | null) ?? null,
     made: toMade(row),
@@ -52,20 +53,26 @@ function toNote(row: Row): Note {
 /** Whether a person may see a note: it is Cody's, theirs, or shared by its owner. */
 const SEES = "(n.owner_id IS NULL OR n.shared = 1 OR n.owner_id IS ?)";
 
+const findsIn = (row: Row): NoteFind[] =>
+  typeof row.finds === "string" ? (JSON.parse(row.finds) as NoteFind[]) : [];
+
 export const seesNote = (db: Db, id: number, viewerId: number | null): boolean =>
   db.prepare(`SELECT 1 FROM notes n WHERE n.id = ? AND ${SEES}`).get(id, viewerId) !== undefined;
 
 /** A person's own notes and the ones shared with them, as the page shows them. */
 export function ownNotes(db: Db, viewerId: number): Note[] {
   return (
-    db
-      .prepare(
-        `SELECT n.* FROM notes n WHERE n.archived = 0 AND n.owner_id IS NOT NULL AND ${SEES}`,
-      )
-      .all(viewerId) as Row[]
-  )
-    .map(toNote)
-    .sort(byStream);
+    (
+      db
+        .prepare(
+          `SELECT n.* FROM notes n WHERE n.archived = 0 AND n.owner_id IS NOT NULL AND ${SEES}`,
+        )
+        .all(viewerId) as Row[]
+    )
+      // What Cody found is for the owner. In a shared note it can name something private.
+      .map((row) => ({ ...toNote(row), finds: row.owner_id === viewerId ? findsIn(row) : [] }))
+      .sort(byStream)
+  );
 }
 
 /** What Cody knows about the household. Nobody's own notes are in it. */
@@ -163,7 +170,14 @@ export function createNote(db: Db, actor: Actor, input: NoteInput): Note {
   });
 }
 
-export function updateNote(db: Db, actor: Actor, id: number, input: Partial<NoteInput>): Note {
+export function updateNote(
+  db: Db,
+  actor: Actor,
+  id: number,
+  input: Partial<NoteInput>,
+  /** Cody named it or gave it a label. That doesn't bring it back to the top. */
+  { inPlace = false }: { inPlace?: boolean } = {},
+): Note {
   guardWrite(input.title, input.body);
   return transaction(db, () => {
     const before = getNote(db, id, actor.userId);
@@ -184,7 +198,7 @@ export function updateNote(db: Db, actor: Actor, id: number, input: Partial<Note
       pinned: input.pinned ?? before.pinned,
     };
     // A label or a pin doesn't bring an own note back to the top.
-    const sameWords = next.title === before.title && next.body === before.body;
+    const sameWords = inPlace || (next.title === before.title && next.body === before.body);
     const at = before.ownerId !== null && sameWords ? before.updatedAt : new Date().toISOString();
     db.prepare(
       `UPDATE notes SET title = ?, body = ?, about_user_id = ?, sensitive = ?, shared = ?, label = ?,
@@ -350,3 +364,11 @@ export function findOwnNotes(
     .filter((n) => (only === undefined || n.label === only) && hasWords(n, words))
     .slice(0, limit);
 }
+
+/** Keeps what Cody found until the person answers. It is no change to the note, so no history. */
+export const keepFinds = (db: Db, id: number, finds: readonly NoteFind[]): void => {
+  db.prepare("UPDATE notes SET finds = ? WHERE id = ?").run(
+    finds.length > 0 ? JSON.stringify(finds) : null,
+    id,
+  );
+};

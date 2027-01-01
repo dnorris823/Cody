@@ -1002,6 +1002,10 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1));
   CREATE INDEX notes_owner ON notes(owner_id);
   `,
+  // What Cody found in a person's note and they haven't answered, as JSON.
+  `
+  ALTER TABLE notes ADD COLUMN finds TEXT;
+  `,
 ];
 
 export function openDb(path: string): Db {

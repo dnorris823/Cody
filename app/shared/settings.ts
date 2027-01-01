@@ -10,7 +10,9 @@ import {
   DEFAULT_CHAT_MODEL,
 } from "./chatModels.ts";
 import { CHAT_STYLES, DEFAULT_CHAT_STYLE } from "./chatStyles.ts";
+import { CODY_BUTTONS, DEFAULT_CODY_BUTTONS } from "./codyButtons.ts";
 import { BY_CALENDAR, HOLIDAYS, NO_HOLIDAY } from "./holidays.ts";
+import { DEFAULT_NOTE_SORTING, NOTE_SORTING } from "./notes.ts";
 import { APPEARANCES, DEFAULT_THEME, THEMES } from "./themes.ts";
 import { OUTSIDE, PICTURE_WEATHER } from "./weather.ts";
 
@@ -321,6 +323,22 @@ export const SETTINGS = {
     default: DEFAULT_CHAT_ASKS,
     kind: "choice",
     choices: CHAT_ASKS,
+  } satisfies SettingDef<string>,
+  codyButtons: {
+    label: "What a Cody button shows",
+    help: "For the buttons with a spark on the Notes page. More pages follow.",
+    group: "chat",
+    default: DEFAULT_CODY_BUTTONS,
+    kind: "choice",
+    choices: CODY_BUTTONS,
+  } satisfies SettingDef<string>,
+  noteSorting: {
+    label: "When you save a note",
+    help: "Cody can name it, give it a label and find the tasks and groceries in it. That sends the note to Cody's AI. Tasks and groceries are on lists that everybody here reads, so anything that looks private waits for your tap.",
+    group: "chat",
+    default: DEFAULT_NOTE_SORTING,
+    kind: "choice",
+    choices: NOTE_SORTING,
   } satisfies SettingDef<string>,
   theme: {
     label: "Theme",

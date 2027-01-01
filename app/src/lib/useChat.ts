@@ -20,6 +20,7 @@ import { api, notifyChanged, send } from "./api.ts";
 import { useOnline } from "./connection.ts";
 import { deviceAt } from "./devicePlace.ts";
 import { useDictation } from "./dictation.ts";
+import { useChatRequest } from "./openChat.ts";
 import { type PlanReview, startReview } from "./planReview.ts";
 import { stream } from "./stream.ts";
 
@@ -39,6 +40,7 @@ const TOOL_LABEL: Record<string, string> = {
   list_notes: "Reading notes",
   find_my_notes: "Looking in your notes",
   delete_note: "Removing a note",
+  take_suggestions: "Sorting a note",
   hold_changes: "Putting it on a card",
   add_note: "Saving a note",
   edit_note: "Updating a note",
@@ -173,8 +175,23 @@ export function useChat() {
         }
       : null);
 
-  async function submit() {
-    const text = draft.trim();
+  // A page opened the chat and said what it is about.
+  const request = useChatRequest();
+  const answered = useRef(0);
+  const [aboutNote, setAboutNote] = useState<number | null>(null);
+  useEffect(() => {
+    if (!request || request.key === answered.current) return;
+    setOpen(true);
+    // The chat used last loads first, so the words go into that one.
+    if (request.send && state === null) return;
+    answered.current = request.key;
+    setAboutNote(request.noteId ?? null);
+    if (request.send && !busy) void submit(request.text, request.noteId ?? null);
+    else setDraft(request.text);
+  });
+
+  async function submit(said = draft, note = aboutNote ?? noteId) {
+    const text = said.trim();
     const attachmentIds = uploads.ids;
     if ((!text && attachmentIds.length === 0) || busy || uploads.uploading) return;
     dictation.stop();
@@ -189,7 +206,7 @@ export function useChat() {
     const mine = ++view.current;
     const current = () => view.current === mine;
     let sent = false;
-    for await (const event of ask(text, page, into, choice, attachmentIds, noteId)) {
+    for await (const event of ask(text, page, into, choice, attachmentIds, note)) {
       if (event.type === "conversation") {
         // The message is saved, and its files now belong to it.
         if (!sent) {
@@ -307,6 +324,7 @@ export function useChat() {
     setFeedback([]);
     setDid([]);
     setAsks([]);
+    setAboutNote(null);
     setState((s) => (s ? { ...s, conversation: null, messages: [] } : s));
     setError(null);
     toInput();

@@ -1014,13 +1014,31 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <p>Notes has two parts. <strong>My notes</strong> is for your own thoughts, and nobody else can read them unless you share one. <strong>What Cody knows</strong> holds facts about each of you and the house, and everybody can read and change those.</p>
 <h3 id="my-notes">My notes</h3>
 <p>Type or talk in the box at the top and tap Save. There is no name to think of. Cody uses the first line. What you typed stays in the box until you save it, even if the app closes.</p>
-<p>The newest note is first. To find one, type a few words in &quot;Find a note&quot;. It looks for notes that have all of them.</p>
+<p>The newest note is first. To find one, type a few words in the search box. It looks for notes that have all of them, and it's free.</p>
+<p>You can also type a question there, such as &quot;What size was the furnace filter?&quot;, and tap <strong>Ask Cody</strong>. The answer shows under it, with the notes it came from. Cody leaves out sensitive notes and says how many. Tap that line to look in those too.</p>
+<h3 id="when-you-save-a-note">When you save a note</h3>
+<p>Cody reads it, gives it a label and names a long one. It also looks for things that belong somewhere else: tasks, groceries, and separate thoughts in a long ramble. They show under the box:</p>
+<ol>
+<li>Untick what you don't want, and change the words if you like.</li>
+<li>Tap <strong>Add these</strong>, or <strong>None of them</strong>.</li>
+</ol>
+<p>Your note stays as you wrote it. If you don't answer, the suggestions wait in the note.</p>
+<p>Everybody here can read tasks and groceries. So Cody leaves anything unticked that may be private, such as a gift, or that names one of us.</p>
+<p>To change what happens, open <a href="#chat">Settings</a> and pick under &quot;When you save a note&quot;:</p>
+<ul>
+<li><strong>Suggest what's in it.</strong> It starts as this.</li>
+<li><strong>Sort it by itself.</strong> Cody adds it all at once, with Undo. What may be private still waits for your tap.</li>
+<li><strong>Nothing until I tap Sort.</strong> Nothing goes to Cody's AI until you open the note and tap &quot;Sort this note&quot;.</li>
+</ul>
+<p>Cody never sorts a note marked sensitive until you tap Sort. Each note that Cody reads costs about a cent.</p>
+<h3 id="the-open-note">The open note</h3>
 <p>Tap a note to open it. It saves by itself while you type. Below the words you can:</p>
 <ul>
 <li><strong>Give it a label:</strong> Idea, Where it is, What works for me, or Good to know. At the top of the page, tap a label to see only those.</li>
 <li><strong>Share it.</strong> &quot;Only me&quot; is how every note starts. Choose the other button to let everybody in the house read it and change it. You can take that back. Only you can share, unshare or remove your note.</li>
 <li><strong>Keep it at the top.</strong></li>
 <li><strong>Mark it <a href="#sensitive-notes">sensitive</a>.</strong></li>
+<li><strong>Talk about it with Cody.</strong> This opens the chat, and Cody knows which note you mean.</li>
 <li><strong>Remove it.</strong> Undo shows right after.</li>
 </ul>
 <p>Nobody else sees your private notes anywhere in Cody, and that includes the History page, the chat and their briefs. They are in Cody's file and its backups, though, so whoever runs the computer could open the file and read them.</p>
@@ -1030,6 +1048,8 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li>&quot;What size was the furnace filter?&quot;</li>
 <li>&quot;Add cedar boards to my note about the raised bed.&quot;</li>
 <li>&quot;Share my paint colors note.&quot;</li>
+<li>&quot;Sort this note.&quot;</li>
+<li>&quot;Take the first two suggestions and drop the rest.&quot;</li>
 </ul>
 <p>With a note open, say &quot;this note&quot; and Cody knows which one.</p>
 <h3 id="what-cody-knows">What Cody knows</h3>
@@ -1254,6 +1274,8 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <h3 id="chat">Chat</h3>
 <p>&quot;How Cody talks in chat&quot; sets your chat style. See <a href="#model-thinking-and-style">Model, thinking and style</a>.</p>
 <p>&quot;Before Cody changes something in chat&quot; says <a href="#when-cody-asks-first">when Cody asks first</a>.</p>
+<p>&quot;What a Cody button shows&quot; is for the buttons with a spark on the Notes page. The result can show on the page with a button to talk about it, only on the page, or in the chat.</p>
+<p>&quot;When you save a note&quot; says what Cody does with <a href="#when-you-save-a-note">a new note</a>.</p>
 <h3 id="points-and-perks">Points and perks</h3>
 <p>&quot;Show points and perks&quot; turns them on for you. It starts off, and has no family default. See <a href="#points-and-perks">Points and perks</a>.</p>
 <p>With it on, &quot;Most a perk may cost in money&quot; caps what Cody suggests. 0 means nothing that costs money.</p>
@@ -1303,7 +1325,7 @@ footer { margin-top: 48px; color: var(--muted); font-size: 0.9rem; }
 <li><strong>What a web search sends.</strong> When Cody looks something up, a few search words go out through Anthropic's search. Cody is told to leave out our names, our address, and anything from the notes or the calendar. If you ask about a health question, the topic goes in the search, but not whose it is. If you gave your brief web topics, those words and the date go out for each brief, and nothing else. This day in history sends only the date.</li>
 <li><strong>What Google holds.</strong> Cody has its own Google account. It can see only the calendars we share with it. It never signs in to your account.</li>
 <li><strong>What Cody never stores.</strong> No passwords, account numbers, card numbers or keys. This is built into the code. If you type one into a chore, a note or a chat, Cody refuses to save it and says so.</li>
-<li><strong>Your own notes.</strong> Cody's AI reads them only when it works for you, in your own chat. Another person's chat and brief never get them.</li>
+<li><strong>Your own notes.</strong> Cody's AI reads them only when it works for you, in your own chat, when you save or sort one, and when you ask them something. Another person's chat and brief never get them.</li>
 <li><strong>Sensitive notes.</strong> Mark a note sensitive and Cody leaves it out of what it sends to Anthropic, unless someone asks about that subject directly.</li>
 <li><strong>Files.</strong> Cody deletes attached files 30 days after upload.</li>
 <li><strong>Voice typing.</strong> Your phone turns speech into words. Android sends the sound to Google to do it, and an iPhone may send it to Apple. Cody never gets the sound.</li>

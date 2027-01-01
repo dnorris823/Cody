@@ -17,6 +17,8 @@ export const RUN_KINDS: Record<string, string> = {
   reset: "Sunday reset",
   dinners: "Dinner ideas",
   feedback: "Feedback",
+  sort: "Sorting notes",
+  ask: "Questions to your notes",
   meals: "Filling in dinners",
   plan: "Plan drafts",
   offers: "Looking for events",

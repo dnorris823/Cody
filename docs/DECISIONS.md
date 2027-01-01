@@ -31,6 +31,16 @@ spend more: it can't raise the monthly limit or pick a pricier model.
 Reason: Dominic asked for it as a main principle. Somebody in the chat should never have to stop, open
 another page and start over.
 
+## 2027-01-01 Cody suggests what is in a note, and private things always wait
+
+Decision: once a note is saved, Cody labels it and finds the tasks, groceries and separate thoughts in it. By a
+setting they wait for a tap (the default), are made at once, or nothing happens until somebody taps Sort.
+On every setting, a find that looks private or names somebody here waits. The words a person typed are
+saved first and never change.
+Reason: a loose thought is easy to write and hard to sort. But notes are private and the lists aren't, so a
+birthday present could end up on the list its owner reads. The model can miss one, so code looks for
+the names too.
+
 ## 2027-01-01 Each person picks when the chat asks first
 
 Decision: three choices. Cody makes a change with Undo, and asks before a removal, before it shares a private

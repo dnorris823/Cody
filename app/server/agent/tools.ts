@@ -21,7 +21,13 @@ import { AMOUNT_MAX, ITEM_MAX, runningLow } from "../../shared/groceries.ts";
 import { split } from "../../shared/load.ts";
 import { PLAN_DAYS_MAX, planDays } from "../../shared/meals.ts";
 import { NeverStoreError } from "../../shared/neverStore.ts";
-import { NOTE_BODY_LIMIT, NOTE_LABEL_IDS, NOTE_LABELS, titleFrom } from "../../shared/notes.ts";
+import {
+  FINDS_MAX,
+  NOTE_BODY_LIMIT,
+  NOTE_LABEL_IDS,
+  NOTE_LABELS,
+  titleFrom,
+} from "../../shared/notes.ts";
 import { wetWords, windDayWords } from "../../shared/skyWords.ts";
 import { cleanSteps, DETAIL_STEPS, MAX_STEPS } from "../../shared/steps.ts";
 import { isFinished, isTask, kindOf } from "../../shared/tasks.ts";
@@ -77,6 +83,7 @@ import {
   getNote,
   NoteError,
   notesForAgent,
+  ownNotes,
   updateNote,
 } from "../notes.ts";
 import { type WeatherSources, weatherPage } from "../outlook.ts";
@@ -86,6 +93,7 @@ import { listPlans } from "../plans.ts";
 import { planLibrary } from "../planTemplates.ts";
 import type { Notifier } from "../push.ts";
 import * as repo from "../repo.ts";
+import { takeFinds } from "../sortNotes.ts";
 import { changeForAll, createForAll, type Given } from "../together.ts";
 import {
   addToTonight,
@@ -810,6 +818,7 @@ export function codyTools(ctx: ToolContext) {
         "private is true for one nobody else can read. Never put what a private note says into a chore, a task, " +
         "a plan or a note that everybody sees, unless the person asks for that. " +
         "words finds notes that have every one of those words, so send one or two that matter and try others when nothing comes back. " +
+        "suggestions is what Cody found in a note and the person hasn't answered: tasks, groceries and separate thoughts. take_suggestions settles them. " +
         "note_id gets one note in full, such as the one they have open. " +
         `label is one of ${NOTE_LABELS.map((l) => `${l.value} (${l.label})`).join(", ")}. ` +
         "Set include_sensitive only when the person asks about that subject directly.",
@@ -830,11 +839,14 @@ export function codyTools(ctx: ToolContext) {
                   label: args.label,
                   includeSensitive: include,
                 })
-              : [getNote(db, args.note_id, user.id)].filter((n) => include || !n.sensitive);
+              : ownNotes(db, user.id).filter(
+                  (n) => n.id === args.note_id && (include || !n.sensitive),
+                );
           const most = args.note_id === undefined ? NOTE_SHOWN : NOTE_BODY_LIMIT;
           return found.map((n) => ({
             ...noteForChat(n),
             body: n.body.slice(0, most),
+            ...(n.finds.length > 0 ? { suggestions: n.finds } : {}),
             cut: n.body.length > most,
           }));
         });
@@ -923,6 +935,24 @@ export function codyTools(ctx: ToolContext) {
               ...(whole === before.body ? {} : { body: whole }),
             }),
           );
+        });
+      },
+    ),
+    tool(
+      "take_suggestions",
+      "Settle the suggestions of one of the person's notes, as find_my_notes lists them. take is the places in that list they want, starting at 0, and the rest is dropped. " +
+        "Leave take out for all of them, and send an empty list for none. Tasks and groceries go where everybody in the household reads them, so name the private ones before you take those. " +
+        "To sort a note that has no suggestions, read it with find_my_notes and use add_chore, add_groceries, add_note and edit_note.",
+      { note_id: id, take: z.array(z.number().int().min(0)).max(FINDS_MAX).optional() },
+      async (args) => {
+        named("take_suggestions");
+        return guarded(() => {
+          const note = ownNotes(db, user.id).find((n) => n.id === args.note_id);
+          if (!note) throw new repo.NotFoundError(`No note ${args.note_id}`);
+          const { take } = args;
+          const picked = take ? note.finds.filter((_, i) => take.includes(i)) : note.finds;
+          takeFinds(db, { ...actor, userId: user.id }, tz, note.id, picked);
+          return { made: picked.map((f) => ({ kind: f.kind, text: f.text })) };
         });
       },
     ),

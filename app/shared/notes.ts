@@ -52,3 +52,31 @@ export function hasWords({ title, body }: Pick<Note, "title" | "body">, search: 
 /** Pinned ones first, then the newest. */
 export const byStream = (a: Note, b: Note): number =>
   Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt) || b.id - a.id;
+
+// ---------------------------------------------------------------- what Cody finds in a note
+
+/** The most things one note gives. */
+export const FINDS_MAX = 20;
+
+/** Something in a note that belongs somewhere else. `private` ones never leave by themselves. */
+export type NoteFind =
+  | { kind: "task"; text: string; dueOn: string | null; minutes: number | null; private: boolean }
+  | { kind: "grocery"; text: string; amount: string | null; private: boolean }
+  | { kind: "note"; text: string; label: NoteLabel | null; private: boolean };
+
+/** What Cody does with a note once it is saved. */
+export const NOTE_SORTING = [
+  { value: "suggest", label: "Suggest what's in it" },
+  { value: "auto", label: "Sort it by itself" },
+  { value: "tap", label: "Nothing until I tap Sort" },
+];
+export type NoteSorting = "suggest" | "auto" | "tap";
+export const DEFAULT_NOTE_SORTING: NoteSorting = "suggest";
+
+export interface NoteAnswer {
+  answer: string;
+  /** The notes it comes from, the best one first. */
+  notes: Array<{ id: number; title: string }>;
+  /** How many sensitive notes it didn't look in. */
+  leftOut: number;
+}
