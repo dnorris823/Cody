@@ -3405,6 +3405,34 @@ textarea.plain-text {
   gap: 6px;
   padding: 0 0 4px;
 }
+.chat-did,
+.chat-asks ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chat-did {
+  padding: 2px 4px;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+.chat-did li,
+.chat-asks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.chat-did span,
+.chat-asks span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.chat-asks {
+  display: grid;
+  gap: 8px;
+}
 .chat-empty {
   display: grid;
   justify-items: center;

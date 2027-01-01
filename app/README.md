@@ -216,6 +216,10 @@ The agent is the Claude Agent SDK, locked down in `server/agent/chat.ts`:
   query, and drops any link from an answer that no search returned.
 - No settings files, and a subprocess environment with the API key and none
   of the server's other secrets.
+- `withAsking` in `server/agent/asking.ts` wraps every tool that changes something. By the setting
+  `chatAsks`, a change runs and the chat shows Undo, or it waits on a card for `POST /chat/changes`. A new tool
+  that changes something needs a line in `CHANGES` there, and a test fails without it. What waits is in
+  memory for a day, and a restart drops it.
 - At most 10 turns per question. A cap per model of $0.10 on Haiku, $0.25 on
   Sonnet and $0.75 on Opus, set with `CODY_CHAT_BUDGET_HAIKU`, `_SONNET` and
   `_OPUS`. Both versions of a model share a cap. A timeout of 2 minutes, rising to 5 at the highest thinking level.

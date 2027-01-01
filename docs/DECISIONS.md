@@ -31,6 +31,15 @@ spend more: it can't raise the monthly limit or pick a pricier model.
 Reason: Dominic asked for it as a main principle. Somebody in the chat should never have to stop, open
 another page and start over.
 
+## 2027-01-01 Each person picks when the chat asks first
+
+Decision: three choices. Cody makes a change with Undo, and asks before a removal, before it shares a private
+note and when one answer makes more than three changes. Or it always asks, or it never does. The first
+is the default. What waits is on a card in the chat, and the chat says what came of it. This replaces the
+plan in [Per-person permissions](https://github.com/dnorris823/Cody/issues/30) for one setting for each tool.
+Reason: Dominic asked for all three. Sharing is on the list because undo can't make somebody forget what they
+read. Code around the tools decides this and not the model, so a model that forgets to ask can't skip it.
+
 ## 2027-01-01 A person's own notes are private
 
 Decision: Notes opens with each person's own notes. A new one is private to its writer, who can share it

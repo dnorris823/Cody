@@ -100,7 +100,14 @@ import {
 } from "../shared/types.ts";
 import { rounded } from "../shared/weather.ts";
 import { BreakDownError, proposeSteps } from "./agent/breakDown.ts";
-import { answer, type ChatDeps, defaultChoice, isBusy, type QueryFn } from "./agent/chat.ts";
+import {
+  answer,
+  type ChatDeps,
+  defaultChoice,
+  isBusy,
+  type QueryFn,
+  settleChanges,
+} from "./agent/chat.ts";
 import { DinnersError, fillInMeals, suggestDinners } from "./agent/dinners.ts";
 import { draftPlan } from "./agent/draftPlan.ts";
 import { draftFeedback } from "./agent/feedback.ts";
@@ -600,6 +607,11 @@ const chatMessage = z.object({
   attachmentIds: z.array(z.number().int().positive()).max(ATTACHMENTS_PER_MESSAGE).default([]),
   /** Where this device is, when it has its own weather. For this one answer. It is never saved. */
   device: deviceAt.optional(),
+});
+const chatChanges = z.object({
+  ids: z.array(z.uuid()).min(1).max(100),
+  conversationId: z.number().int().positive(),
+  yes: z.boolean(),
 });
 const uploadName = z.object({ name: z.string().min(1).max(500) });
 const chatUpdate = z
@@ -1528,6 +1540,14 @@ export function createApp(
         await stream.writeSSE({ data: JSON.stringify(event) });
       }
     });
+  });
+  // Yes or no to the changes that wait on a card in the chat.
+  app.post("/chat/changes", async (c) => {
+    const { ids, conversationId, yes } = chatChanges.parse(await c.req.json());
+    const me = c.var.user;
+    getConversation(db, me.id, conversationId);
+    const deps = { db, config, notifier, calendar, weather };
+    return c.json({ did: await settleChanges(deps, me, conversationId, ids, yes) });
   });
   // One file per request, before the message that carries it. The body is the
   // file's bytes and the name is in the query, so no multipart parsing.

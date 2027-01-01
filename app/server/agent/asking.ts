@@ -1,0 +1,226 @@
+// What happens around a change Cody makes in the chat: it runs and the chat shows Undo, or it
+// waits on a card until the person says yes (docs/DECISIONS.md, 2027-01-01).
+//
+// The tools don't know about any of this. `withAsking` wraps them for a chat run, so a tool can't
+// forget to ask. What waits is only in memory, for one person. A restart drops it, and the card
+// then says so.
+
+import { randomUUID } from "node:crypto";
+import { ASK_KEEP_MS, CHANGES_AT_ONCE, type ChatAsks } from "../../shared/chatAsks.ts";
+import { named } from "../../shared/groceries.ts";
+import type { User } from "../../shared/types.ts";
+import type { Db } from "../db.ts";
+import { openGroceries } from "../groceries.ts";
+import { getNote } from "../notes.ts";
+import { getChore, isUndoable, resolveSettings, userName } from "../repo.ts";
+
+/** A change that was made, and the history line that takes it back. */
+export interface Did {
+  undoId: number | null;
+  says: string;
+}
+/** A change that waits for a yes. */
+export interface Ask {
+  id: string;
+  says: string;
+}
+
+type Args = Record<string, unknown>;
+interface Tool {
+  name: string;
+  handler: (args: never, extra: unknown) => Promise<unknown>;
+}
+interface Around {
+  db: Db;
+  timezone: string;
+  user: User;
+}
+
+const quoted = (words: unknown, most = 80) => {
+  const text = String(words ?? "").split("\n")[0] ?? "";
+  return `"${text.length > most ? `${text.slice(0, most - 3)}...` : text}"`;
+};
+
+/** Every tool that changes something, and what its change is called on a card. */
+const CHANGES: Record<string, (args: Args, around: Around) => string> = {
+  add_groceries: ({ items }) =>
+    `Put ${named((items as Array<{ name: string }>).map((i) => i.name))} on the grocery list`,
+  change_groceries: ({ ids, what }, { db }) => {
+    const names = openGroceries(db)
+      .filter((i) => (ids as number[]).includes(i.id))
+      .map((i) => i.name);
+    return what === "bought"
+      ? `Check off ${named(names)}`
+      : `Take ${named(names)} off the grocery list`;
+  },
+  plan_dinner: ({ day }) => `Change dinner on ${day}`,
+  add_chore: ({ title, cadence }) =>
+    `Add the ${cadence === "once" ? "task" : "chore"} ${quoted(title)}`,
+  change_tonight: () => "Change your evening",
+  move_chore: ({ chore_id, day }, around) => `Move ${choreName(chore_id, around)} to ${day}`,
+  complete_chore: ({ chore_id }, around) => `Mark ${choreName(chore_id, around)} done`,
+  assign_chore: ({ chore_id, assignee_id, assignee_ids }, around) => {
+    const people = (assignee_ids as number[] | undefined) ?? [assignee_id as number | null];
+    const names = people.map((p) => (p === null ? "its area's owner" : userName(around.db, p)));
+    return `Give ${choreName(chore_id, around)} to ${named(names)}`;
+  },
+  describe_chore: ({ chore_id }, around) =>
+    `Change the description of ${choreName(chore_id, around)}`,
+  add_note: ({ whose, title, body }) =>
+    `Save ${whose === "mine" ? "your note" : "a note for everybody"} ${quoted(title ?? body)}`,
+  edit_note: ({ note_id, shared }, around) =>
+    shared === true
+      ? `Let everybody here read your note ${noteName(note_id, around)}`
+      : `Change the note ${noteName(note_id, around)}`,
+  delete_note: ({ note_id }, around) => `Remove the note ${noteName(note_id, around)}`,
+};
+
+/** The tools that change something. A test fails when a new one isn't here. */
+export const CHANGING = Object.keys(CHANGES);
+
+const choreName = (id: unknown, { db, timezone, user }: Around) =>
+  quoted(getChore(db, id as number, timezone, user.id).title);
+const noteName = (id: unknown, { db, user }: Around) =>
+  quoted(getNote(db, id as number, user.id).title);
+
+/** These ask even when most changes don't. Somebody who read a note can't unread it. */
+function isBig(name: string, args: Args): boolean {
+  if (name.startsWith("delete_")) return true;
+  return (
+    (name === "edit_note" || name === "add_note") && args.whose !== "cody" && args.shared === true
+  );
+}
+
+export const asksOf = (db: Db, userId: number): ChatAsks =>
+  resolveSettings(db, userId).find((s) => s.key === "chatAsks")?.effective as ChatAsks;
+
+// ---------------------------------------------------------------- what waits
+
+interface Held extends Ask {
+  userId: number;
+  name: string;
+  args: Args;
+  at: number;
+}
+const waiting = new Map<string, Held>();
+
+function hold(userId: number, name: string, args: Args, says: string): Ask {
+  const now = Date.now();
+  for (const [id, h] of waiting) if (now - h.at > ASK_KEEP_MS) waiting.delete(id);
+  const id = randomUUID();
+  waiting.set(id, { id, userId, name, args, says, at: now });
+  return { id, says };
+}
+
+/** Takes a person's waiting changes out, in the order they came. One that is gone is left out. */
+export function takeHeld(userId: number, ids: readonly string[]): Held[] {
+  const found = ids.flatMap((id) => {
+    const h = waiting.get(id);
+    return h && h.userId === userId && Date.now() - h.at <= ASK_KEEP_MS ? [h] : [];
+  });
+  for (const { id } of found) waiting.delete(id);
+  return found;
+}
+
+// ---------------------------------------------------------------- around a tool
+
+/** Runs a change, and finds the lines it put in the history. */
+async function runAndSee(
+  db: Db,
+  userId: number,
+  run: () => Promise<unknown>,
+): Promise<{ result: unknown; did: Did[] }> {
+  const { last } = db.prepare("SELECT COALESCE(MAX(id), 0) AS last FROM history").get() as {
+    last: number;
+  };
+  const result = await run();
+  const lines = db
+    .prepare(
+      `SELECT id, entity, action, summary FROM history
+       WHERE id > ? AND actor_id = ? AND via = 'cody' AND (batch_id IS NULL OR batch_id = id)
+       ORDER BY id`,
+    )
+    .all(last, userId) as Array<{ id: number; entity: string; action: string; summary: string }>;
+  const did = lines.map((l) => ({
+    undoId: isUndoable(l.entity, l.action) ? l.id : null,
+    says: l.summary,
+  }));
+  return { result, did };
+}
+
+export const WAITS = {
+  waiting: true,
+  done: false,
+  note: "This waits on a card in the chat until the person taps Do it. It hasn't happened. Say what waits, and don't ask again in words.",
+};
+
+/** The tools of one answer. A change runs or waits, by what the person chose. */
+export function withAsking<T extends Tool>(
+  tools: readonly T[],
+  around: Around,
+  { asks, onDid, onAsk }: { asks: ChatAsks; onDid: (did: Did) => void; onAsk: (ask: Ask) => void },
+): { tools: T[]; holdAll: () => void } {
+  let made = 0;
+  let holding = asks === "card";
+  const wrapped = tools.map((tool) => {
+    const says = CHANGES[tool.name];
+    if (!says) return tool;
+    const handler = async (args: Args, extra: unknown) => {
+      const mustAsk =
+        asks !== "never" && (holding || isBig(tool.name, args) || made >= CHANGES_AT_ONCE);
+      if (mustAsk) {
+        let words: string;
+        try {
+          words = says(args, around);
+        } catch {
+          // It names something that isn't there. The tool says that better.
+          return tool.handler(args as never, extra);
+        }
+        onAsk(hold(around.user.id, tool.name, args, words));
+        return { content: [{ type: "text", text: JSON.stringify(WAITS) }] };
+      }
+      const { result, did } = await runAndSee(around.db, around.user.id, () =>
+        tool.handler(args as never, extra),
+      );
+      if (did.length > 0) made++;
+      for (const d of did) onDid(d);
+      return result;
+    };
+    return { ...tool, handler } as T;
+  });
+  return {
+    tools: wrapped,
+    holdAll: () => {
+      holding = true;
+    },
+  };
+}
+
+/** The person said yes. `tools` are the plain ones, and each change stands on its own. */
+export async function doHeld(
+  held: readonly Held[],
+  tools: readonly Tool[],
+  { db, user }: Pick<Around, "db" | "user">,
+): Promise<{ did: Did[]; failed: Array<{ says: string; why: string }> }> {
+  const out: Awaited<ReturnType<typeof doHeld>> = { did: [], failed: [] };
+  for (const { name, args, says } of held) {
+    const tool = tools.find((t) => t.name === name);
+    if (!tool) continue;
+    const { result, did } = await runAndSee(db, user.id, () => tool.handler(args as never, {}));
+    const { isError, content } = result as { isError?: boolean; content: Array<{ text: string }> };
+    if (isError) out.failed.push({ says, why: content[0]?.text ?? "It didn't work." });
+    else out.did.push(...(did.length > 0 ? did : [{ undoId: null, says }]));
+  }
+  return out;
+}
+
+/** What the prompt says about asking, for each choice. */
+export const ASKING_RULES: Record<ChatAsks, string> = {
+  undo:
+    "When the person clearly asks for a change, make it right away and don't ask whether you should. The chat shows Undo under your answer. " +
+    `If what they ask takes more than ${CHANGES_AT_ONCE} changes, call hold_changes first, so all of them wait on one card. ` +
+    "Removing something, and sharing a private note, always waits on a card. When a change waits, say so, and never say it is done.",
+  card: "Every change waits on a card in the chat until the person taps Do it. Use the tools as usual, and don't ask in words first. Say what waits, and never say it is done.",
+  never:
+    "When the person asks for a change, make it, removals too, and never ask whether you should. Ask only when you can't tell what they mean. The chat shows Undo under your answer.",
+};

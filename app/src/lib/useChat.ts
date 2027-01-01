@@ -16,7 +16,7 @@ import type {
 } from "../../shared/types.ts";
 import { useUploads } from "../components/ChatFiles.tsx";
 import { pages } from "../pages/registry.tsx";
-import { api, notifyChanged } from "./api.ts";
+import { api, notifyChanged, send } from "./api.ts";
 import { useOnline } from "./connection.ts";
 import { deviceAt } from "./devicePlace.ts";
 import { useDictation } from "./dictation.ts";
@@ -39,6 +39,7 @@ const TOOL_LABEL: Record<string, string> = {
   list_notes: "Reading notes",
   find_my_notes: "Looking in your notes",
   delete_note: "Removing a note",
+  hold_changes: "Putting it on a card",
   add_note: "Saving a note",
   edit_note: "Updating a note",
   read_calendar: "Reading the calendar",
@@ -83,6 +84,14 @@ function ask(
   });
 }
 
+/** Something Cody changed, with its Undo. */
+export interface DidInChat {
+  key: number;
+  undoId: number | null;
+  says: string;
+  undone: boolean;
+}
+
 /** Feedback in the chat: what Cody wrote, and what went out. */
 export interface FeedbackInChat {
   key: number;
@@ -107,6 +116,9 @@ export function useChat() {
   const [proposals, setProposals] = useState<Array<StepProposal & { key: number }>>([]);
   // Plans Cody drafted in this conversation. Each keeps its changes until it is saved.
   const [drafts, setDrafts] = useState<PlanInChat[]>([]);
+  // What Cody changed with the last message, and what waits for a yes.
+  const [did, setDid] = useState<DidInChat[]>([]);
+  const [asks, setAsks] = useState<Array<{ id: string; says: string }>>([]);
   // Feedback about the app that Cody wrote up, until somebody sends it or drops it.
   const [feedback, setFeedback] = useState<FeedbackInChat[]>([]);
   const [openDraft, setOpenDraft] = useState<number | null>(null);
@@ -171,6 +183,7 @@ export function useChat() {
     setPending(text);
     setPendingFiles(uploads.items.flatMap((u) => (u.saved ? [u.saved.name] : [])));
     setReply("");
+    setDid([]);
     let changed = false;
     let into = state?.conversation?.id ?? null;
     const mine = ++view.current;
@@ -206,6 +219,11 @@ export function useChat() {
       } else if (event.type === "plan") {
         const draft = { key: nextProposal++, review: startReview(event.draft, true), saved: null };
         setDrafts((list) => [...list, draft]);
+      } else if (event.type === "did") {
+        changed = true;
+        setDid((list) => [...list, { ...event, key: nextProposal++, undone: false }]);
+      } else if (event.type === "ask") {
+        setAsks((list) => [...list, { id: event.id, says: event.says }]);
       } else if (event.type === "feedback") {
         const { draft, pictures } = event;
         setFeedback((list) => [...list, { key: nextProposal++, draft, pictures, sent: null }]);
@@ -242,6 +260,38 @@ export function useChat() {
     setWorking(null);
   }
 
+  /** Yes or no to everything on the card. The chat then says what came of it. */
+  async function settle(yes: boolean) {
+    const conversationId = state?.conversation?.id;
+    if (conversationId === undefined || asks.length === 0) return;
+    const ids = asks.map((a) => a.id);
+    setError(null);
+    try {
+      const done = await send<{ did: Array<{ undoId: number | null; says: string }> }>(
+        "POST",
+        "/chat/changes",
+        { ids, conversationId, yes },
+      );
+      setAsks([]);
+      setDid(done.did.map((d) => ({ ...d, key: nextProposal++, undone: false })));
+      setState(await api<ChatState>(`/chat/conversations/${conversationId}`));
+      if (yes) notifyChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async function takeBack({ key, undoId }: DidInChat) {
+    setError(null);
+    try {
+      await send("POST", `/history/${undoId}/undo`);
+      setDid((list) => list.map((d) => (d.key === key ? { ...d, undone: true } : d)));
+      notifyChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   /** Files from the picker, a paste or a drop. */
   function attach(files: FileList | File[] | null | undefined) {
     const list = Array.from(files ?? []);
@@ -255,6 +305,8 @@ export function useChat() {
     setProposals([]);
     setDrafts([]);
     setFeedback([]);
+    setDid([]);
+    setAsks([]);
     setState((s) => (s ? { ...s, conversation: null, messages: [] } : s));
     setError(null);
     toInput();
@@ -268,6 +320,8 @@ export function useChat() {
     setProposals([]);
     setDrafts([]);
     setFeedback([]);
+    setDid([]);
+    setAsks([]);
     try {
       const opened = await api<ChatState>(`/chat/conversations/${chat.id}`);
       if (view.current === mine) setState(opened);
@@ -319,6 +373,11 @@ export function useChat() {
     updateDraft: (key: number, change: (draft: PlanInChat) => PlanInChat) =>
       setDrafts((list) => list.map((x) => (x.key === key ? change(x) : x))),
     dropDraft: (key: number) => setDrafts((list) => list.filter((x) => x.key !== key)),
+    did,
+    takeBack,
+    asks,
+    dropAsk: (id: string) => setAsks((list) => list.filter((a) => a.id !== id)),
+    settle,
     feedback,
     sentFeedback: (key: number, sent: FeedbackSent[]) =>
       setFeedback((list) => list.map((x) => (x.key === key ? { ...x, sent } : x))),

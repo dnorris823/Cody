@@ -1276,7 +1276,11 @@ export function toolNames(tools: Array<{ name: string }>): string[] {
   return tools.map((t) => `mcp__${SERVER_NAME}__${t.name}`);
 }
 
-export function codyServer(ctx: ToolContext) {
-  const tools = codyTools(ctx);
+/** `around` can wrap the tools, such as to ask before a change. */
+export function codyServer(
+  ctx: ToolContext,
+  around: (tools: ReturnType<typeof codyTools>) => ReturnType<typeof codyTools> = (tools) => tools,
+) {
+  const tools = around(codyTools(ctx));
   return { tools, server: createSdkMcpServer({ name: SERVER_NAME, version: "1.0.0", tools }) };
 }

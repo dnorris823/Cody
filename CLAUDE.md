@@ -91,7 +91,7 @@ The TypeScript app in `app/` is the MVP. It has:
   chores and in the chat. The picture is the forecast, and dragging goes through the days
 - push notifications for the evening nudge, assignments and handoffs
 - the read-only Google Calendar page
-- chat with Cody
+- chat with Cody, with Undo under each change, and cards for the changes that wait for a yes
 - Tell Cody: say everything about the house, and one save sets up areas, chores, tasks,
   plans, notes and groceries, with one undo
 - a page to check what Cody made, by area, and a mark on everything Cody made
@@ -214,6 +214,9 @@ say that Cody isn't reachable and not show old chores.
 goes to the model with each request. Never write it to the database, the history,
 `agent_runs` or a log, and never log an error's message from that run. The database
 goes into the backups.
+
+**Every change in the chat goes through `server/agent/asking.ts`.** It runs with an Undo or waits for a
+yes, as the person chose. Add each new tool that changes something to `CHANGES` there.
 
 **Everything works by hand and in the chat.** A feature isn't done until its page has the buttons and
 the chat has the tools for the same things. A card in the chat finishes the job there. The chat never

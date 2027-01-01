@@ -1471,8 +1471,27 @@ Some things to try:
 - "What size air filter do most furnaces take?"
 - "How do I turn off the evening reminder?"
 
-Every change Cody makes shows on the History page with a Cody tag, and you can
-undo it.
+### When Cody asks first
+
+When you ask for a change, Cody makes it and shows **Undo** under its answer. Three kinds of change
+wait on a card until you tap **Do it**:
+
+- Removing something.
+- Letting everybody read one of your private notes.
+- More than three changes at once.
+
+On a card with several changes, tap X to leave one out. **Leave it** drops them all. A card waits for a day.
+
+To change this, open [Settings](#chat) and pick under "Before Cody changes something in chat":
+
+| Choice                                    | What happens                               |
+| ----------------------------------------- | ------------------------------------------ |
+| Do it, and ask for deletes or big changes | What is above. It starts as this           |
+| Always ask first                          | Every change waits on a card               |
+| Never ask                                 | Cody makes every change at once, with Undo |
+
+Every change Cody makes also shows on the History page with a Cody tag, and you can undo it there
+later.
 
 ### What Cody can't do in chat
 
@@ -1985,6 +2004,8 @@ how early.
 
 "How Cody talks in chat" sets your chat style. See
 [Model, thinking and style](#model-thinking-and-style).
+
+"Before Cody changes something in chat" says [when Cody asks first](#when-cody-asks-first).
 
 ### Points and perks
 

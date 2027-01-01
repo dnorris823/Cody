@@ -25,8 +25,10 @@ import {
   query,
   type SDKMessage,
   type SDKUserMessage,
+  tool,
 } from "@anthropic-ai/claude-agent-sdk";
 import { ATTACHMENTS_PER_MESSAGE, isImageType } from "../../shared/attachments.ts";
+import { CHANGES_AT_ONCE, type ChatAsks, DEFAULT_CHAT_ASKS } from "../../shared/chatAsks.ts";
 import {
   type ChatEffort,
   type ChatModelId,
@@ -66,10 +68,27 @@ import { seesNote } from "../notes.ts";
 import type { WeatherSources } from "../outlook.ts";
 import type { Notifier } from "../push.ts";
 import { listUsers, resolveSettings, showsPoints } from "../repo.ts";
+import {
+  ASKING_RULES,
+  type Ask,
+  asksOf,
+  type Did,
+  doHeld,
+  takeHeld,
+  withAsking,
+} from "./asking.ts";
 import { chatStyleFor, styleInstruction } from "./chatStyle.ts";
 import { draftPlan } from "./draftPlan.ts";
 import { nameConversation } from "./title.ts";
-import { codyServer, DraftPlanError, type DraftRequest, SERVER_NAME, toolNames } from "./tools.ts";
+import {
+  codyServer,
+  codyTools,
+  DraftPlanError,
+  type DraftRequest,
+  SERVER_NAME,
+  type ToolContext,
+  toolNames,
+} from "./tools.ts";
 import {
   checkSearch,
   earlierLinks,
@@ -153,6 +172,7 @@ export function systemPrompt(
   style: string | null = null,
   /** Whether this person sees points and perks. */
   showPoints = false,
+  asks: ChatAsks = DEFAULT_CHAT_ASKS,
 ) {
   const now = new Intl.DateTimeFormat("en-US", {
     timeZone: timezone,
@@ -172,7 +192,8 @@ export function systemPrompt(
     "Food and household supplies to buy go on the grocery list with add_groceries. They become a task only when the person asks for one or gives a day.",
     "For the weather, use read_weather and not a web search. It never moves a chore, and neither do you because of the weather. Suggest a day, and move the chore only when they ask.",
     "Never compare the people in the household, or count who does more. If someone asks for that, say that Cody doesn't keep score, and offer to change who does what.",
-    "When you change something, say plainly what you changed. Every change is logged and can be undone from the History page.",
+    "When you change something, say plainly what you changed. Every change is logged, and the History page can undo it later too.",
+    ASKING_RULES[asks],
     showPoints
       ? ""
       : `${me.name} has points and perks turned off. Never bring up either one, even when the guide or an earlier message does. If ${me.name} asks about them, say that points still add up, and that "Show points and perks" on the Settings page shows them.`,
@@ -333,9 +354,16 @@ export function chatOptions(
   onPlan?: (draft: PlanDraft) => void,
   device: DeviceAt | null = null,
   onFeedback?: (items: FeedbackItem[], withPictures: boolean) => void,
+  /** Hears what Cody changed, and what waits for a yes. */
+  changes: { onDid: (did: Did) => void; onAsk: (ask: Ask) => void } = {
+    onDid: () => {},
+    onAsk: () => {},
+  },
 ): Options {
   const { db, config, notifier, calendar, weather } = deps;
-  const { tools, server } = codyServer({
+  const asks = asksOf(db, me.id);
+  const around = { db, timezone: config.timezone, user: me };
+  const context: ToolContext = {
     db,
     timezone: config.timezone,
     notifier,
@@ -347,6 +375,21 @@ export function chatOptions(
     ...(onSteps ? { onSteps } : {}),
     ...(onFeedback ? { onFeedback } : {}),
     ...(onPlan ? { draftPlan: oneDraft(deps, me, onPlan) } : {}),
+  };
+  const { tools, server } = codyServer(context, (all) => {
+    const asking = withAsking(all, around, { asks, ...changes });
+    if (asks !== "undo") return asking.tools;
+    const holdChanges = tool(
+      "hold_changes",
+      `Call it before the first change when what the person asks takes more than ${CHANGES_AT_ONCE} of them. ` +
+        "Then every change in this answer waits on one card for the person to accept.",
+      {},
+      async () => {
+        asking.holdAll();
+        return { content: [{ type: "text" as const, text: "Every change waits now." }] };
+      },
+    );
+    return [...asking.tools, holdChanges] as typeof all;
   });
   const base = lockedDown(config, server, toolNames(tools), abortController);
   return {
@@ -367,6 +410,7 @@ export function chatOptions(
       page,
       chatStyleOf(db, me.id),
       showsPoints(db, me.id),
+      asks,
     ),
     maxTurns: MAX_TURNS,
     maxBudgetUsd: config.chatBudgets[choice.model],
@@ -552,6 +596,10 @@ export async function* answer(
             draft: { items, plain: false },
             pictures: withPictures ? pictures : [],
           }),
+        {
+          onDid: (did) => proposals.push({ type: "did", ...did }),
+          onAsk: (ask) => proposals.push({ type: "ask", ...ask }),
+        },
       ),
     });
 
@@ -642,4 +690,39 @@ export async function* answer(
     const named = await nameConversation(deps, me, chat, question, reply);
     if (named) yield { type: "conversation", conversation: named };
   }
+}
+
+/**
+ * The person's answer to what waits. What came of it goes into the chat as Cody's words, so the
+ * next message starts from what is true.
+ */
+export async function settleChanges(
+  deps: ChatDeps,
+  me: User,
+  conversationId: number,
+  ids: readonly string[],
+  yes: boolean,
+): Promise<Did[]> {
+  const { db, config, notifier, calendar } = deps;
+  const held = takeHeld(me.id, ids);
+  const say = (text: string) => saveChatMessage(db, me.id, conversationId, "assistant", text);
+  const list = (lines: string[]) => lines.map((l) => `- ${l}`).join("\n");
+  if (held.length === 0) {
+    say("That waited too long, so I let it go. Ask me again and I'll do it.");
+    return [];
+  }
+  if (!yes) {
+    say(`I left it as it was:\n\n${list(held.map((h) => h.says))}`);
+    return [];
+  }
+  const tools = codyTools({ db, timezone: config.timezone, notifier, calendar, user: me });
+  const { did, failed } = await doHeld(held, tools, { db, user: me });
+  const parts = [
+    did.length > 0 ? `Done:\n\n${list(did.map((d) => d.says))}` : "",
+    failed.length > 0
+      ? `This didn't work:\n\n${list(failed.map((f) => `${f.says}: ${f.why}`))}`
+      : "",
+  ];
+  say(parts.filter(Boolean).join("\n\n"));
+  return did;
 }

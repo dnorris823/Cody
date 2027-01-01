@@ -941,6 +941,10 @@ export type ChatEvent =
   | { type: "plan"; draft: PlanDraft }
   /** Cody wrote feedback about the app. The person checks it and sends it. */
   | { type: "feedback"; draft: FeedbackDraft; pictures: ChatAttachment[] }
+  /** Cody changed something. `undoId` is the history line that takes it back. */
+  | { type: "did"; undoId: number | null; says: string }
+  /** A change that waits for a yes, by its id for `POST /chat/changes`. */
+  | { type: "ask"; id: string; says: string }
   | { type: "done"; message: ChatMessage }
   | { type: "error"; error: string };
 
