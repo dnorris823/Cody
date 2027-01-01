@@ -331,7 +331,8 @@ they could anything else.
 ![Customize your brief on a phone](images/brief.webp)
 
 - **What is in it.** A switch for each part. A part that is off is never read, and Cody never
-  hears of it. Tomorrow, groceries, upcoming plans and web topics, a look back, ideas and something fun start off.
+  hears of it. Tomorrow, groceries, upcoming plans, web topics, a look back, ideas and something fun
+  start off.
 - **Your notes that come back.** The ones you asked to [see again](#see-a-note-again) that day. Only in the
   morning brief, and only yours.
 - **Web topics.** Up to 5 things for Cody to look up, such as ferry news. Only those words and
