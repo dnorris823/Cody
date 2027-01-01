@@ -1627,6 +1627,26 @@ You can also type a question there, such as "What size was the furnace filter?",
 Cody**. The answer shows under it, with the notes it came from. Cody leaves out sensitive notes and says
 how many. Tap that line to look in those too.
 
+### Photos in a note
+
+Tap the camera in the box on Notes, or "Add a photo" in an open note. Pick a photo or take one. A note can be
+only a photo, and it holds six.
+
+Cody's AI doesn't look at a photo until you tap **Read it**. Then the words in the photo show next to it, the
+search finds them, and tasks and days in it show as suggestions. "Copy into the note" adds the words to your
+text. Reading a photo costs a little more than sorting a note.
+
+- A photo is as private as its note. When you share the note, everybody here sees the photos too.
+- Photos go into Cody's encrypted backup, so a lot of them make it bigger. Cody makes each one smaller first.
+- Cody can't check a photo for passwords or card numbers. Don't put one of those in.
+- Undo brings a removed photo back for 30 days. After that it's deleted.
+
+### A note for a chore
+
+Open a chore and tap "Write yourself a note for this". Or open a note and pick the chore under "For a chore".
+The note then shows on the chore's card and on its page, such as which filter to buy. Others see it there only
+if you share the note. Use the chore's [description](#add-anything) for what everybody needs to know.
+
 ### Where you were
 
 Tap **I got interrupted** on Today or in the box on Notes. Type or say what you were doing and what comes
@@ -1715,6 +1735,9 @@ You can do all of this in the [chat](#ask-cody) too, such as:
 - "Show me the kayak note again on Saturday."
 - "I got interrupted. I was on page 3 of the tax form."
 - "Go through my parked ideas with me."
+- "Put this picture in a new note", with the picture attached.
+- "What does the photo in my swim class note say?"
+- "Make that a note for the filter chore."
 - "Sort this note."
 - "Take the first two suggestions and drop the rest."
 
@@ -2176,7 +2199,7 @@ Cody is built to be private and still useful. Here is exactly where things go.
   Anthropic. To write a brief, it sends the parts you left on, such as the events,
   your chores and the notes that aren't marked sensitive. For ideas in a brief it sends the weather,
   the free hours and what you said you like, and not what is on the calendar. It also sends what it looks up to answer, such as the chores with their descriptions, notes
-  or the week's events, and any file you attach. To find an event months away,
+  or the week's events, and any file you attach. A photo in a note goes only when you tap "Read it" or ask about it in the chat. To find an event months away,
   Cody's own server searches the calendar and sends only the matches, 20 at
   most. To write the list for a plan, it sends what you said, our names, our tags,
   the tasks that aren't done yet, how much each of us has to do, and our templates

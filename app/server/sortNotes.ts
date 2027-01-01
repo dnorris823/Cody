@@ -45,7 +45,7 @@ export async function sortNote(
   const { db, config } = deps;
   const before = mine(db, id, me.id);
   const how = asked ? "suggest" : sortingOf(db, me.id);
-  const skip = how === "tap" || (!asked && before.sensitive) || busy.has(id);
+  const skip = how === "tap" || !before.body.trim() || (!asked && before.sensitive) || busy.has(id);
   if (skip || !config.anthropicApiKey) return { note: before, worked: skip, made: null };
   busy.add(id);
   try {

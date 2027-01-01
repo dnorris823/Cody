@@ -627,6 +627,13 @@ export interface BestTime {
   durationMs: number;
 }
 
+/** A photo in somebody's own note. The picture has an address of its own. */
+export interface NotePhoto {
+  id: number;
+  /** What Cody read in it. Null until somebody asks. */
+  words: string | null;
+}
+
 export interface Note {
   id: number;
   title: string;
@@ -654,6 +661,9 @@ export interface Note {
   keptAt: string | null;
   /** Comes up in the next Sunday reset, where everybody sees its name. */
   forReset: boolean;
+  photos: NotePhoto[];
+  /** The chore it is for. */
+  chore: { id: number; title: string } | null;
   /** What Cody found in it, until the person takes it or leaves it. Only its owner gets these. */
   finds: NoteFind[];
   /** When its words last changed. */

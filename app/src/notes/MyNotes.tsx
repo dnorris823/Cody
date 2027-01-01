@@ -11,7 +11,8 @@ import {
   restOf,
 } from "../../shared/notes.ts";
 import type { ResolvedSetting } from "../../shared/settings.ts";
-import type { Note } from "../../shared/types.ts";
+import type { Chore, Note } from "../../shared/types.ts";
+import { UploadChips, useUploads } from "../components/ChatFiles.tsx";
 import { Icon } from "../components/Icon.tsx";
 import { Empty, ErrorNote, timeAgo } from "../components/ui.tsx";
 import { api, notifyChanged, send } from "../lib/api.ts";
@@ -28,6 +29,7 @@ import { Finds } from "./Finds.tsx";
 import { InterruptedButton, LeftOffLines } from "./LeftOff.tsx";
 import { type Made, MadeLine } from "./MadeLine.tsx";
 import { NoteSheet } from "./NoteSheet.tsx";
+import { PhotoButton } from "./Photos.tsx";
 import "./notes.css";
 
 /** What `POST /notes/:id/sort` says. */
@@ -91,6 +93,8 @@ export function MyNotes({ notes, error }: { notes: Note[] | undefined; error: st
       )}
       <Capture
         sorts={setting("noteSorting") !== "tap"}
+        choreId={Number(params.get("chore")) || null}
+        onNoChore={() => setParams({}, { replace: true })}
         onSaved={(note, sorting) => {
           setFresh(note.id);
           setMade(null);
@@ -204,6 +208,9 @@ function Row({ note, onOpen }: { note: Note; onOpen: () => void }) {
       ? `From ${userById(note.ownerId)?.name ?? "someone"}`
       : note.shared && "Shared",
     timeAgo(note.updatedAt),
+    note.chore && `For ${note.chore.title}`,
+    note.photos.length > 0 &&
+      (note.photos.length === 1 ? "1 photo" : `${note.photos.length} photos`),
     note.ownerId === me.id && note.backOn && `Back ${dayWord(note.backOn, todayHere())}`,
     note.finds.length > 0 &&
       (note.finds.length === 1 ? "1 suggestion" : `${note.finds.length} suggestions`),
@@ -223,10 +230,15 @@ function Row({ note, onOpen }: { note: Note; onOpen: () => void }) {
 /** Type or talk, and save. No name and no questions. What is typed stays here until it is saved. */
 function Capture({
   sorts,
+  choreId,
+  onNoChore,
   onSaved,
   onSorted,
 }: {
   sorts: boolean;
+  /** The chore the next note is for, when its card opened this page. */
+  choreId: number | null;
+  onNoChore: () => void;
   onSaved: (note: Note, sorting: boolean) => void;
   onSorted: (result: SortResult | null) => void;
 }) {
@@ -239,21 +251,37 @@ function Capture({
     setWords(text);
   };
   const dictation = useDictation(change);
+  const uploads = useUploads();
+  const { data: chores } = useLoad(() =>
+    choreId === null ? Promise.resolve([]) : api<Chore[]>("/chores"),
+  );
+  const chore = chores?.find((c) => c.id === choreId);
+  const empty = !words.trim() && uploads.ids.length === 0;
+  const waits = busy || empty || uploads.uploading || uploads.failed;
 
   async function save(event?: FormEvent) {
     event?.preventDefault();
     const body = words.trim();
-    if (!body || busy) return;
+    if (waits) return;
     dictation.stop();
     let note: Note | undefined;
     const ok = await submit(async () => {
-      note = await send<Note>("POST", "/notes", { own: true, body });
+      note = await send<Note>("POST", "/notes", {
+        own: true,
+        body,
+        pictureIds: uploads.ids,
+        ...(choreId === null ? {} : { choreId }),
+      });
     });
     if (!ok || !note) return;
     change("");
+    uploads.clear();
+    if (choreId !== null) onNoChore();
     box.current?.focus();
-    onSaved(note, sorts);
-    if (!sorts) return;
+    // Cody doesn't look at a photo until somebody taps "Read it", so a note that is only one waits.
+    const sorting = sorts && body !== "";
+    onSaved(note, sorting);
+    if (!sorting) return;
     // The words are safe already. This only adds to them, so a failure says nothing.
     const result = await send<SortResult>("POST", `/notes/${note.id}/sort`, { asked: false }).catch(
       () => null,
@@ -279,10 +307,20 @@ function Capture({
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void save();
         }}
       />
+      <UploadChips items={uploads.items} onRemove={uploads.remove} />
+      {chore && (
+        <p className="note-for">
+          For "{chore.title}"
+          <button type="button" className="today-link" onClick={onNoChore}>
+            Not for a chore
+          </button>
+        </p>
+      )}
       <div className="note-capture-foot">
         <span>
           <InterruptedButton />
         </span>
+        <PhotoButton onPick={(files) => void uploads.add(files)} />
         {dictation.supported && (
           <button
             type="button"
@@ -294,11 +332,11 @@ function Capture({
             <Icon name={dictation.listening ? "stop" : "mic"} size={20} />
           </button>
         )}
-        <button type="submit" className="primary" disabled={busy || !words.trim()}>
+        <button type="submit" className="primary" disabled={waits}>
           Save
         </button>
       </div>
-      <ErrorNote error={error ?? dictation.error} />
+      <ErrorNote error={error ?? uploads.error ?? dictation.error} />
     </form>
   );
 }

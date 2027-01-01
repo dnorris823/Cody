@@ -1015,6 +1015,23 @@ export const MIGRATIONS: Array<string | Rebuild> = [
   ALTER TABLE notes ADD COLUMN kept_at TEXT;
   ALTER TABLE notes ADD COLUMN for_reset INTEGER NOT NULL DEFAULT 0 CHECK (for_reset IN (0, 1));
   `,
+  // A note's photos are in the database, so a backup has them and nothing else needs to keep up.
+  // words is what Cody read in one, once somebody asked. A removed one stays for Undo until the
+  // daily job deletes it. chore_id is the chore a note is for.
+  `
+  CREATE TABLE note_photos (
+    id INTEGER PRIMARY KEY,
+    note_id INTEGER NOT NULL REFERENCES notes(id),
+    type TEXT NOT NULL,
+    data BLOB NOT NULL,
+    words TEXT,
+    created_at TEXT NOT NULL,
+    removed_at TEXT
+  );
+  CREATE INDEX note_photos_note ON note_photos(note_id);
+  ALTER TABLE notes ADD COLUMN chore_id INTEGER REFERENCES chores(id);
+  CREATE INDEX notes_chore ON notes(chore_id);
+  `,
 ];
 
 export function openDb(path: string): Db {

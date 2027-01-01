@@ -3,8 +3,9 @@
 
 import { createSdkMcpServer, query } from "@anthropic-ai/claude-agent-sdk";
 import type { User } from "../../shared/types.ts";
+import type { ModelFile } from "../attachments.ts";
 import { recordRun } from "../chat.ts";
-import { type ChatDeps, lockedDown, textOf } from "./chat.ts";
+import { type ChatDeps, lockedDown, textOf, withFiles } from "./chat.ts";
 import { SERVER_NAME } from "./tools.ts";
 
 export interface OneTurn {
@@ -12,6 +13,8 @@ export interface OneTurn {
   kind: string;
   system: string;
   prompt: string;
+  /** Pictures the model sees before the prompt. */
+  pictures?: ModelFile[];
   maxUsd: number;
   timeoutMs: number;
 }
@@ -20,7 +23,7 @@ export interface OneTurn {
 export async function oneTurn<T>(
   deps: ChatDeps,
   me: User,
-  { kind, system, prompt, maxUsd, timeoutMs }: OneTurn,
+  { kind, system, prompt, pictures = [], maxUsd, timeoutMs }: OneTurn,
   read: (text: string) => T | null,
 ): Promise<T | null> {
   const { db, config } = deps;
@@ -35,7 +38,7 @@ export async function oneTurn<T>(
   let usage = { turns: 0, input: 0, output: 0, cost: 0 };
   try {
     const run = (deps.queryFn ?? query)({
-      prompt,
+      prompt: pictures.length > 0 ? withFiles(pictures, prompt) : prompt,
       options: {
         ...lockedDown(config, server, [], abort),
         model: config.chatModel,

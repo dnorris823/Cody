@@ -265,7 +265,8 @@ describe("a question to the notes", () => {
   });
 
   it("puts the notes that fit first", () => {
-    const note = (id: number, body: string) => ({ id, title: body, body }) as Note;
+    const note = (id: number, body: string) =>
+      ({ id, title: body, body, photos: [] }) as unknown as Note;
     const notes = [note(1, "Buy soil"), note(2, "The filters are in the garage")];
     expect(notesFor("Where are the filters?", notes).map((n) => n.id)).toEqual([2, 1]);
   });
