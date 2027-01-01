@@ -55,7 +55,7 @@ import {
   realLink,
 } from "../shared/meals.ts";
 import { guardWrite, NeverStoreError } from "../shared/neverStore.ts";
-import { NOTE_BODY_LIMIT, NOTE_LABEL_IDS } from "../shared/notes.ts";
+import { FINDS_MAX, NOTE_BODY_LIMIT, NOTE_LABEL_IDS } from "../shared/notes.ts";
 import { MAX_NEW_PLAN_TASKS } from "../shared/planDraft.ts";
 import { TAG_POINTS_MAX } from "../shared/points.ts";
 import { ANSWER_MAX } from "../shared/questionnaire.ts";
@@ -111,6 +111,7 @@ import {
 import { DinnersError, fillInMeals, suggestDinners } from "./agent/dinners.ts";
 import { draftPlan } from "./agent/draftPlan.ts";
 import { draftFeedback } from "./agent/feedback.ts";
+import { askNotes } from "./agent/noteRuns.ts";
 import { planWeek } from "./agent/planWeek.ts";
 import { proposePerks, StockPerksError } from "./agent/stockPerks.ts";
 import type { TalkRequest } from "./agent/talk.ts";
@@ -271,6 +272,7 @@ import { finishReset, lastReset, ResetError, resetAgenda, resetAssigned } from "
 import { jobStatuses } from "./scheduler.ts";
 import { sessionStarted } from "./sessions.ts";
 import { answerSlip, SlipError } from "./slips.ts";
+import { sortNote, takeFinds } from "./sortNotes.ts";
 import { finishTell, withTellUndo } from "./tell.ts";
 import {
   changeForAll,
@@ -545,6 +547,39 @@ const ownNote = z.object({
   body: z.string().trim().min(1).max(NOTE_BODY_LIMIT),
   sensitive: z.boolean().optional(),
   ...noteMarks,
+});
+const noteSort = z.object({ asked: z.boolean() });
+const noteQuestion = z.object({
+  question: z.string().trim().min(3).max(500),
+  includeSensitive: z.boolean().default(false),
+});
+const findText = z.string().trim().min(1);
+const noteTake = z.object({
+  take: z
+    .array(
+      z.discriminatedUnion("kind", [
+        z.object({
+          kind: z.literal("task"),
+          text: findText.max(200),
+          dueOn: ymd.nullable(),
+          minutes: z.number().int().min(1).max(TYPED_MAX).nullable(),
+          private: z.boolean(),
+        }),
+        z.object({
+          kind: z.literal("grocery"),
+          text: findText.max(ITEM_MAX),
+          amount: z.string().trim().max(AMOUNT_MAX).nullable(),
+          private: z.boolean(),
+        }),
+        z.object({
+          kind: z.literal("note"),
+          text: findText.max(NOTE_BODY_LIMIT),
+          label: z.enum(NOTE_LABEL_IDS).nullable(),
+          private: z.boolean(),
+        }),
+      ]),
+    )
+    .max(FINDS_MAX),
 });
 const noteUpdate = noteCreate.partial().extend(noteMarks);
 const questionnaireAnswers = z.object({
@@ -1727,14 +1762,33 @@ export function createApp(
     return c.json(evening(c.var.user.id));
   });
 
+  /** The same actor object, because Undo finds a request's change by it. Here it is always a person. */
+  const personOf = (c: Context<Env>) => c.var.actor as repo.Actor & { userId: number };
+  // Cody sorts a note once it is saved, or when somebody taps Sort.
+  app.post("/notes/:id/sort", async (c) => {
+    const { asked } = noteSort.parse(await c.req.json());
+    const noteId = id.parse(c.req.param("id"));
+    return c.json(await sortNote(dinnerDeps(), c.var.user, noteId, asked));
+  });
+  // What the person takes of what Cody found. None of it settles it too.
+  app.post("/notes/:id/finds", async (c) => {
+    const { take } = noteTake.parse(await c.req.json());
+    return c.json(takeFinds(db, personOf(c), tz, id.parse(c.req.param("id")), take));
+  });
+  app.post("/notes/ask", async (c) => {
+    const { question, includeSensitive } = noteQuestion.parse(await c.req.json());
+    guardWrite(question);
+    const answer = await askNotes(dinnerDeps(), c.var.user, question, includeSensitive);
+    if (!answer) return c.json({ error: "Cody couldn't answer that just now. Try again." }, 503);
+    return c.json(answer);
+  });
   // What Cody knows, then the person's own notes and the ones shared with them.
   app.get("/notes", (c) => c.json([...listNotes(db), ...ownNotes(db, c.var.user.id)]));
   app.post("/notes", async (c) => {
     const json = await c.req.json();
     if (json?.own === true) {
       const { own: _, ...note } = ownNote.parse(json);
-      const actor = { ...c.var.actor, userId: c.var.user.id };
-      return c.json(createOwnNote(db, actor, note), 201);
+      return c.json(createOwnNote(db, personOf(c), note), 201);
     }
     const body = noteCreate.parse(json);
     return c.json(createNote(db, c.var.actor, body), 201);

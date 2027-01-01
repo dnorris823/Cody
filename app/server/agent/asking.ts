@@ -11,7 +11,7 @@ import { named } from "../../shared/groceries.ts";
 import type { User } from "../../shared/types.ts";
 import type { Db } from "../db.ts";
 import { openGroceries } from "../groceries.ts";
-import { getNote } from "../notes.ts";
+import { getNote, ownNotes } from "../notes.ts";
 import { getChore, isUndoable, resolveSettings, userName } from "../repo.ts";
 
 /** A change that was made, and the history line that takes it back. */
@@ -72,6 +72,13 @@ const CHANGES: Record<string, (args: Args, around: Around) => string> = {
     shared === true
       ? `Let everybody here read your note ${noteName(note_id, around)}`
       : `Change the note ${noteName(note_id, around)}`,
+  take_suggestions: ({ note_id, take }, around) => {
+    const count = (take as number[] | undefined)?.length;
+    const what = count === undefined ? "everything Cody found" : `${count} of what Cody found`;
+    return count === 0
+      ? `Drop what Cody found in ${noteName(note_id, around)}`
+      : `Make ${what} in ${noteName(note_id, around)}`;
+  },
   delete_note: ({ note_id }, around) => `Remove the note ${noteName(note_id, around)}`,
 };
 
@@ -84,8 +91,13 @@ const noteName = (id: unknown, { db, user }: Around) =>
   quoted(getNote(db, id as number, user.id).title);
 
 /** These ask even when most changes don't. Somebody who read a note can't unread it. */
-function isBig(name: string, args: Args): boolean {
+function isBig(name: string, args: Args, { db, user }: Around): boolean {
   if (name.startsWith("delete_")) return true;
+  if (name === "take_suggestions") {
+    const take = args.take as number[] | undefined;
+    const note = ownNotes(db, user.id).find((n) => n.id === args.note_id);
+    return note?.finds.some((f, i) => f.private && (!take || take.includes(i))) === true;
+  }
   return (
     (name === "edit_note" || name === "add_note") && args.whose !== "cody" && args.shared === true
   );
@@ -167,7 +179,7 @@ export function withAsking<T extends Tool>(
     if (!says) return tool;
     const handler = async (args: Args, extra: unknown) => {
       const mustAsk =
-        asks !== "never" && (holding || isBig(tool.name, args) || made >= CHANGES_AT_ONCE);
+        asks !== "never" && (holding || isBig(tool.name, args, around) || made >= CHANGES_AT_ONCE);
       if (mustAsk) {
         let words: string;
         try {

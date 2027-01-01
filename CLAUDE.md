@@ -215,6 +215,10 @@ goes to the model with each request. Never write it to the database, the history
 `agent_runs` or a log, and never log an error's message from that run. The database
 goes into the backups.
 
+**Nothing leaves a private note by itself when it may be private too.** Tasks and groceries are where
+everybody reads them. `server/sortNotes.ts` makes a find at once only when neither the model nor the
+name check calls it private.
+
 **Every change in the chat goes through `server/agent/asking.ts`.** It runs with an Undo or waits for a
 yes, as the person chose. Add each new tool that changes something to `CHANGES` there.
 
@@ -325,6 +329,7 @@ app/
     costAlerts.ts    The notifications at 80% and 100% of the monthly limit
     feedback.ts      Feedback: checking it, sending it to GitHub, and the notification when it is live
     notes.ts         What Cody knows, each person's own notes, and who may see which
+    sortNotes.ts     What Cody finds in a note, and making it into tasks, groceries and notes
     icons.ts         The app icon of whoever asks
     db.ts            SQLite connection and migrations
     dates.ts         When a chore is due, in the family's timezone

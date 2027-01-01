@@ -842,6 +842,13 @@ months are the family's. Each has its own start and end, so a day the clocks cha
   person who asks. `listNotes` has no own notes in it at all, so a new caller can't leak one.
 - `listHistory` leaves out lines about a note the person can't see, and `undo` says they aren't there.
 - An own note saves itself. Changes of its words within 10 minutes join one line in the history.
+- `server/sortNotes.ts` sorts a note after it is saved, by the setting `noteSorting`. `sortWords` in
+  `server/agent/noteRuns.ts` is one turn with no tools. What it finds waits in `finds` on the note, and only the
+  owner gets it. A find is `private` when the model says so or when it names somebody here, and those
+  are never made without a tap.
+- `askNotes` answers a question from the 60 notes that fit it best.
+- `openChat` in `src/lib/openChat.ts` hands words and a note from a page to the chat. `useCodyButtons` says
+  where the person wants the result of a button with a spark. Use both for a new one.
 - The chat has `find_my_notes`, `add_note`, `edit_note` and `delete_note`. They do what the page does.
   The page's address holds the open note, and the chat sends its number.
 

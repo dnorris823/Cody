@@ -1613,8 +1613,36 @@ change those.
 Type or talk in the box at the top and tap Save. There is no name to think of. Cody uses the
 first line. What you typed stays in the box until you save it, even if the app closes.
 
-The newest note is first. To find one, type a few words in "Find a note". It looks for notes that
-have all of them.
+The newest note is first. To find one, type a few words in the search box. It looks for notes that
+have all of them, and it's free.
+
+You can also type a question there, such as "What size was the furnace filter?", and tap **Ask
+Cody**. The answer shows under it, with the notes it came from. Cody leaves out sensitive notes and says
+how many. Tap that line to look in those too.
+
+### When you save a note
+
+Cody reads it, gives it a label and names a long one. It also looks for things that belong somewhere
+else: tasks, groceries, and separate thoughts in a long ramble. They show under the box:
+
+1. Untick what you don't want, and change the words if you like.
+2. Tap **Add these**, or **None of them**.
+
+Your note stays as you wrote it. If you don't answer, the suggestions wait in the note.
+
+Everybody here can read tasks and groceries. So Cody leaves anything unticked that may be private, such
+as a gift, or that names one of us.
+
+To change what happens, open [Settings](#chat) and pick under "When you save a note":
+
+- **Suggest what's in it.** It starts as this.
+- **Sort it by itself.** Cody adds it all at once, with Undo. What may be private still waits for your tap.
+- **Nothing until I tap Sort.** Nothing goes to Cody's AI until you open the note and tap "Sort this
+  note".
+
+Cody never sorts a note marked sensitive until you tap Sort. Each note that Cody reads costs about a cent.
+
+### The open note
 
 Tap a note to open it. It saves by itself while you type. Below the words you can:
 
@@ -1624,6 +1652,7 @@ Tap a note to open it. It saves by itself while you type. Below the words you ca
   house read it and change it. You can take that back. Only you can share, unshare or remove your note.
 - **Keep it at the top.**
 - **Mark it [sensitive](#sensitive-notes).**
+- **Talk about it with Cody.** This opens the chat, and Cody knows which note you mean.
 - **Remove it.** Undo shows right after.
 
 Nobody else sees your private notes anywhere in Cody, and that includes the History page, the chat and
@@ -1636,6 +1665,8 @@ You can do all of this in the [chat](#ask-cody) too, such as:
 - "What size was the furnace filter?"
 - "Add cedar boards to my note about the raised bed."
 - "Share my paint colors note."
+- "Sort this note."
+- "Take the first two suggestions and drop the rest."
 
 With a note open, say "this note" and Cody knows which one.
 
@@ -2007,6 +2038,11 @@ how early.
 
 "Before Cody changes something in chat" says [when Cody asks first](#when-cody-asks-first).
 
+"What a Cody button shows" is for the buttons with a spark on the Notes page. The result can show on the
+page with a button to talk about it, only on the page, or in the chat.
+
+"When you save a note" says what Cody does with [a new note](#when-you-save-a-note).
+
 ### Points and perks
 
 "Show points and perks" turns them on for you. It starts off, and has no family default.
@@ -2124,7 +2160,8 @@ Cody is built to be private and still useful. Here is exactly where things go.
 - **What Cody never stores.** No passwords, account numbers, card numbers or
   keys. This is built into the code. If you type one into a chore, a note or a
   chat, Cody refuses to save it and says so.
-- **Your own notes.** Cody's AI reads them only when it works for you, in your own chat. Another
+- **Your own notes.** Cody's AI reads them only when it works for you, in your own chat, when you save
+  or sort one, and when you ask them something. Another
   person's chat and brief never get them.
 - **Sensitive notes.** Mark a note sensitive and Cody leaves it out of what it
   sends to Anthropic, unless someone asks about that subject directly.

@@ -2,9 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { NOTE_BODY_LIMIT, NOTE_LABELS, type NoteLabel } from "../../shared/notes.ts";
 import type { Note } from "../../shared/types.ts";
 import { Sheet } from "../components/Sheet.tsx";
-import { ErrorNote, timeAgo } from "../components/ui.tsx";
+import { CodyButton, ErrorNote, timeAgo } from "../components/ui.tsx";
 import { notifyChanged, send, sendUndoable } from "../lib/api.ts";
+import { openChat, useCodyButtons } from "../lib/openChat.ts";
 import { useSession } from "../lib/session.tsx";
+import { Finds } from "./Finds.tsx";
+import { type Made, MadeLine } from "./MadeLine.tsx";
 
 /** How long after the last letter a note saves itself. */
 const SAVE_AFTER_MS = 1200;
@@ -23,6 +26,7 @@ export function NoteSheet({
   const { text, type, state, error, flush } = useAutosave(note);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const talk = useCodyButtons() !== "only";
   const mine = note.ownerId === me.id;
   const others = users.filter((u) => u.id !== me.id).map((u) => u.name);
 
@@ -67,6 +71,37 @@ export function NoteSheet({
               : `Saved. Changed ${timeAgo(note.updatedAt)}.`}
         </p>
         <ErrorNote error={error ?? problem} />
+        {mine && (
+          <Sorting
+            note={note}
+            before={flush}
+            onChat={() => {
+              onClose();
+              openChat({ text: `Sort my note "${note.title}".`, send: true, noteId: note.id });
+            }}
+          />
+        )}
+        {talk && (
+          <div>
+            <button
+              type="button"
+              className="today-link"
+              onClick={() =>
+                void flush().then((ok) => {
+                  if (!ok) return;
+                  onClose();
+                  openChat({
+                    text: `About my note "${note.title}": `,
+                    send: false,
+                    noteId: note.id,
+                  });
+                })
+              }
+            >
+              Talk about it with Cody
+            </button>
+          </div>
+        )}
         <section>
           <h3 id="note-label">Label</h3>
           <fieldset className="notes-labels" aria-labelledby="note-label">
@@ -149,6 +184,63 @@ export function NoteSheet({
         )}
       </div>
     </Sheet>
+  );
+}
+
+/** Sort, and what Cody found. */
+function Sorting({
+  note,
+  before,
+  onChat,
+}: {
+  note: Note;
+  /** Saves what was typed, so Cody reads the newest words. */
+  before: () => Promise<boolean>;
+  onChat: () => void;
+}) {
+  const where = useCodyButtons();
+  const [state, setState] = useState<"ready" | "busy" | "nothing" | "failed">("ready");
+  const [made, setMade] = useState<Made | null>(null);
+
+  async function sort() {
+    if (!(await before())) return;
+    if (where === "chat") return onChat();
+    setState("busy");
+    try {
+      const { note: now, worked } = await send<{ note: Note; worked: boolean }>(
+        "POST",
+        `/notes/${note.id}/sort`,
+        { asked: true },
+      );
+      notifyChanged();
+      setState(!worked ? "failed" : now.finds.length === 0 ? "nothing" : "ready");
+    } catch {
+      setState("failed");
+    }
+  }
+
+  if (note.finds.length > 0) {
+    return <Finds key={JSON.stringify(note.finds)} note={note} onMade={setMade} />;
+  }
+  return (
+    <div className="note-sort">
+      {made && <MadeLine made={made} onUndone={() => setMade(null)} />}
+      <CodyButton
+        kind="small"
+        label="Sort this note"
+        disabled={state === "busy"}
+        onClick={() => void sort()}
+      >
+        {state === "busy" ? "Looking…" : "Sort this note"}
+      </CodyButton>
+      <small className="muted" role="status">
+        {state === "nothing"
+          ? "Nothing in it to move. It's fine as a note."
+          : state === "failed"
+            ? "Cody couldn't do that just now."
+            : "Finds the tasks and groceries in it."}
+      </small>
+    </div>
   );
 }
 

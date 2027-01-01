@@ -4,7 +4,7 @@ import type { BriefBlock } from "./briefBlocks.ts";
 import type { ChoreDates, Closed } from "./choreDates.ts";
 import type { FeedbackDraft } from "./feedback.ts";
 import type { Made } from "./made.ts";
-import type { NoteLabel } from "./notes.ts";
+import type { NoteFind, NoteLabel } from "./notes.ts";
 import type { TonightWhy } from "./tonight.ts";
 
 /** How often a chore repeats. `every` repeats every `everyDays` days. */
@@ -646,6 +646,8 @@ export interface Note {
   label: NoteLabel | null;
   /** Stays at the top. */
   pinned: boolean;
+  /** What Cody found in it, until the person takes it or leaves it. Only its owner gets these. */
+  finds: NoteFind[];
   /** When its words last changed. */
   updatedAt: string;
   updatedBy: number | null;
