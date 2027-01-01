@@ -9,8 +9,10 @@ import {
   type Meal,
   mealFacts,
 } from "../../shared/meals.ts";
+import { TalkLink } from "../components/TalkLink.tsx";
 import { CodyButton, ErrorNote } from "../components/ui.tsx";
 import { send } from "../lib/api.ts";
+import { openChat, useCodyButtons } from "../lib/openChat.ts";
 import { useSubmit } from "../lib/useSubmit.ts";
 import { TodaySheet } from "../today/parts.tsx";
 import { Needs } from "./Needs.tsx";
@@ -37,11 +39,19 @@ export function SuggestSheet({
   const kept = (rows ?? []).filter((r) => r.keep).map((r) => r.idea);
   const free = days.filter((d) => d.dinner === null).map((d) => d.day);
 
-  const think = () =>
-    submit(async () => {
+  const where = useCodyButtons();
+  const think = async () => {
+    if (where === "chat") {
+      onClose();
+      const wish = asked.trim() ? ` ${asked.trim()}` : "";
+      openChat({ text: `Suggest dinners for the open evenings.${wish}`, send: true });
+      return;
+    }
+    await submit(async () => {
       const { ideas } = await send<DinnerIdeas>("POST", "/dinners/suggest", { asked });
       setRows(ideas.map((idea) => ({ idea, keep: true })));
     });
+  };
   const approve = () =>
     submit(async () => {
       const { meals } = await send<DinnersSaved>("POST", "/dinners", {
@@ -132,6 +142,12 @@ export function SuggestSheet({
         />
       </label>
       <ErrorNote error={error} />
+      {rows && (
+        <TalkLink
+          text={`About these dinner ideas, ${rows.map((r) => r.idea.meal.name).join(", ")}: `}
+          onOpen={onClose}
+        />
+      )}
       <CodyButton
         label={busy ? "Thinking…" : rows ? "Suggest again" : "Suggest"}
         kind={rows ? "small" : "primary"}

@@ -91,7 +91,8 @@ The TypeScript app in `app/` is the MVP. It has:
   chores and in the chat. The picture is the forecast, and dragging goes through the days
 - push notifications for the evening nudge, assignments and handoffs
 - the read-only Google Calendar page
-- chat with Cody, with Undo under each change, and cards for the changes that wait for a yes
+- chat with Cody, with Undo under each change, and cards for the changes that wait for a yes. It does what
+  the pages do, apart from spending more
 - Tell Cody: say everything about the house, and one save sets up areas, chores, tasks,
   plans, notes and groceries, with one undo
 - a page to check what Cody made, by area, and a mark on everything Cody made
@@ -214,7 +215,8 @@ for a dinner never names a person or says how full somebody's evening is.
 say that Cody isn't reachable and not show old chores.
 
 **What people say in a Sunday reset or to Tell Cody is never stored.** It lives in the browser and
-goes to the model with each request. Never write it to the database, the history,
+goes to the model with each request. A reset that somebody does in the chat is a chat, and Cody says
+first that it stays in their past chats. For the two pages, never write it to the database, the history,
 `agent_runs` or a log, and never log an error's message from that run. The database
 goes into the backups.
 
@@ -227,7 +229,8 @@ yes, as the person chose. Add each new tool that changes something to `CHANGES` 
 
 **Everything works by hand and in the chat.** A feature isn't done until its page has the buttons and
 the chat has the tools for the same things. A card in the chat finishes the job there. The chat never
-raises the monthly limit or picks a pricier model.
+raises the monthly limit or picks a pricier model: `OFF_LIMITS` in `server/agent/personTools.ts` has those
+settings. A tool that reads something has a name that starts with `list_`, `find_` or `read_`.
 
 **Somebody's own note is theirs alone.** A note with an `owner_id` goes to that person only, until they
 share it. Its photos follow the note, through

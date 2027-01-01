@@ -129,7 +129,7 @@ export function PerksPage() {
 
       {open === "ask" && (
         <Sheet title="Ask Cody for perks" onClose={close}>
-          <AskCodyForPerks />
+          <AskCodyForPerks onLeave={close} />
         </Sheet>
       )}
       {open === "add" && (

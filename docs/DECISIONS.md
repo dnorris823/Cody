@@ -22,6 +22,17 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2027-01-01 The chat does the rest, and never spends more
+
+Decision: the chat also keeps dinners, stores, tags, perks, settings, usual evenings, a person's own brief and
+what Cody made. It goes through the Sunday reset and saves it. It has no tool for the monthly limit, the chat's
+model, the thinking level or a brief's model. Changing when Cody asks first, and changing a setting for the
+whole family, always ask first.
+The buttons with a spark for steps, dinners, plans and perks follow "What a Cody button shows".
+Reason: Dominic doesn't want to leave the chat to finish something by hand. Money is the one thing he keeps for
+a person. A reset in the chat is kept like any chat, and the page still keeps nothing, so Cody says that before
+it starts.
+
 ## 2027-01-01 The chat changes chores, plans and pauses
 
 Decision: the chat has a tool for each thing that a person does by hand on a chore's page, on Areas, on Plans

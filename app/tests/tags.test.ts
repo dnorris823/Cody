@@ -473,12 +473,10 @@ describe("tags over the API", () => {
       expect((await history())[0]).toMatchObject({ via: "cody", undoable: true });
     });
 
-    it("can't use a tag that isn't there, or make one", async () => {
+    it("can't use a tag that isn't there", async () => {
       const refused = await call("add_chore", { title: "Dishes", cadence: "daily", tag_ids: [99] });
       expect(refused).toEqual({ isError: true, text: "There is no tag 99." });
       expect(await chores()).toEqual([]);
-      const names = tools().map((x) => x.name);
-      expect(names.filter((n) => n.includes("tag"))).toEqual(["list_tags"]);
     });
   });
 });

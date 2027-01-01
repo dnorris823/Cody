@@ -17,7 +17,9 @@ import {
 } from "../../shared/steps.ts";
 import type { Chore } from "../../shared/types.ts";
 import { notifyChanged, send } from "../lib/api.ts";
+import { openChat, useCodyButtons } from "../lib/openChat.ts";
 import { Icon } from "./Icon.tsx";
+import { TalkLink } from "./TalkLink.tsx";
 import { CodyButton, CodyLegend, ErrorNote } from "./ui.tsx";
 
 export function StepList({ chore, disabled }: { chore: Chore; disabled?: boolean }) {
@@ -102,8 +104,20 @@ export function StepsEditor({
   const [busy, setBusy] = useState<"asking" | "saving" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const id = `steps-${choreId}`;
+  // Steps that came up in the chat are in the chat already.
+  const answerIn = useCodyButtons();
+  const where = proposedByCody ? "only" : answerIn;
 
   async function ask() {
+    if (where === "chat") {
+      onClose();
+      const more = hint.trim() ? ` ${hint.trim()}` : "";
+      openChat({
+        text: `Break down "${choreTitle}" into ${DETAIL_LABEL[detail].toLowerCase()}.${more}`,
+        send: true,
+      });
+      return;
+    }
     setBusy("asking");
     setError(null);
     try {
@@ -228,6 +242,9 @@ export function StepsEditor({
         </ol>
       )}
       <ErrorNote error={error} />
+      {fromCody && !proposedByCody && (
+        <TalkLink text={`About the steps for "${choreTitle}": `} onOpen={onClose} />
+      )}
       <div className="button-row">
         <button type="submit" className="primary" disabled={busy !== null}>
           {rows.length === 0 ? "Save with no steps" : "Save steps"}

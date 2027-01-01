@@ -1446,7 +1446,9 @@ another](#when-one-thing-waits-for-another).
 - Start the clock on a chore, and stop it.
 - Add an area, rename it, or say who looks after it.
 - [Pause the house](#going-away), change the days, and end it.
-- Say what is for dinner, and set an evening to one of our dinners, leftovers or takeout.
+- Say what is for dinner, suggest some, and set an evening to one of our dinners, leftovers or takeout.
+- Add a dinner, change or remove one, and write the foods we avoid.
+- Add, rename or remove a store or a tag.
 - Read the grocery list, add to it, check something off or take it off.
 - Read tonight's list and say why each chore is on it.
 - Change your time tonight, put a chore on your list, or take one off with Not tonight.
@@ -1460,6 +1462,13 @@ another](#when-one-thing-waits-for-another).
   It starts from one of our [templates](#templates) or past plans when one fits.
 - Change a [plan](#plans) you saved: its name, its days and its tasks. Close it once it's over, or remove it.
 - Save a plan as a [template](#templates), and change or remove a template.
+- Go through the [Sunday reset](#sunday-reset) with you and save it. See [the reset in the
+chat](#the-sunday-reset-in-the-chat).
+- Take down everything about the house in one go, as [Tell Cody](#tell-cody) does.
+- Go over what Cody made that nobody has checked.
+- Read and change your [settings](#settings), your usual evenings and [your own
+brief](#make-your-brief-your-own).
+- With [points and perks](#points-and-perks) on: buy, use, add and change perks.
 - Tell you the weather: now, the week, warnings, the air, and your mountains and tides. On a
   phone that [follows you](#weather-where-you-are), it is for where you are.
 - Look something up on the web. The answer ends with the pages it used.
@@ -1514,15 +1523,23 @@ later.
 
 ### What Cody can't do in chat
 
-Do these yourself in the app:
-
-- Add a new dinner, or change one.
-- Buy, add or use perks.
-- Change settings.
+- **Spend more.** Cody can't change the monthly limit, the model or how hard it thinks. The model and the
+  thinking are under the message box, and the limit is in [Settings](#for-whoever-runs-cody).
 - Change the calendar. Cody only reads it.
+- Pick the town or the mountains for the weather, turn on notifications for a phone, or save a view of the
+  List. Those are about a page or a device, so they are there.
 
 Cody can search the web, but it can't open a page. Tap a link in its answer to
 read the page yourself.
+
+### The Sunday reset in the chat
+
+Say "Let's do the Sunday reset". Cody takes one topic at a time and makes the changes as you decide. At the end
+it writes a short note on the week, shows it to you, and saves it after your yes.
+
+There is one difference from the page. A chat stays in your past chats until you delete it. The
+[Sunday reset](#sunday-reset) page keeps nothing of what you say, so use the page for anything you don't want
+kept.
 
 ### Past chats
 
@@ -2117,8 +2134,8 @@ how early.
 
 "Before Cody changes something in chat" says [when Cody asks first](#when-cody-asks-first).
 
-"What a Cody button shows" is for the buttons with a spark on the Notes page. The result can show on the
-page with a button to talk about it, only on the page, or in the chat.
+"What a Cody button shows" is for the buttons with a spark on notes, steps, dinners, plans and perks. The result
+can show on the page with a button to talk about it, only on the page, or in the chat.
 
 ### Notes settings
 

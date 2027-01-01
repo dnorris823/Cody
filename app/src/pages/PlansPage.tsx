@@ -60,7 +60,11 @@ export function PlansPage() {
       {sheet === "templates" && <TemplatesSheet onClose={close} />}
       {sheet === "plan" && (
         <Sheet title="New plan" onClose={close}>
-          <NewPlan drafting={drafting} onSaved={(plan) => navigate(planLink(plan.id))} />
+          <NewPlan
+            drafting={drafting}
+            onLeave={close}
+            onSaved={(plan) => navigate(planLink(plan.id))}
+          />
         </Sheet>
       )}
     </Frame>
