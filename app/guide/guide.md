@@ -1484,11 +1484,11 @@ On a card with several changes, tap X to leave one out. **Leave it** drops them 
 
 To change this, open [Settings](#chat) and pick under "Before Cody changes something in chat":
 
-| Choice                                     | What happens                                   |
-| ------------------------------------------ | ---------------------------------------------- |
-| Do it, and ask for deletes or big changes  | What is above. It starts as this               |
-| Always ask first                           | Every change waits on a card                   |
-| Never ask                                  | Cody makes every change at once, with Undo     |
+| Choice                                    | What happens                               |
+| ----------------------------------------- | ------------------------------------------ |
+| Do it, and ask for deletes or big changes | What is above. It starts as this           |
+| Always ask first                          | Every change waits on a card               |
+| Never ask                                 | Cody makes every change at once, with Undo |
 
 Every change Cody makes also shows on the History page with a Cody tag, and you can undo it there
 later.
