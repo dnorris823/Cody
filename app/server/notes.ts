@@ -58,11 +58,35 @@ function toNote(row: Row): Note {
     leftOff: row.left_off === 1,
     keptAt: (row.kept_at as string | null) ?? null,
     forReset: row.for_reset === 1,
+    photos: [],
+    chore: null,
     finds: [],
     updatedAt: row.updated_at as string,
     updatedBy: (row.updated_by as number | null) ?? null,
     made: toMade(row),
   };
+}
+
+/** Puts the photos and the chore's name on own notes. Nobody else's have any. */
+function withExtras(db: Db, viewerId: number | null, row: Row): Note {
+  const note = toNote(row);
+  if (note.ownerId === null) return note;
+  note.photos = (
+    db
+      .prepare(
+        "SELECT id, words FROM note_photos WHERE note_id = ? AND removed_at IS NULL ORDER BY id",
+      )
+      .all(note.id) as Row[]
+  ).map((p) => ({ id: p.id as number, words: (p.words as string | null) ?? null }));
+  if (typeof row.chore_id === "number") {
+    const chore = db
+      .prepare("SELECT title FROM chores WHERE id = ? AND archived = 0")
+      .get(row.chore_id) as { title: string } | undefined;
+    note.chore = chore ? { id: row.chore_id, title: chore.title } : null;
+  }
+  // What Cody found is for the owner. In a shared note it can name something private.
+  if (note.ownerId === viewerId) note.finds = findsIn(row);
+  return note;
 }
 
 /** Whether a person may see a note: it is Cody's, theirs, or shared by its owner. */
@@ -77,17 +101,14 @@ export const seesNote = (db: Db, id: number, viewerId: number | null): boolean =
 /** A person's own notes and the ones shared with them, as the page shows them. */
 export function ownNotes(db: Db, viewerId: number): Note[] {
   return (
-    (
-      db
-        .prepare(
-          `SELECT n.* FROM notes n WHERE n.archived = 0 AND n.owner_id IS NOT NULL AND ${SEES}`,
-        )
-        .all(viewerId) as Row[]
-    )
-      // What Cody found is for the owner. In a shared note it can name something private.
-      .map((row) => ({ ...toNote(row), finds: row.owner_id === viewerId ? findsIn(row) : [] }))
-      .sort(byStream)
-  );
+    db
+      .prepare(
+        `SELECT n.* FROM notes n WHERE n.archived = 0 AND n.owner_id IS NOT NULL AND ${SEES}`,
+      )
+      .all(viewerId) as Row[]
+  )
+    .map((row) => withExtras(db, viewerId, row))
+    .sort(byStream);
 }
 
 /** What Cody knows about the household. Nobody's own notes are in it. */
@@ -110,7 +131,8 @@ export function getNote(db: Db, id: number, viewerId: number | null): Note {
     .prepare(`SELECT n.* FROM notes n WHERE n.id = ? AND n.archived = 0 AND ${SEES}`)
     .get(id, viewerId) as Row | undefined;
   if (!row) throw new NotFoundError(`No note ${id}`);
-  return toNote(row);
+  // The history keeps a note as it was here, and what Cody found isn't part of it.
+  return { ...withExtras(db, viewerId, row), finds: [] };
 }
 
 const label = (note: Pick<Note, "title" | "sensitive">, first = false) =>
@@ -133,6 +155,10 @@ export interface NoteInput {
   /** Only when it is made. */
   leftOff?: boolean;
   forReset?: boolean;
+  /** The chore it is for. */
+  choreId?: number | null;
+  /** The photos that show. Only the functions in notePhotos.ts and Undo set this. */
+  photoIds?: readonly number[];
 }
 
 /** A note of the person's own. Without a title it is named after its first line. */
@@ -153,7 +179,15 @@ export function createOwnNote(
     pinned: input.pinned ?? false,
     backOn: input.backOn ?? null,
     leftOff: input.leftOff ?? false,
+    choreId: input.choreId ?? null,
   });
+}
+
+function choreFor(db: Db, id: number | null): number | null {
+  if (id !== null && !db.prepare("SELECT 1 FROM chores WHERE id = ? AND archived = 0").get(id)) {
+    throw new NotFoundError(`No chore ${id}`);
+  }
+  return id;
 }
 
 export function createNote(db: Db, actor: Actor, input: NoteInput): Note {
@@ -164,8 +198,8 @@ export function createNote(db: Db, actor: Actor, input: NoteInput): Note {
     const result = db
       .prepare(
         `INSERT INTO notes (title, body, about_user_id, sensitive, owner_id, shared, label, pinned,
-           back_on, left_off, created_at, updated_at, updated_by, ${MADE_COLUMNS})
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           back_on, left_off, chore_id, created_at, updated_at, updated_by, ${MADE_COLUMNS})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.title,
@@ -178,6 +212,7 @@ export function createNote(db: Db, actor: Actor, input: NoteInput): Note {
         input.pinned ? 1 : 0,
         input.backOn ?? null,
         own && input.leftOff ? 1 : 0,
+        own ? choreFor(db, input.choreId ?? null) : null,
         at,
         at,
         actor.userId,
@@ -216,6 +251,9 @@ export function updateNote(
     if ((day || (input.forReset ?? before.forReset) !== before.forReset) && theirs) {
       throw new NoteError("Only the person whose note it is can say when it comes back.");
     }
+    if ((input.choreId !== undefined || input.photoIds) && before.ownerId !== actor.userId) {
+      throw new NoteError("Only the person whose note it is can do that.");
+    }
     if (input.forReset && (input.sensitive ?? before.sensitive)) {
       throw new NoteError("A sensitive note can't go to the reset. Everybody sees its name there.");
     }
@@ -253,6 +291,19 @@ export function updateNote(
       sameWords && before.ownerId !== null ? before.updatedBy : actor.userId,
       id,
     );
+    if (input.choreId !== undefined) {
+      db.prepare("UPDATE notes SET chore_id = ? WHERE id = ?").run(choreFor(db, input.choreId), id);
+    }
+    if (input.photoIds) {
+      const show = new Set(input.photoIds);
+      const now = new Date().toISOString();
+      const hide = db.prepare("UPDATE note_photos SET removed_at = ? WHERE id = ?");
+      for (const p of before.photos) if (!show.has(p.id)) hide.run(now, p.id);
+      const bring = db.prepare(
+        "UPDATE note_photos SET removed_at = NULL WHERE id = ? AND note_id = ?",
+      );
+      for (const photo of show) bring.run(photo, id);
+    }
     const after = getNote(db, id, actor.userId);
     if (sameEdit(db, actor, before, after)) return after;
     let summary = `Edited ${label(after)}`;
@@ -269,6 +320,14 @@ export function updateNote(
       summary = after.backOn
         ? `${label(after, true)} comes back on ${after.backOn}`
         : `${label(after, true)} has no day to come back now`;
+    } else if (before.photos.length !== after.photos.length) {
+      const change = after.photos.length - before.photos.length;
+      const what = Math.abs(change) === 1 ? "a photo" : `${Math.abs(change)} photos`;
+      summary = `${change > 0 ? "Added" : "Removed"} ${what} ${change > 0 ? "to" : "from"} ${label(after)}`;
+    } else if (before.chore?.id !== after.chore?.id) {
+      summary = after.chore
+        ? `${label(after, true)} is for "${after.chore.title}" now`
+        : `${label(after, true)} is for no chore now`;
     } else if (!after.sensitive && !unnamed && before.title !== after.title) {
       summary = `Renamed the note "${before.title}" to "${after.title}"`;
     }
@@ -392,6 +451,7 @@ export interface FindNotes {
   words?: string | undefined;
   label?: NoteLabel | undefined;
   includeSensitive?: boolean;
+  choreId?: number | undefined;
   limit?: number;
 }
 
@@ -399,10 +459,11 @@ export interface FindNotes {
 export function findOwnNotes(
   db: Db,
   viewerId: number,
-  { words = "", label: only, includeSensitive = false, limit = 20 }: FindNotes = {},
+  { words = "", label: only, includeSensitive = false, choreId, limit = 20 }: FindNotes = {},
 ): Note[] {
   return ownNotes(db, viewerId)
     .filter((n) => includeSensitive || !n.sensitive)
+    .filter((n) => choreId === undefined || n.chore?.id === choreId)
     .filter((n) => (only === undefined || n.label === only) && hasWords(n, words))
     .slice(0, limit);
 }

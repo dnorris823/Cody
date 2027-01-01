@@ -18,6 +18,7 @@ import { useSession, useShowsPoints } from "../lib/session.tsx";
 import { useOpenSessions } from "../lib/sessions.ts";
 import { useLoad } from "../lib/useLoad.ts";
 import { useHomeWeather } from "../lib/weather.ts";
+import { ChoreNotes } from "../notes/ChoreNotes.tsx";
 import { DayPicker, Stepper, TodaySheet } from "./parts.tsx";
 import { useToday } from "./TodayContext.tsx";
 import type { Change } from "./useDo.ts";
@@ -194,6 +195,10 @@ function Card({
             })
           }
         />
+      </section>
+      <section>
+        <h3>Your notes for it</h3>
+        <ChoreNotes choreId={chore.id} />
       </section>
       {done && <Thanks choreId={chore.id} />}
       <WhoDoesIt chore={chore} />

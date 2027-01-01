@@ -852,10 +852,15 @@ months are the family's. Each has its own start and end, so a day the clocks cha
   The rules about days are in `shared/notes.ts`: what is back, what is old, and what the weekend asks.
 - `kept_at` is when somebody last said to keep a note. Like `finds`, it is no change to the note, so it
   has no line in the history.
+- A note's photos are in the table `note_photos`, as bytes, so the nightly backup has them. They come in through
+  `POST /chat/attachments`, like the chat's files, and `server/notePhotos.ts` copies them. `getNote` decides who
+  sees one. `readPhoto` is one turn with no tools, and only after a tap. What it read is in `words`.
+  `dropPhotosJob` deletes removed ones after 30 days.
+- `chore_id` is the chore a note is for. `ChoreNotes` shows a person's notes on the chore's card and page.
 - `openChat` in `src/lib/openChat.ts` hands words and a note from a page to the chat. `useCodyButtons` says
   where the person wants the result of a button with a spark. Use both for a new one.
-- The chat has `find_my_notes`, `notes_today`, `add_note`, `edit_note`, `keep_note`, `take_suggestions` and
-  `delete_note`. They do what the page does.
+- The chat has `find_my_notes`, `notes_today`, `add_note`, `edit_note`, `keep_note`, `take_suggestions`,
+  `read_note_photo` and `delete_note`. They do what the page does.
   The page's address holds the open note, and the chat sends its number.
 
 ## Feedback from the app

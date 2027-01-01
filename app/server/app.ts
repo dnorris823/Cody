@@ -55,7 +55,13 @@ import {
   realLink,
 } from "../shared/meals.ts";
 import { guardWrite, NeverStoreError } from "../shared/neverStore.ts";
-import { FINDS_MAX, NOTE_BODY_LIMIT, NOTE_LABEL_IDS, surpriseDay } from "../shared/notes.ts";
+import {
+  FINDS_MAX,
+  NOTE_BODY_LIMIT,
+  NOTE_LABEL_IDS,
+  NOTE_PHOTOS_MAX,
+  surpriseDay,
+} from "../shared/notes.ts";
 import { MAX_NEW_PLAN_TASKS } from "../shared/planDraft.ts";
 import { TAG_POINTS_MAX } from "../shared/points.ts";
 import { ANSWER_MAX } from "../shared/questionnaire.ts";
@@ -205,10 +211,10 @@ import {
   setAvoid,
   updateMeal,
 } from "./meals.ts";
+import { addPhotos, notePhoto, noteWithPhotos, readPhoto, removePhoto } from "./notePhotos.ts";
 import {
   archiveNote,
   createNote,
-  createOwnNote,
   keepNote,
   listNotes,
   NoteError,
@@ -535,6 +541,7 @@ const noteMarks = {
   shared: z.boolean().optional(),
   label: z.enum(NOTE_LABEL_IDS).nullable().optional(),
   pinned: z.boolean().optional(),
+  choreId: id.nullable().optional(),
   // A day, or "surprise" for one that Cody picks.
   backOn: z
     .union([ymd, z.literal("surprise")])
@@ -548,14 +555,18 @@ const noteCreate = z.object({
   sensitive: z.boolean(),
 });
 /** A person's own note. Without a title it is named after its first line. */
-const ownNote = z.object({
-  own: z.literal(true),
-  title: z.string().trim().max(200).optional(),
-  body: z.string().trim().min(1).max(NOTE_BODY_LIMIT),
-  sensitive: z.boolean().optional(),
-  leftOff: z.boolean().optional(),
-  ...noteMarks,
-});
+const ownNote = z
+  .object({
+    own: z.literal(true),
+    title: z.string().trim().max(200).optional(),
+    body: z.string().trim().max(NOTE_BODY_LIMIT),
+    sensitive: z.boolean().optional(),
+    leftOff: z.boolean().optional(),
+    /** Pictures uploaded with POST /chat/attachments. */
+    pictureIds: z.array(id).max(NOTE_PHOTOS_MAX).default([]),
+    ...noteMarks,
+  })
+  .refine((n) => n.body !== "" || n.pictureIds.length > 0, { message: "The note is empty." });
 const noteSort = z.object({ asked: z.boolean() });
 const noteQuestion = z.object({
   question: z.string().trim().min(3).max(500),
@@ -589,6 +600,7 @@ const noteTake = z.object({
     )
     .max(FINDS_MAX),
 });
+const notePictures = z.object({ pictureIds: z.array(id).min(1).max(NOTE_PHOTOS_MAX) });
 const noteKeep = z.object({ ids: z.array(id).max(500) });
 const noteUpdate = noteCreate.partial().extend({ ...noteMarks, forReset: z.boolean().optional() });
 const questionnaireAnswers = z.object({
@@ -1782,6 +1794,30 @@ export function createApp(
     for (const note of ids) keepNote(db, c.var.user.id, note);
     return c.json({ ok: true });
   });
+  app.post("/notes/:id/photos", async (c) => {
+    const { pictureIds } = notePictures.parse(await c.req.json());
+    return c.json(addPhotos(db, personOf(c), id.parse(c.req.param("id")), pictureIds), 201);
+  });
+  // Whoever may read the note may see its photos. Nobody else, and no browser keeps one.
+  app.get("/notes/:id/photos/:photo", (c) => {
+    const note = id.parse(c.req.param("id"));
+    const { type, data } = notePhoto(db, c.var.user.id, note, id.parse(c.req.param("photo")));
+    return c.body(new Uint8Array(data), 200, {
+      "content-type": type,
+      "content-security-policy": "sandbox",
+      "x-content-type-options": "nosniff",
+      "cache-control": "no-store",
+    });
+  });
+  app.delete("/notes/:id/photos/:photo", (c) => {
+    const note = id.parse(c.req.param("id"));
+    return c.json(removePhoto(db, personOf(c), note, id.parse(c.req.param("photo"))));
+  });
+  app.post("/notes/:id/photos/:photo/read", async (c) => {
+    const note = id.parse(c.req.param("id"));
+    const photo = id.parse(c.req.param("photo"));
+    return c.json(await readPhoto(dinnerDeps(), c.var.user, note, photo));
+  });
   // Cody sorts a note once it is saved, or when somebody taps Sort.
   app.post("/notes/:id/sort", async (c) => {
     const { asked } = noteSort.parse(await c.req.json());
@@ -1805,8 +1841,8 @@ export function createApp(
   app.post("/notes", async (c) => {
     const json = await c.req.json();
     if (json?.own === true) {
-      const { own: _, ...note } = ownNote.parse(json);
-      return c.json(createOwnNote(db, personOf(c), withDay(note)), 201);
+      const { own: _, pictureIds, ...note } = ownNote.parse(json);
+      return c.json(noteWithPhotos(db, personOf(c), withDay(note), pictureIds), 201);
     }
     const body = noteCreate.parse(json);
     return c.json(createNote(db, c.var.actor, body), 201);

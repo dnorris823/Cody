@@ -41,9 +41,18 @@ export function restOf({ title, body }: Pick<Note, "title" | "body">): string {
   return title.endsWith("...") ? text : more.join("\n").trim();
 }
 
-/** Whether a note has every word in it, in any order. */
-export function hasWords({ title, body }: Pick<Note, "title" | "body">, search: string): boolean {
-  const text = `${title}\n${body}`.toLowerCase();
+/** What a note says, with what Cody read in its photos. */
+export const allWords = ({ body, photos }: Pick<Note, "body" | "photos">): string =>
+  [body, ...photos.flatMap((p) => (p.words ? [`In a photo: ${p.words}`] : []))]
+    .filter(Boolean)
+    .join("\n");
+
+/** Whether a note has every word in it, in any order. Its photos and its chore count too. */
+export function hasWords(
+  note: Pick<Note, "title" | "body" | "photos" | "chore">,
+  search: string,
+): boolean {
+  const text = `${note.title}\n${allWords(note)}\n${note.chore?.title ?? ""}`.toLowerCase();
   return search
     .toLowerCase()
     .split(/\s+/)
@@ -53,6 +62,11 @@ export function hasWords({ title, body }: Pick<Note, "title" | "body">, search: 
 /** Pinned ones first, then the newest. */
 export const byStream = (a: Note, b: Note): number =>
   Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt) || b.id - a.id;
+
+/** The most photos in one note. */
+export const NOTE_PHOTOS_MAX = 6;
+/** What a note is called that is only a photo. */
+export const PHOTO_TITLE = "A photo";
 
 // ---------------------------------------------------------------- what Cody finds in a note
 

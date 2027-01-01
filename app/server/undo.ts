@@ -546,6 +546,9 @@ function revert(db: Db, actor: Actor, timezone: string, row: HistoryRow): void {
         ...(before.backOn === undefined
           ? {}
           : { backOn: before.backOn, forReset: before.forReset }),
+        ...(before.photos === undefined || before.ownerId === null
+          ? {}
+          : { photoIds: before.photos.map((p) => p.id), choreId: before.chore?.id ?? null }),
         ...(before.shared === undefined ? {} : { shared: before.shared }),
       });
       break;

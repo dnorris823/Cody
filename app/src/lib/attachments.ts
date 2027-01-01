@@ -98,11 +98,14 @@ export function uploadFile(
 }
 
 /** A sent file as a URL the page can show or save. Revoke it when done. */
-export async function fileUrl(id: number): Promise<string> {
+export const fileUrl = (id: number): Promise<string> => pictureUrl(`/chat/attachments/${id}`);
+
+/** A file of the API as a URL, loaded as the person who asks. Revoke it when done. */
+export async function pictureUrl(path: string): Promise<string> {
   const headers: Record<string, string> = {};
   const devUser = getDevUser();
   if (devUser) headers["x-cody-dev-user"] = devUser;
-  const res = await fetch(`/api/chat/attachments/${id}`, { headers });
+  const res = await fetch(`/api${path}`, { headers });
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(body.error ?? `Couldn't open the file (${res.status})`);

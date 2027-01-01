@@ -43,6 +43,7 @@ import { stateClass } from "../lib/rowState.ts";
 import { useSession } from "../lib/session.tsx";
 import { useMyBests, useOpenSessions } from "../lib/sessions.ts";
 import { useLoad } from "../lib/useLoad.ts";
+import { ChoreNotes } from "../notes/ChoreNotes.tsx";
 import { DoneMark, useJustDone } from "../themes/justDone.tsx";
 
 const BACK = { to: "/list", label: "List" };
@@ -227,6 +228,10 @@ function ChoreDetails({
               busy={busy}
               onSave={(description) => patch({ description })}
             />
+          </Card>
+
+          <Card title="Your notes for it">
+            <ChoreNotes choreId={chore.id} />
           </Card>
 
           <Card title="Steps">

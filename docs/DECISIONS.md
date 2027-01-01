@@ -22,6 +22,15 @@ Reason: why we chose it.
 State the decision and the reason for it. Do not record the alternatives that
 were passed over.
 
+## 2027-01-01 Photos in notes live in the database
+
+Decision: a note holds up to six photos, as bytes in the database, so the encrypted backup has them. Cody's AI
+sees one only after its owner taps "Read it" or asks in the chat. A chat's files still go after 30 days. A note's
+photos stay as long as the note, and 30 days after somebody removes them.
+Reason: a photo of a label or a school letter is a note too, and losing it with the PC would lose the note. The
+never-store guard can't read a picture, so the guide says not to photograph a password or a card. The words
+that Cody reads in one do pass the guard.
+
 ## 2027-01-01 Notes come back without a notification
 
 Decision: a note comes back on Today and in the morning brief on a day its owner picks, and no notification

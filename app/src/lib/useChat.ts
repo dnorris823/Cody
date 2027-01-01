@@ -42,6 +42,7 @@ const TOOL_LABEL: Record<string, string> = {
   delete_note: "Removing a note",
   notes_today: "Looking in your notes",
   keep_note: "Keeping a note",
+  read_note_photo: "Looking at a photo",
   take_suggestions: "Sorting a note",
   hold_changes: "Putting it on a card",
   add_note: "Saving a note",

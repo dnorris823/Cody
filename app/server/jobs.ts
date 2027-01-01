@@ -12,6 +12,7 @@ import type { Db } from "./db.ts";
 import { nudgeJobs } from "./evening.ts";
 import { feedbackDir, feedbackJob, githubIssues } from "./feedback.ts";
 import { laterJob } from "./later.ts";
+import { dropPhotosJob } from "./notePhotos.ts";
 import { type OfferJobDeps, offerJob } from "./offerJob.ts";
 import type { Notifier } from "./push.ts";
 import { resetNudgeJobs } from "./reset.ts";
@@ -62,6 +63,7 @@ export function allJobs(db: Db, options: JobOptions): Job[] {
     expireSessionsJob,
     closePlansJob,
     expireAttachmentsJob,
+    dropPhotosJob,
   ];
   // Development mode skips the nightly backup unless CODY_DEV_BACKUPS=1.
   if (backupsEnabled()) {

@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { addDays } from "../../shared/calendarDates.ts";
 import { NOTE_BODY_LIMIT, NOTE_LABELS, type NoteLabel, nextWeekend } from "../../shared/notes.ts";
-import type { Note } from "../../shared/types.ts";
+import type { Chore, Note } from "../../shared/types.ts";
+import { choreLink } from "../components/ChoreRow.tsx";
 import { Sheet } from "../components/Sheet.tsx";
 import { CodyButton, ErrorNote, timeAgo } from "../components/ui.tsx";
-import { notifyChanged, send, sendUndoable } from "../lib/api.ts";
+import { api, notifyChanged, send, sendUndoable } from "../lib/api.ts";
 import { openChat, useCodyButtons } from "../lib/openChat.ts";
 import { todayHere } from "../lib/points.ts";
 import { useSession } from "../lib/session.tsx";
+import { useLoad } from "../lib/useLoad.ts";
 import { dayWord } from "../today/words.ts";
 import { Finds } from "./Finds.tsx";
 import { type Made, MadeLine } from "./MadeLine.tsx";
+import { Photos } from "./Photos.tsx";
 
 /** How long after the last letter a note saves itself. */
 const SAVE_AFTER_MS = 1200;
@@ -48,7 +52,7 @@ export function NoteSheet({
   const mark = (
     change: Partial<
       Pick<Note, "label" | "pinned" | "shared" | "sensitive" | "backOn" | "forReset">
-    >,
+    > & { choreId?: number | null },
   ) => void run(() => send("PATCH", `/notes/${note.id}`, change));
   const pick = (label: NoteLabel) => mark({ label: note.label === label ? null : label });
 
@@ -65,7 +69,7 @@ export function NoteSheet({
           className="plain-text"
           aria-label="Note"
           value={text}
-          rows={12}
+          rows={note.photos.length > 0 ? 5 : 12}
           maxLength={NOTE_BODY_LIMIT}
           onChange={(e) => type(e.target.value)}
         />
@@ -77,7 +81,15 @@ export function NoteSheet({
               : `Saved. Changed ${timeAgo(note.updatedAt)}.`}
         </p>
         <ErrorNote error={error ?? problem} />
-        {mine && (
+        <Photos
+          note={note}
+          mine={mine}
+          text={text}
+          before={flush}
+          onCopy={(words) => type([text.trimEnd(), words].filter(Boolean).join("\n\n"))}
+          onChat={onClose}
+        />
+        {mine && (note.body.trim() !== "" || note.finds.length > 0) && (
           <Sorting
             note={note}
             before={flush}
@@ -126,6 +138,9 @@ export function NoteSheet({
           </fieldset>
         </section>
         {mine && <Again note={note} busy={busy} onPick={(backOn) => mark({ backOn })} />}
+        {mine && (
+          <ForChore chore={note.chore} busy={busy} onPick={(choreId) => mark({ choreId })} />
+        )}
         <section>
           <h3 id="note-who">Who can read it</h3>
           {mine ? (
@@ -255,6 +270,44 @@ function Again({
           </>
         )}
       </fieldset>
+    </section>
+  );
+}
+
+/** The chore a note is for. The note then shows on the chore's card too. */
+function ForChore({
+  chore,
+  busy,
+  onPick,
+}: {
+  chore: Note["chore"];
+  busy: boolean;
+  onPick: (id: number | null) => void;
+}) {
+  const { data } = useLoad(() => api<Chore[]>("/chores"));
+  const all = [...(data ?? [])].sort((a, b) => a.title.localeCompare(b.title));
+  const known = chore && !all.some((c) => c.id === chore.id) ? [chore, ...all] : all;
+  return (
+    <section>
+      <h3 id="note-chore">For a chore</h3>
+      <select
+        aria-labelledby="note-chore"
+        value={chore?.id ?? ""}
+        disabled={busy}
+        onChange={(e) => onPick(e.target.value ? Number(e.target.value) : null)}
+      >
+        <option value="">None</option>
+        {known.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.title}
+          </option>
+        ))}
+      </select>
+      {chore && (
+        <Link to={choreLink(chore.id)} className="today-link">
+          Open the chore
+        </Link>
+      )}
     </section>
   );
 }
